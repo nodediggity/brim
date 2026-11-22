@@ -12,12 +12,10 @@ public enum EventEncoder {
         var ndjson = Data()
         for event in events {
             ndjson.append(try encoder.encode(RemoteEvent(event)))
-            ndjson.append(newline)
+            ndjson.append(UInt8(ascii: "\n"))
         }
         return ndjson
     }
-
-    private static let newline: UInt8 = 0x0A
 
     private static func makeEncoder() -> JSONEncoder {
         let encoder = JSONEncoder()

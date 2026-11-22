@@ -1,8 +1,5 @@
 /// What a source saw, reported as one value: the envelope every event type shares.
 public struct Event: Sendable, Hashable {
-    /// The only schema version this build reads and writes. Every event is at this version.
-    public static let currentVersion = 1
-
     /// When the event happened, in milliseconds since the Unix epoch. May be fractional.
     public var timestamp: Double
     public var source: SourceKind

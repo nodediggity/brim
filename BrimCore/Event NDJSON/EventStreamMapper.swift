@@ -36,11 +36,11 @@ public enum EventStreamMapper {
         var events: [Event] = []
         var errors: [LineError] = []
 
-        for (index, line) in ndjson.split(separator: newline, omittingEmptySubsequences: false).enumerated() {
+        for (index, line) in ndjson.split(separator: UInt8(ascii: "\n"), omittingEmptySubsequences: false).enumerated() {
             guard !line.allSatisfy(whitespace.contains) else { continue }
 
             do {
-                events.append(try EventMapper.map(Data(line)))
+                events.append(try EventMapper.map(line))
             } catch {
                 errors.append(LineError(line: index + 1, reason: error))
             }
@@ -49,7 +49,5 @@ public enum EventStreamMapper {
         return Decoded(events: events, errors: errors)
     }
 
-    private static let newline: UInt8 = 0x0A
-    /// Space, tab and carriage return. Line feeds are already split off.
-    private static let whitespace: Set<UInt8> = [0x20, 0x09, 0x0D]
+    private static let whitespace: Set<UInt8> = [UInt8(ascii: " "), UInt8(ascii: "\t"), UInt8(ascii: "\r")]
 }

@@ -2,10 +2,6 @@ import XCTest
 import BrimCore
 
 final class EventTests: XCTestCase {
-    func test_currentVersion_isOne() {
-        XCTAssertEqual(Event.currentVersion, 1)
-    }
-
     func test_typeAndSessionID_comeFromEachKnownPayload() {
         let expected: [(payload: Event.Payload, type: String, sessionID: SessionID?)] = [
             (.sessionStarted(.init(session: "4242-1")), "session.started", "4242-1"),

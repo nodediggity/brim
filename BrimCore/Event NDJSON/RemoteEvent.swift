@@ -6,6 +6,9 @@ struct RemoteEvent: Codable {
         let version: Int
     }
 
+    /// The only schema version this build reads and writes.
+    static let version = 1
+
     let event: Event
 
     init(_ event: Event) {
@@ -20,7 +23,7 @@ struct RemoteEvent: Codable {
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let version = try container.decode(Int.self, forKey: .v)
-        guard version == Event.currentVersion else { throw UnsupportedVersion(version: version) }
+        guard version == Self.version else { throw UnsupportedVersion(version: version) }
 
         let timestamp = try container.decode(Double.self, forKey: .ts)
         let source = try container.decode(String.self, forKey: .source)
@@ -63,7 +66,7 @@ struct RemoteEvent: Codable {
     /// An unknown type is written without `data`: its payload was never kept.
     func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(Event.currentVersion, forKey: .v)
+        try container.encode(Self.version, forKey: .v)
         try container.encode(event.timestamp, forKey: .ts)
         try container.encode(event.source.rawValue, forKey: .source)
         try container.encode(RemoteOrigin(event.origin), forKey: .origin)
@@ -120,9 +123,9 @@ private struct RemoteSessionStarted: Codable {
     init(_ payload: Event.SessionStarted) {
         session = payload.session.rawValue
         model = payload.model
-        contextSize = Count(payload.contextSize)
-        toolCount = Count(payload.toolCount)
-        instructionsTokens = Count(payload.instructionsTokens)
+        contextSize = payload.contextSize.map(Count.init)
+        toolCount = payload.toolCount.map(Count.init)
+        instructionsTokens = payload.instructionsTokens.map(Count.init)
     }
 
     var mapped: Event.SessionStarted {
@@ -169,7 +172,7 @@ private struct RemoteRequestCompleted: Codable {
         request = payload.request.rawValue
         usage = payload.usage.map(RemoteTokenUsage.init)
         timing = payload.timing.map(RemoteRequestTiming.init)
-        contextSize = Count(payload.contextSize)
+        contextSize = payload.contextSize.map(Count.init)
         text = payload.text.flatMap(RemoteRequestText.init)
     }
 
@@ -192,10 +195,10 @@ private struct RemoteTokenUsage: Codable {
     let exactness: RemoteExactness
 
     init(_ usage: Event.TokenUsage) {
-        input = Count(usage.input)
-        cached = Count(usage.cached)
-        output = Count(usage.output)
-        total = Count(usage.total)
+        input = usage.input.map(Count.init)
+        cached = usage.cached.map(Count.init)
+        output = usage.output.map(Count.init)
+        total = usage.total.map(Count.init)
         exactness = RemoteExactness(usage.exactness)
     }
 
@@ -248,7 +251,7 @@ private struct RemoteTranscriptMeasured: Codable {
     init(_ payload: Event.TranscriptMeasured) {
         session = payload.session.rawValue
         tokens = Count(payload.tokens)
-        entries = Count(payload.entries)
+        entries = payload.entries.map(Count.init)
         exactness = RemoteExactness(payload.exactness)
     }
 
@@ -267,10 +270,10 @@ private struct RemoteSetupMeasured: Codable {
 
     init(_ payload: Event.SetupMeasured) {
         session = payload.session.rawValue
-        instructions = Count(payload.instructions)
-        toolDefinitions = Count(payload.toolDefinitions)
-        toolCount = Count(payload.toolCount)
-        outputFormat = Count(payload.outputFormat)
+        instructions = payload.instructions.map(Count.init)
+        toolDefinitions = payload.toolDefinitions.map(Count.init)
+        toolCount = payload.toolCount.map(Count.init)
+        outputFormat = payload.outputFormat.map(Count.init)
         exactness = RemoteExactness(payload.exactness)
     }
 
@@ -292,8 +295,8 @@ private struct RemoteContextExceeded: Codable {
 
     init(_ payload: Event.ContextExceeded) {
         session = payload.session?.rawValue
-        tokenCount = Count(payload.tokenCount)
-        contextSize = Count(payload.contextSize)
+        tokenCount = payload.tokenCount.map(Count.init)
+        contextSize = payload.contextSize.map(Count.init)
     }
 
     var mapped: Event.ContextExceeded {
@@ -334,7 +337,7 @@ private struct RemoteProbeStatus: Codable {
         state = State(payload.state)
         detail = payload.detail
         runtime = payload.runtime
-        dropped = Count(payload.dropped)
+        dropped = payload.dropped.map(Count.init)
     }
 
     var mapped: Event.ProbeStatus {
@@ -348,11 +351,6 @@ private struct Count: Codable {
 
     init(_ value: Int) {
         self.value = value
-    }
-
-    init?(_ value: Int?) {
-        guard let value else { return nil }
-        self.init(value)
     }
 
     init(from decoder: any Decoder) throws {
