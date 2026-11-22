@@ -161,4 +161,41 @@ final class SessionAggregatorTests: XCTestCase {
         XCTAssertEqual(session?.toolCount, 2)
         XCTAssertEqual(session?.instructionsTokens, 120)
     }
+
+    func test_apply_sessionEndedEndsTheSession() {
+        var sut = SessionAggregator()
+        let key = sut.apply(makeEvent(.sessionStarted(.init(session: "100-1")), origin: .init(pid: 100), timestamp: 10))
+        XCTAssertEqual(key.flatMap(sut.session)?.hasEnded, false)
+
+        sut.apply(makeEvent(.sessionEnded(.init(session: "100-1")), origin: .init(pid: 100), timestamp: 20))
+
+        let session = key.flatMap(sut.session)
+        XCTAssertEqual(session?.endedAt, 20)
+        XCTAssertEqual(session?.hasEnded, true)
+    }
+
+    func test_apply_sessionEndedKeepsTheLaterOfTwoEnds() {
+        for (first, second) in [(20.0, 30.0), (30.0, 20.0)] {
+            var sut = SessionAggregator()
+            let key = sut.apply(makeEvent(.sessionEnded(.init(session: "100-1")), origin: .init(pid: 100), timestamp: first))
+
+            sut.apply(makeEvent(.sessionEnded(.init(session: "100-1")), origin: .init(pid: 100), timestamp: second))
+
+            XCTAssertEqual(key.flatMap(sut.session)?.endedAt, 30, "ends at \(first) then \(second)")
+        }
+    }
+
+    func test_apply_keepsAnEndedSessionEndedWhileLaterEventsStillUpdateIt() {
+        var sut = SessionAggregator()
+        let key = sut.apply(makeEvent(.sessionEnded(.init(session: "100-1")), origin: .init(pid: 100), timestamp: 20))
+
+        sut.apply(makeEvent(.sessionStarted(.init(session: "100-1", model: "system")), origin: .init(pid: 100), timestamp: 30))
+        sut.apply(makeEvent(.requestStarted(.init(session: "100-1", request: "100-1-1")), origin: .init(pid: 100, process: "App"), timestamp: 40))
+
+        let session = key.flatMap(sut.session)
+        XCTAssertEqual(session?.endedAt, 20)
+        XCTAssertEqual(session?.model, "system")
+        XCTAssertEqual(session?.process, "App")
+        XCTAssertEqual(session?.lastActivity, 40)
+    }
 }

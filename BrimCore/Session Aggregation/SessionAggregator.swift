@@ -14,13 +14,18 @@ public struct SessionAggregator: Sendable {
         var session = sessions[key] ?? Session(key: key, isImplicit: true, startedAt: event.timestamp, lastActivity: event.timestamp)
 
         session.refresh(from: event)
-        if case let .sessionStarted(payload) = event.payload {
+        switch event.payload {
+        case let .sessionStarted(payload):
             session.isImplicit = false
             session.startedAt = min(session.startedAt, event.timestamp)
             session.model = payload.model ?? session.model
             session.contextSize = payload.contextSize ?? session.contextSize
             session.toolCount = payload.toolCount ?? session.toolCount
             session.instructionsTokens = payload.instructionsTokens ?? session.instructionsTokens
+        case .sessionEnded:
+            session.endedAt = max(session.endedAt ?? event.timestamp, event.timestamp)
+        case .requestStarted, .requestCompleted, .transcriptMeasured, .setupMeasured, .contextExceeded, .probeStatus, .unknown:
+            break
         }
         sessions[key] = session
         return key

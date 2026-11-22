@@ -31,6 +31,7 @@ public struct Session: Sendable, Hashable {
     public var startedAt: Double
     /// The latest event time applied to the session. Never moves back.
     public var lastActivity: Double
+    public var endedAt: Double?
 
     public init(
         key: Key,
@@ -43,7 +44,8 @@ public struct Session: Sendable, Hashable {
         instructionsTokens: Int? = nil,
         isImplicit: Bool,
         startedAt: Double,
-        lastActivity: Double
+        lastActivity: Double,
+        endedAt: Double? = nil
     ) {
         self.key = key
         self.bundleID = bundleID
@@ -56,7 +58,10 @@ public struct Session: Sendable, Hashable {
         self.isImplicit = isImplicit
         self.startedAt = startedAt
         self.lastActivity = lastActivity
+        self.endedAt = endedAt
     }
+
+    public var hasEnded: Bool { endedAt != nil }
 }
 
 extension Session.Key: CustomStringConvertible {
