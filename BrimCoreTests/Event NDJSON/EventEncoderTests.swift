@@ -57,6 +57,16 @@ final class EventEncoderTests: XCTestCase {
             #"{"data":{"detail":"/usr/lib/swift","state":"hooked"},\#(origin),"source":"probe","ts":1760178000123,"type":"probe.status","v":1}"#)
     }
 
+    func test_fractionalTimestampsAndDurations_surviveARoundTripExactly() throws {
+        let line = #"{"data":{"request":"4242-1-3","session":"4242-1","timing":{"durationMs":812.25,"ttftMs":0.1}},"origin":{"pid":4242},"source":"probe","ts":1791881039194.4329,"type":"request.completed","v":1}"#
+
+        let event = try EventMapper.map(Data(line.utf8))
+
+        XCTAssertEqual(try encoded(event), line)
+        XCTAssertEqual(try EventMapper.map(EventEncoder.encode(event)), event)
+        XCTAssertEqual(event.timestamp, 1_791_881_039_194.4329)
+    }
+
     // MARK: - Helpers
 
     private let origin = #""origin":{"bundleID":"com.example.Sample","pid":4242,"process":"SignalSample","udid":"8A1F0C3E-0000-4000-8000-000000000001"}"#
