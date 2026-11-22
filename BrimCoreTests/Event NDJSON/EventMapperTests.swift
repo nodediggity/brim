@@ -60,6 +60,17 @@ final class EventMapperTests: XCTestCase {
         XCTAssertEqual(event, Event(version: 1, timestamp: 1_760_178_000_123, source: .probe, origin: .init(pid: 4242), payload: .unknown(type: "x")))
     }
 
+    func test_map_toleratesWhitespaceAroundTheObjectAndATrailingCarriageReturn() throws {
+        let object = #"{"v":1,"ts":1760178000123,"source":"probe","origin":{"pid":4242},"type":"session.ended","data":{"session":"4242-1"}}"#
+
+        for line in [object + "\r", "  " + object + " \t", "\t" + object + "\r\n", " " + object + " \r"] {
+            XCTAssertEqual(
+                try EventMapper.map(Data(line.utf8)),
+                makeEvent(.sessionEnded(.init(session: "4242-1"))),
+                "for \(line.debugDescription)")
+        }
+    }
+
     func test_map_decodesTheEnvelopeOriginTimestampAndSource() throws {
         let line = #"{"v":1,"ts":1791881039194.4329,"source":"trace.v2","origin":{"udid":"5A1B-UDID","pid":4242,"bundleID":"com.example.Sample","process":"Sample"},"type":"session.ended","data":{"session":"4242-1"}}"#
 
