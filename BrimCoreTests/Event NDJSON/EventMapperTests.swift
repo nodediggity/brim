@@ -59,4 +59,44 @@ final class EventMapperTests: XCTestCase {
 
         XCTAssertEqual(event, Event(version: 1, timestamp: 1_760_178_000_123, source: .probe, origin: .init(pid: 4242), payload: .unknown(type: "x")))
     }
+
+    func test_map_decodesTheEnvelopeOriginTimestampAndSource() throws {
+        let line = #"{"v":1,"ts":1791881039194.4329,"source":"trace.v2","origin":{"udid":"5A1B-UDID","pid":4242,"bundleID":"com.example.Sample","process":"Sample"},"type":"session.ended","data":{"session":"4242-1"}}"#
+
+        let event = try EventMapper.map(Data(line.utf8))
+
+        XCTAssertEqual(event.timestamp, 1_791_881_039_194.4329)
+        XCTAssertEqual(event.source, Event.SourceKind(rawValue: "trace.v2"))
+        XCTAssertEqual(event.origin, Event.Origin(udid: "5A1B-UDID", pid: 4242, bundleID: "com.example.Sample", process: "Sample"))
+    }
+
+    func test_map_decodesSessionStarted() throws {
+        let full = #"{"session":"4242-1","model":"system","contextSize":4096,"toolCount":2,"instructionsTokens":120}"#
+        let minimal = #"{"session":"4242-1"}"#
+
+        XCTAssertEqual(
+            try EventMapper.map(makeLine(type: "session.started", data: full)),
+            makeEvent(.sessionStarted(.init(session: "4242-1", model: "system", contextSize: 4096, toolCount: 2, instructionsTokens: 120))))
+        XCTAssertEqual(
+            try EventMapper.map(makeLine(type: "session.started", data: minimal)),
+            makeEvent(.sessionStarted(.init(session: "4242-1"))))
+    }
+
+    func test_map_throwsMalformedOnAKnownTypeWithoutData() {
+        let line = Data(#"{"v":1,"ts":1760178000123,"source":"probe","origin":{"pid":4242},"type":"session.started"}"#.utf8)
+
+        XCTAssertThrowsError(try EventMapper.map(line)) { error in
+            XCTAssertEqual(error as? EventMapper.Error, .malformed("missing key 'data'"))
+        }
+    }
+
+    // MARK: - Helpers
+
+    private func makeLine(type: String, data: String) -> Data {
+        Data(#"{"v":1,"ts":1760178000123,"source":"probe","origin":{"pid":4242},"type":"\#(type)","data":\#(data)}"#.utf8)
+    }
+
+    private func makeEvent(_ payload: Event.Payload) -> Event {
+        Event(timestamp: 1_760_178_000_123, source: .probe, origin: .init(pid: 4242), payload: payload)
+    }
 }

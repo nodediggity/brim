@@ -15,10 +15,10 @@ public final class EventMapper {
         let ts: Double
         let source: String
         let origin: RemoteOrigin
-        let type: String
+        let payload: Event.Payload
 
         private enum CodingKeys: String, CodingKey {
-            case v, ts, source, origin, type
+            case v, ts, source, origin, type, data
         }
 
         /// Reads `v` first, so a line at another version is unsupported even if the rest is malformed.
@@ -30,7 +30,14 @@ public final class EventMapper {
             ts = try container.decode(Double.self, forKey: .ts)
             source = try container.decode(String.self, forKey: .source)
             origin = try container.decode(RemoteOrigin.self, forKey: .origin)
-            type = try container.decode(String.self, forKey: .type)
+            let type = try container.decode(String.self, forKey: .type)
+
+            switch type {
+            case Event.SessionStarted.type:
+                payload = .sessionStarted(try container.decode(RemoteSessionStarted.self, forKey: .data).mapped)
+            default:
+                payload = .unknown(type: type)
+            }
         }
     }
 
@@ -40,8 +47,20 @@ public final class EventMapper {
         let bundleID: String?
         let process: String?
 
-        var model: Event.Origin {
+        var mapped: Event.Origin {
             Event.Origin(udid: udid, pid: pid, bundleID: bundleID, process: process)
+        }
+    }
+
+    private struct RemoteSessionStarted: Decodable {
+        let session: String
+        let model: String?
+        let contextSize: Int?
+        let toolCount: Int?
+        let instructionsTokens: Int?
+
+        var mapped: Event.SessionStarted {
+            Event.SessionStarted(session: SessionID(rawValue: session), model: model, contextSize: contextSize, toolCount: toolCount, instructionsTokens: instructionsTokens)
         }
     }
 
@@ -63,8 +82,8 @@ public final class EventMapper {
             version: Event.currentVersion,
             timestamp: root.ts,
             source: Event.SourceKind(rawValue: root.source),
-            origin: root.origin.model,
-            payload: .unknown(type: root.type))
+            origin: root.origin.mapped,
+            payload: root.payload)
     }
 
     /// `missing key '<key>' at <path>`, or the decoder's description followed by ` at <path>`.
