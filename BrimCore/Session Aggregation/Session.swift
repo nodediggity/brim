@@ -25,6 +25,11 @@ public struct Session: Sendable, Hashable {
     public var contextSize: Int?
     public var toolCount: Int?
     public var instructionsTokens: Int?
+    public var toolDefinitionsTokens: Int?
+    /// What a structured response's schema adds to a prompt.
+    public var outputFormatTokens: Int?
+    /// A setup measurement arrived, so a setup part without a value is zero rather than unknown.
+    public var setupMeasured: Bool
     /// Created by an event other than `session.started`, and no `session.started` has arrived since.
     public var isImplicit: Bool
     /// In milliseconds since the Unix epoch, like every time here.
@@ -42,6 +47,9 @@ public struct Session: Sendable, Hashable {
         contextSize: Int? = nil,
         toolCount: Int? = nil,
         instructionsTokens: Int? = nil,
+        toolDefinitionsTokens: Int? = nil,
+        outputFormatTokens: Int? = nil,
+        setupMeasured: Bool = false,
         isImplicit: Bool,
         startedAt: Double,
         lastActivity: Double,
@@ -55,10 +63,18 @@ public struct Session: Sendable, Hashable {
         self.contextSize = contextSize
         self.toolCount = toolCount
         self.instructionsTokens = instructionsTokens
+        self.toolDefinitionsTokens = toolDefinitionsTokens
+        self.outputFormatTokens = outputFormatTokens
+        self.setupMeasured = setupMeasured
         self.isImplicit = isImplicit
         self.startedAt = startedAt
         self.lastActivity = lastActivity
         self.endedAt = endedAt
+    }
+
+    /// The fixed part of the context: instructions, tool definitions and output format, each unknown one counted as 0.
+    public var setupTokens: Int {
+        (instructionsTokens ?? 0) + (toolDefinitionsTokens ?? 0) + (outputFormatTokens ?? 0)
     }
 
     public var hasEnded: Bool { endedAt != nil }

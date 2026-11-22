@@ -24,7 +24,13 @@ public struct SessionAggregator: Sendable {
             session.instructionsTokens = payload.instructionsTokens ?? session.instructionsTokens
         case .sessionEnded:
             session.endedAt = max(session.endedAt ?? event.timestamp, event.timestamp)
-        case .requestStarted, .requestCompleted, .transcriptMeasured, .setupMeasured, .contextExceeded, .probeStatus, .unknown:
+        case let .setupMeasured(payload):
+            session.setupMeasured = true
+            session.instructionsTokens = payload.instructions ?? session.instructionsTokens
+            session.toolDefinitionsTokens = payload.toolDefinitions ?? session.toolDefinitionsTokens
+            session.toolCount = payload.toolCount ?? session.toolCount
+            session.outputFormatTokens = payload.outputFormat ?? session.outputFormatTokens
+        case .requestStarted, .requestCompleted, .transcriptMeasured, .contextExceeded, .probeStatus, .unknown:
             break
         }
         sessions[key] = session

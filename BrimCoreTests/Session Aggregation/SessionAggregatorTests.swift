@@ -198,4 +198,41 @@ final class SessionAggregatorTests: XCTestCase {
         XCTAssertEqual(session?.process, "App")
         XCTAssertEqual(session?.lastActivity, 40)
     }
+
+    func test_apply_setupMeasuredReplacesEachPartItHas() {
+        var sut = SessionAggregator()
+        let key = sut.apply(makeEvent(.sessionStarted(.init(session: "100-1")), origin: .init(pid: 100), timestamp: 10))
+        XCTAssertEqual(key.flatMap(sut.session)?.setupMeasured, false)
+
+        sut.apply(makeEvent(.setupMeasured(.init(session: "100-1", instructions: 412, toolDefinitions: 300, toolCount: 3, outputFormat: 50, exactness: .counted)), origin: .init(pid: 100), timestamp: 20))
+        sut.apply(makeEvent(.setupMeasured(.init(session: "100-1", toolDefinitions: 320, exactness: .counted)), origin: .init(pid: 100), timestamp: 30))
+
+        let session = key.flatMap(sut.session)
+        XCTAssertEqual(session?.instructionsTokens, 412)
+        XCTAssertEqual(session?.toolDefinitionsTokens, 320)
+        XCTAssertEqual(session?.toolCount, 3)
+        XCTAssertEqual(session?.outputFormatTokens, 50)
+        XCTAssertEqual(session?.setupMeasured, true)
+    }
+
+    func test_apply_setupMeasuredWithNoPartsStillMarksTheSetupMeasured() {
+        var sut = SessionAggregator()
+
+        let key = sut.apply(makeEvent(.setupMeasured(.init(session: "100-1", exactness: .counted)), origin: .init(pid: 100), timestamp: 10))
+
+        XCTAssertEqual(key.flatMap(sut.session)?.setupMeasured, true)
+    }
+
+    func test_apply_takesToolCountAndInstructionsFromWhicheverEventArrivedLastWithAValue() {
+        var sut = SessionAggregator()
+        let key = sut.apply(makeEvent(.sessionStarted(.init(session: "100-1", toolCount: 2, instructionsTokens: 120)), origin: .init(pid: 100), timestamp: 30))
+
+        sut.apply(makeEvent(.setupMeasured(.init(session: "100-1", instructions: 412, toolCount: 3, exactness: .counted)), origin: .init(pid: 100), timestamp: 20))
+        XCTAssertEqual(key.flatMap(sut.session)?.toolCount, 3)
+        XCTAssertEqual(key.flatMap(sut.session)?.instructionsTokens, 412)
+
+        sut.apply(makeEvent(.sessionStarted(.init(session: "100-1", toolCount: 5)), origin: .init(pid: 100), timestamp: 10))
+        XCTAssertEqual(key.flatMap(sut.session)?.toolCount, 5)
+        XCTAssertEqual(key.flatMap(sut.session)?.instructionsTokens, 412)
+    }
 }
