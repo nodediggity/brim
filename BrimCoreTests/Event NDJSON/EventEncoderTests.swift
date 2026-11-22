@@ -49,6 +49,16 @@ final class EventEncoderTests: XCTestCase {
             #"{"data":{"request":"4242-1-3","session":"4242-1","text":{"prompt":"Hi"}},\#(origin),"source":"probe","ts":1760178000123,"type":"request.completed","v":1}"#)
     }
 
+    func test_encode_leavesOutTextWithNeitherPromptNorResponse() throws {
+        for text in [Event.RequestText(), Event.RequestText(truncated: true)] {
+            let event = makeEvent(.requestCompleted(.init(session: "4242-1", request: "4242-1-3", text: text)))
+
+            XCTAssertEqual(
+                try encoded(event),
+                #"{"data":{"request":"4242-1-3","session":"4242-1"},\#(origin),"source":"probe","ts":1760178000123,"type":"request.completed","v":1}"#)
+        }
+    }
+
     func test_encode_doesNotEscapeForwardSlashes() throws {
         let event = makeEvent(.probeStatus(.init(state: .hooked, detail: "/usr/lib/swift")))
 

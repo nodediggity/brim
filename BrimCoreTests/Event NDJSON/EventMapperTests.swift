@@ -140,6 +140,17 @@ final class EventMapperTests: XCTestCase {
             makeEvent(.requestCompleted(.init(session: "4242-1", request: "4242-1-3", text: .init(prompt: "Hi", truncated: false)))))
     }
 
+    func test_map_decodesTextWithNeitherPromptNorResponseAsNoText() throws {
+        for text in ["{}", #"{"truncated":true}"#] {
+            let data = #"{"session":"4242-1","request":"4242-1-3","text":\#(text)}"#
+
+            XCTAssertEqual(
+                try EventMapper.map(makeLine(type: "request.completed", data: data)),
+                makeEvent(.requestCompleted(.init(session: "4242-1", request: "4242-1-3"))),
+                "for text \(text)")
+        }
+    }
+
     func test_map_throwsMalformedOnAnUnknownExactness() {
         let line = makeLine(type: "request.completed", data: #"{"session":"4242-1","request":"4242-1-3","usage":{"total":352,"exactness":"precise"}}"#)
 

@@ -170,7 +170,7 @@ private struct RemoteRequestCompleted: Codable {
         usage = payload.usage.map(RemoteTokenUsage.init)
         timing = payload.timing.map(RemoteRequestTiming.init)
         contextSize = Count(payload.contextSize)
-        text = payload.text.map(RemoteRequestText.init)
+        text = payload.text.flatMap(RemoteRequestText.init)
     }
 
     var mapped: Event.RequestCompleted {
@@ -224,14 +224,18 @@ private struct RemoteRequestText: Codable {
     /// Written only when `true`; absent means not truncated.
     let truncated: Bool?
 
-    init(_ text: Event.RequestText) {
+    /// `nil` when there is neither a prompt nor a response: no `text` object is written.
+    init?(_ text: Event.RequestText) {
+        guard text.prompt != nil || text.response != nil else { return nil }
         prompt = text.prompt
         response = text.response
         truncated = text.truncated ? true : nil
     }
 
-    var mapped: Event.RequestText {
-        Event.RequestText(prompt: prompt, response: response, truncated: truncated ?? false)
+    /// `nil` for a `text` object with neither a prompt nor a response.
+    var mapped: Event.RequestText? {
+        guard prompt != nil || response != nil else { return nil }
+        return Event.RequestText(prompt: prompt, response: response, truncated: truncated ?? false)
     }
 }
 
