@@ -32,9 +32,19 @@ final class StoragePolicyTests: XCTestCase {
     }
 
     func test_storable_removesCapturedTextAndNothingElseWhenCaptureIsOff() {
-        let event = makeEvent(.requestCompleted(completedWith(text: .init(prompt: "Hi", response: "Hello", truncated: true))))
+        let origin = Event.Origin(udid: "8A1F0C3E-0000-4000-8000-000000000001", pid: 4242, bundleID: "com.example.Sample", process: "SignalSample")
+        let texts: [Event.RequestText] = [
+            .init(prompt: "Hi", response: "Hello", truncated: true),
+            .init(prompt: "Hi"),
+            .init(response: "Hello"),
+            .init(truncated: true),
+        ]
 
-        XCTAssertEqual(StoragePolicy(captureText: false).storable(event), makeEvent(.requestCompleted(completedWith(text: nil))))
+        for text in texts {
+            let event = makeEvent(.requestCompleted(completedWith(text: text)), origin: origin)
+
+            XCTAssertEqual(StoragePolicy(captureText: false).storable(event), makeEvent(.requestCompleted(completedWith(text: nil)), origin: origin), "\(text)")
+        }
     }
 
     func test_storable_keepsCapturedTextWhenCaptureIsOn() {
