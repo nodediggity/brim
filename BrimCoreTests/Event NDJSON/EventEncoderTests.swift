@@ -67,6 +67,19 @@ final class EventEncoderTests: XCTestCase {
         XCTAssertEqual(event.timestamp, 1_791_881_039_194.4329)
     }
 
+    func test_encodeSequence_endsEveryEventWithANewlineIncludingTheLast() throws {
+        let first = makeEvent(.sessionEnded(.init(session: "4242-1")))
+        let second = makeEvent(.sessionEnded(.init(session: "4242-2")))
+
+        let ndjson = try EventEncoder.encode([first, second])
+
+        XCTAssertEqual(ndjson, try EventEncoder.encode(first) + Data("\n".utf8) + EventEncoder.encode(second) + Data("\n".utf8))
+    }
+
+    func test_encodeSequence_writesNothingForNoEvents() throws {
+        XCTAssertEqual(try EventEncoder.encode([Event]()), Data())
+    }
+
     // MARK: - Helpers
 
     private let origin = #""origin":{"bundleID":"com.example.Sample","pid":4242,"process":"SignalSample","udid":"8A1F0C3E-0000-4000-8000-000000000001"}"#
