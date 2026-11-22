@@ -12,6 +12,10 @@ public struct Session: Sendable, Hashable {
             self.pid = pid
             self.session = session
         }
+
+        init(origin: Event.Origin, session: SessionID) {
+            self.init(udid: origin.udid, pid: origin.pid, session: session)
+        }
     }
 
     public var key: Key
@@ -78,6 +82,36 @@ public struct Session: Sendable, Hashable {
     }
 
     public var hasEnded: Bool { endedAt != nil }
+}
+
+extension Session {
+    /// Folds one event for this session into it. Events are applied in arrival order.
+    mutating func apply(_ event: Event) {
+        bundleID = event.origin.bundleID ?? bundleID
+        process = event.origin.process ?? process
+        sources.insert(event.source)
+        lastActivity = max(lastActivity, event.timestamp)
+
+        switch event.payload {
+        case let .sessionStarted(payload):
+            isImplicit = false
+            startedAt = min(startedAt, event.timestamp)
+            model = payload.model ?? model
+            contextSize = payload.contextSize ?? contextSize
+            toolCount = payload.toolCount ?? toolCount
+            instructionsTokens = payload.instructionsTokens ?? instructionsTokens
+        case .sessionEnded:
+            endedAt = max(endedAt ?? event.timestamp, event.timestamp)
+        case let .setupMeasured(payload):
+            setupMeasured = true
+            instructionsTokens = payload.instructions ?? instructionsTokens
+            toolDefinitionsTokens = payload.toolDefinitions ?? toolDefinitionsTokens
+            toolCount = payload.toolCount ?? toolCount
+            outputFormatTokens = payload.outputFormat ?? outputFormatTokens
+        case .requestStarted, .requestCompleted, .transcriptMeasured, .contextExceeded, .probeStatus, .unknown:
+            break
+        }
+    }
 }
 
 extension Session.Key: CustomStringConvertible {
