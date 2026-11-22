@@ -18,6 +18,7 @@ extension Event {
         /// Cuts each field to `limit` characters, marking the text truncated if it had to.
         /// Empty fields are left out; `nil` when both are.
         public init?(capturing prompt: String?, response: String?, limit: Int = RequestText.limit) {
+            precondition(limit > 0, "A capture limit must be positive")
             let prompt = Captured(prompt, limit: limit)
             let response = Captured(response, limit: limit)
             guard prompt.text != nil || response.text != nil else { return nil }
@@ -40,7 +41,11 @@ private struct Captured {
             (self.text, wasCut) = (nil, false)
             return
         }
-        wasCut = text.count > limit
-        self.text = wasCut ? String(text.prefix(limit)) : text
+        // Stops at the limit instead of counting every character of a long capture.
+        guard let end = text.index(text.startIndex, offsetBy: limit, limitedBy: text.endIndex), end < text.endIndex else {
+            (self.text, wasCut) = (text, false)
+            return
+        }
+        (self.text, wasCut) = (String(text[..<end]), true)
     }
 }
