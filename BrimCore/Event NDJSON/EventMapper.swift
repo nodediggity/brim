@@ -1,7 +1,7 @@
 import Foundation
 
 public enum EventMapper {
-    public enum Error: Swift.Error, Equatable {
+    public enum Error: Swift.Error, Hashable {
         case invalidUTF8
         case unsupportedVersion(Int)
         case malformed(String)
