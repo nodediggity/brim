@@ -6,10 +6,10 @@ extension Event {
 
         public var prompt: String?
         public var response: String?
-        /// `true` when a field was cut to the limit; absent otherwise.
-        public var truncated: Bool?
+        /// Whether a field was cut to the limit. Only `true` is ever written to the wire.
+        public var truncated: Bool
 
-        public init(prompt: String? = nil, response: String? = nil, truncated: Bool? = nil) {
+        public init(prompt: String? = nil, response: String? = nil, truncated: Bool = false) {
             self.prompt = prompt
             self.response = response
             self.truncated = truncated
@@ -25,7 +25,7 @@ extension Event {
             self.init(
                 prompt: prompt.text,
                 response: response.text,
-                truncated: prompt.wasCut || response.wasCut ? true : nil
+                truncated: prompt.wasCut || response.wasCut
             )
         }
     }

@@ -6,7 +6,7 @@ final class EventRequestTextTests: XCTestCase {
         let text = Event.RequestText(capturing: "abc", response: "de", limit: 3)
 
         XCTAssertEqual(text, Event.RequestText(prompt: "abc", response: "de"))
-        XCTAssertNil(text?.truncated)
+        XCTAssertEqual(text?.truncated, false)
     }
 
     func test_capturing_cutsALongPromptToTheLimitAndMarksItTruncated() {
