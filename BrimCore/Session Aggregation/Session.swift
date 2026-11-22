@@ -115,23 +115,28 @@ extension Session {
             toolCount = payload.toolCount ?? toolCount
             outputFormatTokens = payload.outputFormat ?? outputFormatTokens
         case let .requestStarted(payload):
-            requests.append(Request(id: payload.request, startedAt: event.timestamp, sources: [event.source]))
+            resolve(Request(id: payload.request, startedAt: event.timestamp, sources: [event.source]))
         case let .requestCompleted(payload):
-            let index = indexOfRequest(payload.request, addingOneStartedAt: event.timestamp - (payload.timing?.durationMs ?? 0), source: event.source)
-            requests[index].completedAt = event.timestamp
-            requests[index].usage = payload.usage
-            requests[index].timing = payload.timing
-            requests[index].text = payload.text
+            resolve(Request(
+                id: payload.request,
+                startedAt: event.timestamp - (payload.timing?.durationMs ?? 0),
+                completedAt: event.timestamp,
+                usage: payload.usage,
+                timing: payload.timing,
+                text: payload.text,
+                sources: [event.source]))
         case .transcriptMeasured, .contextExceeded, .probeStatus, .unknown:
             break
         }
     }
 
-    /// The index of the request with `id`, adding it first when the session has none.
-    private mutating func indexOfRequest(_ id: RequestID, addingOneStartedAt startedAt: Double, source: Event.SourceKind) -> Int {
-        if let index = requests.firstIndex(where: { $0.id == id }) { return index }
-        requests.append(Request(id: id, startedAt: startedAt, sources: [source]))
-        return requests.endIndex - 1
+    /// Merges one event's report of a request into the request with the same id, or adds it.
+    private mutating func resolve(_ report: Request) {
+        if let index = requests.firstIndex(where: { $0.id == report.id }) {
+            requests[index].merge(report)
+        } else {
+            requests.append(report)
+        }
     }
 }
 

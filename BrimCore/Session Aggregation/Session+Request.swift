@@ -23,3 +23,22 @@ extension Session {
         public var isCompleted: Bool { completedAt != nil }
     }
 }
+
+extension Session.Request {
+    /// Folds a later report of the same request into it.
+    mutating func merge(_ report: Session.Request) {
+        startedAt = min(startedAt, report.startedAt)
+        completedAt = completedAt ?? report.completedAt
+        if let offered = report.usage, usage.map({ offered.exactness > $0.exactness }) ?? true {
+            usage = offered
+        }
+        timing = Self.filling(timing, from: report.timing)
+        text = text ?? report.text
+        sources.formUnion(report.sources)
+    }
+
+    private static func filling(_ timing: Event.RequestTiming?, from other: Event.RequestTiming?) -> Event.RequestTiming? {
+        guard let timing, let other else { return timing ?? other }
+        return Event.RequestTiming(durationMs: timing.durationMs ?? other.durationMs, ttftMs: timing.ttftMs ?? other.ttftMs)
+    }
+}

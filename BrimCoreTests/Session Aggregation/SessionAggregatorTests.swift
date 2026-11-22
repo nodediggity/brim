@@ -223,7 +223,7 @@ final class SessionAggregatorTests: XCTestCase {
 
     func test_apply_requestCompletedCompletesTheRequestAndTheSessionStopsResponding() {
         let usage = Event.TokenUsage(input: 812, output: 140, total: 952, exactness: .exact)
-        let timing = Event.RequestTiming(durationMs: 1830, ttftMs: 420)
+        let timing = Event.RequestTiming(durationMs: 10, ttftMs: 4)
         let text = Event.RequestText(prompt: "Hi", response: "Hello")
 
         let sut = makeSUT(applying: [
@@ -252,6 +252,63 @@ final class SessionAggregatorTests: XCTestCase {
 
             XCTAssertEqual(sut.session(key)?.requests, [Session.Request(id: "4242-1-1", startedAt: 30_000, completedAt: 30_000, timing: timing, sources: [.probe])], "\(String(describing: timing))")
         }
+    }
+
+    func test_apply_moreReportsForARequestKeepTheEarliestStartAndTheFirstCompletion() {
+        let sut = makeSUT(applying: [
+            makeEvent(requestCompleted(timing: .init(durationMs: 5)), timestamp: 30),
+            makeEvent(requestStarted(), timestamp: 20),
+            makeEvent(requestStarted(), timestamp: 22),
+            makeEvent(requestCompleted(timing: .init(durationMs: 30)), timestamp: 40),
+        ])
+
+        let requests = sut.session(key)?.requests
+        XCTAssertEqual(requests?.map(\.id), ["4242-1-1"])
+        XCTAssertEqual(requests?.first?.startedAt, 10)
+        XCTAssertEqual(requests?.first?.completedAt, 30)
+    }
+
+    func test_apply_moreReportsForARequestReplaceItsUsageOnlyWithAStrictlyHigherExactness() {
+        let cases: [(held: Event.Exactness?, offered: Event.Exactness, kept: Event.Exactness)] = [
+            (nil, .estimated, .estimated),
+            (.estimated, .counted, .counted),
+            (.counted, .exact, .exact),
+            (.counted, .counted, .counted),
+            (.exact, .estimated, .exact),
+        ]
+
+        for (held, offered, kept) in cases {
+            let sut = makeSUT(applying: [
+                makeEvent(requestCompleted(usage: held.map { .init(total: 100, exactness: $0) }), timestamp: 30),
+                makeEvent(requestCompleted(usage: .init(total: 200, exactness: offered)), timestamp: 40),
+            ])
+
+            let usage = sut.session(key)?.requests.first?.usage
+            XCTAssertEqual(usage?.exactness, kept, "held \(String(describing: held)), offered \(offered)")
+            XCTAssertEqual(usage?.total, kept == held ? 100 : 200, "held \(String(describing: held)), offered \(offered)")
+        }
+    }
+
+    func test_apply_moreReportsForARequestTakeEachTimingFieldAndTheTextFromTheFirstReportThatHasIt() {
+        let sut = makeSUT(applying: [
+            makeEvent(requestCompleted(), timestamp: 30),
+            makeEvent(requestCompleted(timing: .init(durationMs: 10)), timestamp: 30),
+            makeEvent(requestCompleted(timing: .init(durationMs: 20, ttftMs: 5), text: .init(prompt: "first")), timestamp: 30),
+            makeEvent(requestCompleted(timing: .init(durationMs: 30, ttftMs: 6), text: .init(prompt: "second")), timestamp: 30),
+        ])
+
+        let request = sut.session(key)?.requests.first
+        XCTAssertEqual(request?.timing, .init(durationMs: 10, ttftMs: 5))
+        XCTAssertEqual(request?.text, .init(prompt: "first"))
+    }
+
+    func test_apply_moreReportsForARequestUniteTheirSources() {
+        let sut = makeSUT(applying: [
+            makeEvent(requestStarted(), source: .probe, timestamp: 20),
+            makeEvent(requestCompleted(), source: .log, timestamp: 30),
+        ])
+
+        XCTAssertEqual(sut.session(key)?.requests.first?.sources, [.probe, .log])
     }
 
     func test_apply_endedSessionIsNeverResponding() {
