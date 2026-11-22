@@ -17,10 +17,12 @@ extension Event {
         }
 
         /// `total`, or `input + output` when the producer left `total` out but sent both parts.
+        /// `nil` when the sum would overflow, since the counts come from an untrusted producer.
         public var effectiveTotal: Int? {
             if let total { return total }
             guard let input, let output else { return nil }
-            return input + output
+            let (sum, overflowed) = input.addingReportingOverflow(output)
+            return overflowed ? nil : sum
         }
     }
 }

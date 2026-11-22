@@ -26,6 +26,12 @@ final class EventTokenUsageTests: XCTestCase {
         XCTAssertEqual(usage.effectiveTotal, 952)
     }
 
+    func test_effectiveTotal_isNilWhenInputPlusOutputOverflows() {
+        let usage = makeUsage(input: .max, output: 1)
+
+        XCTAssertNil(usage.effectiveTotal)
+    }
+
     // MARK: - Helpers
 
     private func makeUsage(input: Int? = nil, cached: Int? = nil, output: Int? = nil, total: Int? = nil) -> Event.TokenUsage {
