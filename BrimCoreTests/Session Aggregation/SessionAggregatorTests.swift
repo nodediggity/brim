@@ -311,6 +311,50 @@ final class SessionAggregatorTests: XCTestCase {
         XCTAssertEqual(sut.session(key)?.requests.first?.sources, [.probe, .log])
     }
 
+    func test_apply_keepsRequestsInStartOrderWhenACompletionArrivesFirst() {
+        let sut = makeSUT(applying: [
+            makeEvent(started(), timestamp: 10),
+            makeEvent(requestStarted("r2"), timestamp: 40),
+            makeEvent(requestCompleted("r1", usage: .init(total: 100, exactness: .exact), timing: .init(durationMs: 15)), timestamp: 35),
+            makeEvent(requestStarted("r1"), timestamp: 20),
+        ])
+
+        let session = sut.session(key)
+        XCTAssertEqual(session?.requests.map(\.id), ["r1", "r2"])
+        XCTAssertEqual(session?.requests.first?.startedAt, 20)
+        XCTAssertEqual(session?.requests.first?.isCompleted, true)
+        XCTAssertEqual(session?.isResponding, true)
+    }
+
+    func test_apply_insertsANewRequestBeforeTheFirstThatStartsLaterSoEqualStartsKeepTheirArrivalOrder() {
+        let sut = makeSUT(applying: [
+            makeEvent(requestStarted("r1"), timestamp: 30),
+            makeEvent(requestStarted("r2"), timestamp: 10),
+            makeEvent(requestStarted("r3"), timestamp: 20),
+            makeEvent(requestStarted("r4"), timestamp: 20),
+            makeEvent(requestCompleted("r5"), timestamp: 20),
+        ])
+
+        XCTAssertEqual(sut.session(key)?.requests.map(\.id), ["r2", "r3", "r4", "r5", "r1"])
+    }
+
+    func test_apply_movesARequestWhoseStartAnUpdateLowersAndLeavesTheOthersInPlace() {
+        let sut = makeSUT(applying: [
+            makeEvent(requestStarted("r1"), timestamp: 20),
+            makeEvent(requestStarted("r2"), timestamp: 20),
+            makeEvent(requestStarted("r3"), timestamp: 30),
+            makeEvent(requestStarted("r4"), timestamp: 40),
+            makeEvent(requestStarted("r5"), timestamp: 50),
+            makeEvent(requestCompleted("r1", timing: .init(durationMs: 20)), timestamp: 50),
+            makeEvent(requestCompleted("r4", timing: .init(durationMs: 30)), timestamp: 50),
+            makeEvent(requestCompleted("r5", timing: .init(durationMs: 55)), timestamp: 60),
+        ])
+
+        let requests = sut.session(key)?.requests
+        XCTAssertEqual(requests?.map(\.id), ["r5", "r1", "r2", "r4", "r3"])
+        XCTAssertEqual(requests?.map(\.startedAt), [5, 20, 20, 20, 30])
+    }
+
     func test_apply_endedSessionIsNeverResponding() {
         let sut = makeSUT(applying: [
             makeEvent(requestStarted(), timestamp: 20),
@@ -355,12 +399,12 @@ final class SessionAggregatorTests: XCTestCase {
         .sessionEnded(.init(session: key.session))
     }
 
-    private func requestStarted() -> Event.Payload {
-        .requestStarted(.init(session: key.session, request: "4242-1-1"))
+    private func requestStarted(_ request: RequestID = "4242-1-1") -> Event.Payload {
+        .requestStarted(.init(session: key.session, request: request))
     }
 
-    private func requestCompleted(usage: Event.TokenUsage? = nil, timing: Event.RequestTiming? = nil, text: Event.RequestText? = nil) -> Event.Payload {
-        .requestCompleted(.init(session: key.session, request: "4242-1-1", usage: usage, timing: timing, text: text))
+    private func requestCompleted(_ request: RequestID = "4242-1-1", usage: Event.TokenUsage? = nil, timing: Event.RequestTiming? = nil, text: Event.RequestText? = nil) -> Event.Payload {
+        .requestCompleted(.init(session: key.session, request: request, usage: usage, timing: timing, text: text))
     }
 
     private func transcriptMeasured() -> Event.Payload {

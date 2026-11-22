@@ -131,12 +131,22 @@ extension Session {
     }
 
     /// Merges one event's report of a request into the request with the same id, or adds it.
+    /// The requests stay in start order: a request whose start the report lowers moves.
     private mutating func resolve(_ report: Request) {
-        if let index = requests.firstIndex(where: { $0.id == report.id }) {
-            requests[index].merge(report)
-        } else {
-            requests.append(report)
+        guard let index = requests.firstIndex(where: { $0.id == report.id }) else {
+            return insertInStartOrder(report)
         }
+        let start = requests[index].startedAt
+        requests[index].merge(report)
+        if requests[index].startedAt < start {
+            insertInStartOrder(requests.remove(at: index))
+        }
+    }
+
+    /// Before the first request that starts strictly later, so equal starts keep their arrival order.
+    private mutating func insertInStartOrder(_ request: Request) {
+        let index = requests.firstIndex { $0.startedAt > request.startedAt } ?? requests.endIndex
+        requests.insert(request, at: index)
     }
 }
 
