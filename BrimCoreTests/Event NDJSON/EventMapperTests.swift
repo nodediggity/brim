@@ -217,6 +217,46 @@ final class EventMapperTests: XCTestCase {
             makeEvent(.requestCompleted(.init(session: "4242-1", request: "4242-1-3", usage: .init(total: 352, exactness: .exact)))))
     }
 
+    func test_map_throwsMalformedNamingANegativeCount() {
+        let expected: [(type: String, data: String, detail: String)] = [
+            ("session.started", #"{"session":"4242-1","contextSize":-1}"#, "negative value at data.contextSize"),
+            ("session.started", #"{"session":"4242-1","toolCount":-1}"#, "negative value at data.toolCount"),
+            ("session.started", #"{"session":"4242-1","instructionsTokens":-1}"#, "negative value at data.instructionsTokens"),
+            ("request.completed", #"{"session":"4242-1","request":"4242-1-3","usage":{"input":-1,"exactness":"exact"}}"#, "negative value at data.usage.input"),
+            ("request.completed", #"{"session":"4242-1","request":"4242-1-3","usage":{"cached":-1,"exactness":"exact"}}"#, "negative value at data.usage.cached"),
+            ("request.completed", #"{"session":"4242-1","request":"4242-1-3","usage":{"output":-1,"exactness":"exact"}}"#, "negative value at data.usage.output"),
+            ("request.completed", #"{"session":"4242-1","request":"4242-1-3","usage":{"total":-1,"exactness":"exact"}}"#, "negative value at data.usage.total"),
+            ("request.completed", #"{"session":"4242-1","request":"4242-1-3","contextSize":-1}"#, "negative value at data.contextSize"),
+            ("transcript.measured", #"{"session":"4242-1","tokens":-1,"exactness":"counted"}"#, "negative value at data.tokens"),
+            ("transcript.measured", #"{"session":"4242-1","tokens":1,"entries":-1,"exactness":"counted"}"#, "negative value at data.entries"),
+            ("setup.measured", #"{"session":"4242-1","instructions":-1,"exactness":"counted"}"#, "negative value at data.instructions"),
+            ("setup.measured", #"{"session":"4242-1","toolDefinitions":-1,"exactness":"counted"}"#, "negative value at data.toolDefinitions"),
+            ("setup.measured", #"{"session":"4242-1","toolCount":-1,"exactness":"counted"}"#, "negative value at data.toolCount"),
+            ("setup.measured", #"{"session":"4242-1","outputFormat":-1,"exactness":"counted"}"#, "negative value at data.outputFormat"),
+            ("context.exceeded", #"{"tokenCount":-1}"#, "negative value at data.tokenCount"),
+            ("context.exceeded", #"{"contextSize":-1}"#, "negative value at data.contextSize"),
+            ("probe.status", #"{"state":"hooked","dropped":-1}"#, "negative value at data.dropped"),
+        ]
+
+        for (type, data, detail) in expected {
+            XCTAssertThrowsError(try EventMapper.map(makeLine(type: type, data: data)), "for \(data)") { error in
+                XCTAssertEqual(error as? EventMapper.Error, .malformed(detail), "for \(type) \(data)")
+            }
+        }
+    }
+
+    func test_map_acceptsZeroCountsAndNegativeDurations() throws {
+        let data = #"{"session":"4242-1","request":"4242-1-3","usage":{"input":0,"output":0,"exactness":"exact"},"timing":{"durationMs":-2.5,"ttftMs":-1}}"#
+
+        XCTAssertEqual(
+            try EventMapper.map(makeLine(type: "request.completed", data: data)),
+            makeEvent(.requestCompleted(.init(
+                session: "4242-1",
+                request: "4242-1-3",
+                usage: .init(input: 0, output: 0, exactness: .exact),
+                timing: .init(durationMs: -2.5, ttftMs: -1)))))
+    }
+
     func test_map_throwsMalformedOnAMeasurementWithoutItsRequiredKeys() {
         let expected: [(type: String, data: String, detail: String)] = [
             ("transcript.measured", #"{"session":"4242-1","exactness":"counted"}"#, "missing key 'tokens' at data"),

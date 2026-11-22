@@ -73,12 +73,12 @@ public final class EventMapper {
     private struct RemoteSessionStarted: Decodable {
         let session: String
         let model: String?
-        let contextSize: Int?
-        let toolCount: Int?
-        let instructionsTokens: Int?
+        let contextSize: Count?
+        let toolCount: Count?
+        let instructionsTokens: Count?
 
         var mapped: Event.SessionStarted {
-            Event.SessionStarted(session: SessionID(rawValue: session), model: model, contextSize: contextSize, toolCount: toolCount, instructionsTokens: instructionsTokens)
+            Event.SessionStarted(session: SessionID(rawValue: session), model: model, contextSize: contextSize?.value, toolCount: toolCount?.value, instructionsTokens: instructionsTokens?.value)
         }
     }
 
@@ -104,7 +104,7 @@ public final class EventMapper {
         let request: String
         let usage: RemoteTokenUsage?
         let timing: RemoteRequestTiming?
-        let contextSize: Int?
+        let contextSize: Count?
         let text: RemoteRequestText?
 
         var mapped: Event.RequestCompleted {
@@ -113,20 +113,20 @@ public final class EventMapper {
                 request: RequestID(rawValue: request),
                 usage: usage?.mapped,
                 timing: timing?.mapped,
-                contextSize: contextSize,
+                contextSize: contextSize?.value,
                 text: text?.mapped)
         }
     }
 
     private struct RemoteTokenUsage: Decodable {
-        let input: Int?
-        let cached: Int?
-        let output: Int?
-        let total: Int?
+        let input: Count?
+        let cached: Count?
+        let output: Count?
+        let total: Count?
         let exactness: RemoteExactness
 
         var mapped: Event.TokenUsage {
-            Event.TokenUsage(input: input, cached: cached, output: output, total: total, exactness: exactness.mapped)
+            Event.TokenUsage(input: input?.value, cached: cached?.value, output: output?.value, total: total?.value, exactness: exactness.mapped)
         }
     }
 
@@ -151,41 +151,41 @@ public final class EventMapper {
 
     private struct RemoteTranscriptMeasured: Decodable {
         let session: String
-        let tokens: Int
-        let entries: Int?
+        let tokens: Count
+        let entries: Count?
         let exactness: RemoteExactness
 
         var mapped: Event.TranscriptMeasured {
-            Event.TranscriptMeasured(session: SessionID(rawValue: session), tokens: tokens, entries: entries, exactness: exactness.mapped)
+            Event.TranscriptMeasured(session: SessionID(rawValue: session), tokens: tokens.value, entries: entries?.value, exactness: exactness.mapped)
         }
     }
 
     private struct RemoteSetupMeasured: Decodable {
         let session: String
-        let instructions: Int?
-        let toolDefinitions: Int?
-        let toolCount: Int?
-        let outputFormat: Int?
+        let instructions: Count?
+        let toolDefinitions: Count?
+        let toolCount: Count?
+        let outputFormat: Count?
         let exactness: RemoteExactness
 
         var mapped: Event.SetupMeasured {
             Event.SetupMeasured(
                 session: SessionID(rawValue: session),
-                instructions: instructions,
-                toolDefinitions: toolDefinitions,
-                toolCount: toolCount,
-                outputFormat: outputFormat,
+                instructions: instructions?.value,
+                toolDefinitions: toolDefinitions?.value,
+                toolCount: toolCount?.value,
+                outputFormat: outputFormat?.value,
                 exactness: exactness.mapped)
         }
     }
 
     private struct RemoteContextExceeded: Decodable {
         let session: String?
-        let tokenCount: Int?
-        let contextSize: Int?
+        let tokenCount: Count?
+        let contextSize: Count?
 
         var mapped: Event.ContextExceeded {
-            Event.ContextExceeded(session: session.map(SessionID.init(rawValue:)), tokenCount: tokenCount, contextSize: contextSize)
+            Event.ContextExceeded(session: session.map(SessionID.init(rawValue:)), tokenCount: tokenCount?.value, contextSize: contextSize?.value)
         }
     }
 
@@ -207,10 +207,22 @@ public final class EventMapper {
         let state: State
         let detail: String?
         let runtime: String?
-        let dropped: Int?
+        let dropped: Count?
 
         var mapped: Event.ProbeStatus {
-            Event.ProbeStatus(state: state.mapped, detail: detail, runtime: runtime, dropped: dropped)
+            Event.ProbeStatus(state: state.mapped, detail: detail, runtime: runtime, dropped: dropped?.value)
+        }
+    }
+
+    /// A count of tokens or things. A negative value makes the line malformed.
+    private struct Count: Decodable {
+        let value: Int
+
+        init(from decoder: any Decoder) throws {
+            value = try decoder.singleValueContainer().decode(Int.self)
+            guard value >= 0 else {
+                throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "negative value"))
+            }
         }
     }
 
