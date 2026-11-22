@@ -14,12 +14,13 @@ public struct StoragePolicy: Sendable, Hashable {
         switch event.payload {
         case .unknown:
             return nil
-        case var .requestCompleted(payload) where payload.text != nil && !captureText:
+        case var .requestCompleted(payload):
+            guard !captureText else { return event }
             payload.text = nil
             var stripped = event
             stripped.payload = .requestCompleted(payload)
             return stripped
-        case .sessionStarted, .sessionEnded, .requestStarted, .requestCompleted, .transcriptMeasured, .setupMeasured, .contextExceeded, .probeStatus:
+        case .sessionStarted, .sessionEnded, .requestStarted, .transcriptMeasured, .setupMeasured, .contextExceeded, .probeStatus:
             return event
         }
     }
