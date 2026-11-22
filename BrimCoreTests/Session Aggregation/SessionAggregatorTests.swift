@@ -84,4 +84,40 @@ final class SessionAggregatorTests: XCTestCase {
         XCTAssertEqual(session?.sources, [.probe])
         XCTAssertEqual(session?.lastActivity, 20)
     }
+
+    func test_apply_createsAnImplicitSessionFromAnyOtherEventThatNamesOne() {
+        let payloads: [Event.Payload] = [
+            .sessionEnded(.init(session: "100-1")),
+            .requestStarted(.init(session: "100-1", request: "100-1-1")),
+            .requestCompleted(.init(session: "100-1", request: "100-1-1")),
+            .transcriptMeasured(.init(session: "100-1", tokens: 1234, exactness: .counted)),
+            .setupMeasured(.init(session: "100-1", exactness: .counted)),
+            .contextExceeded(.init(session: "100-1")),
+        ]
+        let key = Session.Key(udid: "SIM-A", pid: 100, session: "100-1")
+
+        for payload in payloads {
+            var sut = SessionAggregator()
+
+            XCTAssertEqual(sut.apply(makeEvent(payload, origin: .init(udid: "SIM-A", pid: 100, bundleID: "com.example.App", process: "App"), timestamp: 10)), key, payload.type)
+
+            let session = sut.session(key)
+            XCTAssertEqual(session?.isImplicit, true, payload.type)
+            XCTAssertEqual(session?.startedAt, 10, payload.type)
+            XCTAssertEqual(session?.lastActivity, 10, payload.type)
+            XCTAssertEqual(session?.bundleID, "com.example.App", payload.type)
+            XCTAssertEqual(session?.process, "App", payload.type)
+            XCTAssertEqual(session?.sources, [.probe], payload.type)
+        }
+    }
+
+    func test_apply_neverMovesAnImplicitStart() {
+        var sut = SessionAggregator()
+        let key = sut.apply(makeEvent(.requestStarted(.init(session: "100-1", request: "100-1-1")), origin: .init(pid: 100), timestamp: 20))
+
+        sut.apply(makeEvent(.transcriptMeasured(.init(session: "100-1", tokens: 1234, exactness: .counted)), origin: .init(pid: 100), timestamp: 10))
+        sut.apply(makeEvent(.sessionEnded(.init(session: "100-1")), origin: .init(pid: 100), timestamp: 30))
+
+        XCTAssertEqual(key.flatMap(sut.session)?.startedAt, 20)
+    }
 }

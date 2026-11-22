@@ -11,17 +11,11 @@ public struct SessionAggregator: Sendable {
         guard let sessionID = event.sessionID else { return nil }
 
         let key = Session.Key(udid: event.origin.udid, pid: event.origin.pid, session: sessionID)
-        var session: Session
-        if let existing = sessions[key] {
-            session = existing
-        } else if case .sessionStarted = event.payload {
-            session = Session(key: key, isImplicit: false, startedAt: event.timestamp, lastActivity: event.timestamp)
-        } else {
-            return nil
-        }
+        var session = sessions[key] ?? Session(key: key, isImplicit: true, startedAt: event.timestamp, lastActivity: event.timestamp)
 
         session.refresh(from: event)
         if case let .sessionStarted(payload) = event.payload {
+            session.isImplicit = false
             session.model = payload.model
             session.contextSize = payload.contextSize
             session.toolCount = payload.toolCount
