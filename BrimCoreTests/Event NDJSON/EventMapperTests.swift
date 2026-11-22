@@ -91,6 +91,51 @@ final class EventMapperTests: XCTestCase {
             makeEvent(.requestStarted(.init(session: "4242-1", request: "4242-1-3"))))
     }
 
+    func test_map_decodesRequestCompleted() throws {
+        let full = #"{"session":"4242-1","request":"4242-1-3","usage":{"input":310,"cached":200,"output":42,"total":352,"exactness":"exact"},"timing":{"durationMs":812.5,"ttftMs":140},"contextSize":4096,"text":{"prompt":"Hi","response":"Hello","truncated":true}}"#
+        let minimal = #"{"session":"4242-1","request":"4242-1-3"}"#
+
+        XCTAssertEqual(
+            try EventMapper.map(makeLine(type: "request.completed", data: full)),
+            makeEvent(.requestCompleted(.init(
+                session: "4242-1",
+                request: "4242-1-3",
+                usage: .init(input: 310, cached: 200, output: 42, total: 352, exactness: .exact),
+                timing: .init(durationMs: 812.5, ttftMs: 140),
+                contextSize: 4096,
+                text: .init(prompt: "Hi", response: "Hello", truncated: true)))))
+        XCTAssertEqual(
+            try EventMapper.map(makeLine(type: "request.completed", data: minimal)),
+            makeEvent(.requestCompleted(.init(session: "4242-1", request: "4242-1-3"))))
+    }
+
+    func test_map_decodesRequestCompletedTextWithoutTruncatedAsNotTruncated() throws {
+        let data = #"{"session":"4242-1","request":"4242-1-3","text":{"prompt":"Hi"}}"#
+
+        XCTAssertEqual(
+            try EventMapper.map(makeLine(type: "request.completed", data: data)),
+            makeEvent(.requestCompleted(.init(session: "4242-1", request: "4242-1-3", text: .init(prompt: "Hi", truncated: false)))))
+    }
+
+    func test_map_throwsMalformedOnAnUnknownExactness() {
+        let line = makeLine(type: "request.completed", data: #"{"session":"4242-1","request":"4242-1-3","usage":{"total":352,"exactness":"precise"}}"#)
+
+        XCTAssertThrowsError(try EventMapper.map(line)) { error in
+            guard case let .malformed(detail) = error as? EventMapper.Error else {
+                return XCTFail("Expected malformed, got \(error)")
+            }
+            XCTAssertTrue(detail.hasSuffix(" at data.usage.exactness"), "detail: \(detail)")
+        }
+    }
+
+    func test_map_throwsMalformedOnUsageWithoutExactness() {
+        let line = makeLine(type: "request.completed", data: #"{"session":"4242-1","request":"4242-1-3","usage":{"total":352}}"#)
+
+        XCTAssertThrowsError(try EventMapper.map(line)) { error in
+            XCTAssertEqual(error as? EventMapper.Error, .malformed("missing key 'exactness' at data.usage"))
+        }
+    }
+
     func test_map_throwsMalformedNamingTheMissingPayloadKey() {
         let line = makeLine(type: "request.started", data: #"{"session":"4242-1"}"#)
 

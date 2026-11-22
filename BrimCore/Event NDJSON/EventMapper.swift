@@ -43,6 +43,8 @@ public final class EventMapper {
                 payload = .sessionEnded(try data(RemoteSessionEnded.self).mapped)
             case Event.RequestStarted.type:
                 payload = .requestStarted(try data(RemoteRequestStarted.self).mapped)
+            case Event.RequestCompleted.type:
+                payload = .requestCompleted(try data(RemoteRequestCompleted.self).mapped)
             default:
                 payload = .unknown(type: type)
             }
@@ -86,6 +88,69 @@ public final class EventMapper {
 
         var mapped: Event.RequestStarted {
             Event.RequestStarted(session: SessionID(rawValue: session), request: RequestID(rawValue: request))
+        }
+    }
+
+    private struct RemoteRequestCompleted: Decodable {
+        let session: String
+        let request: String
+        let usage: RemoteTokenUsage?
+        let timing: RemoteRequestTiming?
+        let contextSize: Int?
+        let text: RemoteRequestText?
+
+        var mapped: Event.RequestCompleted {
+            Event.RequestCompleted(
+                session: SessionID(rawValue: session),
+                request: RequestID(rawValue: request),
+                usage: usage?.mapped,
+                timing: timing?.mapped,
+                contextSize: contextSize,
+                text: text?.mapped)
+        }
+    }
+
+    private struct RemoteTokenUsage: Decodable {
+        let input: Int?
+        let cached: Int?
+        let output: Int?
+        let total: Int?
+        let exactness: RemoteExactness
+
+        var mapped: Event.TokenUsage {
+            Event.TokenUsage(input: input, cached: cached, output: output, total: total, exactness: exactness.mapped)
+        }
+    }
+
+    private struct RemoteRequestTiming: Decodable {
+        let durationMs: Double?
+        let ttftMs: Double?
+
+        var mapped: Event.RequestTiming {
+            Event.RequestTiming(durationMs: durationMs, ttftMs: ttftMs)
+        }
+    }
+
+    private struct RemoteRequestText: Decodable {
+        let prompt: String?
+        let response: String?
+        let truncated: Bool?
+
+        var mapped: Event.RequestText {
+            Event.RequestText(prompt: prompt, response: response, truncated: truncated ?? false)
+        }
+    }
+
+    /// A closed set: an unknown value makes the line malformed.
+    private enum RemoteExactness: String, Decodable {
+        case estimated, counted, exact
+
+        var mapped: Event.Exactness {
+            switch self {
+            case .estimated: .estimated
+            case .counted: .counted
+            case .exact: .exact
+            }
         }
     }
 
