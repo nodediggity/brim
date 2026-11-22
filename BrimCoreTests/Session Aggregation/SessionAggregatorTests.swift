@@ -48,23 +48,12 @@ final class SessionAggregatorTests: XCTestCase {
     }
 
     func test_apply_refreshesTheSessionFromEveryEventThatTargetsIt() {
-        let payloads: [Event.Payload] = [
-            .sessionStarted(.init(session: "100-1")),
-            .sessionEnded(.init(session: "100-1")),
-            .requestStarted(.init(session: "100-1", request: "100-1-1")),
-            .requestCompleted(.init(session: "100-1", request: "100-1-1")),
-            .transcriptMeasured(.init(session: "100-1", tokens: 1234, exactness: .counted)),
-            .setupMeasured(.init(session: "100-1", exactness: .counted)),
-            .contextExceeded(.init(session: "100-1")),
-        ]
+        for payload in [started()] + otherPayloads {
+            var sut = makeSUT(applying: [makeEvent(started(), origin: .init(pid: 4242, bundleID: "com.example.Old", process: "Old"), timestamp: 10)])
 
-        for payload in payloads {
-            var sut = SessionAggregator()
-            let key = sut.apply(makeEvent(.sessionStarted(.init(session: "100-1")), origin: .init(pid: 100, bundleID: "com.example.Old", process: "Old"), timestamp: 10))
+            XCTAssertEqual(sut.apply(makeEvent(payload, origin: .init(pid: 4242, bundleID: "com.example.New", process: "New"), source: .log, timestamp: 20)), key, payload.type)
 
-            XCTAssertEqual(sut.apply(makeEvent(payload, origin: .init(pid: 100, bundleID: "com.example.New", process: "New"), source: .log, timestamp: 20)), key, payload.type)
-
-            let session = key.flatMap(sut.session)
+            let session = sut.session(key)
             XCTAssertEqual(session?.bundleID, "com.example.New", payload.type)
             XCTAssertEqual(session?.process, "New", payload.type)
             XCTAssertEqual(session?.sources, [.probe, .log], payload.type)
@@ -73,12 +62,12 @@ final class SessionAggregatorTests: XCTestCase {
     }
 
     func test_apply_keepsMetadataTheEventLacksAndNeverMovesLastActivityBack() {
-        var sut = SessionAggregator()
-        let key = sut.apply(makeEvent(.sessionStarted(.init(session: "100-1")), origin: .init(pid: 100, bundleID: "com.example.App", process: "App"), timestamp: 20))
+        let sut = makeSUT(applying: [
+            makeEvent(started(), origin: .init(pid: 4242, bundleID: "com.example.App", process: "App"), timestamp: 20),
+            makeEvent(ended(), timestamp: 10),
+        ])
 
-        sut.apply(makeEvent(.sessionEnded(.init(session: "100-1")), origin: .init(pid: 100), timestamp: 10))
-
-        let session = key.flatMap(sut.session)
+        let session = sut.session(key)
         XCTAssertEqual(session?.bundleID, "com.example.App")
         XCTAssertEqual(session?.process, "App")
         XCTAssertEqual(session?.sources, [.probe])
@@ -86,20 +75,10 @@ final class SessionAggregatorTests: XCTestCase {
     }
 
     func test_apply_createsAnImplicitSessionFromAnyOtherEventThatNamesOne() {
-        let payloads: [Event.Payload] = [
-            .sessionEnded(.init(session: "100-1")),
-            .requestStarted(.init(session: "100-1", request: "100-1-1")),
-            .requestCompleted(.init(session: "100-1", request: "100-1-1")),
-            .transcriptMeasured(.init(session: "100-1", tokens: 1234, exactness: .counted)),
-            .setupMeasured(.init(session: "100-1", exactness: .counted)),
-            .contextExceeded(.init(session: "100-1")),
-        ]
-        let key = Session.Key(udid: "SIM-A", pid: 100, session: "100-1")
-
-        for payload in payloads {
+        for payload in otherPayloads {
             var sut = SessionAggregator()
 
-            XCTAssertEqual(sut.apply(makeEvent(payload, origin: .init(udid: "SIM-A", pid: 100, bundleID: "com.example.App", process: "App"), timestamp: 10)), key, payload.type)
+            XCTAssertEqual(sut.apply(makeEvent(payload, origin: .init(pid: 4242, bundleID: "com.example.App", process: "App"), timestamp: 10)), key, payload.type)
 
             let session = sut.session(key)
             XCTAssertEqual(session?.isImplicit, true, payload.type)
@@ -112,22 +91,22 @@ final class SessionAggregatorTests: XCTestCase {
     }
 
     func test_apply_neverMovesAnImplicitStart() {
-        var sut = SessionAggregator()
-        let key = sut.apply(makeEvent(.requestStarted(.init(session: "100-1", request: "100-1-1")), origin: .init(pid: 100), timestamp: 20))
+        let sut = makeSUT(applying: [
+            makeEvent(requestStarted(), timestamp: 20),
+            makeEvent(transcriptMeasured(), timestamp: 10),
+            makeEvent(ended(), timestamp: 30),
+        ])
 
-        sut.apply(makeEvent(.transcriptMeasured(.init(session: "100-1", tokens: 1234, exactness: .counted)), origin: .init(pid: 100), timestamp: 10))
-        sut.apply(makeEvent(.sessionEnded(.init(session: "100-1")), origin: .init(pid: 100), timestamp: 30))
-
-        XCTAssertEqual(key.flatMap(sut.session)?.startedAt, 20)
+        XCTAssertEqual(sut.session(key)?.startedAt, 20)
     }
 
     func test_apply_lateSessionStartedCompletesAnImplicitSessionAndMovesItsStartBack() {
-        var sut = SessionAggregator()
-        let key = sut.apply(makeEvent(.requestStarted(.init(session: "100-1", request: "100-1-1")), origin: .init(pid: 100), timestamp: 20))
+        let sut = makeSUT(applying: [
+            makeEvent(requestStarted(), timestamp: 20),
+            makeEvent(started(model: "system", contextSize: 4096, toolCount: 2, instructionsTokens: 120), timestamp: 10),
+        ])
 
-        sut.apply(makeEvent(.sessionStarted(.init(session: "100-1", model: "system", contextSize: 4096, toolCount: 2, instructionsTokens: 120)), origin: .init(pid: 100), timestamp: 10))
-
-        let session = key.flatMap(sut.session)
+        let session = sut.session(key)
         XCTAssertEqual(session?.isImplicit, false)
         XCTAssertEqual(session?.startedAt, 10)
         XCTAssertEqual(session?.lastActivity, 20)
@@ -138,24 +117,24 @@ final class SessionAggregatorTests: XCTestCase {
     }
 
     func test_apply_lateSessionStartedKeepsAnEarlierStart() {
-        var sut = SessionAggregator()
-        let key = sut.apply(makeEvent(.requestStarted(.init(session: "100-1", request: "100-1-1")), origin: .init(pid: 100), timestamp: 10))
+        let sut = makeSUT(applying: [
+            makeEvent(requestStarted(), timestamp: 10),
+            makeEvent(started(), timestamp: 20),
+        ])
 
-        sut.apply(makeEvent(.sessionStarted(.init(session: "100-1")), origin: .init(pid: 100), timestamp: 20))
-
-        let session = key.flatMap(sut.session)
+        let session = sut.session(key)
         XCTAssertEqual(session?.isImplicit, false)
         XCTAssertEqual(session?.startedAt, 10)
     }
 
     func test_apply_sessionStartedReplacesOnlyTheMetadataItHas() {
-        var sut = SessionAggregator()
-        let key = sut.apply(makeEvent(.sessionStarted(.init(session: "100-1", model: "system", contextSize: 4096, toolCount: 2, instructionsTokens: 120)), origin: .init(pid: 100), timestamp: 10))
+        let sut = makeSUT(applying: [
+            makeEvent(started(model: "system", contextSize: 4096, toolCount: 2, instructionsTokens: 120), timestamp: 10),
+            makeEvent(started(model: "custom"), timestamp: 20),
+            makeEvent(started(contextSize: 8192), timestamp: 30),
+        ])
 
-        sut.apply(makeEvent(.sessionStarted(.init(session: "100-1", model: "custom")), origin: .init(pid: 100), timestamp: 20))
-        sut.apply(makeEvent(.sessionStarted(.init(session: "100-1", contextSize: 8192)), origin: .init(pid: 100), timestamp: 30))
-
-        let session = key.flatMap(sut.session)
+        let session = sut.session(key)
         XCTAssertEqual(session?.model, "custom")
         XCTAssertEqual(session?.contextSize, 8192)
         XCTAssertEqual(session?.toolCount, 2)
@@ -163,36 +142,32 @@ final class SessionAggregatorTests: XCTestCase {
     }
 
     func test_apply_sessionEndedEndsTheSession() {
-        var sut = SessionAggregator()
-        let key = sut.apply(makeEvent(.sessionStarted(.init(session: "100-1")), origin: .init(pid: 100), timestamp: 10))
-        XCTAssertEqual(key.flatMap(sut.session)?.hasEnded, false)
+        var sut = makeSUT(applying: [makeEvent(started(), timestamp: 10)])
+        XCTAssertEqual(sut.session(key)?.hasEnded, false)
 
-        sut.apply(makeEvent(.sessionEnded(.init(session: "100-1")), origin: .init(pid: 100), timestamp: 20))
+        _ = sut.apply(makeEvent(ended(), timestamp: 20))
 
-        let session = key.flatMap(sut.session)
+        let session = sut.session(key)
         XCTAssertEqual(session?.endedAt, 20)
         XCTAssertEqual(session?.hasEnded, true)
     }
 
     func test_apply_sessionEndedKeepsTheLaterOfTwoEnds() {
         for (first, second) in [(20.0, 30.0), (30.0, 20.0)] {
-            var sut = SessionAggregator()
-            let key = sut.apply(makeEvent(.sessionEnded(.init(session: "100-1")), origin: .init(pid: 100), timestamp: first))
+            let sut = makeSUT(applying: [makeEvent(ended(), timestamp: first), makeEvent(ended(), timestamp: second)])
 
-            sut.apply(makeEvent(.sessionEnded(.init(session: "100-1")), origin: .init(pid: 100), timestamp: second))
-
-            XCTAssertEqual(key.flatMap(sut.session)?.endedAt, 30, "ends at \(first) then \(second)")
+            XCTAssertEqual(sut.session(key)?.endedAt, 30, "ends at \(first) then \(second)")
         }
     }
 
     func test_apply_keepsAnEndedSessionEndedWhileLaterEventsStillUpdateIt() {
-        var sut = SessionAggregator()
-        let key = sut.apply(makeEvent(.sessionEnded(.init(session: "100-1")), origin: .init(pid: 100), timestamp: 20))
+        let sut = makeSUT(applying: [
+            makeEvent(ended(), timestamp: 20),
+            makeEvent(started(model: "system"), timestamp: 30),
+            makeEvent(requestStarted(), origin: .init(pid: 4242, process: "App"), timestamp: 40),
+        ])
 
-        sut.apply(makeEvent(.sessionStarted(.init(session: "100-1", model: "system")), origin: .init(pid: 100), timestamp: 30))
-        sut.apply(makeEvent(.requestStarted(.init(session: "100-1", request: "100-1-1")), origin: .init(pid: 100, process: "App"), timestamp: 40))
-
-        let session = key.flatMap(sut.session)
+        let session = sut.session(key)
         XCTAssertEqual(session?.endedAt, 20)
         XCTAssertEqual(session?.model, "system")
         XCTAssertEqual(session?.process, "App")
@@ -200,14 +175,13 @@ final class SessionAggregatorTests: XCTestCase {
     }
 
     func test_apply_setupMeasuredReplacesEachPartItHas() {
-        var sut = SessionAggregator()
-        let key = sut.apply(makeEvent(.sessionStarted(.init(session: "100-1")), origin: .init(pid: 100), timestamp: 10))
-        XCTAssertEqual(key.flatMap(sut.session)?.setupMeasured, false)
+        var sut = makeSUT(applying: [makeEvent(started(), timestamp: 10)])
+        XCTAssertEqual(sut.session(key)?.setupMeasured, false)
 
-        sut.apply(makeEvent(.setupMeasured(.init(session: "100-1", instructions: 412, toolDefinitions: 300, toolCount: 3, outputFormat: 50, exactness: .counted)), origin: .init(pid: 100), timestamp: 20))
-        sut.apply(makeEvent(.setupMeasured(.init(session: "100-1", toolDefinitions: 320, exactness: .counted)), origin: .init(pid: 100), timestamp: 30))
+        _ = sut.apply(makeEvent(setupMeasured(instructions: 412, toolDefinitions: 300, toolCount: 3, outputFormat: 50), timestamp: 20))
+        _ = sut.apply(makeEvent(setupMeasured(toolDefinitions: 320), timestamp: 30))
 
-        let session = key.flatMap(sut.session)
+        let session = sut.session(key)
         XCTAssertEqual(session?.instructionsTokens, 412)
         XCTAssertEqual(session?.toolDefinitionsTokens, 320)
         XCTAssertEqual(session?.toolCount, 3)
@@ -216,23 +190,68 @@ final class SessionAggregatorTests: XCTestCase {
     }
 
     func test_apply_setupMeasuredWithNoPartsStillMarksTheSetupMeasured() {
-        var sut = SessionAggregator()
+        let sut = makeSUT(applying: [makeEvent(setupMeasured(), timestamp: 10)])
 
-        let key = sut.apply(makeEvent(.setupMeasured(.init(session: "100-1", exactness: .counted)), origin: .init(pid: 100), timestamp: 10))
-
-        XCTAssertEqual(key.flatMap(sut.session)?.setupMeasured, true)
+        XCTAssertEqual(sut.session(key)?.setupMeasured, true)
     }
 
     func test_apply_takesToolCountAndInstructionsFromWhicheverEventArrivedLastWithAValue() {
+        var sut = makeSUT(applying: [
+            makeEvent(started(toolCount: 2, instructionsTokens: 120), timestamp: 30),
+            makeEvent(setupMeasured(instructions: 412, toolCount: 3), timestamp: 20),
+        ])
+        XCTAssertEqual(sut.session(key)?.toolCount, 3)
+        XCTAssertEqual(sut.session(key)?.instructionsTokens, 412)
+
+        _ = sut.apply(makeEvent(started(toolCount: 5), timestamp: 10))
+
+        let session = sut.session(key)
+        XCTAssertEqual(session?.toolCount, 5)
+        XCTAssertEqual(session?.instructionsTokens, 412)
+    }
+
+    // MARK: - Helpers
+
+    /// The session most tests are about: `makeEvent`'s default origin, pid 4242.
+    private let key = Session.Key(pid: 4242, session: "4242-1")
+
+    private func makeSUT(applying events: [Event]) -> SessionAggregator {
         var sut = SessionAggregator()
-        let key = sut.apply(makeEvent(.sessionStarted(.init(session: "100-1", toolCount: 2, instructionsTokens: 120)), origin: .init(pid: 100), timestamp: 30))
+        for event in events {
+            _ = sut.apply(event)
+        }
+        return sut
+    }
 
-        sut.apply(makeEvent(.setupMeasured(.init(session: "100-1", instructions: 412, toolCount: 3, exactness: .counted)), origin: .init(pid: 100), timestamp: 20))
-        XCTAssertEqual(key.flatMap(sut.session)?.toolCount, 3)
-        XCTAssertEqual(key.flatMap(sut.session)?.instructionsTokens, 412)
+    /// Every payload that names the session, other than `session.started`.
+    private var otherPayloads: [Event.Payload] {
+        [
+            ended(),
+            requestStarted(),
+            .requestCompleted(.init(session: key.session, request: "4242-1-1")),
+            transcriptMeasured(),
+            setupMeasured(),
+            .contextExceeded(.init(session: key.session)),
+        ]
+    }
 
-        sut.apply(makeEvent(.sessionStarted(.init(session: "100-1", toolCount: 5)), origin: .init(pid: 100), timestamp: 10))
-        XCTAssertEqual(key.flatMap(sut.session)?.toolCount, 5)
-        XCTAssertEqual(key.flatMap(sut.session)?.instructionsTokens, 412)
+    private func started(model: String? = nil, contextSize: Int? = nil, toolCount: Int? = nil, instructionsTokens: Int? = nil) -> Event.Payload {
+        .sessionStarted(.init(session: key.session, model: model, contextSize: contextSize, toolCount: toolCount, instructionsTokens: instructionsTokens))
+    }
+
+    private func ended() -> Event.Payload {
+        .sessionEnded(.init(session: key.session))
+    }
+
+    private func requestStarted() -> Event.Payload {
+        .requestStarted(.init(session: key.session, request: "4242-1-1"))
+    }
+
+    private func transcriptMeasured() -> Event.Payload {
+        .transcriptMeasured(.init(session: key.session, tokens: 1234, exactness: .counted))
+    }
+
+    private func setupMeasured(instructions: Int? = nil, toolDefinitions: Int? = nil, toolCount: Int? = nil, outputFormat: Int? = nil) -> Event.Payload {
+        .setupMeasured(.init(session: key.session, instructions: instructions, toolDefinitions: toolDefinitions, toolCount: toolCount, outputFormat: outputFormat, exactness: .counted))
     }
 }

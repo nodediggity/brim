@@ -6,7 +6,6 @@ public struct SessionAggregator: Sendable {
     public init() {}
 
     /// Applies one event, and returns the key of the session it changed, or `nil` when it changed none.
-    @discardableResult
     public mutating func apply(_ event: Event) -> Session.Key? {
         guard let sessionID = event.sessionID else { return nil }
 
