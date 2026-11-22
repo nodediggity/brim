@@ -1,0 +1,46 @@
+extension Event {
+    /// A request's prompt and response text, carried only when the user has turned text capture on.
+    public struct RequestText: Sendable, Hashable {
+        /// Most characters kept per field, so a captured request stays small.
+        public static let limit = 4096
+
+        public var prompt: String?
+        public var response: String?
+        /// `true` when a field was cut to the limit; absent otherwise.
+        public var truncated: Bool?
+
+        public init(prompt: String? = nil, response: String? = nil, truncated: Bool? = nil) {
+            self.prompt = prompt
+            self.response = response
+            self.truncated = truncated
+        }
+
+        /// Cuts each field to `limit` characters, marking the text truncated if it had to.
+        /// Empty fields are left out; `nil` when both are.
+        public init?(capturing prompt: String?, response: String?, limit: Int = RequestText.limit) {
+            let prompt = Captured(prompt, limit: limit)
+            let response = Captured(response, limit: limit)
+            guard prompt.text != nil || response.text != nil else { return nil }
+
+            self.init(
+                prompt: prompt.text,
+                response: response.text,
+                truncated: prompt.wasCut || response.wasCut ? true : nil
+            )
+        }
+    }
+}
+
+private struct Captured {
+    let text: String?
+    let wasCut: Bool
+
+    init(_ text: String?, limit: Int) {
+        guard let text, !text.isEmpty else {
+            (self.text, wasCut) = (nil, false)
+            return
+        }
+        wasCut = text.count > limit
+        self.text = wasCut ? String(text.prefix(limit)) : text
+    }
+}
