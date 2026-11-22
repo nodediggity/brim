@@ -46,4 +46,42 @@ final class SessionAggregatorTests: XCTestCase {
         XCTAssertEqual(keys, origins.map { Session.Key(udid: $0.udid, pid: $0.pid, session: "100-1") })
         XCTAssertEqual(keys.map { $0.flatMap(sut.session)?.model }, ["model-0", "model-1", "model-2", "model-3"])
     }
+
+    func test_apply_refreshesTheSessionFromEveryEventThatTargetsIt() {
+        let payloads: [Event.Payload] = [
+            .sessionStarted(.init(session: "100-1")),
+            .sessionEnded(.init(session: "100-1")),
+            .requestStarted(.init(session: "100-1", request: "100-1-1")),
+            .requestCompleted(.init(session: "100-1", request: "100-1-1")),
+            .transcriptMeasured(.init(session: "100-1", tokens: 1234, exactness: .counted)),
+            .setupMeasured(.init(session: "100-1", exactness: .counted)),
+            .contextExceeded(.init(session: "100-1")),
+        ]
+
+        for payload in payloads {
+            var sut = SessionAggregator()
+            let key = sut.apply(makeEvent(.sessionStarted(.init(session: "100-1")), origin: .init(pid: 100, bundleID: "com.example.Old", process: "Old"), timestamp: 10))
+
+            XCTAssertEqual(sut.apply(makeEvent(payload, origin: .init(pid: 100, bundleID: "com.example.New", process: "New"), source: .log, timestamp: 20)), key, payload.type)
+
+            let session = key.flatMap(sut.session)
+            XCTAssertEqual(session?.bundleID, "com.example.New", payload.type)
+            XCTAssertEqual(session?.process, "New", payload.type)
+            XCTAssertEqual(session?.sources, [.probe, .log], payload.type)
+            XCTAssertEqual(session?.lastActivity, 20, payload.type)
+        }
+    }
+
+    func test_apply_keepsMetadataTheEventLacksAndNeverMovesLastActivityBack() {
+        var sut = SessionAggregator()
+        let key = sut.apply(makeEvent(.sessionStarted(.init(session: "100-1")), origin: .init(pid: 100, bundleID: "com.example.App", process: "App"), timestamp: 20))
+
+        sut.apply(makeEvent(.sessionEnded(.init(session: "100-1")), origin: .init(pid: 100), timestamp: 10))
+
+        let session = key.flatMap(sut.session)
+        XCTAssertEqual(session?.bundleID, "com.example.App")
+        XCTAssertEqual(session?.process, "App")
+        XCTAssertEqual(session?.sources, [.probe])
+        XCTAssertEqual(session?.lastActivity, 20)
+    }
 }

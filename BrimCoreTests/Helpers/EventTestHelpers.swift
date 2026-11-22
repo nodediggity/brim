@@ -5,9 +5,9 @@
 
 import BrimCore
 
-/// The event most tests build: from the probe, at a fixed time, about pid 4242 unless an origin is given.
-func makeEvent(_ payload: Event.Payload, origin: Event.Origin = Event.Origin(pid: 4242)) -> Event {
-    Event(timestamp: 1_760_178_000_123, source: .probe, origin: origin, payload: payload)
+/// The event most tests build: from the probe, at a fixed time, about pid 4242, unless told otherwise.
+func makeEvent(_ payload: Event.Payload, origin: Event.Origin = Event.Origin(pid: 4242), source: Event.SourceKind = .probe, timestamp: Double = 1_760_178_000_123) -> Event {
+    Event(timestamp: timestamp, source: source, origin: origin, payload: payload)
 }
 
 /// `makeEvent`'s envelope as a producer writes it, with the given type and `data` JSON.
