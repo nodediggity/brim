@@ -7,12 +7,31 @@ public final class EventMapper {
         case malformed(String)
     }
 
+    private struct UnsupportedVersion: Swift.Error {
+        let version: Int
+    }
+
     private struct Root: Decodable {
-        let v: Int
         let ts: Double
         let source: String
         let origin: RemoteOrigin
         let type: String
+
+        private enum CodingKeys: String, CodingKey {
+            case v, ts, source, origin, type
+        }
+
+        /// Reads `v` first, so a line at another version is unsupported even if the rest is malformed.
+        init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            let version = try container.decode(Int.self, forKey: .v)
+            guard version == Event.currentVersion else { throw UnsupportedVersion(version: version) }
+
+            ts = try container.decode(Double.self, forKey: .ts)
+            source = try container.decode(String.self, forKey: .source)
+            origin = try container.decode(RemoteOrigin.self, forKey: .origin)
+            type = try container.decode(String.self, forKey: .type)
+        }
     }
 
     private struct RemoteOrigin: Decodable {
@@ -32,6 +51,8 @@ public final class EventMapper {
         let root: Root
         do {
             root = try JSONDecoder().decode(Root.self, from: line)
+        } catch let error as UnsupportedVersion {
+            throw .unsupportedVersion(error.version)
         } catch let error as DecodingError {
             throw .malformed(detail(of: error))
         } catch {
@@ -39,7 +60,7 @@ public final class EventMapper {
         }
 
         return Event(
-            version: root.v,
+            version: Event.currentVersion,
             timestamp: root.ts,
             source: Event.SourceKind(rawValue: root.source),
             origin: root.origin.model,

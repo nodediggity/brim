@@ -36,4 +36,27 @@ final class EventMapperTests: XCTestCase {
             }
         }
     }
+
+    func test_map_throwsUnsupportedVersionOnAnyVersionOtherThanOne() {
+        let expected: [(line: String, version: Int)] = [
+            (#"{"v":2,"ts":1,"source":"probe","origin":{"pid":1},"type":"x"}"#, 2),
+            (#"{"v":2}"#, 2),
+            (#"{"v":0,"ts":1,"source":"probe","origin":{"pid":1},"type":"x"}"#, 0),
+            (#"{"v":-1,"ts":1,"source":"probe","origin":{"pid":1},"type":"x"}"#, -1),
+        ]
+
+        for (line, version) in expected {
+            XCTAssertThrowsError(try EventMapper.map(Data(line.utf8)), "for \(line)") { error in
+                XCTAssertEqual(error as? EventMapper.Error, .unsupportedVersion(version), "for \(line)")
+            }
+        }
+    }
+
+    func test_map_decodesTheEnvelopeAtVersionOne() throws {
+        let line = #"{"v":1,"ts":1760178000123,"source":"probe","origin":{"pid":4242},"type":"x"}"#
+
+        let event = try EventMapper.map(Data(line.utf8))
+
+        XCTAssertEqual(event, Event(version: 1, timestamp: 1_760_178_000_123, source: .probe, origin: .init(pid: 4242), payload: .unknown(type: "x")))
+    }
 }
