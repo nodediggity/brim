@@ -41,6 +41,7 @@ public struct Session: Sendable, Hashable {
     /// The latest event time applied to the session. Never moves back.
     public var lastActivity: Double
     public var endedAt: Double?
+    public var requests: [Request]
 
     public init(
         key: Key,
@@ -57,7 +58,8 @@ public struct Session: Sendable, Hashable {
         isImplicit: Bool,
         startedAt: Double,
         lastActivity: Double,
-        endedAt: Double? = nil
+        endedAt: Double? = nil,
+        requests: [Request] = []
     ) {
         self.key = key
         self.bundleID = bundleID
@@ -74,6 +76,7 @@ public struct Session: Sendable, Hashable {
         self.startedAt = startedAt
         self.lastActivity = lastActivity
         self.endedAt = endedAt
+        self.requests = requests
     }
 
     /// The fixed part of the context: instructions, tool definitions and output format, each unknown one counted as 0.
@@ -82,6 +85,9 @@ public struct Session: Sendable, Hashable {
     }
 
     public var hasEnded: Bool { endedAt != nil }
+
+    /// A request is still waiting for its response.
+    public var isResponding: Bool { requests.contains { !$0.isCompleted } }
 }
 
 extension Session {
@@ -108,7 +114,9 @@ extension Session {
             toolDefinitionsTokens = payload.toolDefinitions ?? toolDefinitionsTokens
             toolCount = payload.toolCount ?? toolCount
             outputFormatTokens = payload.outputFormat ?? outputFormatTokens
-        case .requestStarted, .requestCompleted, .transcriptMeasured, .contextExceeded, .probeStatus, .unknown:
+        case let .requestStarted(payload):
+            requests.append(Request(id: payload.request, startedAt: event.timestamp, sources: [event.source]))
+        case .requestCompleted, .transcriptMeasured, .contextExceeded, .probeStatus, .unknown:
             break
         }
     }

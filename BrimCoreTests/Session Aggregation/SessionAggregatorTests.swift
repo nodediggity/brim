@@ -210,6 +210,17 @@ final class SessionAggregatorTests: XCTestCase {
         XCTAssertEqual(session?.instructionsTokens, 412)
     }
 
+    func test_apply_requestStartedAddsARequestAndTheSessionIsResponding() {
+        var sut = makeSUT(applying: [makeEvent(started(), timestamp: 10)])
+        XCTAssertEqual(sut.session(key)?.isResponding, false)
+
+        _ = sut.apply(makeEvent(requestStarted(), source: .log, timestamp: 20))
+
+        let session = sut.session(key)
+        XCTAssertEqual(session?.requests, [Session.Request(id: "4242-1-1", startedAt: 20, sources: [.log])])
+        XCTAssertEqual(session?.isResponding, true)
+    }
+
     // MARK: - Helpers
 
     /// The session most tests are about: `makeEvent`'s default origin, pid 4242.
