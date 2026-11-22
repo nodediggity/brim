@@ -136,6 +136,38 @@ final class EventMapperTests: XCTestCase {
         }
     }
 
+    func test_map_decodesTranscriptMeasured() throws {
+        XCTAssertEqual(
+            try EventMapper.map(makeLine(type: "transcript.measured", data: #"{"session":"4242-1","tokens":1234,"entries":7,"exactness":"counted"}"#)),
+            makeEvent(.transcriptMeasured(.init(session: "4242-1", tokens: 1234, entries: 7, exactness: .counted))))
+        XCTAssertEqual(
+            try EventMapper.map(makeLine(type: "transcript.measured", data: #"{"session":"4242-1","tokens":1234,"exactness":"counted"}"#)),
+            makeEvent(.transcriptMeasured(.init(session: "4242-1", tokens: 1234, exactness: .counted))))
+    }
+
+    func test_map_decodesSetupMeasured() throws {
+        XCTAssertEqual(
+            try EventMapper.map(makeLine(type: "setup.measured", data: #"{"session":"4242-1","instructions":95,"toolDefinitions":210,"toolCount":2,"outputFormat":38,"exactness":"counted"}"#)),
+            makeEvent(.setupMeasured(.init(session: "4242-1", instructions: 95, toolDefinitions: 210, toolCount: 2, outputFormat: 38, exactness: .counted))))
+        XCTAssertEqual(
+            try EventMapper.map(makeLine(type: "setup.measured", data: #"{"session":"4242-1","exactness":"counted"}"#)),
+            makeEvent(.setupMeasured(.init(session: "4242-1", exactness: .counted))))
+    }
+
+    func test_map_throwsMalformedOnAMeasurementWithoutItsRequiredKeys() {
+        let expected: [(type: String, data: String, detail: String)] = [
+            ("transcript.measured", #"{"session":"4242-1","exactness":"counted"}"#, "missing key 'tokens' at data"),
+            ("transcript.measured", #"{"session":"4242-1","tokens":1234}"#, "missing key 'exactness' at data"),
+            ("setup.measured", #"{"session":"4242-1","instructions":95}"#, "missing key 'exactness' at data"),
+        ]
+
+        for (type, data, detail) in expected {
+            XCTAssertThrowsError(try EventMapper.map(makeLine(type: type, data: data)), "for \(data)") { error in
+                XCTAssertEqual(error as? EventMapper.Error, .malformed(detail), "for \(type) \(data)")
+            }
+        }
+    }
+
     func test_map_throwsMalformedNamingTheMissingPayloadKey() {
         let line = makeLine(type: "request.started", data: #"{"session":"4242-1"}"#)
 

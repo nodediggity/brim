@@ -45,6 +45,10 @@ public final class EventMapper {
                 payload = .requestStarted(try data(RemoteRequestStarted.self).mapped)
             case Event.RequestCompleted.type:
                 payload = .requestCompleted(try data(RemoteRequestCompleted.self).mapped)
+            case Event.TranscriptMeasured.type:
+                payload = .transcriptMeasured(try data(RemoteTranscriptMeasured.self).mapped)
+            case Event.SetupMeasured.type:
+                payload = .setupMeasured(try data(RemoteSetupMeasured.self).mapped)
             default:
                 payload = .unknown(type: type)
             }
@@ -138,6 +142,36 @@ public final class EventMapper {
 
         var mapped: Event.RequestText {
             Event.RequestText(prompt: prompt, response: response, truncated: truncated ?? false)
+        }
+    }
+
+    private struct RemoteTranscriptMeasured: Decodable {
+        let session: String
+        let tokens: Int
+        let entries: Int?
+        let exactness: RemoteExactness
+
+        var mapped: Event.TranscriptMeasured {
+            Event.TranscriptMeasured(session: SessionID(rawValue: session), tokens: tokens, entries: entries, exactness: exactness.mapped)
+        }
+    }
+
+    private struct RemoteSetupMeasured: Decodable {
+        let session: String
+        let instructions: Int?
+        let toolDefinitions: Int?
+        let toolCount: Int?
+        let outputFormat: Int?
+        let exactness: RemoteExactness
+
+        var mapped: Event.SetupMeasured {
+            Event.SetupMeasured(
+                session: SessionID(rawValue: session),
+                instructions: instructions,
+                toolDefinitions: toolDefinitions,
+                toolCount: toolCount,
+                outputFormat: outputFormat,
+                exactness: exactness.mapped)
         }
     }
 
