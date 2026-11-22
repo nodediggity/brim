@@ -10,6 +10,18 @@ final class EventMapperTests: XCTestCase {
         }
     }
 
+    func test_map_throwsInvalidUTF8OnUTF16TextWithoutAByteOrderMark() throws {
+        let text = #"{"v":1,"ts":1760178000123,"source":"probe","origin":{"pid":4242},"type":"session.ended","data":{"session":"4242-1"}}"#
+
+        for encoding in [String.Encoding.utf16LittleEndian, .utf16BigEndian] {
+            let line = try XCTUnwrap(text.data(using: encoding))
+
+            XCTAssertThrowsError(try EventMapper.map(line), "for \(encoding)") { error in
+                XCTAssertEqual(error as? EventMapper.Error, .invalidUTF8, "for \(encoding)")
+            }
+        }
+    }
+
     func test_map_throwsMalformedOnInputThatIsNotAJSONObject() {
         for text in ["", "not json", "[1,2]", "42", #""text""#, "null", #"{"v":1"#] {
             XCTAssertThrowsError(try EventMapper.map(Data(text.utf8)), "for \(text)") { error in

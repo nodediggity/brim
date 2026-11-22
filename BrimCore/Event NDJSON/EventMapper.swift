@@ -8,7 +8,9 @@ public enum EventMapper {
     }
 
     public static func map(_ line: Data) throws(Error) -> Event {
-        guard String(data: line, encoding: .utf8) != nil else { throw .invalidUTF8 }
+        // UTF-16 and UTF-32 text is full of NUL bytes, which pass as UTF-8 and which JSONDecoder
+        // would then decode in their own encoding. JSON in UTF-8 never holds a raw NUL.
+        guard !line.contains(0x00), String(data: line, encoding: .utf8) != nil else { throw .invalidUTF8 }
 
         do {
             return try JSONDecoder().decode(RemoteEvent.self, from: line).event
