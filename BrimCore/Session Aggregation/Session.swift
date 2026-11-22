@@ -13,4 +13,48 @@ public struct Session: Sendable, Hashable {
             self.session = session
         }
     }
+
+    public var key: Key
+    public var bundleID: String?
+    /// The executable's name.
+    public var process: String?
+    /// Every kind of source that reported an event for the session.
+    public var sources: Set<Event.SourceKind>
+    public var model: String?
+    /// The context window size in tokens.
+    public var contextSize: Int?
+    public var toolCount: Int?
+    public var instructionsTokens: Int?
+    /// Created by an event other than `session.started`, and no `session.started` has arrived since.
+    public var isImplicit: Bool
+    /// In milliseconds since the Unix epoch, like every time here.
+    public var startedAt: Double
+    /// The latest event time applied to the session. Never moves back.
+    public var lastActivity: Double
+
+    public init(
+        key: Key,
+        bundleID: String? = nil,
+        process: String? = nil,
+        sources: Set<Event.SourceKind> = [],
+        model: String? = nil,
+        contextSize: Int? = nil,
+        toolCount: Int? = nil,
+        instructionsTokens: Int? = nil,
+        isImplicit: Bool,
+        startedAt: Double,
+        lastActivity: Double
+    ) {
+        self.key = key
+        self.bundleID = bundleID
+        self.process = process
+        self.sources = sources
+        self.model = model
+        self.contextSize = contextSize
+        self.toolCount = toolCount
+        self.instructionsTokens = instructionsTokens
+        self.isImplicit = isImplicit
+        self.startedAt = startedAt
+        self.lastActivity = lastActivity
+    }
 }
