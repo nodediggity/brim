@@ -32,9 +32,17 @@ public final class EventMapper {
             origin = try container.decode(RemoteOrigin.self, forKey: .origin)
             let type = try container.decode(String.self, forKey: .type)
 
+            func data<Payload: Decodable>(_: Payload.Type) throws -> Payload {
+                try container.decode(Payload.self, forKey: .data)
+            }
+
             switch type {
             case Event.SessionStarted.type:
-                payload = .sessionStarted(try container.decode(RemoteSessionStarted.self, forKey: .data).mapped)
+                payload = .sessionStarted(try data(RemoteSessionStarted.self).mapped)
+            case Event.SessionEnded.type:
+                payload = .sessionEnded(try data(RemoteSessionEnded.self).mapped)
+            case Event.RequestStarted.type:
+                payload = .requestStarted(try data(RemoteRequestStarted.self).mapped)
             default:
                 payload = .unknown(type: type)
             }
@@ -61,6 +69,23 @@ public final class EventMapper {
 
         var mapped: Event.SessionStarted {
             Event.SessionStarted(session: SessionID(rawValue: session), model: model, contextSize: contextSize, toolCount: toolCount, instructionsTokens: instructionsTokens)
+        }
+    }
+
+    private struct RemoteSessionEnded: Decodable {
+        let session: String
+
+        var mapped: Event.SessionEnded {
+            Event.SessionEnded(session: SessionID(rawValue: session))
+        }
+    }
+
+    private struct RemoteRequestStarted: Decodable {
+        let session: String
+        let request: String
+
+        var mapped: Event.RequestStarted {
+            Event.RequestStarted(session: SessionID(rawValue: session), request: RequestID(rawValue: request))
         }
     }
 

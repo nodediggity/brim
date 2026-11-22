@@ -82,6 +82,23 @@ final class EventMapperTests: XCTestCase {
             makeEvent(.sessionStarted(.init(session: "4242-1"))))
     }
 
+    func test_map_decodesSessionEndedAndRequestStarted() throws {
+        XCTAssertEqual(
+            try EventMapper.map(makeLine(type: "session.ended", data: #"{"session":"4242-1"}"#)),
+            makeEvent(.sessionEnded(.init(session: "4242-1"))))
+        XCTAssertEqual(
+            try EventMapper.map(makeLine(type: "request.started", data: #"{"session":"4242-1","request":"4242-1-3"}"#)),
+            makeEvent(.requestStarted(.init(session: "4242-1", request: "4242-1-3"))))
+    }
+
+    func test_map_throwsMalformedNamingTheMissingPayloadKey() {
+        let line = makeLine(type: "request.started", data: #"{"session":"4242-1"}"#)
+
+        XCTAssertThrowsError(try EventMapper.map(line)) { error in
+            XCTAssertEqual(error as? EventMapper.Error, .malformed("missing key 'request' at data"))
+        }
+    }
+
     func test_map_throwsMalformedOnAKnownTypeWithoutData() {
         let line = Data(#"{"v":1,"ts":1760178000123,"source":"probe","origin":{"pid":4242},"type":"session.started"}"#.utf8)
 
