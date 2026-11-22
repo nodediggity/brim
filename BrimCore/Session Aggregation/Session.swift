@@ -58,3 +58,10 @@ public struct Session: Sendable, Hashable {
         self.lastActivity = lastActivity
     }
 }
+
+extension Session.Key: CustomStringConvertible {
+    /// `<udid or "host">/<pid>/<session>`: the tie-break when sorting, and the key for user-given names.
+    public var description: String {
+        "\(udid ?? "host")/\(pid)/\(session.rawValue)"
+    }
+}
