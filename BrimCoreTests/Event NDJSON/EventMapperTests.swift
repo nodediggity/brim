@@ -197,6 +197,26 @@ final class EventMapperTests: XCTestCase {
         }
     }
 
+    func test_map_keepsAnUnknownTypeWithAnyDataOrNone() throws {
+        for data in [#"{"prompt":"secret"}"#, "[1,2]", #""text""#, "null"] {
+            XCTAssertEqual(
+                try EventMapper.map(makeLine(type: "tool.called", data: data)),
+                makeEvent(.unknown(type: "tool.called")),
+                "for data \(data)")
+        }
+
+        let withoutData = Data(#"{"v":1,"ts":1760178000123,"source":"probe","origin":{"pid":4242},"type":"tool.called"}"#.utf8)
+        XCTAssertEqual(try EventMapper.map(withoutData), makeEvent(.unknown(type: "tool.called")))
+    }
+
+    func test_map_ignoresUnknownKeysAtEveryLevel() throws {
+        let line = Data(#"{"v":1,"ts":1760178000123,"source":"probe","origin":{"pid":4242,"thread":7},"type":"request.completed","data":{"session":"4242-1","request":"4242-1-3","usage":{"total":352,"exactness":"exact","reasoning":12},"retries":0},"seq":99}"#.utf8)
+
+        XCTAssertEqual(
+            try EventMapper.map(line),
+            makeEvent(.requestCompleted(.init(session: "4242-1", request: "4242-1-3", usage: .init(total: 352, exactness: .exact)))))
+    }
+
     func test_map_throwsMalformedOnAMeasurementWithoutItsRequiredKeys() {
         let expected: [(type: String, data: String, detail: String)] = [
             ("transcript.measured", #"{"session":"4242-1","exactness":"counted"}"#, "missing key 'tokens' at data"),
