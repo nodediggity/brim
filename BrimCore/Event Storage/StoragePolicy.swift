@@ -1,4 +1,4 @@
-/// The privacy gate (NFR-PRIV-02): every event passes through `storable(_:)` before it is shown, stored or replayed.
+/// The privacy gate: every event passes through `storable(_:)` before it is shown, stored or replayed.
 public struct StoragePolicy: Sendable, Hashable {
     /// The user opted in to keeping prompt and response text. Off by default.
     public let captureText: Bool
