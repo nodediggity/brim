@@ -6,7 +6,7 @@ extension Event {
 
         public var prompt: String?
         public var response: String?
-        /// Whether a field was cut to the limit. Only `true` is ever written to the wire.
+        /// Whether a field was cut to the limit.
         public var truncated: Bool
 
         public init(prompt: String? = nil, response: String? = nil, truncated: Bool = false) {
@@ -17,35 +17,18 @@ extension Event {
 
         /// Cuts each field to `limit` characters, marking the text truncated if it had to.
         /// Empty fields are left out; `nil` when both are.
-        public init?(capturing prompt: String?, response: String?, limit: Int = RequestText.limit) {
-            precondition(limit > 0, "A capture limit must be positive")
-            let prompt = Captured(prompt, limit: limit)
-            let response = Captured(response, limit: limit)
+        public init?(capturing prompt: String?, response: String?) {
+            let prompt = Self.cut(prompt)
+            let response = Self.cut(response)
             guard prompt.text != nil || response.text != nil else { return nil }
 
-            self.init(
-                prompt: prompt.text,
-                response: response.text,
-                truncated: prompt.wasCut || response.wasCut
-            )
+            self.init(prompt: prompt.text, response: response.text, truncated: prompt.wasCut || response.wasCut)
         }
-    }
-}
 
-private struct Captured {
-    let text: String?
-    let wasCut: Bool
-
-    init(_ text: String?, limit: Int) {
-        guard let text, !text.isEmpty else {
-            (self.text, wasCut) = (nil, false)
-            return
+        private static func cut(_ text: String?) -> (text: String?, wasCut: Bool) {
+            guard let text, !text.isEmpty else { return (nil, false) }
+            let kept = text.prefix(limit)
+            return (String(kept), kept.endIndex < text.endIndex)
         }
-        // Stops at the limit instead of counting every character of a long capture.
-        guard let end = text.index(text.startIndex, offsetBy: limit, limitedBy: text.endIndex), end < text.endIndex else {
-            (self.text, wasCut) = (text, false)
-            return
-        }
-        (self.text, wasCut) = (String(text[..<end]), true)
     }
 }

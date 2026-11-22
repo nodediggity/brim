@@ -1,6 +1,6 @@
 extension Event {
     /// How a token count was obtained. A closed set, ordered from least to most trustworthy.
-    public enum Exactness: Sendable, Hashable, CaseIterable, Comparable {
+    public enum Exactness: Sendable, Hashable, Comparable {
         /// Not a direct reading.
         case estimated
         /// Measured by Brim with Apple's tokenizer.

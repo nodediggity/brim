@@ -9,47 +9,31 @@ final class EventTests: XCTestCase {
         XCTAssertEqual(event.version, Event.currentVersion)
     }
 
-    func test_type_isTheWireNameOfEachKnownPayload() {
-        let expected: [(Event.Payload, String)] = [
-            (.sessionStarted(.init(session: "s")), "session.started"),
-            (.sessionEnded(.init(session: "s")), "session.ended"),
-            (.requestStarted(.init(session: "s", request: "r")), "request.started"),
-            (.requestCompleted(.init(session: "s", request: "r")), "request.completed"),
-            (.transcriptMeasured(.init(session: "s", tokens: 1, exactness: .counted)), "transcript.measured"),
-            (.setupMeasured(.init(session: "s", exactness: .counted)), "setup.measured"),
-            (.contextExceeded(.init()), "context.exceeded"),
-            (.probeStatus(.init(state: .loaded)), "probe.status"),
+    func test_typeAndSessionID_comeFromEachKnownPayload() {
+        let expected: [(payload: Event.Payload, type: String, sessionID: SessionID?)] = [
+            (.sessionStarted(.init(session: "4242-1")), "session.started", "4242-1"),
+            (.sessionEnded(.init(session: "4242-1")), "session.ended", "4242-1"),
+            (.requestStarted(.init(session: "4242-1", request: "4242-1-3")), "request.started", "4242-1"),
+            (.requestCompleted(.init(session: "4242-1", request: "4242-1-3")), "request.completed", "4242-1"),
+            (.transcriptMeasured(.init(session: "4242-1", tokens: 1234, exactness: .counted)), "transcript.measured", "4242-1"),
+            (.setupMeasured(.init(session: "4242-1", exactness: .counted)), "setup.measured", "4242-1"),
+            (.contextExceeded(.init(session: "4242-1")), "context.exceeded", "4242-1"),
+            (.contextExceeded(.init(tokenCount: 4102)), "context.exceeded", nil),
+            (.probeStatus(.init(state: .hooked)), "probe.status", nil),
         ]
 
-        for (payload, type) in expected {
-            XCTAssertEqual(makeEvent(payload).type, type)
+        for (payload, type, sessionID) in expected {
+            let event = makeEvent(payload)
+            XCTAssertEqual(event.type, type, "for \(payload)")
+            XCTAssertEqual(event.sessionID, sessionID, "for \(payload)")
         }
     }
 
-    func test_type_isTheReceivedNameOfAnUnknownPayload() {
-        XCTAssertEqual(makeEvent(.unknown(type: "session.paused")).type, "session.paused")
-    }
+    func test_typeAndSessionID_ofAnUnknownPayload_areItsReceivedNameAndNone() {
+        let event = makeEvent(.unknown(type: "session.paused"))
 
-    func test_sessionID_isTheSessionOfEachSessionBearingPayload() {
-        let payloads: [Event.Payload] = [
-            .sessionStarted(.init(session: "4242-1")),
-            .sessionEnded(.init(session: "4242-1")),
-            .requestStarted(.init(session: "4242-1", request: "4242-1-3")),
-            .requestCompleted(.init(session: "4242-1", request: "4242-1-3")),
-            .transcriptMeasured(.init(session: "4242-1", tokens: 1234, exactness: .counted)),
-            .setupMeasured(.init(session: "4242-1", exactness: .counted)),
-            .contextExceeded(.init(session: "4242-1")),
-        ]
-
-        for payload in payloads {
-            XCTAssertEqual(makeEvent(payload).sessionID, "4242-1", "for \(payload)")
-        }
-    }
-
-    func test_sessionID_isNilForPayloadsWithoutASession() {
-        XCTAssertNil(makeEvent(.contextExceeded(.init(tokenCount: 4102))).sessionID)
-        XCTAssertNil(makeEvent(.probeStatus(.init(state: .hooked))).sessionID)
-        XCTAssertNil(makeEvent(.unknown(type: "session.paused")).sessionID)
+        XCTAssertEqual(event.type, "session.paused")
+        XCTAssertNil(event.sessionID)
     }
 
     // MARK: - Helpers
