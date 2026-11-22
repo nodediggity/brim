@@ -51,6 +51,8 @@ public final class EventMapper {
                 payload = .setupMeasured(try data(RemoteSetupMeasured.self).mapped)
             case Event.ContextExceeded.type:
                 payload = .contextExceeded(try data(RemoteContextExceeded.self).mapped)
+            case Event.ProbeStatus.type:
+                payload = .probeStatus(try data(RemoteProbeStatus.self).mapped)
             default:
                 payload = .unknown(type: type)
             }
@@ -184,6 +186,31 @@ public final class EventMapper {
 
         var mapped: Event.ContextExceeded {
             Event.ContextExceeded(session: session.map(SessionID.init(rawValue:)), tokenCount: tokenCount, contextSize: contextSize)
+        }
+    }
+
+    private struct RemoteProbeStatus: Decodable {
+        /// A closed set: an unknown state makes the line malformed.
+        enum State: String, Decodable {
+            case loaded, hooked, degraded, disabled
+
+            var mapped: Event.ProbeStatus.State {
+                switch self {
+                case .loaded: .loaded
+                case .hooked: .hooked
+                case .degraded: .degraded
+                case .disabled: .disabled
+                }
+            }
+        }
+
+        let state: State
+        let detail: String?
+        let runtime: String?
+        let dropped: Int?
+
+        var mapped: Event.ProbeStatus {
+            Event.ProbeStatus(state: state.mapped, detail: detail, runtime: runtime, dropped: dropped)
         }
     }
 

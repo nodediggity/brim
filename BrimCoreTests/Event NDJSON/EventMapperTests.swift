@@ -171,6 +171,32 @@ final class EventMapperTests: XCTestCase {
         }
     }
 
+    func test_map_decodesProbeStatusInEachState() throws {
+        let states: [(wire: String, state: Event.ProbeStatus.State)] = [
+            ("loaded", .loaded), ("hooked", .hooked), ("degraded", .degraded), ("disabled", .disabled),
+        ]
+
+        for (wire, state) in states {
+            XCTAssertEqual(
+                try EventMapper.map(makeLine(type: "probe.status", data: #"{"state":"\#(wire)"}"#)),
+                makeEvent(.probeStatus(.init(state: state))))
+        }
+        XCTAssertEqual(
+            try EventMapper.map(makeLine(type: "probe.status", data: #"{"state":"degraded","detail":"usage unavailable","runtime":"iOS 27.1","dropped":3}"#)),
+            makeEvent(.probeStatus(.init(state: .degraded, detail: "usage unavailable", runtime: "iOS 27.1", dropped: 3))))
+    }
+
+    func test_map_throwsMalformedOnAnUnknownProbeState() {
+        let line = makeLine(type: "probe.status", data: #"{"state":"sleeping"}"#)
+
+        XCTAssertThrowsError(try EventMapper.map(line)) { error in
+            guard case let .malformed(detail) = error as? EventMapper.Error else {
+                return XCTFail("Expected malformed, got \(error)")
+            }
+            XCTAssertTrue(detail.hasSuffix(" at data.state"), "detail: \(detail)")
+        }
+    }
+
     func test_map_throwsMalformedOnAMeasurementWithoutItsRequiredKeys() {
         let expected: [(type: String, data: String, detail: String)] = [
             ("transcript.measured", #"{"session":"4242-1","exactness":"counted"}"#, "missing key 'tokens' at data"),
