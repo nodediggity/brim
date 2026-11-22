@@ -87,7 +87,7 @@ public struct Session: Sendable, Hashable {
     public var hasEnded: Bool { endedAt != nil }
 
     /// A request is still waiting for its response.
-    public var isResponding: Bool { requests.contains { !$0.isCompleted } }
+    public var isResponding: Bool { !hasEnded && requests.contains { !$0.isCompleted } }
 }
 
 extension Session {
@@ -116,7 +116,13 @@ extension Session {
             outputFormatTokens = payload.outputFormat ?? outputFormatTokens
         case let .requestStarted(payload):
             requests.append(Request(id: payload.request, startedAt: event.timestamp, sources: [event.source]))
-        case .requestCompleted, .transcriptMeasured, .contextExceeded, .probeStatus, .unknown:
+        case let .requestCompleted(payload):
+            guard let index = requests.firstIndex(where: { $0.id == payload.request }) else { break }
+            requests[index].completedAt = event.timestamp
+            requests[index].usage = payload.usage
+            requests[index].timing = payload.timing
+            requests[index].text = payload.text
+        case .transcriptMeasured, .contextExceeded, .probeStatus, .unknown:
             break
         }
     }

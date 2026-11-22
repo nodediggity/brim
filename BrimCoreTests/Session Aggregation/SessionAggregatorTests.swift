@@ -221,6 +221,33 @@ final class SessionAggregatorTests: XCTestCase {
         XCTAssertEqual(session?.isResponding, true)
     }
 
+    func test_apply_requestCompletedCompletesTheRequestAndTheSessionStopsResponding() {
+        let usage = Event.TokenUsage(input: 812, output: 140, total: 952, exactness: .exact)
+        let timing = Event.RequestTiming(durationMs: 1830, ttftMs: 420)
+        let text = Event.RequestText(prompt: "Hi", response: "Hello")
+
+        let sut = makeSUT(applying: [
+            makeEvent(started(), timestamp: 10),
+            makeEvent(requestStarted(), timestamp: 20),
+            makeEvent(requestCompleted(usage: usage, timing: timing, text: text), timestamp: 30),
+        ])
+
+        let session = sut.session(key)
+        XCTAssertEqual(session?.requests, [Session.Request(id: "4242-1-1", startedAt: 20, completedAt: 30, usage: usage, timing: timing, text: text, sources: [.probe])])
+        XCTAssertEqual(session?.isResponding, false)
+    }
+
+    func test_apply_endedSessionIsNeverResponding() {
+        let sut = makeSUT(applying: [
+            makeEvent(requestStarted(), timestamp: 20),
+            makeEvent(ended(), timestamp: 30),
+        ])
+
+        let session = sut.session(key)
+        XCTAssertEqual(session?.requests.map(\.isCompleted), [false])
+        XCTAssertEqual(session?.isResponding, false)
+    }
+
     // MARK: - Helpers
 
     /// The session most tests are about: `makeEvent`'s default origin, pid 4242.
@@ -239,7 +266,7 @@ final class SessionAggregatorTests: XCTestCase {
         [
             ended(),
             requestStarted(),
-            .requestCompleted(.init(session: key.session, request: "4242-1-1")),
+            requestCompleted(),
             transcriptMeasured(),
             setupMeasured(),
             .contextExceeded(.init(session: key.session)),
@@ -256,6 +283,10 @@ final class SessionAggregatorTests: XCTestCase {
 
     private func requestStarted() -> Event.Payload {
         .requestStarted(.init(session: key.session, request: "4242-1-1"))
+    }
+
+    private func requestCompleted(usage: Event.TokenUsage? = nil, timing: Event.RequestTiming? = nil, text: Event.RequestText? = nil) -> Event.Payload {
+        .requestCompleted(.init(session: key.session, request: "4242-1-1", usage: usage, timing: timing, text: text))
     }
 
     private func transcriptMeasured() -> Event.Payload {

@@ -4,13 +4,19 @@ extension Session {
         public var id: RequestID
         public var startedAt: Double
         public var completedAt: Double?
+        public var usage: Event.TokenUsage?
+        public var timing: Event.RequestTiming?
+        public var text: Event.RequestText?
         /// Every kind of source that reported the request.
         public var sources: Set<Event.SourceKind>
 
-        public init(id: RequestID, startedAt: Double, completedAt: Double? = nil, sources: Set<Event.SourceKind> = []) {
+        public init(id: RequestID, startedAt: Double, completedAt: Double? = nil, usage: Event.TokenUsage? = nil, timing: Event.RequestTiming? = nil, text: Event.RequestText? = nil, sources: Set<Event.SourceKind> = []) {
             self.id = id
             self.startedAt = startedAt
             self.completedAt = completedAt
+            self.usage = usage
+            self.timing = timing
+            self.text = text
             self.sources = sources
         }
 
