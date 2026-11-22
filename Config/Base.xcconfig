@@ -1,0 +1,13 @@
+// Shared build settings for every target in BrimApp.xcodeproj.
+// Per-developer values go in Local.xcconfig (git-ignored); see Local.xcconfig.example.
+
+// Reverse-DNS prefix for bundle identifiers, e.g. sh.brim → sh.brim.macos
+BUNDLE_ID_PREFIX = sh.brim
+
+// Apple Developer team ID. Empty builds ad hoc ("Sign to Run Locally"), which is enough for
+// running Brim on this Mac.
+DEVELOPMENT_TEAM =
+CODE_SIGN_STYLE = Automatic
+CODE_SIGN_IDENTITY = -
+
+#include? "Local.xcconfig"

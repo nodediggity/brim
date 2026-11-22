@@ -1,0 +1,10 @@
+// Copy to Config/Local.xcconfig (git-ignored). scripts/bootstrap.sh does this on first run.
+// Uncomment and fill in; anything left commented keeps the default from Base.xcconfig.
+
+// Your reverse-DNS prefix, so bundle ids don't collide with other developers' builds.
+// BUNDLE_ID_PREFIX = com.yourname
+
+// Your team ID (Xcode → Settings → Accounts → team → "Team ID", or developer.apple.com → Membership).
+// Set both lines together to sign with your development certificate instead of ad hoc.
+// DEVELOPMENT_TEAM = ABCDE12345
+// CODE_SIGN_IDENTITY = Apple Development
