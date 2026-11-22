@@ -23,6 +23,11 @@ public enum EventStreamMapper {
     public struct Decoded: Sendable, Hashable {
         public let events: [Event]
         public let errors: [LineError]
+
+        public init(events: [Event], errors: [LineError]) {
+            self.events = events
+            self.errors = errors
+        }
     }
 
     /// Splits at every `\n` and decodes each line. Lines holding only whitespace are skipped
@@ -45,6 +50,6 @@ public enum EventStreamMapper {
     }
 
     private static let newline: UInt8 = 0x0A
-    /// Space, tab, carriage return and line feed.
-    private static let whitespace: Set<UInt8> = [0x20, 0x09, 0x0D, 0x0A]
+    /// Space, tab and carriage return. Line feeds are already split off.
+    private static let whitespace: Set<UInt8> = [0x20, 0x09, 0x0D]
 }

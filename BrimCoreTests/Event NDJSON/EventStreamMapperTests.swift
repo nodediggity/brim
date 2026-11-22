@@ -3,10 +3,7 @@ import BrimCore
 
 final class EventStreamMapperTests: XCTestCase {
     func test_map_deliversNothingFromEmptyInput() {
-        let decoded = EventStreamMapper.map(Data())
-
-        XCTAssertEqual(decoded.events, [])
-        XCTAssertEqual(decoded.errors, [])
+        XCTAssertEqual(EventStreamMapper.map(Data()), EventStreamMapper.Decoded(events: [], errors: []))
     }
 
     func test_map_deliversEventsInOrderWithOrWithoutAFinalNewline() {
