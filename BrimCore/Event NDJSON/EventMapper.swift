@@ -49,6 +49,8 @@ public final class EventMapper {
                 payload = .transcriptMeasured(try data(RemoteTranscriptMeasured.self).mapped)
             case Event.SetupMeasured.type:
                 payload = .setupMeasured(try data(RemoteSetupMeasured.self).mapped)
+            case Event.ContextExceeded.type:
+                payload = .contextExceeded(try data(RemoteContextExceeded.self).mapped)
             default:
                 payload = .unknown(type: type)
             }
@@ -172,6 +174,16 @@ public final class EventMapper {
                 toolCount: toolCount,
                 outputFormat: outputFormat,
                 exactness: exactness.mapped)
+        }
+    }
+
+    private struct RemoteContextExceeded: Decodable {
+        let session: String?
+        let tokenCount: Int?
+        let contextSize: Int?
+
+        var mapped: Event.ContextExceeded {
+            Event.ContextExceeded(session: session.map(SessionID.init(rawValue:)), tokenCount: tokenCount, contextSize: contextSize)
         }
     }
 

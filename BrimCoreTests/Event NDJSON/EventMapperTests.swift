@@ -154,6 +154,23 @@ final class EventMapperTests: XCTestCase {
             makeEvent(.setupMeasured(.init(session: "4242-1", exactness: .counted))))
     }
 
+    func test_map_decodesContextExceeded() throws {
+        XCTAssertEqual(
+            try EventMapper.map(makeLine(type: "context.exceeded", data: #"{"session":"4242-1","tokenCount":4102,"contextSize":4096}"#)),
+            makeEvent(.contextExceeded(.init(session: "4242-1", tokenCount: 4102, contextSize: 4096))))
+        XCTAssertEqual(
+            try EventMapper.map(makeLine(type: "context.exceeded", data: "{}")),
+            makeEvent(.contextExceeded(.init())))
+    }
+
+    func test_map_throwsMalformedOnContextExceededWithoutData() {
+        let line = Data(#"{"v":1,"ts":1760178000123,"source":"probe","origin":{"pid":4242},"type":"context.exceeded"}"#.utf8)
+
+        XCTAssertThrowsError(try EventMapper.map(line)) { error in
+            XCTAssertEqual(error as? EventMapper.Error, .malformed("missing key 'data'"))
+        }
+    }
+
     func test_map_throwsMalformedOnAMeasurementWithoutItsRequiredKeys() {
         let expected: [(type: String, data: String, detail: String)] = [
             ("transcript.measured", #"{"session":"4242-1","exactness":"counted"}"#, "missing key 'tokens' at data"),
