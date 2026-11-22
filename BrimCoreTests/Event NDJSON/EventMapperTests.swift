@@ -69,7 +69,7 @@ final class EventMapperTests: XCTestCase {
 
         let event = try EventMapper.map(Data(line.utf8))
 
-        XCTAssertEqual(event, Event(version: 1, timestamp: 1_760_178_000_123, source: .probe, origin: .init(pid: 4242), payload: .unknown(type: "x")))
+        XCTAssertEqual(event, Event(timestamp: 1_760_178_000_123, source: .probe, origin: .init(pid: 4242), payload: .unknown(type: "x")))
     }
 
     func test_map_toleratesWhitespaceAroundTheObjectAndATrailingCarriageReturn() throws {

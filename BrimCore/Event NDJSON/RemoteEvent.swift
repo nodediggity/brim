@@ -54,7 +54,6 @@ struct RemoteEvent: Codable {
         }
 
         event = Event(
-            version: version,
             timestamp: timestamp,
             source: Event.SourceKind(rawValue: source),
             origin: origin.mapped,
@@ -64,7 +63,7 @@ struct RemoteEvent: Codable {
     /// An unknown type is written without `data`: its payload was never kept.
     func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(event.version, forKey: .v)
+        try container.encode(Event.currentVersion, forKey: .v)
         try container.encode(event.timestamp, forKey: .ts)
         try container.encode(event.source.rawValue, forKey: .source)
         try container.encode(RemoteOrigin(event.origin), forKey: .origin)
