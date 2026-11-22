@@ -31,18 +31,18 @@ final class EventEncoderTests: XCTestCase {
         ]
 
         for (payload, line) in expected {
-            XCTAssertEqual(try encoded(makeEvent(payload)), line)
+            XCTAssertEqual(try encoded(makeSampleEvent(payload)), line)
         }
     }
 
     func test_encode_writesAnUnknownTypeWithoutData() throws {
-        let event = Event(timestamp: 1_760_178_000_123, source: .probe, origin: .init(pid: 4242), payload: .unknown(type: "session.paused"))
+        let event = makeEvent(.unknown(type: "session.paused"))
 
         XCTAssertEqual(try encoded(event), #"{"origin":{"pid":4242},"source":"probe","ts":1760178000123,"type":"session.paused","v":1}"#)
     }
 
     func test_encode_leavesOutTruncatedWhenFalse() throws {
-        let event = makeEvent(.requestCompleted(.init(session: "4242-1", request: "4242-1-3", text: .init(prompt: "Hi", truncated: false))))
+        let event = makeSampleEvent(.requestCompleted(.init(session: "4242-1", request: "4242-1-3", text: .init(prompt: "Hi", truncated: false))))
 
         XCTAssertEqual(
             try encoded(event),
@@ -51,7 +51,7 @@ final class EventEncoderTests: XCTestCase {
 
     func test_encode_leavesOutTextWithNeitherPromptNorResponse() throws {
         for text in [Event.RequestText(), Event.RequestText(truncated: true)] {
-            let event = makeEvent(.requestCompleted(.init(session: "4242-1", request: "4242-1-3", text: text)))
+            let event = makeSampleEvent(.requestCompleted(.init(session: "4242-1", request: "4242-1-3", text: text)))
 
             XCTAssertEqual(
                 try encoded(event),
@@ -60,7 +60,7 @@ final class EventEncoderTests: XCTestCase {
     }
 
     func test_encode_doesNotEscapeForwardSlashes() throws {
-        let event = makeEvent(.probeStatus(.init(state: .hooked, detail: "/usr/lib/swift")))
+        let event = makeSampleEvent(.probeStatus(.init(state: .hooked, detail: "/usr/lib/swift")))
 
         XCTAssertEqual(
             try encoded(event),
@@ -78,8 +78,8 @@ final class EventEncoderTests: XCTestCase {
     }
 
     func test_encodeSequence_endsEveryEventWithANewlineIncludingTheLast() throws {
-        let first = makeEvent(.sessionEnded(.init(session: "4242-1")))
-        let second = makeEvent(.sessionEnded(.init(session: "4242-2")))
+        let first = makeSampleEvent(.sessionEnded(.init(session: "4242-1")))
+        let second = makeSampleEvent(.sessionEnded(.init(session: "4242-2")))
 
         let ndjson = try EventEncoder.encode([first, second])
 
@@ -94,12 +94,9 @@ final class EventEncoderTests: XCTestCase {
 
     private let origin = #""origin":{"bundleID":"com.example.Sample","pid":4242,"process":"SignalSample","udid":"8A1F0C3E-0000-4000-8000-000000000001"}"#
 
-    private func makeEvent(_ payload: Event.Payload) -> Event {
-        Event(
-            timestamp: 1_760_178_000_123,
-            source: .probe,
-            origin: .init(udid: "8A1F0C3E-0000-4000-8000-000000000001", pid: 4242, bundleID: "com.example.Sample", process: "SignalSample"),
-            payload: payload)
+    /// The origin of the spec's example lines.
+    private func makeSampleEvent(_ payload: Event.Payload) -> Event {
+        makeEvent(payload, origin: .init(udid: "8A1F0C3E-0000-4000-8000-000000000001", pid: 4242, bundleID: "com.example.Sample", process: "SignalSample"))
     }
 
     private func encoded(_ event: Event) throws -> String {

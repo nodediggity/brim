@@ -1,0 +1,18 @@
+//
+//  EventTestHelpers.swift
+//  BrimCoreTests
+//
+
+import BrimCore
+
+/// The event most tests build: from the probe, at a fixed time, about pid 4242 unless an origin is given.
+func makeEvent(_ payload: Event.Payload, origin: Event.Origin = Event.Origin(pid: 4242)) -> Event {
+    Event(timestamp: 1_760_178_000_123, source: .probe, origin: origin, payload: payload)
+}
+
+/// `makeEvent`'s envelope as a producer writes it, with the given type and `data` JSON.
+/// A `nil` data leaves the key out.
+func makeLine(type: String, data: String?) -> String {
+    let data = data.map { #","data":\#($0)"# } ?? ""
+    return #"{"v":1,"ts":1760178000123,"source":"probe","origin":{"pid":4242},"type":"\#(type)"\#(data)}"#
+}

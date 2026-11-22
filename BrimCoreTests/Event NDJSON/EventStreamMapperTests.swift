@@ -7,34 +7,34 @@ final class EventStreamMapperTests: XCTestCase {
     }
 
     func test_map_deliversEventsInOrderWithOrWithoutAFinalNewline() {
-        let lines = [makeLine(session: "4242-1"), makeLine(session: "4242-2")]
-        let expected = [makeEvent(session: "4242-1"), makeEvent(session: "4242-2")]
+        let lines = [sessionEndedLine("4242-1"), sessionEndedLine("4242-2")]
+        let expected = [sessionEnded("4242-1"), sessionEnded("4242-2")]
 
         XCTAssertEqual(EventStreamMapper.map(ndjson(lines.joined(separator: "\n") + "\n")).events, expected)
         XCTAssertEqual(EventStreamMapper.map(ndjson(lines.joined(separator: "\n"))).events, expected)
     }
 
     func test_map_acceptsCRLFLineEndings() {
-        let decoded = EventStreamMapper.map(ndjson(makeLine(session: "4242-1") + "\r\n" + makeLine(session: "4242-2") + "\r\n"))
+        let decoded = EventStreamMapper.map(ndjson(sessionEndedLine("4242-1") + "\r\n" + sessionEndedLine("4242-2") + "\r\n"))
 
-        XCTAssertEqual(decoded.events, [makeEvent(session: "4242-1"), makeEvent(session: "4242-2")])
+        XCTAssertEqual(decoded.events, [sessionEnded("4242-1"), sessionEnded("4242-2")])
         XCTAssertEqual(decoded.errors, [])
     }
 
     func test_map_skipsBlankLinesButCountsThemAndCarriesOnPastBadLines() {
         let input = ndjson([
-            makeLine(session: "4242-1"),                                       // 1
+            sessionEndedLine("4242-1"),                                        // 1
             "",                                                                // 2
             "not json",                                                        // 3
             " \t\r",                                                           // 4
             #"{"v":2}"#,                                                       // 5
-            makeLine(session: "4242-2"),                                       // 6
+            sessionEndedLine("4242-2"),                                        // 6
         ].joined(separator: "\n") + "\n") + Data([0xFF, 0xFE, 0x0A])           // 7
-            + ndjson(#"{"v":1,"ts":1,"source":"probe","origin":{"pid":1},"type":"request.started","data":{"session":"1-1"}}"#) // 8
+            + ndjson(makeLine(type: "request.started", data: #"{"session":"4242-1"}"#)) // 8
 
         let decoded = EventStreamMapper.map(input)
 
-        XCTAssertEqual(decoded.events, [makeEvent(session: "4242-1"), makeEvent(session: "4242-2")])
+        XCTAssertEqual(decoded.events, [sessionEnded("4242-1"), sessionEnded("4242-2")])
         XCTAssertEqual(decoded.errors.map(\.line), [3, 5, 7, 8])
         XCTAssertEqual(decoded.errors.dropFirst().map(\.reason), [
             .unsupportedVersion(2),
@@ -54,12 +54,12 @@ final class EventStreamMapperTests: XCTestCase {
 
     // MARK: - Helpers
 
-    private func makeLine(session: String) -> String {
-        #"{"v":1,"ts":1760178000123,"source":"probe","origin":{"pid":4242},"type":"session.ended","data":{"session":"\#(session)"}}"#
+    private func sessionEndedLine(_ session: String) -> String {
+        makeLine(type: "session.ended", data: #"{"session":"\#(session)"}"#)
     }
 
-    private func makeEvent(session: SessionID) -> Event {
-        Event(timestamp: 1_760_178_000_123, source: .probe, origin: .init(pid: 4242), payload: .sessionEnded(.init(session: session)))
+    private func sessionEnded(_ session: SessionID) -> Event {
+        makeEvent(.sessionEnded(.init(session: session)))
     }
 
     private func ndjson(_ text: String) -> Data {

@@ -28,10 +28,4 @@ final class EventTests: XCTestCase {
         XCTAssertEqual(event.type, "session.paused")
         XCTAssertNil(event.sessionID)
     }
-
-    // MARK: - Helpers
-
-    private func makeEvent(_ payload: Event.Payload) -> Event {
-        Event(timestamp: 1_760_178_000_123, source: .probe, origin: .init(pid: 4242), payload: payload)
-    }
 }
