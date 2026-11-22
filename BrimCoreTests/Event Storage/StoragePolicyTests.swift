@@ -30,4 +30,32 @@ final class StoragePolicyTests: XCTestCase {
             }
         }
     }
+
+    func test_storable_removesCapturedTextAndNothingElseWhenCaptureIsOff() {
+        let event = makeEvent(.requestCompleted(completedWith(text: .init(prompt: "Hi", response: "Hello", truncated: true))))
+
+        XCTAssertEqual(StoragePolicy(captureText: false).storable(event), makeEvent(.requestCompleted(completedWith(text: nil))))
+    }
+
+    func test_storable_keepsCapturedTextWhenCaptureIsOn() {
+        let event = makeEvent(.requestCompleted(completedWith(text: .init(prompt: "Hi", response: "Hello"))))
+
+        XCTAssertEqual(StoragePolicy(captureText: true).storable(event), event)
+    }
+
+    func test_init_leavesCaptureOffByDefault() {
+        XCTAssertFalse(StoragePolicy().captureText)
+    }
+
+    // MARK: - Helpers
+
+    private func completedWith(text: Event.RequestText?) -> Event.RequestCompleted {
+        .init(
+            session: "4242-1",
+            request: "4242-1-3",
+            usage: .init(input: 812, cached: 512, output: 140, total: 952, exactness: .exact),
+            timing: .init(durationMs: 1830, ttftMs: 420),
+            contextSize: 4096,
+            text: text)
+    }
 }
