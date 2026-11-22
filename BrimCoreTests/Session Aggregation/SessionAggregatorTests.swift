@@ -120,4 +120,45 @@ final class SessionAggregatorTests: XCTestCase {
 
         XCTAssertEqual(key.flatMap(sut.session)?.startedAt, 20)
     }
+
+    func test_apply_lateSessionStartedCompletesAnImplicitSessionAndMovesItsStartBack() {
+        var sut = SessionAggregator()
+        let key = sut.apply(makeEvent(.requestStarted(.init(session: "100-1", request: "100-1-1")), origin: .init(pid: 100), timestamp: 20))
+
+        sut.apply(makeEvent(.sessionStarted(.init(session: "100-1", model: "system", contextSize: 4096, toolCount: 2, instructionsTokens: 120)), origin: .init(pid: 100), timestamp: 10))
+
+        let session = key.flatMap(sut.session)
+        XCTAssertEqual(session?.isImplicit, false)
+        XCTAssertEqual(session?.startedAt, 10)
+        XCTAssertEqual(session?.lastActivity, 20)
+        XCTAssertEqual(session?.model, "system")
+        XCTAssertEqual(session?.contextSize, 4096)
+        XCTAssertEqual(session?.toolCount, 2)
+        XCTAssertEqual(session?.instructionsTokens, 120)
+    }
+
+    func test_apply_lateSessionStartedKeepsAnEarlierStart() {
+        var sut = SessionAggregator()
+        let key = sut.apply(makeEvent(.requestStarted(.init(session: "100-1", request: "100-1-1")), origin: .init(pid: 100), timestamp: 10))
+
+        sut.apply(makeEvent(.sessionStarted(.init(session: "100-1")), origin: .init(pid: 100), timestamp: 20))
+
+        let session = key.flatMap(sut.session)
+        XCTAssertEqual(session?.isImplicit, false)
+        XCTAssertEqual(session?.startedAt, 10)
+    }
+
+    func test_apply_sessionStartedReplacesOnlyTheMetadataItHas() {
+        var sut = SessionAggregator()
+        let key = sut.apply(makeEvent(.sessionStarted(.init(session: "100-1", model: "system", contextSize: 4096, toolCount: 2, instructionsTokens: 120)), origin: .init(pid: 100), timestamp: 10))
+
+        sut.apply(makeEvent(.sessionStarted(.init(session: "100-1", model: "custom")), origin: .init(pid: 100), timestamp: 20))
+        sut.apply(makeEvent(.sessionStarted(.init(session: "100-1", contextSize: 8192)), origin: .init(pid: 100), timestamp: 30))
+
+        let session = key.flatMap(sut.session)
+        XCTAssertEqual(session?.model, "custom")
+        XCTAssertEqual(session?.contextSize, 8192)
+        XCTAssertEqual(session?.toolCount, 2)
+        XCTAssertEqual(session?.instructionsTokens, 120)
+    }
 }

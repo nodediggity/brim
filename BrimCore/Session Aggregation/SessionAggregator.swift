@@ -16,10 +16,11 @@ public struct SessionAggregator: Sendable {
         session.refresh(from: event)
         if case let .sessionStarted(payload) = event.payload {
             session.isImplicit = false
-            session.model = payload.model
-            session.contextSize = payload.contextSize
-            session.toolCount = payload.toolCount
-            session.instructionsTokens = payload.instructionsTokens
+            session.startedAt = min(session.startedAt, event.timestamp)
+            session.model = payload.model ?? session.model
+            session.contextSize = payload.contextSize ?? session.contextSize
+            session.toolCount = payload.toolCount ?? session.toolCount
+            session.instructionsTokens = payload.instructionsTokens ?? session.instructionsTokens
         }
         sessions[key] = session
         return key
