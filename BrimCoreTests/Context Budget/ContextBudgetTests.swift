@@ -29,6 +29,14 @@ final class ContextBudgetTests: XCTestCase {
         XCTAssertEqual(ContextBudget(warning: 0.5, critical: 1.0)?.criticalThreshold, 1.0)
     }
 
+    func test_init_rejectsAnyOtherPair() {
+        let rejected: [(warning: Double, critical: Double)] = [(0.0, 0.5), (0.6, 0.6), (0.9, 0.8), (0.5, 1.01), (-0.1, 0.5)]
+
+        for pair in rejected {
+            XCTAssertNil(ContextBudget(warning: pair.warning, critical: pair.critical), "\(pair)")
+        }
+    }
+
     func test_level_aroundTheDefaultBoundariesOfA4096TokenWindow() {
         let cases: [(tokens: Int, level: ContextBudget.Level)] = [
             (0, .ok), (2457, .ok), (2458, .warning), (3481, .warning), (3482, .critical), (4096, .critical), (4097, .exceeded),
@@ -39,20 +47,16 @@ final class ContextBudgetTests: XCTestCase {
         }
     }
 
-    func test_level_isTheHigherLevelExactlyAtAThreshold() {
-        XCTAssertEqual(ContextBudget.default.level(tokens: 59, contextSize: 100), .ok)
-        XCTAssertEqual(ContextBudget.default.level(tokens: 60, contextSize: 100), .warning)
-        XCTAssertEqual(ContextBudget.default.level(tokens: 84, contextSize: 100), .warning)
-        XCTAssertEqual(ContextBudget.default.level(tokens: 85, contextSize: 100), .critical)
-    }
+    func test_level_isTheHigherLevelExactlyAtEachOfTheBudgetsThresholds() {
+        let custom = ContextBudget(warning: 0.5, critical: 0.75)!
+        let cases: [(budget: ContextBudget, tokens: Int, level: ContextBudget.Level)] = [
+            (.default, 59, .ok), (.default, 60, .warning), (.default, 84, .warning), (.default, 85, .critical),
+            (custom, 49, .ok), (custom, 50, .warning), (custom, 74, .warning), (custom, 75, .critical),
+        ]
 
-    func test_level_usesTheBudgetsThresholds() {
-        let budget = ContextBudget(warning: 0.5, critical: 0.75)!
-
-        XCTAssertEqual(budget.level(tokens: 49, contextSize: 100), .ok)
-        XCTAssertEqual(budget.level(tokens: 50, contextSize: 100), .warning)
-        XCTAssertEqual(budget.level(tokens: 74, contextSize: 100), .warning)
-        XCTAssertEqual(budget.level(tokens: 75, contextSize: 100), .critical)
+        for (budget, tokens, level) in cases {
+            XCTAssertEqual(budget.level(tokens: tokens, contextSize: 100), level, "\(budget.criticalThreshold) at \(tokens)")
+        }
     }
 
     func test_level_isUnknownWithoutAFill() {
@@ -67,20 +71,20 @@ final class ContextBudgetTests: XCTestCase {
     }
 
     func test_sessionFillAndLevel_comeFromItsContextTokensAndContextSize() {
-        let session = makeSession(contextTokens: 3000, contextSize: 4096)
+        let session = makeMeasuredSession(tokens: 3000, contextSize: 4096)
 
         XCTAssertEqual(ContextBudget.fill(for: session), 3000.0 / 4096)
         XCTAssertEqual(ContextBudget.default.level(for: session), .warning)
     }
 
     func test_sessionLevel_isExceededOnceTheSessionOverflowed() {
-        let session = makeSession(contextTokens: 10, contextSize: 4096, overflow: Session.Overflow(timestamp: 1))
+        let session = makeMeasuredSession(tokens: 10, contextSize: 4096, overflow: Session.Overflow(timestamp: 1))
 
         XCTAssertEqual(ContextBudget.default.level(for: session), .exceeded)
     }
 
     func test_sessionFillAndLevel_areUnknownWithoutAMeasurement() {
-        let session = makeSession(contextTokens: nil, contextSize: 4096)
+        let session = makeMeasuredSession(tokens: nil, contextSize: 4096)
 
         XCTAssertNil(ContextBudget.fill(for: session))
         XCTAssertEqual(ContextBudget.default.level(for: session), .unknown)
@@ -90,26 +94,5 @@ final class ContextBudgetTests: XCTestCase {
         let levels: [ContextBudget.Level] = [.critical, .unknown, .exceeded, .ok, .warning]
 
         XCTAssertEqual(levels.sorted(), [.unknown, .ok, .warning, .critical, .exceeded])
-    }
-
-    func test_init_rejectsAnyOtherPair() {
-        let rejected: [(warning: Double, critical: Double)] = [(0.0, 0.5), (0.6, 0.6), (0.9, 0.8), (0.5, 1.01), (-0.1, 0.5)]
-
-        for pair in rejected {
-            XCTAssertNil(ContextBudget(warning: pair.warning, critical: pair.critical), "\(pair)")
-        }
-    }
-
-    // MARK: - Helpers
-
-    private func makeSession(contextTokens: Int?, contextSize: Int?, overflow: Session.Overflow? = nil) -> Session {
-        Session(
-            key: Session.Key(pid: 100, session: "100-1"),
-            contextSize: contextSize,
-            isImplicit: false,
-            startedAt: 0,
-            lastActivity: 0,
-            context: contextTokens.map { Session.Context(tokens: $0, exactness: .exact, basis: .request, timestamp: 0) },
-            overflow: overflow)
     }
 }
