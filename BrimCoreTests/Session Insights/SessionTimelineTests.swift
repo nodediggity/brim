@@ -130,6 +130,13 @@ final class SessionTimelineTests: XCTestCase {
         XCTAssertEqual(sut.turns.map(\.isLongPrompt), [false, false, false, false, false])
     }
 
+    func test_longPrompt_leavesOutPromptsThatAreNotPositive() {
+        let sut = makeSUT([exact(1000, 0), exact(500, 0), exact(100, 0), exact(110, 0), exact(170, 0)])
+
+        XCTAssertEqual(sut.turns.map(\.prompt), [1000, -500, -400, 10, 60])
+        XCTAssertEqual(sut.turns.map(\.isLongPrompt), [false, false, false, false, false])
+    }
+
     func test_longPrompt_countsTheFirstPromptOnceTheSetupIsMeasured() {
         let usages = [exact(500, 0), exact(520, 0), exact(540, 0), exact(560, 0)]
 

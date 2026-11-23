@@ -108,15 +108,19 @@ extension SessionTimeline {
 }
 
 extension SessionTimeline {
-    /// A prompt is long at twice the median of the prompts without unmeasured setup, and at least 50 tokens.
-    /// The median is the upper middle, and needs three prompts.
+    /// A prompt is long at twice the median of the comparable prompts, and at least 50 tokens. The median is the upper middle,
+    /// and needs three prompts. A prompt holding unmeasured setup is not comparable, nor one that is not positive,
+    /// as after the host trims the history.
     private static func markingLongPrompts(in turns: [Turn]) -> [Turn] {
-        let prompts = turns.filter { !$0.includesSetup }.compactMap(\.prompt).sorted()
+        func comparablePrompt(of turn: Turn) -> Int? {
+            turn.includesSetup ? nil : turn.prompt.flatMap { $0 > 0 ? $0 : nil }
+        }
+        let prompts = turns.compactMap(comparablePrompt).sorted()
         guard prompts.count >= 3 else { return turns }
         let median = Double(prompts[prompts.count / 2])
         return turns.map { turn in
             var turn = turn
-            if !turn.includesSetup, let prompt = turn.prompt, Double(prompt) >= 2 * median, prompt >= 50 {
+            if let prompt = comparablePrompt(of: turn), Double(prompt) >= 2 * median, prompt >= 50 {
                 turn.isLongPrompt = true
             }
             return turn
