@@ -41,6 +41,34 @@ public struct SessionComparison: Sendable, Hashable {
         public let perRequest: SessionInsights.Tokens
     }
 
+    /// What the banner says, as data a view can word in any language.
+    public struct Banner: Sendable, Hashable {
+        public enum Statement: Sendable, Hashable {
+            /// Every compared request from `from` on reads `perRequest` more input tokens in run B, which ends at `b` instead of `a`.
+            case steadyChange(from: Int, perRequest: SessionInsights.Tokens, a: SessionInsights.Tokens, b: SessionInsights.Tokens)
+            /// Both runs use `context` tokens after `requests` requests.
+            case same(SessionInsights.Tokens, after: Int)
+            /// Run B uses `b` tokens after `requests` requests, run A `a`.
+            case different(a: SessionInsights.Tokens, b: SessionInsights.Tokens, after: Int)
+        }
+
+        public enum Clause: Sendable, Hashable {
+            /// Run A overflowed and run B did not.
+            case doesNotRunOut
+            /// Run B overflowed and run A did not.
+            case runsOutWhereADidNot
+            /// Run B's level is lower than run A's: below `warning`, or below `critical` when A's was critical or exceeded.
+            case staysBelow(ContextBudget.Level)
+            /// Run B's level is higher than run A's: `critical` when B's is critical or exceeded, else `warning`.
+            case crosses(ContextBudget.Level)
+        }
+
+        public let statement: Statement
+        public let clause: Clause?
+        /// The changed setup part with the largest delta, the first in order on a tie; none when no part changed.
+        public let partChange: PartChange?
+    }
+
     public let rows: [Row]
     /// The shorter run's count of measured requests.
     public let comparedRequests: Int
@@ -53,6 +81,33 @@ public struct SessionComparison: Sendable, Hashable {
     /// Instructions, tool definitions and output format, in that order.
     public let partChanges: [PartChange]
     public let steadyChange: SteadyChange?
+
+    /// None until both sides have a context to compare.
+    public var banner: Banner? {
+        guard let contextA = a.context, let contextB = b.context, let difference else { return nil }
+        let statement: Banner.Statement
+        if let steadyChange {
+            statement = .steadyChange(from: steadyChange.from, perRequest: steadyChange.perRequest, a: contextA, b: contextB)
+        } else if difference.count == 0 {
+            statement = .same(SessionInsights.Tokens(count: contextA.count, exactness: difference.exactness), after: comparedRequests)
+        } else {
+            statement = .different(a: contextA, b: contextB, after: comparedRequests)
+        }
+        let largest = partChanges.filter { $0.delta.count != 0 }.max { abs($0.delta.count) < abs($1.delta.count) }
+        return Banner(statement: statement, clause: clause, partChange: largest)
+    }
+
+    private var clause: Banner.Clause? {
+        switch (a.overflowed, b.overflowed) {
+        case (true, false): return .doesNotRunOut
+        case (false, true): return .runsOutWhereADidNot
+        default: break
+        }
+        guard a.level != b.level else { return nil }
+        let higher = max(a.level, b.level)
+        let named: ContextBudget.Level = higher >= .critical ? .critical : .warning
+        return b.level < a.level ? .staysBelow(named) : .crosses(named)
+    }
 
     public init(a: Session, b: Session, budget: ContextBudget) {
         let measuredA = Self.measuredRows(of: a)

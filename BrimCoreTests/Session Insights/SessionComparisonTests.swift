@@ -203,6 +203,91 @@ final class SessionComparisonTests: XCTestCase {
             b: [exact(110, 20), exact(140, 10), total(170)]).steadyChange)
     }
 
+    func test_banner_needsAContextOnEachSide() {
+        let sut = makeSUT(a: [], b: runB)
+
+        XCTAssertNil(sut.banner)
+    }
+
+    func test_banner_statesASteadyChange() {
+        let sut = makeSUT(a: tripPlanner, b: runB)
+
+        XCTAssertEqual(sut.banner?.statement, .steadyChange(from: 2, perRequest: tokens(-341), a: tokens(2618), b: tokens(2277)))
+    }
+
+    func test_banner_statesTheContextsWithoutASteadyChange() {
+        let varying = [exact(1121, 156), exact(1300, 171), exact(1610, 188), exact(1800, 214), exact(2400, 142)]
+        let estimated = Event.TokenUsage(input: 2476, output: 142, total: 2618, exactness: .estimated)
+
+        XCTAssertEqual(makeSUT(a: tripPlanner, b: varying).banner?.statement, .different(a: tokens(2618), b: tokens(2542), after: 5))
+        XCTAssertEqual(makeSUT(a: tripPlanner, b: tripPlanner).banner?.statement, .same(tokens(2618), after: 5))
+        XCTAssertEqual(makeSUT(a: [estimated], b: [exact(2476, 142)]).banner?.statement, .same(tokens(2618, .estimated), after: 1))
+    }
+
+    func test_banner_namesTheLevelRunBStaysBelowOrCrosses() {
+        let critical = [exact(3500, 100)]
+        let ok = [exact(2200, 77)]
+
+        XCTAssertEqual(makeSUT(a: tripPlanner, b: runB).banner?.clause, .staysBelow(.warning))
+        XCTAssertEqual(makeSUT(a: runB, b: tripPlanner).banner?.clause, .crosses(.warning))
+        XCTAssertEqual(makeSUT(a: critical, b: ok).banner?.clause, .staysBelow(.critical))
+        XCTAssertEqual(makeSUT(a: ok, b: critical).banner?.clause, .crosses(.critical))
+        XCTAssertEqual(makeSUT(a: [exact(4200, 10)], b: [exact(2476, 142)]).banner?.clause, .staysBelow(.critical))
+    }
+
+    func test_banner_hasNoClauseForEqualLevels() {
+        let varying = [exact(1121, 156), exact(1300, 171), exact(1610, 188), exact(1800, 214), exact(2400, 142)]
+
+        let sut = makeSUT(a: tripPlanner, b: varying)
+
+        XCTAssertNotNil(sut.banner)
+        XCTAssertNil(sut.banner?.clause)
+    }
+
+    func test_banner_saysWhichRunRanOutOfContext() {
+        let overflowedA = makeMeasuredSession(tokens: nil, overflow: overflow(at: 100), requests: makeCompletedRequests(tripPlanner))
+        let overflowedB = makeMeasuredSession(tokens: nil, overflow: overflow(at: 100), requests: makeCompletedRequests(runB))
+
+        XCTAssertEqual(makeSUT(a: overflowedA, b: run(runB)).banner?.clause, .doesNotRunOut)
+        XCTAssertEqual(makeSUT(a: run(tripPlanner), b: overflowedB).banner?.clause, .runsOutWhereADidNot)
+        let both = makeSUT(a: overflowedA, b: overflowedB)
+        XCTAssertNotNil(both.banner)
+        XCTAssertNil(both.banner?.clause)
+    }
+
+    func test_banner_ignoresAnOverflowPastTheComparedRequest() {
+        let overflowed = makeMeasuredSession(tokens: nil, overflow: overflow(at: 100), requests: makeCompletedRequests(tripPlanner))
+
+        let sut = makeSUT(a: overflowed, b: run(Array(runB.prefix(3))))
+
+        XCTAssertNotNil(sut.banner)
+        XCTAssertNil(sut.banner?.clause)
+    }
+
+    func test_banner_namesTheLargestPartChange() {
+        let sut = makeSUT(
+            a: run(tripPlanner, instructions: 400, toolDefinitions: 200, setupMeasured: true),
+            b: run(runB, outputFormat: 50, setupMeasured: true))
+
+        XCTAssertEqual(sut.banner?.partChange?.part, .instructions)
+        XCTAssertEqual(sut.banner?.partChange?.delta, tokens(-400, .counted))
+    }
+
+    func test_banner_namesTheFirstPartOnATie() {
+        let sut = makeSUT(
+            a: run(tripPlanner, instructions: 100, setupMeasured: true),
+            b: run(runB, toolDefinitions: 100, setupMeasured: true))
+
+        XCTAssertEqual(sut.banner?.partChange?.part, .instructions)
+    }
+
+    func test_banner_namesNoPartWhenNoneChanged() {
+        let sut = makeSUT(a: run(tripPlanner, instructions: 400), b: run(runB, instructions: 400))
+
+        XCTAssertNotNil(sut.banner)
+        XCTAssertNil(sut.banner?.partChange)
+    }
+
     // MARK: - Helpers
 
     /// The trip planner without the output format from request 2 on: 341 fewer input tokens each.
