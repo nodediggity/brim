@@ -24,8 +24,8 @@ public struct SessionInsights: Sendable, Hashable {
         }
     }
 
-    /// One part of the context bar. Only the parts there are numbers for.
-    public enum Part: Sendable, Hashable, CaseIterable {
+    /// One part of the context bar.
+    public enum Part: Sendable, Hashable {
         case instructions, toolDefinitions, outputFormat, earlierTurns, latestResponse, free
     }
 
@@ -59,14 +59,15 @@ public struct SessionInsights: Sendable, Hashable {
         var rows: [Row] = []
         var previousTotal: Int?
         for (index, request) in session.requests.enumerated() {
-            rows.append(Row(number: index + 1, request: request, previousTotal: previousTotal))
-            previousTotal = request.usage?.effectiveTotal ?? previousTotal
+            let total = request.usage?.effectiveTotal
+            rows.append(Row(number: index + 1, request: request, total: total, previousTotal: previousTotal))
+            previousTotal = total ?? previousTotal
         }
         self.rows = rows
-        let turns = rows.compactMap { row in row.isSetup ? nil : row.growth.map { (row: row, growth: $0) } }
-        // `max(by:)` keeps the first of equal elements.
-        largestGrowth = turns.count >= 2 ? turns.max { $0.growth < $1.growth }?.row : nil
-        averageTurnGrowth = turns.isEmpty ? nil : Double(turns.map(\.growth).reduce(0, +)) / Double(turns.count)
+        let turns = rows.filter { !$0.isSetup && $0.growth != nil }
+        let growths = turns.compactMap(\.growth)
+        largestGrowth = growths.count >= 2 ? growths.max().flatMap(growths.firstIndex(of:)).map { turns[$0] } : nil
+        averageTurnGrowth = growths.isEmpty ? nil : Double(growths.reduce(0, +)) / Double(growths.count)
         let used = Self.usedContext(of: session)
         tokensLeft = used.map { Tokens(count: $0.size - $0.tokens, exactness: $0.context.exactness) }
         if let tokensLeft, let averageTurnGrowth, averageTurnGrowth > 0, !session.hasOverflowed {
@@ -130,16 +131,20 @@ extension SessionInsights {
 }
 
 extension SessionInsights.Row {
-    /// `previousTotal` is the total of the last measured request before this one, if any.
-    init(number: Int, request: Session.Request, previousTotal: Int?) {
+    /// `total` is the request's effective total; `previousTotal` that of the last measured request before it, if any.
+    init(number: Int, request: Session.Request, total: Int?, previousTotal: Int?) {
         self.number = number
         self.request = request
-        guard let total = request.usage?.effectiveTotal else {
+        guard let total else {
             (isSetup, growth, addedInput) = (false, nil, nil)
             return
         }
         isSetup = previousTotal == nil
         growth = total - (previousTotal ?? 0)
-        addedInput = previousTotal.flatMap { previous in request.usage?.input.map { $0 - previous } }
+        if let previousTotal, let input = request.usage?.input {
+            addedInput = input - previousTotal
+        } else {
+            addedInput = nil
+        }
     }
 }
