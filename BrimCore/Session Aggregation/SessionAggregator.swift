@@ -100,6 +100,12 @@ public struct SessionAggregator: Sendable {
             .map { SimulatorGroup(udid: $0.key, apps: $0.elements) }
     }
 
+    /// Deletes the matching sessions and forgets the keys folded into them.
+    public mutating func removeSessions(where shouldRemove: (Session) -> Bool) {
+        entries = entries.filter { !shouldRemove($0.value.session) }
+        links = links.filter { entries[$0.value] != nil }
+    }
+
     /// Each process's sessions numbered from 1 by when they started, then by key text.
     public var sessionNumbers: [Session.Key: Int] {
         let byStart = entries.values.map(\.session).sorted { ($0.startedAt, $0.key) < ($1.startedAt, $1.key) }
