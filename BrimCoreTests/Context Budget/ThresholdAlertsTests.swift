@@ -105,6 +105,18 @@ final class ThresholdAlertsTests: XCTestCase {
         XCTAssertEqual(sut.check(makeSession(logKey, tokens: 3600), budget: .default)?.kind, .critical, "the merged key no longer does")
     }
 
+    func test_retain_forgetsTheOtherSessionsAndKeepsTheGivenOnes() {
+        let other = Session.Key(pid: 100, session: "100-2")
+        var sut = ThresholdAlerts()
+        _ = sut.check(makeSession(tokens: 3600), budget: .default)
+        _ = sut.check(makeSession(other, tokens: 3600), budget: .default)
+
+        sut.retain(only: [key])
+
+        XCTAssertNil(sut.check(makeSession(tokens: 3600), budget: .default), "kept")
+        XCTAssertEqual(sut.check(makeSession(other, tokens: 3600), budget: .default)?.kind, .critical, "forgotten")
+    }
+
     // MARK: - Helpers
 
     private let key = Session.Key(pid: 100, session: "100-1")
