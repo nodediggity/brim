@@ -173,6 +173,14 @@ extension Session {
     }
 }
 
+extension Session {
+    /// Ends the session because its process was replaced, unless it has ended already or was active after `time`.
+    mutating func endReplaced(at time: Double) {
+        guard !hasEnded, lastActivity <= time else { return }
+        endedAt = time
+    }
+}
+
 extension Session.Key: CustomStringConvertible {
     /// `<udid or "host">/<pid>/<session>`: the tie-break when sorting, and the key for user-given names.
     public var description: String {

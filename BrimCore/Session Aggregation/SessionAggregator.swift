@@ -53,10 +53,11 @@ public struct SessionAggregator: Sendable {
     private mutating func endSessionsReplaced(by event: Event) {
         guard event.origin.udid != nil, let bundleID = event.origin.bundleID else { return }
         let process = event.origin.processID
-        for (key, entry) in entries
-        where key.process.udid == process.udid && key.process.pid != process.pid && entry.session.bundleID == bundleID
-            && !entry.session.hasEnded && entry.session.lastActivity <= event.timestamp {
-            entries[key]?.session.endedAt = event.timestamp
+        let replaced = entries.filter { key, entry in
+            key.process.udid == process.udid && key.process.pid != process.pid && entry.session.bundleID == bundleID
+        }
+        for key in replaced.keys {
+            entries[key]?.session.endReplaced(at: event.timestamp)
         }
     }
 
