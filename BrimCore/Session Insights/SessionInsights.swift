@@ -98,19 +98,7 @@ extension SessionInsights {
     private static func parts(of session: Session, used: UsedContext) -> [Segment] {
         let context = used.context
         var left = used.tokens
-        var parts: [Segment] = []
-        let setup = [
-            (Part.instructions, session.instructionsTokens),
-            (.toolDefinitions, session.toolDefinitionsTokens),
-            (.outputFormat, session.outputFormatTokens),
-        ]
-        for (part, value) in setup {
-            let tokens = min(value ?? 0, left)
-            guard tokens > 0 else { continue }
-            parts.append(Segment(part: part, tokens: Tokens(count: tokens, exactness: .counted)))
-            left -= tokens
-        }
-
+        var parts = setupSegments(of: session, within: &left)
         let latest = context.basis == .request ? lastCompletedUsage(in: session) : nil
         let latestResponse = latest?.effectiveTotal == context.tokens ? min(latest?.output ?? 0, left) : 0
         parts.append(Segment(part: .earlierTurns, tokens: Tokens(count: left - latestResponse, exactness: context.exactness)))
@@ -119,6 +107,21 @@ extension SessionInsights {
         }
         parts.append(Segment(part: .free, tokens: Tokens(count: used.size - used.tokens, exactness: context.exactness)))
         return parts
+    }
+
+    /// The session's measured setup parts in order, each capped by what is `left` and using it up, skipping any that comes to 0.
+    static func setupSegments(of session: Session, within left: inout Int) -> [Segment] {
+        let setup = [
+            (Part.instructions, session.instructionsTokens),
+            (.toolDefinitions, session.toolDefinitionsTokens),
+            (.outputFormat, session.outputFormatTokens),
+        ]
+        return setup.compactMap { part, value in
+            let tokens = min(value ?? 0, left)
+            guard tokens > 0 else { return nil }
+            left -= tokens
+            return Segment(part: part, tokens: Tokens(count: tokens, exactness: .counted))
+        }
     }
 
     /// The usage of the measured request that completed last, whose total a request's measurement of the context would be.
