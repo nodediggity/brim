@@ -46,6 +46,42 @@ final class SessionAggregatorRelaunchTests: XCTestCase {
         XCTAssertEqual(sut.session(Session.Key(pid: 1, session: "1-1"))?.endedAt, 20)
     }
 
+    func test_apply_runsTheRuleOnlyForTheFirstSessionOfANewProcess() {
+        let laterOldSession = Session.Key(udid: "SIM-A", pid: 1, session: "1-2")
+        let sut = makeSUT(applying: [
+            makeEvent(requestStarted(oldSession), origin: oldProcess, timestamp: 10),
+            makeEvent(requestStarted(newSession), origin: newProcess, timestamp: 20),
+            makeEvent(requestStarted(laterOldSession), origin: oldProcess, timestamp: 25),
+            makeEvent(requestStarted(newSession), origin: newProcess, timestamp: 30),
+            makeEvent(requestStarted(Session.Key(udid: "SIM-A", pid: 2, session: "2-2")), origin: newProcess, timestamp: 40),
+        ])
+
+        XCTAssertEqual(sut.session(oldSession)?.endedAt, 20)
+        XCTAssertEqual(sut.session(laterOldSession)?.hasEnded, false)
+    }
+
+    func test_apply_newProcessKeepsAnEarlierEndAndLeavesSessionsActiveAfterIt() {
+        let laterOldSession = Session.Key(udid: "SIM-A", pid: 1, session: "1-2")
+        let sut = makeSUT(applying: [
+            makeEvent(requestStarted(oldSession), origin: oldProcess, timestamp: 10),
+            makeEvent(.sessionEnded(.init(session: oldSession.session)), origin: oldProcess, timestamp: 15),
+            makeEvent(requestStarted(laterOldSession), origin: oldProcess, timestamp: 30),
+            makeEvent(requestStarted(newSession), origin: newProcess, timestamp: 20),
+        ])
+
+        XCTAssertEqual(sut.session(oldSession)?.endedAt, 15)
+        XCTAssertEqual(sut.session(laterOldSession)?.hasEnded, false)
+    }
+
+    func test_apply_newProcessEndsAnOldSessionLastActiveAtTheSameTime() {
+        let sut = makeSUT(applying: [
+            makeEvent(requestStarted(oldSession), origin: oldProcess, timestamp: 20),
+            makeEvent(requestStarted(newSession), origin: newProcess, timestamp: 20),
+        ])
+
+        XCTAssertEqual(sut.session(oldSession)?.endedAt, 20)
+    }
+
     // MARK: - Helpers
 
     private let oldProcess = Event.Origin(udid: "SIM-A", pid: 1, bundleID: "com.example.App")
