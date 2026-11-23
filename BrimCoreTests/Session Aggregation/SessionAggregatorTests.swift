@@ -440,6 +440,62 @@ final class SessionAggregatorTests: XCTestCase {
         XCTAssertEqual(sut.session(key)?.contextSize, 8192)
     }
 
+    func test_apply_contextExceededRecordsTheOverflowAndOffersItsCount() {
+        var sut = makeSUT(applying: [makeEvent(started(), timestamp: 10)])
+        XCTAssertEqual(sut.session(key)?.hasOverflowed, false)
+
+        _ = sut.apply(makeEvent(exceeded(tokenCount: 4102, contextSize: 4096), timestamp: 20))
+
+        let session = sut.session(key)
+        XCTAssertEqual(session?.overflow, Session.Overflow(tokenCount: 4102, contextSize: 4096, timestamp: 20))
+        XCTAssertEqual(session?.hasOverflowed, true)
+        XCTAssertEqual(session?.contextSize, 4096)
+        XCTAssertEqual(session?.context, Session.Context(tokens: 4102, exactness: .exact, basis: .overflow, timestamp: 20))
+    }
+
+    func test_apply_contextExceededFillsTheContextSizeOnlyWhileItIsUnknown() {
+        let sut = makeSUT(applying: [
+            makeEvent(started(contextSize: 4096), timestamp: 10),
+            makeEvent(exceeded(tokenCount: 8200, contextSize: 8192), timestamp: 20),
+        ])
+
+        XCTAssertEqual(sut.session(key)?.contextSize, 4096)
+    }
+
+    func test_apply_laterContextExceededReplacesTheOverflowButKeepsTheEarlierCountAndSizeWhereItHasNone() {
+        var sut = makeSUT(applying: [
+            makeEvent(exceeded(tokenCount: 4102, contextSize: 4096), timestamp: 20),
+            makeEvent(exceeded(), timestamp: 30),
+        ])
+        XCTAssertEqual(sut.session(key)?.overflow, Session.Overflow(tokenCount: 4102, contextSize: 4096, timestamp: 30))
+        XCTAssertEqual(sut.session(key)?.context?.timestamp, 20)
+
+        _ = sut.apply(makeEvent(exceeded(tokenCount: 5000), timestamp: 25))
+        XCTAssertEqual(sut.session(key)?.overflow, Session.Overflow(tokenCount: 5000, contextSize: 4096, timestamp: 25))
+    }
+
+    func test_apply_keepsTheSessionOverflowedWhileANewerMeasurementReplacesTheContext() {
+        let sut = makeSUT(applying: [
+            makeEvent(exceeded(tokenCount: 4200), timestamp: 40),
+            makeEvent(transcriptMeasured(tokens: 300), timestamp: 50),
+            makeEvent(ended(), timestamp: 60),
+        ])
+
+        let session = sut.session(key)
+        XCTAssertEqual(session?.contextTokens, 300)
+        XCTAssertEqual(session?.hasOverflowed, true)
+    }
+
+    func test_apply_keepsTheOverflowCountWhenTheFailedRequestCompletesWithoutUsageAtTheSameTime() {
+        let sut = makeSUT(applying: [
+            makeEvent(requestStarted(), timestamp: 10),
+            makeEvent(exceeded(tokenCount: 4099, contextSize: 4096), timestamp: 20),
+            makeEvent(requestCompleted(), timestamp: 20),
+        ])
+
+        XCTAssertEqual(sut.session(key)?.context, Session.Context(tokens: 4099, exactness: .exact, basis: .overflow, timestamp: 20))
+    }
+
     func test_apply_endedSessionIsNeverResponding() {
         let sut = makeSUT(applying: [
             makeEvent(requestStarted(), timestamp: 20),
@@ -472,7 +528,7 @@ final class SessionAggregatorTests: XCTestCase {
             requestCompleted(),
             transcriptMeasured(),
             setupMeasured(),
-            .contextExceeded(.init(session: key.session)),
+            exceeded(),
         ]
     }
 
@@ -494,6 +550,10 @@ final class SessionAggregatorTests: XCTestCase {
 
     private func transcriptMeasured(tokens: Int = 1234, exactness: Event.Exactness = .counted) -> Event.Payload {
         .transcriptMeasured(.init(session: key.session, tokens: tokens, exactness: exactness))
+    }
+
+    private func exceeded(tokenCount: Int? = nil, contextSize: Int? = nil) -> Event.Payload {
+        .contextExceeded(.init(session: key.session, tokenCount: tokenCount, contextSize: contextSize))
     }
 
     private func completedWithTotal(_ total: Int, exactness: Event.Exactness = .exact) -> Event.Payload {

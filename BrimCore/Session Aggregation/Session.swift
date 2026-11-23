@@ -44,6 +44,8 @@ public struct Session: Sendable, Hashable {
     public var requests: [Request]
     /// The newest measurement of the context, whatever its exactness.
     public var context: Context?
+    /// The latest overflow. Never cleared: a session that overflowed stays overflowed.
+    public var overflow: Overflow?
 
     public init(
         key: Key,
@@ -62,7 +64,8 @@ public struct Session: Sendable, Hashable {
         lastActivity: Double,
         endedAt: Double? = nil,
         requests: [Request] = [],
-        context: Context? = nil
+        context: Context? = nil,
+        overflow: Overflow? = nil
     ) {
         self.key = key
         self.bundleID = bundleID
@@ -81,6 +84,7 @@ public struct Session: Sendable, Hashable {
         self.endedAt = endedAt
         self.requests = requests
         self.context = context
+        self.overflow = overflow
     }
 
     /// The fixed part of the context: instructions, tool definitions and output format, each unknown one counted as 0.
@@ -91,6 +95,8 @@ public struct Session: Sendable, Hashable {
     public var hasEnded: Bool { endedAt != nil }
 
     public var contextTokens: Int? { context?.tokens }
+
+    public var hasOverflowed: Bool { overflow != nil }
 
     /// A request is still waiting for its response.
     public var isResponding: Bool { !hasEnded && requests.contains { !$0.isCompleted } }
@@ -137,7 +143,16 @@ extension Session {
             }
         case let .transcriptMeasured(payload):
             offer(Context(tokens: payload.tokens, exactness: payload.exactness, basis: .transcript, timestamp: event.timestamp))
-        case .contextExceeded, .probeStatus, .unknown:
+        case let .contextExceeded(payload):
+            overflow = Overflow(
+                tokenCount: payload.tokenCount ?? overflow?.tokenCount,
+                contextSize: payload.contextSize ?? overflow?.contextSize,
+                timestamp: event.timestamp)
+            contextSize = contextSize ?? payload.contextSize
+            if let tokens = payload.tokenCount {
+                offer(Context(tokens: tokens, exactness: .exact, basis: .overflow, timestamp: event.timestamp))
+            }
+        case .probeStatus, .unknown:
             break
         }
     }
