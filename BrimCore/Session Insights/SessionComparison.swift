@@ -21,7 +21,7 @@ public struct SessionComparison: Sendable, Hashable {
         public let turnsLeft: Int?
         /// All the session's requests, measured or not.
         public let requests: Int
-        /// Whether the run overflowed by the compared request: only when the whole run is compared.
+        /// Whether the run overflowed by the compared request: only when the side describes the whole run.
         public let overflowed: Bool
     }
 
@@ -82,9 +82,9 @@ public struct SessionComparison: Sendable, Hashable {
     public let partChanges: [PartChange]
     public let steadyChange: SteadyChange?
 
-    /// None until both sides have a context to compare.
+    /// None until both runs have a measured request to compare.
     public var banner: Banner? {
-        guard let contextA = a.context, let contextB = b.context, let difference else { return nil }
+        guard comparedRequests > 0, let contextA = a.context, let contextB = b.context, let difference else { return nil }
         let statement: Banner.Statement
         if let steadyChange {
             statement = .steadyChange(from: steadyChange.from, perRequest: steadyChange.perRequest, a: contextA, b: contextB)
@@ -182,7 +182,7 @@ extension SessionComparison.Side {
         }
         contextSize = session.contextSize
         fill = ContextBudget.fill(tokens: context?.count, contextSize: contextSize)
-        overflowed = session.hasOverflowed && compared == measured.count
+        overflowed = session.hasOverflowed && described.count == measured.count
         level = budget.level(tokens: context?.count, contextSize: contextSize, overflowed: overflowed)
         let growths = described.filter { !$0.isSetup }.compactMap(\.growth)
         let average = growths.isEmpty ? 0 : Double(growths.reduce(0, +)) / Double(growths.count)

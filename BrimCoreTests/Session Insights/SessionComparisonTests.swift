@@ -101,6 +101,17 @@ final class SessionComparisonTests: XCTestCase {
         XCTAssertEqual(sut.difference, tokens(300, .estimated))
     }
 
+    func test_sides_withNoRequestComparedCountTheWholeRunsOverflow() {
+        let overflowed = makeMeasuredSession(
+            tokens: 1798, exactness: .exact, overflow: overflow(at: 100), requests: makeCompletedRequests(Array(tripPlanner.prefix(3))))
+
+        let sut = makeSUT(a: overflowed, b: makeMeasuredSession(tokens: 900))
+
+        XCTAssertTrue(sut.a.overflowed)
+        XCTAssertEqual(sut.a.level, .exceeded)
+        XCTAssertNil(sut.a.turnsLeft)
+    }
+
     func test_relativeDifference_needsAContextAboveZero() {
         let sut = makeSUT(a: [exact(0, 0)], b: [exact(10, 5)])
 
@@ -207,6 +218,13 @@ final class SessionComparisonTests: XCTestCase {
         let sut = makeSUT(a: [], b: runB)
 
         XCTAssertNil(sut.banner)
+    }
+
+    func test_banner_isNoneWithNoRequestCompared() {
+        let sut = makeSUT(a: makeMeasuredSession(tokens: 900), b: makeMeasuredSession(tokens: 1200))
+
+        XCTAssertNil(sut.banner)
+        XCTAssertEqual(sut.summary(locale: english), "Not enough requests with token counts to compare yet.")
     }
 
     func test_banner_statesASteadyChange() {
