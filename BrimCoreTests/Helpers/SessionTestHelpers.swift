@@ -1,29 +1,39 @@
 import BrimCore
 
-/// A session whose newest context measurement is `tokens`, with the given process name, context size and overflow.
+/// A session whose newest context measurement is `tokens`, with the given process name, context size, overflow,
+/// requests and setup parts.
 func makeMeasuredSession(
     _ key: Session.Key = Session.Key(pid: 100, session: "100-1"),
     process: String? = nil,
     tokens: Int?,
+    exactness: Event.Exactness = .counted,
+    basis: Session.Context.Basis = .transcript,
     contextSize: Int? = 4096,
-    overflow: Session.Overflow? = nil
+    overflow: Session.Overflow? = nil,
+    requests: [Session.Request] = [],
+    instructions: Int? = nil,
+    toolDefinitions: Int? = nil,
+    outputFormat: Int? = nil
 ) -> Session {
     Session(
         key: key,
         process: process,
         contextSize: contextSize,
+        instructionsTokens: instructions,
+        toolDefinitionsTokens: toolDefinitions,
+        outputFormatTokens: outputFormat,
         isImplicit: false,
         startedAt: 0,
         lastActivity: 0,
-        context: tokens.map { Session.Context(tokens: $0, exactness: .counted, basis: .transcript, timestamp: 0) },
+        requests: requests,
+        context: tokens.map { Session.Context(tokens: $0, exactness: exactness, basis: basis, timestamp: 0) },
         overflow: overflow)
 }
 
-/// A session with one completed request per usage, `r1`, `r2` and so on, ten milliseconds apart.
-func makeSessionWithRequests(_ usages: [Event.TokenUsage?], contextSize: Int? = 4096) -> Session {
-    let requests = usages.enumerated().map { index, usage in
+/// One completed request per usage, `r1`, `r2` and so on, starting ten milliseconds apart and taking five.
+func makeCompletedRequests(_ usages: [Event.TokenUsage?]) -> [Session.Request] {
+    usages.enumerated().map { index, usage in
         let start = Double(10 * (index + 1))
         return Session.Request(id: RequestID(rawValue: "r\(index + 1)"), startedAt: start, completedAt: start + 5, usage: usage)
     }
-    return Session(key: Session.Key(pid: 100, session: "100-1"), contextSize: contextSize, isImplicit: false, startedAt: 0, lastActivity: 0, requests: requests)
 }

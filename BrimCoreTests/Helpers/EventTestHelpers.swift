@@ -36,3 +36,13 @@ func makeRequestCompleted(_ session: SessionID, _ request: RequestID, usage: Eve
 func makeTranscriptMeasured(_ session: SessionID, tokens: Int = 100, exactness: Event.Exactness = .counted) -> Event.Payload {
     .transcriptMeasured(.init(session: session, tokens: tokens, exactness: exactness))
 }
+
+/// Exact usage with an input, an output and their total.
+func exact(_ input: Int, _ output: Int) -> Event.TokenUsage {
+    Event.TokenUsage(input: input, output: output, total: input + output, exactness: .exact)
+}
+
+/// Exact usage with only a total.
+func total(_ total: Int) -> Event.TokenUsage {
+    Event.TokenUsage(total: total, exactness: .exact)
+}

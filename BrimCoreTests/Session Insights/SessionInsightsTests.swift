@@ -165,6 +165,17 @@ final class SessionInsightsTests: XCTestCase {
         ])
     }
 
+    func test_latestResponse_isCappedByWhatTheSetupPartsLeave() {
+        let sut = makeSUT([exact(100, 20)], context: 120, instructions: 110)
+
+        XCTAssertEqual(sut.parts, [
+            segment(.instructions, 110, .counted),
+            segment(.earlierTurns, 0),
+            segment(.latestResponse, 10),
+            segment(.free, 3976),
+        ])
+    }
+
     func test_parts_haveNoLatestResponseWhenTheContextIsNotTheLastRequestsTotal() {
         let sut = makeSUT(tripPlanner, context: 2700, exactness: .estimated)
 
@@ -178,8 +189,9 @@ final class SessionInsightsTests: XCTestCase {
     }
 
     func test_parts_takeTheLatestResponseFromTheRequestThatCompletedLast() {
-        var session = makeSession(tripPlanner, context: 2086)
-        session.requests[3].completedAt = 70
+        var requests = makeCompletedRequests(tripPlanner)
+        requests[3].completedAt = 70
+        let session = makeMeasuredSession(tokens: 2086, exactness: .exact, basis: .request, requests: requests)
 
         XCTAssertEqual(SessionInsights(session: session).parts, [
             segment(.earlierTurns, 1872),
@@ -231,38 +243,10 @@ final class SessionInsightsTests: XCTestCase {
         toolDefinitions: Int? = nil,
         outputFormat: Int? = nil
     ) -> SessionInsights {
-        SessionInsights(session: makeSession(
-            usages, context: context, exactness: exactness, basis: basis, contextSize: contextSize, overflow: overflow,
-            instructions: instructions, toolDefinitions: toolDefinitions, outputFormat: outputFormat))
+        SessionInsights(session: makeMeasuredSession(
+            tokens: context, exactness: exactness, basis: basis, contextSize: contextSize, overflow: overflow,
+            requests: makeCompletedRequests(usages), instructions: instructions, toolDefinitions: toolDefinitions, outputFormat: outputFormat))
     }
-
-    private func makeSession(
-        _ usages: [Event.TokenUsage?],
-        context: Int? = nil,
-        exactness: Event.Exactness = .exact,
-        basis: Session.Context.Basis = .request,
-        contextSize: Int? = 4096,
-        overflow: Session.Overflow? = nil,
-        instructions: Int? = nil,
-        toolDefinitions: Int? = nil,
-        outputFormat: Int? = nil
-    ) -> Session {
-        var session = makeSessionWithRequests(usages, contextSize: contextSize)
-        session.instructionsTokens = instructions
-        session.toolDefinitionsTokens = toolDefinitions
-        session.outputFormatTokens = outputFormat
-        session.context = context.map { Session.Context(tokens: $0, exactness: exactness, basis: basis, timestamp: 100) }
-        session.overflow = overflow
-        return session
-    }
-}
-
-private func exact(_ input: Int, _ output: Int) -> Event.TokenUsage {
-    Event.TokenUsage(input: input, output: output, total: input + output, exactness: .exact)
-}
-
-private func total(_ total: Int) -> Event.TokenUsage {
-    Event.TokenUsage(total: total, exactness: .exact)
 }
 
 private func segment(_ part: SessionInsights.Part, _ count: Int, _ exactness: Event.Exactness = .exact) -> SessionInsights.Segment {

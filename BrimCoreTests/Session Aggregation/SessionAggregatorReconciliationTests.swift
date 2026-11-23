@@ -380,8 +380,4 @@ final class SessionAggregatorReconciliationTests: XCTestCase {
     private func trace(_ payload: Event.Payload, at timestamp: Double) -> Event {
         makeEvent(payload, origin: process, source: .trace, timestamp: timestamp)
     }
-
-    private func total(_ total: Int) -> Event.TokenUsage {
-        Event.TokenUsage(total: total, exactness: .exact)
-    }
 }
