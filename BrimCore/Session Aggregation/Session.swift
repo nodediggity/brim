@@ -108,6 +108,7 @@ extension Session {
         process = event.origin.process ?? process
         sources.insert(event.source)
         lastActivity = max(lastActivity, event.timestamp)
+        let reportedUnderOwnKey = event.sessionID == key.session
 
         switch event.payload {
         case let .sessionStarted(payload):
@@ -126,9 +127,9 @@ extension Session {
             toolCount = payload.toolCount ?? toolCount
             outputFormatTokens = payload.outputFormat ?? outputFormatTokens
         case let .requestStarted(payload):
-            resolve(Request(reporting: payload, at: event.timestamp, from: event.source), isOwn: payload.session == key.session)
+            resolve(Request(reporting: payload, at: event.timestamp, from: event.source), reportedUnderOwnKey: reportedUnderOwnKey)
         case let .requestCompleted(payload):
-            resolve(Request(reporting: payload, at: event.timestamp, from: event.source), isOwn: payload.session == key.session)
+            resolve(Request(reporting: payload, at: event.timestamp, from: event.source), reportedUnderOwnKey: reportedUnderOwnKey)
             contextSize = contextSize ?? payload.contextSize
             if let usage = payload.usage, let tokens = usage.effectiveTotal {
                 offer(Context(tokens: tokens, exactness: usage.exactness, basis: .request, timestamp: event.timestamp))
@@ -166,7 +167,7 @@ extension Session {
     /// A matched request is stored under the id of the report made under this session's own key, so the stored ids
     /// don't depend on arrival order; the other id becomes an alias.
     /// The requests stay in start order: a request whose start the report lowers moves.
-    mutating func resolve(_ report: Request, isOwn: Bool) {
+    mutating func resolve(_ report: Request, reportedUnderOwnKey: Bool) {
         let id = requestAliases[report.id] ?? report.id
         if let index = requests.firstIndex(where: { $0.id == id }) {
             return merge(report, at: index)
@@ -175,7 +176,7 @@ extension Session {
         guard matches.count == 1, let index = matches.first else {
             return insertInStartOrder(report)
         }
-        if isOwn {
+        if reportedUnderOwnKey {
             renameRequest(at: index, to: report.id)
         } else {
             requestAliases[report.id] = requests[index].id

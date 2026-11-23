@@ -39,5 +39,13 @@ extension Event {
             case .probeStatus, .unknown: nil
             }
         }
+
+        public var requestID: RequestID? {
+            switch self {
+            case let .requestStarted(payload): payload.request
+            case let .requestCompleted(payload): payload.request
+            default: nil
+            }
+        }
     }
 }

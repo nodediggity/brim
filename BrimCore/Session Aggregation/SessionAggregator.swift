@@ -40,14 +40,8 @@ public struct SessionAggregator: Sendable {
         let session = Session(key: key, isImplicit: true, startedAt: event.timestamp, lastActivity: event.timestamp)
         entries[key, default: Entry(session: session, arrival: arrivalCount)].apply(event, arrival: arrivalCount)
 
-        switch event.payload {
-        case let .requestStarted(payload):
-            return reconcile(key, request: payload.request)
-        case let .requestCompleted(payload):
-            return reconcile(key, request: payload.request)
-        default:
-            return key
-        }
+        guard let requestID = event.payload.requestID else { return key }
+        return reconcile(key, request: requestID)
     }
 
     /// The session under `key`, or under the key of the session it was folded into.

@@ -31,7 +31,7 @@ extension Session {
             offer(mergedContext)
         }
         for request in merged.requests {
-            resolve(request, isOwn: false)
+            resolve(request, reportedUnderOwnKey: false)
         }
         for (alias, id) in merged.requestAliases {
             requestAliases[alias] = requestAliases[id] ?? id
