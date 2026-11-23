@@ -16,9 +16,10 @@ public final class LiveModel {
     private var shownGlyph: MenuBarGlyph?
     private var started = false
     private var demo: (any EventSource)?
-    /// The tasks reading each consumed source's streams.
-    private var consumers: [ObjectIdentifier: [Task<Void, Never>]] = [:]
+    /// Each consumed source's tasks: those reading its streams, and the one starting it.
+    private var consumers: [ObjectIdentifier: (readers: [Task<Void, Never>], start: Task<Void, Never>)] = [:]
 
+    /// A demo was started and not stopped since. It stays running after its replay ends, until stopping removes its sessions.
     public var isDemoRunning: Bool { demo != nil }
 
     /// - Parameter makeDemo: makes a demo source each time the demo starts; by default, a replay of the bundled session.
@@ -30,7 +31,10 @@ public final class LiveModel {
     }
 
     isolated deinit {
-        consumers.values.joined().forEach { $0.cancel() }
+        for consumer in consumers.values {
+            consumer.readers.forEach { $0.cancel() }
+            consumer.start.cancel()
+        }
     }
 
     /// Shows the menu bar's glyph, and starts the demo when asked. Only the first call does anything.
@@ -53,9 +57,14 @@ public final class LiveModel {
     public func stopDemo() {
         guard let demo else { return }
         self.demo = nil
-        // Stop reading first, so nothing the stopped demo sent can come back.
-        consumers.removeValue(forKey: ObjectIdentifier(demo))?.forEach { $0.cancel() }
-        Task { await demo.stop() }
+        // Stop reading first, so nothing the stopped demo sent can come back; stop it only once it has started.
+        if let consumer = consumers.removeValue(forKey: ObjectIdentifier(demo)) {
+            consumer.readers.forEach { $0.cancel() }
+            Task {
+                await consumer.start.value
+                await demo.stop()
+            }
+        }
         sourceHealth[.demo] = nil
         aggregator.removeSessions { $0.sources == [.demo] }
         refreshMenuBar()
@@ -80,7 +89,7 @@ public final class LiveModel {
     /// Reading stops when the task is cancelled; a stream still hands over what it buffered, so each value checks first.
     public func consume(_ source: any EventSource) {
         let (kind, events, healthUpdates) = (source.kind, source.events, source.healthUpdates)
-        consumers[ObjectIdentifier(source), default: []] += [
+        let readers = [
             Task { [weak self] in
                 for await event in events {
                     guard !Task.isCancelled else { return }
@@ -94,8 +103,8 @@ public final class LiveModel {
                     self?.refreshMenuBar()
                 }
             },
-            Task { await source.start() },
         ]
+        consumers[ObjectIdentifier(source)] = (readers, Task { await source.start() })
     }
 
     /// A source other than the demo is reconnecting, degraded or failed.

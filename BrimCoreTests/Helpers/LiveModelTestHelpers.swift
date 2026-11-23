@@ -29,11 +29,12 @@ func eventually(timeout: Duration = .seconds(1), _ condition: () -> Bool) async 
     return true
 }
 
-/// A source whose events and health the test sends, counting calls to `start()` and `stop()`.
+/// A source whose events and health the test sends, recording calls to `start()` and `stop()` in order.
+/// One that holds its start doesn't finish `start()` until the test releases it.
 final class EventSourceSpy: EventSource {
-    private struct Calls {
-        var starts = 0
-        var stops = 0
+    enum Call: Equatable {
+        case start
+        case stop
     }
 
     let kind: Event.SourceKind
@@ -41,19 +42,33 @@ final class EventSourceSpy: EventSource {
     let healthUpdates: AsyncStream<SourceHealth>
     private let eventContinuation: AsyncStream<Event>.Continuation
     private let healthContinuation: AsyncStream<SourceHealth>.Continuation
-    private let calls = Mutex(Calls())
+    private let startGate: AsyncStream<Void>?
+    private let startGateContinuation: AsyncStream<Void>.Continuation
+    private let recorded = Mutex<[Call]>([])
 
-    init(kind: Event.SourceKind = .probe) {
+    init(kind: Event.SourceKind = .probe, holdsStart: Bool = false) {
         self.kind = kind
         (events, eventContinuation) = AsyncStream.makeStream()
         (healthUpdates, healthContinuation) = AsyncStream.makeStream()
+        let (gate, gateContinuation) = AsyncStream<Void>.makeStream()
+        startGate = holdsStart ? gate : nil
+        startGateContinuation = gateContinuation
     }
 
-    var startCount: Int { calls.withLock { $0.starts } }
-    var stopCount: Int { calls.withLock { $0.stops } }
+    var calls: [Call] { recorded.withLock { $0 } }
+    var startCount: Int { calls.filter { $0 == .start }.count }
+    var stopCount: Int { calls.filter { $0 == .stop }.count }
 
-    func start() async { calls.withLock { $0.starts += 1 } }
-    func stop() async { calls.withLock { $0.stops += 1 } }
+    func start() async {
+        if let startGate {
+            for await _ in startGate { break }
+        }
+        recorded.withLock { $0.append(.start) }
+    }
+
+    func stop() async { recorded.withLock { $0.append(.stop) } }
+
+    func releaseStart() { startGateContinuation.yield() }
 
     func send(_ event: Event) { eventContinuation.yield(event) }
     func send(_ health: SourceHealth) { healthContinuation.yield(health) }

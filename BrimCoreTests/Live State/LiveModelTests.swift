@@ -239,6 +239,21 @@ final class LiveModelTests: XCTestCase {
         XCTAssertTrue(sut.aggregator.sessionsByRecentActivity.isEmpty)
     }
 
+    func test_stopDemo_stopsTheDemoOnlyOnceItHasStarted() async throws {
+        let demos = DemoFactorySpy(holdsStart: true)
+        let (sut, _, _) = makeSUT(demos: demos)
+        sut.startDemo()
+        let demo = demos.made[0]
+
+        sut.stopDemo()
+        try await Task.sleep(for: .milliseconds(50))
+        demo.releaseStart()
+
+        let bothCalled = await eventually { demo.calls.count == 2 }
+        XCTAssertTrue(bothCalled)
+        XCTAssertEqual(demo.calls, [.start, .stop])
+    }
+
     func test_stopDemo_whenNoneIsRunningChangesNothing() {
         let (sut, view, _) = makeSUT()
         sut.start()
@@ -254,9 +269,14 @@ final class LiveModelTests: XCTestCase {
     @MainActor
     private final class DemoFactorySpy {
         private(set) var made: [EventSourceSpy] = []
+        private let holdsStart: Bool
+
+        init(holdsStart: Bool = false) {
+            self.holdsStart = holdsStart
+        }
 
         func make() -> any EventSource {
-            let demo = EventSourceSpy(kind: .demo)
+            let demo = EventSourceSpy(kind: .demo, holdsStart: holdsStart)
             made.append(demo)
             return demo
         }
