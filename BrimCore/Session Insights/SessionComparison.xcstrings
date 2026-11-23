@@ -33,42 +33,42 @@
         }
       }
     },
-    "Every request in run B reads %@ fewer input tokens, so it ends at %@ instead of %@.": {
+    "Every compared request in run B reads %@ fewer input tokens, so it ends at %@ instead of %@.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Every request in run B reads %@ fewer input tokens, so it ends at %@ instead of %@."
+            "value": "Every compared request in run B reads %@ fewer input tokens, so it ends at %@ instead of %@."
           }
         }
       }
     },
-    "Every request in run B reads %@ more input tokens, so it ends at %@ instead of %@.": {
+    "Every compared request in run B reads %@ more input tokens, so it ends at %@ instead of %@.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Every request in run B reads %@ more input tokens, so it ends at %@ instead of %@."
+            "value": "Every compared request in run B reads %@ more input tokens, so it ends at %@ instead of %@."
           }
         }
       }
     },
-    "From request %@ on, each request in run B reads %@ fewer input tokens, so it ends at %@ instead of %@.": {
+    "From request %@ on, each compared request in run B reads %@ fewer input tokens, so it ends at %@ instead of %@.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "From request %@ on, each request in run B reads %@ fewer input tokens, so it ends at %@ instead of %@."
+            "value": "From request %@ on, each compared request in run B reads %@ fewer input tokens, so it ends at %@ instead of %@."
           }
         }
       }
     },
-    "From request %@ on, each request in run B reads %@ more input tokens, so it ends at %@ instead of %@.": {
+    "From request %@ on, each compared request in run B reads %@ more input tokens, so it ends at %@ instead of %@.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "From request %@ on, each request in run B reads %@ more input tokens, so it ends at %@ instead of %@."
+            "value": "From request %@ on, each compared request in run B reads %@ more input tokens, so it ends at %@ instead of %@."
           }
         }
       }

@@ -336,7 +336,7 @@ final class SessionComparisonTests: XCTestCase {
         let sut = makeSUT(a: run(tripPlanner, outputFormat: 341, setupMeasured: true), b: run(runB, setupMeasured: true))
 
         XCTAssertEqual(sut.summary(locale: english),
-            "From request 2 on, each request in run B reads 341 fewer input tokens, so it ends at 2,277 instead of 2,618. "
+            "From request 2 on, each compared request in run B reads 341 fewer input tokens, so it ends at 2,277 instead of 2,618. "
             + "Run B stays below the warning level. Output format changed by -341 tokens (341 \u{2192} 0).")
     }
 
@@ -356,7 +356,7 @@ final class SessionComparisonTests: XCTestCase {
     func test_summary_saysWhenEveryRequestDiffers() {
         let sut = makeSUT(a: [exact(100, 20), exact(130, 10)], b: [exact(110, 20), exact(140, 10)])
 
-        XCTAssertEqual(sut.summary(locale: english), "Every request in run B reads 10 more input tokens, so it ends at 150 instead of 140.")
+        XCTAssertEqual(sut.summary(locale: english), "Every compared request in run B reads 10 more input tokens, so it ends at 150 instead of 140.")
     }
 
     func test_summary_saysWhichLevelRunBCrossesAndWhichRunRanOut() {
@@ -364,13 +364,13 @@ final class SessionComparisonTests: XCTestCase {
         let overflowedB = makeMeasuredSession(tokens: nil, overflow: overflow(at: 100), requests: makeCompletedRequests(tripPlanner))
 
         XCTAssertEqual(makeSUT(a: runB, b: tripPlanner).summary(locale: english),
-            "From request 2 on, each request in run B reads 341 more input tokens, so it ends at 2,618 instead of 2,277. "
+            "From request 2 on, each compared request in run B reads 341 more input tokens, so it ends at 2,618 instead of 2,277. "
             + "Run B crosses the warning level.")
         XCTAssertEqual(makeSUT(a: overflowedA, b: run(runB)).summary(locale: english),
-            "From request 2 on, each request in run B reads 341 fewer input tokens, so it ends at 2,277 instead of 2,618. "
+            "From request 2 on, each compared request in run B reads 341 fewer input tokens, so it ends at 2,277 instead of 2,618. "
             + "Run B doesn't run out of context.")
         XCTAssertEqual(makeSUT(a: run(runB), b: overflowedB).summary(locale: english),
-            "From request 2 on, each request in run B reads 341 more input tokens, so it ends at 2,618 instead of 2,277. "
+            "From request 2 on, each compared request in run B reads 341 more input tokens, so it ends at 2,618 instead of 2,277. "
             + "Run B runs out of context where run A didn't.")
     }
 

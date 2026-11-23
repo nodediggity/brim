@@ -20,13 +20,13 @@ extension SessionComparison.Banner {
             let (amount, start, end) = (number(abs(perRequest.count)), number(a.count), number(b.count))
             switch (from == 1, perRequest.count < 0) {
             case (true, true):
-                sentences = [text("Every request in run B reads \(amount) fewer input tokens, so it ends at \(end) instead of \(start).")]
+                sentences = [text("Every compared request in run B reads \(amount) fewer input tokens, so it ends at \(end) instead of \(start).")]
             case (true, false):
-                sentences = [text("Every request in run B reads \(amount) more input tokens, so it ends at \(end) instead of \(start).")]
+                sentences = [text("Every compared request in run B reads \(amount) more input tokens, so it ends at \(end) instead of \(start).")]
             case (false, true):
-                sentences = [text("From request \(number(from)) on, each request in run B reads \(amount) fewer input tokens, so it ends at \(end) instead of \(start).")]
+                sentences = [text("From request \(number(from)) on, each compared request in run B reads \(amount) fewer input tokens, so it ends at \(end) instead of \(start).")]
             case (false, false):
-                sentences = [text("From request \(number(from)) on, each request in run B reads \(amount) more input tokens, so it ends at \(end) instead of \(start).")]
+                sentences = [text("From request \(number(from)) on, each compared request in run B reads \(amount) more input tokens, so it ends at \(end) instead of \(start).")]
             }
         case let .same(context, requests):
             sentences = [text("Both runs use \(number(context.count)) tokens after \(requests) requests.")]
