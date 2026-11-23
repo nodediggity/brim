@@ -68,6 +68,14 @@ public struct SessionAggregator: Sendable {
         entries.values.max { $0.recency < $1.recency }?.session
     }
 
+    /// How long a session that has not ended stays active without an event: ten minutes.
+    public static let idleTimeoutMs: Double = 600_000
+
+    /// The sessions that have not ended and had an event within `idleTimeout` of `now`, in recent-activity order.
+    public func activeSessions(now: Double, idleTimeout: Double = idleTimeoutMs) -> [Session] {
+        sessionsByRecentActivity.filter { !$0.hasEnded && now - $0.lastActivity <= idleTimeout }
+    }
+
     private func canonicalKey(_ key: Session.Key) -> Session.Key {
         links[key] ?? key
     }

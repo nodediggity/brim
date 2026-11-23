@@ -33,11 +33,37 @@ final class SessionAggregatorSelectionTests: XCTestCase {
         XCTAssertEqual(SessionAggregator().sessionsByRecentActivity, [])
     }
 
+    func test_activeSessions_areTheSessionsNotEndedAndActiveWithinTenMinutesInRecentActivityOrder() {
+        let sut = makeAggregator(applying: [
+            touch(first, at: 1_000),
+            touch(otherProcess, at: 2_000),
+            touch(second, at: 3_000),
+            end(second, at: 3_000),
+        ])
+
+        XCTAssertEqual(SessionAggregator.idleTimeoutMs, 600_000)
+        XCTAssertEqual(sut.activeSessions(now: 3_000).map(\.key), [otherProcess, first])
+        XCTAssertEqual(sut.activeSessions(now: 601_000).map(\.key), [otherProcess, first], "exactly ten minutes")
+        XCTAssertEqual(sut.activeSessions(now: 601_001).map(\.key), [otherProcess])
+        XCTAssertEqual(sut.activeSessions(now: 602_001).map(\.key), [])
+    }
+
+    func test_activeSessions_useTheCallersIdleTimeout() {
+        let sut = makeAggregator(applying: [touch(first, at: 1_000)])
+
+        XCTAssertEqual(sut.activeSessions(now: 1_500, idleTimeout: 500).map(\.key), [first])
+        XCTAssertEqual(sut.activeSessions(now: 1_501, idleTimeout: 500).map(\.key), [])
+    }
+
     // MARK: - Helpers
 
     private let first = Session.Key(pid: 100, session: "100-1")
     private let second = Session.Key(pid: 100, session: "100-2")
     private let otherProcess = Session.Key(pid: 200, session: "200-1")
+
+    private func end(_ key: Session.Key, at timestamp: Double) -> Event {
+        makeEvent(.sessionEnded(.init(session: key.session)), origin: Event.Origin(udid: key.processID.udid, pid: key.processID.pid), timestamp: timestamp)
+    }
 
     private func touch(_ key: Session.Key, at timestamp: Double) -> Event {
         makeEvent(makeTranscriptMeasured(key.session), origin: Event.Origin(udid: key.processID.udid, pid: key.processID.pid), timestamp: timestamp)
