@@ -87,6 +87,24 @@ final class ThresholdAlertsTests: XCTestCase {
         XCTAssertEqual(sut.check(makeSession(tokens: 3600), budget: .default)?.kind, .critical)
     }
 
+    func test_check_countsTheKindsAMergedKeyReachedAsTheSessions() {
+        let logKey = Session.Key(pid: 100, session: "LOG-S1")
+        var sut = ThresholdAlerts()
+        XCTAssertEqual(sut.check(makeSession(logKey, tokens: 3600), budget: .default)?.kind, .critical)
+
+        XCTAssertNil(sut.check(makeSession(tokens: 3600), mergedKeys: [logKey], budget: .default))
+    }
+
+    func test_check_movesAMergedKeysKindsToTheSession() {
+        let logKey = Session.Key(pid: 100, session: "LOG-S1")
+        var sut = ThresholdAlerts()
+        _ = sut.check(makeSession(logKey, tokens: 3600), budget: .default)
+        _ = sut.check(makeSession(tokens: 2000), mergedKeys: [logKey], budget: .default)
+
+        XCTAssertNil(sut.check(makeSession(tokens: 3600), budget: .default), "the session holds them")
+        XCTAssertEqual(sut.check(makeSession(logKey, tokens: 3600), budget: .default)?.kind, .critical, "the merged key no longer does")
+    }
+
     // MARK: - Helpers
 
     private let key = Session.Key(pid: 100, session: "100-1")

@@ -39,11 +39,15 @@ public struct ThresholdAlerts: Sendable {
 
     /// The alert for the most severe kind the session has newly reached, if any.
     /// Everything it reached counts as notified, so a session that overflows straight past critical alerts once.
-    public mutating func check(_ session: Session, budget: ContextBudget) -> Alert? {
+    /// `mergedKeys` are the keys of the sessions folded into it: what they reached moves to it, so a fold never alerts twice.
+    public mutating func check(_ session: Session, mergedKeys: [Session.Key] = [], budget: ContextBudget) -> Alert? {
+        var seen = notified[session.key, default: []]
+        for key in mergedKeys {
+            seen.formUnion(notified.removeValue(forKey: key) ?? [])
+        }
         let reached = Self.reached(budget.level(for: session))
-        let seen = notified[session.key, default: []]
-        guard let kind = [Kind.exceeded, .critical].first(where: { reached.contains($0) && !seen.contains($0) }) else { return nil }
         notified[session.key] = seen.union(reached)
+        guard let kind = [Kind.exceeded, .critical].first(where: { reached.contains($0) && !seen.contains($0) }) else { return nil }
         return Alert(
             session: session.key,
             kind: kind,
