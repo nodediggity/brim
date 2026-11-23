@@ -9,3 +9,28 @@ extension Session {
         return key.description < other.key.description
     }
 }
+
+extension Session {
+    /// Folds in another source's report of the same session: what this session holds wins, and what it lacks is filled.
+    mutating func absorb(_ merged: Session) {
+        sources.formUnion(merged.sources)
+        startedAt = min(startedAt, merged.startedAt)
+        lastActivity = max(lastActivity, merged.lastActivity)
+        bundleID = bundleID ?? merged.bundleID
+        process = process ?? merged.process
+        model = model ?? merged.model
+        contextSize = contextSize ?? merged.contextSize
+        toolCount = toolCount ?? merged.toolCount
+        instructionsTokens = instructionsTokens ?? merged.instructionsTokens
+        toolDefinitionsTokens = toolDefinitionsTokens ?? merged.toolDefinitionsTokens
+        outputFormatTokens = outputFormatTokens ?? merged.outputFormatTokens
+        setupMeasured = setupMeasured || merged.setupMeasured
+        endedAt = endedAt ?? merged.endedAt
+        if overflow?.tokenCount == nil, let mergedOverflow = merged.overflow {
+            overflow = mergedOverflow
+        }
+        if let mergedContext = merged.context {
+            offer(mergedContext)
+        }
+    }
+}

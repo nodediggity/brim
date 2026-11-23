@@ -91,7 +91,9 @@ public struct SessionAggregator: Sendable {
         guard candidates.count == 1, let other = candidates.first else { return key }
 
         let (kept, merged) = other.isKept(over: session) ? (other.key, session.key) : (session.key, other.key)
-        entries[merged] = nil
+        if let mergedSession = entries.removeValue(forKey: merged)?.session {
+            entries[kept]?.session.absorb(mergedSession)
+        }
         links[merged] = kept
         return kept
     }

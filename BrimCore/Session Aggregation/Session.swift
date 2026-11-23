@@ -150,7 +150,7 @@ extension Session {
     }
 
     /// Takes the measurement unless the one held is strictly newer, so on equal times the later arrival wins.
-    private mutating func offer(_ measurement: Context) {
+    mutating func offer(_ measurement: Context) {
         if let context, context.timestamp > measurement.timestamp { return }
         context = measurement
     }
