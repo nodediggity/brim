@@ -137,6 +137,68 @@ final class SessionTimelineTests: XCTestCase {
         XCTAssertEqual(makeSUT(usages, instructions: 10).turns.map(\.isLongPrompt), [false, false, false, false])
     }
 
+    func test_projection_runsToTheOverflowAsInTheTripPlanner() {
+        let sut = makeSUT(tripPlanner)
+
+        XCTAssertEqual(sut.projectionStep, 335)
+        XCTAssertEqual(sut.projections.map(\.number), [6, 7, 8, 9, 10])
+        XCTAssertEqual(sut.projections.map(\.total), [2953, 3288, 3623, 3958, 4096])
+        XCTAssertEqual(sut.projections.map(\.overflows), [false, false, false, false, true])
+        XCTAssertNil(sut.crossesWarningAt)
+        XCTAssertEqual(sut.crossesCriticalAt, 8)
+        XCTAssertEqual(sut.overflowsAt, 10)
+    }
+
+    func test_projection_crossesEachThresholdFromBelowIt() {
+        let sut = makeSUT([exact(100, 10), exact(115, 10), exact(130, 10)], contextSize: 250)
+
+        XCTAssertEqual(sut.projections.map(\.number), [4, 5, 6, 7, 8, 9, 10, 11])
+        XCTAssertEqual(sut.projections.map(\.total), [155, 170, 185, 200, 215, 230, 245, 250])
+        XCTAssertEqual(sut.crossesWarningAt, 4)
+        XCTAssertEqual(sut.crossesCriticalAt, 8)
+        XCTAssertEqual(sut.overflowsAt, 11)
+    }
+
+    func test_projection_takesTheBudgetsThresholds() {
+        let budget = ContextBudget(warning: 0.7, critical: 0.95)!
+
+        let sut = makeSUT([exact(100, 10), exact(115, 10), exact(130, 10)], contextSize: 250, budget: budget)
+
+        XCTAssertEqual(sut.crossesWarningAt, 6)
+        XCTAssertEqual(sut.crossesCriticalAt, 10)
+    }
+
+    func test_projection_stopsAtEightRequests() {
+        let sut = makeSUT([exact(100, 10), exact(115, 10), exact(130, 10)])
+
+        XCTAssertEqual(SessionTimeline.maxProjections, 8)
+        XCTAssertEqual(sut.projections.map(\.total), [155, 170, 185, 200, 215, 230, 245, 260])
+        XCTAssertEqual(sut.projections.map(\.overflows), Array(repeating: false, count: 8))
+        XCTAssertNil(sut.overflowsAt)
+    }
+
+    func test_projection_startsAfterTheLastBarWithARequestInFlight() {
+        var requests = makeCompletedRequests(tripPlanner)
+        requests.append(Session.Request(id: "r6", startedAt: 60))
+
+        let sut = SessionTimeline(session: makeMeasuredSession(tokens: nil, requests: requests), budget: .default)
+
+        XCTAssertEqual(sut.turns.map(\.number), [1, 2, 3, 4, 5])
+        XCTAssertEqual(sut.projections.first?.number, 6)
+        XCTAssertEqual(sut.projections.first?.total, 2953)
+    }
+
+    func test_projection_isNoneWithoutSomethingToProjectFrom() {
+        let overflow = Session.Overflow(tokenCount: 4308, contextSize: 4096, timestamp: 100)
+
+        assertNoProjection(makeSUT(tripPlanner, overflow: overflow))
+        assertNoProjection(makeSUT([exact(100, 20)]))
+        assertNoProjection(makeSUT(tripPlanner, contextSize: nil))
+        assertNoProjection(makeSUT(tripPlanner, contextSize: 0))
+        assertNoProjection(makeSUT([exact(100, 20), exact(90, 10)]))
+        assertNoProjection(makeSUT([total(100), total(100), total(100), total(101)]))
+    }
+
     func test_setup_isCopiedFromTheSession() {
         let session = makeMeasuredSession(tokens: nil, contextSize: 4096, instructions: 412, toolDefinitions: 286, outputFormat: 341, toolCount: 3)
 
@@ -156,12 +218,23 @@ final class SessionTimelineTests: XCTestCase {
         instructions: Int? = nil,
         toolDefinitions: Int? = nil,
         outputFormat: Int? = nil,
-        setupMeasured: Bool = false
+        setupMeasured: Bool = false,
+        contextSize: Int? = 4096,
+        overflow: Session.Overflow? = nil,
+        budget: ContextBudget = .default
     ) -> SessionTimeline {
         SessionTimeline(
             session: makeMeasuredSession(
-                tokens: nil, requests: makeCompletedRequests(usages),
+                tokens: nil, contextSize: contextSize, overflow: overflow, requests: makeCompletedRequests(usages),
                 instructions: instructions, toolDefinitions: toolDefinitions, outputFormat: outputFormat, setupMeasured: setupMeasured),
-            budget: .default)
+            budget: budget)
+    }
+
+    private func assertNoProjection(_ sut: SessionTimeline, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertEqual(sut.projections, [], file: file, line: line)
+        XCTAssertNil(sut.projectionStep, file: file, line: line)
+        XCTAssertNil(sut.crossesWarningAt, file: file, line: line)
+        XCTAssertNil(sut.crossesCriticalAt, file: file, line: line)
+        XCTAssertNil(sut.overflowsAt, file: file, line: line)
     }
 }

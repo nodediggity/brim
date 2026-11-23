@@ -22,7 +22,24 @@ public struct SessionTimeline: Sendable, Hashable {
         public let exactness: Event.Exactness?
     }
 
+    /// A request that hasn't happened, at the session's average growth.
+    public struct Projection: Sendable, Hashable {
+        public let number: Int
+        /// At most the context size.
+        public let total: Int
+        /// Over the context size: this request would fail.
+        public let overflows: Bool
+    }
+
     public let bars: [Bar]
+    /// An estimate: the next requests from the last bar until the context would overflow, at most `maxProjections`.
+    public let projections: [Projection]
+    /// The average turn growth, rounded, that the projection adds per request.
+    public let projectionStep: Int?
+    /// The first projected request at or past the warning or critical threshold, when the last bar is below it.
+    public let crossesWarningAt: Int?
+    public let crossesCriticalAt: Int?
+    public let overflowsAt: Int?
     public let turns: [Turn]
     public let instructions: Int?
     public let toolDefinitions: Int?
@@ -30,18 +47,48 @@ public struct SessionTimeline: Sendable, Hashable {
     public let outputFormat: Int?
     public let contextSize: Int?
 
+    public static let maxProjections = 8
+
     public init(session: Session, budget: ContextBudget) {
         let insights = SessionInsights(session: session)
-        bars = insights.rows.compactMap { row in
+        let bars = insights.rows.compactMap { row -> Bar? in
             guard row.request.isCompleted, let usage = row.request.usage, let total = usage.effectiveTotal else { return nil }
             return Bar(number: row.number, segments: Self.segments(of: session, usage: usage, total: total))
         }
+        self.bars = bars
         turns = Self.markingLongPrompts(in: insights.rows.filter(\.request.isCompleted).map { Turn(row: $0, session: session) })
         instructions = session.instructionsTokens
         toolDefinitions = session.toolDefinitionsTokens
         toolCount = session.toolCount
         outputFormat = session.outputFormatTokens
         contextSize = session.contextSize
+
+        var projections: [Projection] = []
+        var crossesWarningAt: Int?
+        var crossesCriticalAt: Int?
+        var overflowsAt: Int?
+        let step = insights.averageTurnGrowth.map { Int($0.rounded()) }
+        if !session.hasOverflowed, let size = session.contextSize, size > 0, let last = bars.last, let step, step > 0 {
+            let warning = budget.warningThreshold * Double(size)
+            let critical = budget.criticalThreshold * Double(size)
+            var total = last.total
+            for number in last.number + 1...last.number + Self.maxProjections {
+                total += step
+                let overflows = total > size
+                projections.append(Projection(number: number, total: min(total, size), overflows: overflows))
+                if crossesWarningAt == nil, Double(total) >= warning, Double(last.total) < warning { crossesWarningAt = number }
+                if crossesCriticalAt == nil, Double(total) >= critical, Double(last.total) < critical { crossesCriticalAt = number }
+                if overflows {
+                    overflowsAt = number
+                    break
+                }
+            }
+        }
+        self.projections = projections
+        projectionStep = projections.isEmpty ? nil : step
+        self.crossesWarningAt = crossesWarningAt
+        self.crossesCriticalAt = crossesCriticalAt
+        self.overflowsAt = overflowsAt
     }
 }
 
