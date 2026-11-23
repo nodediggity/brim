@@ -103,7 +103,7 @@ public struct SessionComparison: Sendable, Hashable {
         case (false, true): return .runsOutWhereADidNot
         default: break
         }
-        guard a.level != b.level else { return nil }
+        guard a.level != b.level, a.level != .unknown, b.level != .unknown else { return nil }
         let higher = max(a.level, b.level)
         let named: ContextBudget.Level = higher >= .critical ? .critical : .warning
         return b.level < a.level ? .staysBelow(named) : .crosses(named)

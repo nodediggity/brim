@@ -262,6 +262,19 @@ final class SessionComparisonTests: XCTestCase {
         XCTAssertNil(sut.banner?.clause)
     }
 
+    func test_banner_hasNoLevelClauseWhenALevelIsUnknown() {
+        let unsized = makeMeasuredSession(tokens: nil, contextSize: nil, requests: makeCompletedRequests(tripPlanner))
+
+        let unknownA = makeSUT(a: unsized, b: run(runB))
+        let unknownB = makeSUT(a: run(runB), b: unsized)
+
+        XCTAssertEqual(unknownA.a.level, .unknown)
+        XCTAssertNotNil(unknownA.banner)
+        XCTAssertNil(unknownA.banner?.clause)
+        XCTAssertNotNil(unknownB.banner)
+        XCTAssertNil(unknownB.banner?.clause)
+    }
+
     func test_banner_saysWhichRunRanOutOfContext() {
         let overflowedA = makeMeasuredSession(tokens: nil, overflow: overflow(at: 100), requests: makeCompletedRequests(tripPlanner))
         let overflowedB = makeMeasuredSession(tokens: nil, overflow: overflow(at: 100), requests: makeCompletedRequests(runB))
