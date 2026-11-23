@@ -72,6 +72,21 @@ final class ThresholdAlertsTests: XCTestCase {
         XCTAssertEqual(sut.check(makeSession(other, tokens: 3600), budget: .default)?.kind, .critical)
     }
 
+    func test_acknowledge_silencesWhatTheSessionHasReachedButNotWhatItReachesLater() {
+        var sut = ThresholdAlerts()
+        sut.acknowledge(makeSession(tokens: 3600), budget: .default)
+
+        XCTAssertNil(sut.check(makeSession(tokens: 3600), budget: .default))
+        XCTAssertEqual(sut.check(makeSession(tokens: 3600, overflow: Session.Overflow(timestamp: 1)), budget: .default)?.kind, .exceeded)
+    }
+
+    func test_acknowledge_ofASessionBelowCriticalLeavesItsAlertsDue() {
+        var sut = ThresholdAlerts()
+        sut.acknowledge(makeSession(tokens: 2700), budget: .default)
+
+        XCTAssertEqual(sut.check(makeSession(tokens: 3600), budget: .default)?.kind, .critical)
+    }
+
     // MARK: - Helpers
 
     private let key = Session.Key(pid: 100, session: "100-1")

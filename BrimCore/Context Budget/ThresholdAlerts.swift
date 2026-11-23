@@ -32,6 +32,11 @@ public struct ThresholdAlerts: Sendable {
 
     public init() {}
 
+    /// Marks what the session has already reached as notified, without alerting: for history restored at launch.
+    public mutating func acknowledge(_ session: Session, budget: ContextBudget) {
+        notified[session.key, default: []].formUnion(Self.reached(budget.level(for: session)))
+    }
+
     /// The alert for the most severe kind the session has newly reached, if any.
     /// Everything it reached counts as notified, so a session that overflows straight past critical alerts once.
     public mutating func check(_ session: Session, budget: ContextBudget) -> Alert? {
