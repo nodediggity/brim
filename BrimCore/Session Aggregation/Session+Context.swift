@@ -7,7 +7,7 @@ extension Session {
             case request
             /// A count of the session's transcript.
             case transcript
-            /// The token count of a context overflow.
+            /// The count the framework reported when the context overflowed.
             case overflow
         }
 

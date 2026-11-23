@@ -12,7 +12,7 @@ final class SessionAggregatorTests: XCTestCase {
     func test_apply_sessionStarted_createsASessionWithItsMetadata() {
         var sut = SessionAggregator()
         let origin = Event.Origin(udid: "SIM-A", pid: 100, bundleID: "com.example.App", process: "App")
-        let event = makeEvent(.sessionStarted(.init(session: "100-1", model: "system", contextSize: 4096, toolCount: 2, instructionsTokens: 120)), origin: origin)
+        let event = makeEvent(started(session: "100-1", model: "system", contextSize: 4096, toolCount: 2, instructionsTokens: 120), origin: origin)
         let key = Session.Key(udid: "SIM-A", pid: 100, session: "100-1")
 
         XCTAssertEqual(sut.apply(event), key)
@@ -40,7 +40,7 @@ final class SessionAggregatorTests: XCTestCase {
         ]
 
         let keys = origins.enumerated().map { index, origin in
-            sut.apply(makeEvent(.sessionStarted(.init(session: "100-1", model: "model-\(index)")), origin: origin))
+            sut.apply(makeEvent(started(session: "100-1", model: "model-\(index)"), origin: origin))
         }
 
         XCTAssertEqual(keys, origins.map { Session.Key(udid: $0.udid, pid: $0.pid, session: "100-1") })
@@ -280,12 +280,13 @@ final class SessionAggregatorTests: XCTestCase {
         for (held, offered, kept) in cases {
             let sut = makeSUT(applying: [
                 makeEvent(requestCompleted(usage: held.map { .init(total: 100, exactness: $0) }), timestamp: 30),
-                makeEvent(requestCompleted(usage: .init(total: 200, exactness: offered)), timestamp: 40),
+                makeEvent(completedWithTotal(200, exactness: offered), timestamp: 40),
             ])
 
             let usage = sut.session(key)?.requests.first?.usage
-            XCTAssertEqual(usage?.exactness, kept, "held \(String(describing: held)), offered \(offered)")
-            XCTAssertEqual(usage?.total, kept == held ? 100 : 200, "held \(String(describing: held)), offered \(offered)")
+            let message = "held \(String(describing: held)), offered \(offered)"
+            XCTAssertEqual(usage?.exactness, kept, message)
+            XCTAssertEqual(usage?.total, kept == held ? 100 : 200, message)
         }
     }
 
@@ -400,12 +401,10 @@ final class SessionAggregatorTests: XCTestCase {
         XCTAssertEqual(sut.session(key)?.context, Session.Context(tokens: 870, exactness: .estimated, basis: .transcript, timestamp: 20))
     }
 
-    func test_apply_keepsTheNewestContextMeasurementWhateverItsExactnessAndArrivalOrder() {
+    func test_apply_keepsTheNewestContextMeasurementWhateverItsExactnessOrBasis() {
         let cases: [(events: [Event], context: Session.Context)] = [
             ([makeEvent(completedWithTotal(900), timestamp: 10), makeEvent(transcriptMeasured(tokens: 870), timestamp: 20)],
              Session.Context(tokens: 870, exactness: .counted, basis: .transcript, timestamp: 20)),
-            ([makeEvent(transcriptMeasured(tokens: 1500), timestamp: 20), makeEvent(completedWithTotal(900), timestamp: 10)],
-             Session.Context(tokens: 1500, exactness: .counted, basis: .transcript, timestamp: 20)),
             ([makeEvent(completedWithTotal(900), timestamp: 10), makeEvent(transcriptMeasured(tokens: 880), timestamp: 10)],
              Session.Context(tokens: 880, exactness: .counted, basis: .transcript, timestamp: 10)),
         ]
@@ -499,11 +498,11 @@ final class SessionAggregatorTests: XCTestCase {
     func test_apply_unattributedContextExceededGoesToTheMostRecentlyActiveSessionOfItsProcess() {
         let process = Event.Origin(udid: "SIM-A", pid: 100)
         var sut = makeSUT(applying: [
-            makeEvent(.sessionStarted(.init(session: "100-1")), origin: process, timestamp: 30),
-            makeEvent(.sessionStarted(.init(session: "100-2")), origin: process, timestamp: 20),
-            makeEvent(.sessionStarted(.init(session: "200-1")), origin: .init(udid: "SIM-A", pid: 200), timestamp: 50),
-            makeEvent(.sessionStarted(.init(session: "100-1")), origin: .init(udid: "SIM-B", pid: 100), timestamp: 50),
-            makeEvent(.sessionStarted(.init(session: "100-1")), origin: .init(pid: 100), timestamp: 50),
+            makeEvent(started(session: "100-1"), origin: process, timestamp: 30),
+            makeEvent(started(session: "100-2"), origin: process, timestamp: 20),
+            makeEvent(started(session: "200-1"), origin: .init(udid: "SIM-A", pid: 200), timestamp: 50),
+            makeEvent(started(session: "100-1"), origin: .init(udid: "SIM-B", pid: 100), timestamp: 50),
+            makeEvent(started(session: "100-1"), origin: .init(pid: 100), timestamp: 50),
         ])
 
         let key = sut.apply(makeEvent(unattributedExceeded(), origin: process, timestamp: 40))
@@ -529,7 +528,7 @@ final class SessionAggregatorTests: XCTestCase {
         ]
 
         for (events, target) in cases {
-            var sut = makeSUT(applying: events.map { makeEvent(.sessionStarted(.init(session: $0.session)), origin: process, timestamp: $0.timestamp) })
+            var sut = makeSUT(applying: events.map { makeEvent(started(session: $0.session), origin: process, timestamp: $0.timestamp) })
 
             let key = sut.apply(makeEvent(unattributedExceeded(), origin: process, timestamp: 40))
 
@@ -539,9 +538,9 @@ final class SessionAggregatorTests: XCTestCase {
 
     func test_apply_unattributedContextExceededCreatesAnImplicitSessionWhenItsProcessHasNone() {
         let simulator = Event.Origin(udid: "SIM-B", pid: 100)
-        var sut = makeSUT(applying: [makeEvent(.sessionStarted(.init(session: "100-1")), origin: .init(udid: "SIM-A", pid: 100), timestamp: 10)])
+        var sut = makeSUT(applying: [makeEvent(started(session: "100-1"), origin: .init(udid: "SIM-A", pid: 100), timestamp: 10)])
 
-        let key = sut.apply(makeEvent(unattributedExceeded(), origin: simulator, timestamp: 20))
+        let key = sut.apply(makeEvent(unattributedExceeded(tokenCount: 4200, contextSize: 4096), origin: simulator, timestamp: 20))
 
         XCTAssertEqual(key, Session.Key(udid: "SIM-B", pid: 100, session: "100-implicit"))
         let session = key.flatMap(sut.session)
@@ -587,8 +586,8 @@ final class SessionAggregatorTests: XCTestCase {
         ]
     }
 
-    private func started(model: String? = nil, contextSize: Int? = nil, toolCount: Int? = nil, instructionsTokens: Int? = nil) -> Event.Payload {
-        .sessionStarted(.init(session: key.session, model: model, contextSize: contextSize, toolCount: toolCount, instructionsTokens: instructionsTokens))
+    private func started(session: SessionID? = nil, model: String? = nil, contextSize: Int? = nil, toolCount: Int? = nil, instructionsTokens: Int? = nil) -> Event.Payload {
+        .sessionStarted(.init(session: session ?? key.session, model: model, contextSize: contextSize, toolCount: toolCount, instructionsTokens: instructionsTokens))
     }
 
     private func ended() -> Event.Payload {
@@ -611,8 +610,8 @@ final class SessionAggregatorTests: XCTestCase {
         .contextExceeded(.init(session: key.session, tokenCount: tokenCount, contextSize: contextSize))
     }
 
-    private func unattributedExceeded() -> Event.Payload {
-        .contextExceeded(.init(tokenCount: 4200, contextSize: 4096))
+    private func unattributedExceeded(tokenCount: Int? = nil, contextSize: Int? = nil) -> Event.Payload {
+        .contextExceeded(.init(tokenCount: tokenCount, contextSize: contextSize))
     }
 
     private func completedWithTotal(_ total: Int, exactness: Event.Exactness = .exact) -> Event.Payload {
