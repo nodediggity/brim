@@ -46,6 +46,33 @@ final class SessionInsightsTests: XCTestCase {
         XCTAssertEqual(sut.rows.map(\.addedInput), [nil, nil])
     }
 
+    func test_turns_giveTheLargestAndAverageGrowthAsInTheTripPlanner() {
+        let sut = makeSUT(tripPlanner)
+
+        XCTAssertEqual(sut.largestGrowth?.number, 5)
+        XCTAssertEqual(sut.averageTurnGrowth, 335.25)
+    }
+
+    func test_largestGrowth_isTheEarliestOnATie() {
+        let sut = makeSUT([exact(100, 20), exact(130, 10), exact(150, 10)])
+
+        XCTAssertEqual(sut.largestGrowth?.number, 2)
+    }
+
+    func test_oneTurn_hasAnAverageButNoLargestGrowth() {
+        let sut = makeSUT([exact(100, 20), exact(130, 10)])
+
+        XCTAssertNil(sut.largestGrowth)
+        XCTAssertEqual(sut.averageTurnGrowth, 20)
+    }
+
+    func test_setupAlone_hasNoTurns() {
+        let sut = makeSUT([exact(100, 20), nil])
+
+        XCTAssertNil(sut.largestGrowth)
+        XCTAssertNil(sut.averageTurnGrowth)
+    }
+
     // MARK: - Helpers
 
     /// The trip planner: five exact requests in a 4096-token context, totals 1277, 1526, 1798, 2086 and 2618.

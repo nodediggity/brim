@@ -14,6 +14,10 @@ public struct SessionInsights: Sendable, Hashable {
     }
 
     public let rows: [Row]
+    /// The turn that grew the context most, the earliest on a tie, once there are two turns to compare.
+    public let largestGrowth: Row?
+    /// The turns' mean growth.
+    public let averageTurnGrowth: Double?
 
     public init(session: Session) {
         var rows: [Row] = []
@@ -23,6 +27,10 @@ public struct SessionInsights: Sendable, Hashable {
             previousTotal = request.usage?.effectiveTotal ?? previousTotal
         }
         self.rows = rows
+        let turns = rows.compactMap { row in row.isSetup ? nil : row.growth.map { (row: row, growth: $0) } }
+        // `max(by:)` keeps the first of equal elements.
+        largestGrowth = turns.count >= 2 ? turns.max { $0.growth < $1.growth }?.row : nil
+        averageTurnGrowth = turns.isEmpty ? nil : Double(turns.map(\.growth).reduce(0, +)) / Double(turns.count)
     }
 }
 
