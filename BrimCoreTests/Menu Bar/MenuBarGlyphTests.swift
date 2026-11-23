@@ -60,6 +60,40 @@ final class MenuBarGlyphTests: XCTestCase {
         XCTAssertFalse(makeSUT(sessions: []).sourceProblem)
     }
 
+    func test_accessibilityLabel_withoutSessions_namesBrim() {
+        XCTAssertEqual(makeSUT(sessions: []).accessibilityLabel, "Brim, no active session.")
+    }
+
+    func test_accessibilityLabel_describesTheSessionsAmountAndAWarningOrCriticalLevel() {
+        XCTAssertEqual(label(makeSession("Notes", tokens: 1556)), "Notes, 38% of context used.")
+        XCTAssertEqual(label(makeSession("Notes", tokens: 2621)), "Notes, 64% of context used, warning.")
+        XCTAssertEqual(label(makeSession("Notes", tokens: 3809)), "Notes, 93% of context used, critical.")
+        XCTAssertEqual(label(makeSession("Notes", tokens: 3000, overflow: .init(timestamp: 0))), "Notes, context full.")
+        XCTAssertEqual(label(makeSession("Notes", tokens: nil)), "Notes, context use unknown.")
+    }
+
+    func test_accessibilityLabel_withSeveralSessions_describesTheTwoRowsLatestFirst() {
+        let sut = makeSUT(sessions: [
+            makeSession("Recipe Remix", tokens: 2621), makeSession("Notes", tokens: 3809),
+        ])
+
+        XCTAssertEqual(sut.accessibilityLabel, "Recipe Remix, 64% of context used, warning; Notes, 93% of context used, critical.")
+    }
+
+    func test_accessibilityLabel_endsWithPauseThenASourceProblem() {
+        let session = makeSession("Notes", tokens: 2621)
+
+        XCTAssertEqual(
+            makeSUT(sessions: [session, makeSession("Recipe Remix", tokens: 1556)], isPaused: true).accessibilityLabel,
+            "Notes, 64% of context used, warning, paused.")
+        XCTAssertEqual(
+            makeSUT(sessions: [session], sourceProblem: true).accessibilityLabel,
+            "Notes, 64% of context used, warning, a source has a problem.")
+        XCTAssertEqual(
+            makeSUT(sessions: [], isPaused: true, sourceProblem: true).accessibilityLabel,
+            "Brim, no active session, paused, a source has a problem.")
+    }
+
     // MARK: - Helpers
 
     /// Under the default budget, of a 4096-token context.
@@ -69,7 +103,13 @@ final class MenuBarGlyphTests: XCTestCase {
         MenuBarGlyph(sessions: sessions, budget: .default, isPaused: isPaused, sourceProblem: sourceProblem)
     }
 
-    private func makeSession(tokens: Int?, overflow: Session.Overflow? = nil) -> Session {
-        makeMeasuredSession(tokens: tokens, overflow: overflow)
+    private func makeSession(_ process: String? = nil, tokens: Int?, overflow: Session.Overflow? = nil) -> Session {
+        var session = makeMeasuredSession(tokens: tokens, overflow: overflow)
+        session.process = process
+        return session
+    }
+
+    private func label(_ session: Session) -> String {
+        makeSUT(sessions: [session]).accessibilityLabel
     }
 }

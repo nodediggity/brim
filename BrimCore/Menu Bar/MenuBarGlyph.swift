@@ -33,19 +33,49 @@ public struct MenuBarGlyph: Sendable, Hashable {
     public let rows: [Row]
     /// A source is failing or reconnecting.
     public let sourceProblem: Bool
+    /// What VoiceOver reads for the item, in English.
+    public let accessibilityLabel: String
 
     /// - Parameter sessions: the shown sessions, most recently active first.
     public init(sessions: [Session], budget: ContextBudget, isPaused: Bool, sourceProblem: Bool) {
         style = Self.style(sessions: sessions, budget: budget, isPaused: isPaused)
         fill = sessions.first.flatMap(ContextBudget.fill(for:)).map { min(max($0, 0), 1) }
-        rows = sessions.prefix(isPaused ? 1 : 2).map { Self.row(for: $0, budget: budget) }
+        let described = sessions.prefix(isPaused ? 1 : 2)
+        rows = described.map { Self.row(for: $0, budget: budget) }
         self.sourceProblem = sourceProblem
+        accessibilityLabel = Self.accessibilityLabel(
+            describing: described, budget: budget, isPaused: isPaused, sourceProblem: sourceProblem)
     }
 
     private static func row(for session: Session, budget: ContextBudget) -> Row {
         let level = budget.level(for: session)
         let text = level == .exceeded ? "Full" : ContextBudget.fill(for: session).map(percent) ?? "—"
         return Row(text: text, level: level)
+    }
+
+    /// Each session as `<app name>, <amount>`, plus its level when warning or critical, joined by `; `;
+    /// then pause and a source problem when they apply.
+    private static func accessibilityLabel(
+        describing sessions: ArraySlice<Session>, budget: ContextBudget, isPaused: Bool, sourceProblem: Bool
+    ) -> String {
+        var label = sessions.isEmpty
+            ? "Brim, no active session"
+            : sessions.map { description(of: $0, budget: budget) }.joined(separator: "; ")
+        if isPaused { label += ", paused" }
+        if sourceProblem { label += ", a source has a problem" }
+        return label + "."
+    }
+
+    private static func description(of session: Session, budget: ContextBudget) -> String {
+        let level = budget.level(for: session)
+        let amount = level == .exceeded
+            ? "context full"
+            : ContextBudget.fill(for: session).map { "\(percent($0)) of context used" } ?? "context use unknown"
+        switch level {
+        case .warning: return "\(session.appName), \(amount), warning"
+        case .critical: return "\(session.appName), \(amount), critical"
+        case .unknown, .ok, .exceeded: return "\(session.appName), \(amount)"
+        }
     }
 
     /// Rounded to the nearest whole percent, with no space: `38%`.
