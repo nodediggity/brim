@@ -199,6 +199,27 @@ final class SessionTimelineTests: XCTestCase {
         assertNoProjection(makeSUT([total(100), total(100), total(100), total(101)]))
     }
 
+    func test_hugeSetupParts_leaveTheFirstPromptWithoutTrapping() {
+        let sut = makeSUT([exact(100, 20)], instructions: .max, toolDefinitions: .max, setupMeasured: true)
+
+        XCTAssertEqual(sut.turns.map(\.prompt), [0])
+    }
+
+    func test_projection_isNoneWhenTheStepIsTooLargeForAnInteger() {
+        let sut = makeSUT([total(0), total(.max)], contextSize: .max)
+
+        assertNoProjection(sut)
+    }
+
+    func test_projection_overflowsWhenTheTotalWouldPassTheLargestInteger() {
+        let sut = makeSUT([total(0), total(.max / 2)], contextSize: .max)
+
+        XCTAssertEqual(sut.projectionStep, Int.max / 2 + 1)
+        XCTAssertEqual(sut.projections.map(\.total), [.max, .max])
+        XCTAssertEqual(sut.projections.map(\.overflows), [false, true])
+        XCTAssertEqual(sut.overflowsAt, 4)
+    }
+
     func test_setup_isCopiedFromTheSession() {
         let session = makeMeasuredSession(tokens: nil, contextSize: 4096, instructions: 412, toolDefinitions: 286, outputFormat: 341, toolCount: 3)
 

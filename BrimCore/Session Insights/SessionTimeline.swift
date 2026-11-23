@@ -67,14 +67,16 @@ public struct SessionTimeline: Sendable, Hashable {
         var crossesWarningAt: Int?
         var crossesCriticalAt: Int?
         var overflowsAt: Int?
-        let step = insights.averageTurnGrowth.map { Int($0.rounded()) }
+        // The counts come from an untrusted producer, so the step may not fit in an `Int`, nor the running total.
+        let step = insights.averageTurnGrowth.flatMap { Int(exactly: $0.rounded()) }
         if !session.hasOverflowed, let size = session.contextSize, size > 0, let last = bars.last, let step, step > 0 {
             let warning = budget.warningThreshold * Double(size)
             let critical = budget.criticalThreshold * Double(size)
             var total = last.total
             for number in last.number + 1...last.number + Self.maxProjections {
-                total += step
-                let overflows = total > size
+                let (next, pastMax) = total.addingReportingOverflow(step)
+                total = pastMax ? .max : next
+                let overflows = pastMax || total > size
                 projections.append(Projection(number: number, total: min(total, size), overflows: overflows))
                 if crossesWarningAt == nil, Double(total) >= warning, Double(last.total) < warning { crossesWarningAt = number }
                 if crossesCriticalAt == nil, Double(total) >= critical, Double(last.total) < critical { crossesCriticalAt = number }
