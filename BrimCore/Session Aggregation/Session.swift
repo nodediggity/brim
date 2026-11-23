@@ -102,6 +102,20 @@ public struct Session: Sendable, Hashable {
         return "pid \(pid)"
     }
 
+    public var appInitials: String {
+        Self.appInitials(of: appName)
+    }
+
+    /// `RR` for RecipeRemix or recipe-remix, `NO` for notes: the first two capitals, else the first letters of the first two words,
+    /// else the first two characters, uppercased.
+    static func appInitials(of name: String) -> String {
+        let capitals = name.filter(\.isUppercase)
+        if capitals.count >= 2 { return String(capitals.prefix(2)) }
+        let words = name.split { !$0.isLetter && !$0.isNumber }
+        if words.count >= 2 { return String(words.prefix(2).compactMap(\.first)).uppercased() }
+        return name.prefix(2).uppercased()
+    }
+
     public var hasEnded: Bool { endedAt != nil }
 
     public var contextTokens: Int? { context?.tokens }

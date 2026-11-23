@@ -19,6 +19,16 @@ final class SessionTests: XCTestCase {
         XCTAssertEqual(makeSession().appName, "pid 100")
     }
 
+    func test_appInitials_areTheFirstTwoCapitalsElseTheFirstTwoWordStartsElseTheFirstTwoCharacters() {
+        XCTAssertEqual(makeSession(process: "SignalSample").appInitials, "SS")
+        XCTAssertEqual(makeSession(process: "Recipe Remix").appInitials, "RR")
+        XCTAssertEqual(makeSession(process: "recipe-remix").appInitials, "RR")
+        XCTAssertEqual(makeSession(process: "recipe remix 2").appInitials, "RR")
+        XCTAssertEqual(makeSession(process: "notes").appInitials, "NO")
+        XCTAssertEqual(makeSession(process: "n").appInitials, "N")
+        XCTAssertEqual(makeSession().appInitials, "P1")
+    }
+
     // MARK: - Helpers
 
     private func makeSession(
