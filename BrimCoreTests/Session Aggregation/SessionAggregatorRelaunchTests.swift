@@ -82,6 +82,25 @@ final class SessionAggregatorRelaunchTests: XCTestCase {
         XCTAssertEqual(sut.session(oldSession)?.endedAt, 20)
     }
 
+    func test_apply_newProcessNeverEndsASessionWithoutABundleID() {
+        let sut = makeSUT(applying: [
+            makeEvent(requestStarted(oldSession), origin: .init(udid: "SIM-A", pid: 1), timestamp: 10),
+            makeEvent(requestStarted(newSession), origin: newProcess, timestamp: 20),
+        ])
+
+        XCTAssertEqual(sut.session(oldSession)?.hasEnded, false)
+    }
+
+    func test_apply_newProcessEndsASessionWhoseBundleIDArrivedOnALaterEvent() {
+        let sut = makeSUT(applying: [
+            makeEvent(requestStarted(oldSession), origin: .init(udid: "SIM-A", pid: 1), timestamp: 10),
+            makeEvent(.transcriptMeasured(.init(session: oldSession.session, tokens: 100, exactness: .counted)), origin: oldProcess, timestamp: 15),
+            makeEvent(requestStarted(newSession), origin: newProcess, timestamp: 20),
+        ])
+
+        XCTAssertEqual(sut.session(oldSession)?.endedAt, 20)
+    }
+
     // MARK: - Helpers
 
     private let oldProcess = Event.Origin(udid: "SIM-A", pid: 1, bundleID: "com.example.App")
