@@ -59,6 +59,15 @@ public struct SessionAggregator: Sendable {
         return links.filter { $0.value == key }.keys.sorted()
     }
 
+    /// The latest activity first; on a tie, the session whose latest activity arrived last.
+    public var sessionsByRecentActivity: [Session] {
+        entries.values.sorted { $0.recency > $1.recency }.map(\.session)
+    }
+
+    public var mostRecentlyActive: Session? {
+        entries.values.max { $0.recency < $1.recency }?.session
+    }
+
     private func canonicalKey(_ key: Session.Key) -> Session.Key {
         links[key] ?? key
     }
