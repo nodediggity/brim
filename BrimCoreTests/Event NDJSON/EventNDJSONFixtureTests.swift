@@ -17,11 +17,4 @@ final class EventNDJSONFixtureTests: XCTestCase {
                 "for \(name)")
         }
     }
-
-    // MARK: - Helpers
-
-    private func fixture(_ name: String, file: StaticString = #filePath, line: UInt = #line) throws -> Data {
-        let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: name, withExtension: "ndjson"), "missing fixture \(name)", file: file, line: line)
-        return try Data(contentsOf: url)
-    }
 }
