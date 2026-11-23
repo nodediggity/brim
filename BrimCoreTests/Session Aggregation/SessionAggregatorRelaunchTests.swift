@@ -101,6 +101,16 @@ final class SessionAggregatorRelaunchTests: XCTestCase {
         XCTAssertEqual(sut.session(oldSession)?.endedAt, 20)
     }
 
+    func test_apply_newProcessWhoseFirstEventNamesNoSessionStillEndsTheOldProcessSessions() {
+        let sut = makeSUT(applying: [
+            makeEvent(requestStarted(oldSession), origin: oldProcess, timestamp: 10),
+            makeEvent(.contextExceeded(.init(tokenCount: 4200, contextSize: 4096)), origin: newProcess, timestamp: 20),
+        ])
+
+        XCTAssertEqual(sut.session(oldSession)?.endedAt, 20)
+        XCTAssertEqual(sut.session(Session.Key(udid: "SIM-A", pid: 2, session: "2-implicit"))?.hasOverflowed, true)
+    }
+
     func test_apply_newProcessNeverEndsASessionWithoutABundleID() {
         let sut = makeSUT(applying: [
             makeEvent(requestStarted(oldSession), origin: .init(udid: "SIM-A", pid: 1), timestamp: 10),
