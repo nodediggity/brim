@@ -93,6 +93,51 @@ final class SessionAggregatorReconciliationTests: XCTestCase {
         assertSeparate([probeKey, secondProbeKey, logKey], in: sut)
     }
 
+    func test_apply_keepsTheProbeSessionOverOneThatIsNotImplicitAndStartedEarlier() {
+        let sut = makeAggregator(applying: [
+            makeEvent(requestStarted(probeSession, "7-1-1"), origin: process, source: .probe, timestamp: 1000),
+            makeEvent(.sessionStarted(.init(session: logSession)), origin: process, source: .log, timestamp: 900),
+            makeEvent(requestStarted(logSession, "LOG-R1"), origin: process, source: .log, timestamp: 1010),
+        ])
+
+        XCTAssertEqual(sut.session(logKey)?.key, probeKey)
+    }
+
+    func test_apply_withoutAProbeKeepsTheSessionThatIsNotImplicitOverOneThatStartedEarlier() {
+        let sut = makeAggregator(applying: [
+            makeEvent(requestStarted(logSession, "LOG-R1"), origin: process, source: .log, timestamp: 1000),
+            makeEvent(.sessionStarted(.init(session: traceSession)), origin: process, source: .trace, timestamp: 1005),
+            makeEvent(requestStarted(traceSession, "TRACE-R1"), origin: process, source: .trace, timestamp: 1010),
+        ])
+        XCTAssertEqual(sut.session(logKey)?.key, traceKey)
+
+        let reversed = makeAggregator(applying: [
+            makeEvent(.sessionStarted(.init(session: traceSession)), origin: process, source: .trace, timestamp: 1005),
+            makeEvent(requestStarted(traceSession, "TRACE-R1"), origin: process, source: .trace, timestamp: 1010),
+            makeEvent(requestStarted(logSession, "LOG-R1"), origin: process, source: .log, timestamp: 1000),
+        ])
+        XCTAssertEqual(reversed.session(logKey)?.key, traceKey)
+    }
+
+    func test_apply_amongImplicitSessionsWithoutAProbeKeepsTheOneThatStartedEarlier() {
+        let sut = makeAggregator(applying: [
+            makeEvent(requestStarted(traceSession, "TRACE-R1"), origin: process, source: .trace, timestamp: 1000),
+            makeEvent(requestStarted(logSession, "LOG-R1"), origin: process, source: .log, timestamp: 1010),
+        ])
+
+        XCTAssertEqual(sut.session(logKey)?.key, traceKey)
+    }
+
+    func test_apply_amongImplicitSessionsStartedTogetherWithoutAProbeKeepsTheOneWhoseKeySortsFirst() {
+        let sut = makeAggregator(applying: [
+            makeEvent(requestStarted(logSession, "LOG-R1"), origin: process, source: .log, timestamp: 1000),
+            makeEvent(requestStarted(traceSession, "TRACE-R1"), origin: process, source: .trace, timestamp: 1000),
+        ])
+
+        XCTAssertLessThan(logKey.description, traceKey.description)
+        XCTAssertEqual(sut.session(traceKey)?.key, logKey)
+    }
+
     // MARK: - Helpers
 
     private func assertSeparate(_ keys: [Session.Key], in sut: SessionAggregator, file: StaticString = #filePath, line: UInt = #line) {
@@ -106,6 +151,8 @@ final class SessionAggregatorReconciliationTests: XCTestCase {
     private let logSession: SessionID = "LOG-S1"
     private var probeKey: Session.Key { Session.Key(processID: process.processID, session: probeSession) }
     private var logKey: Session.Key { Session.Key(processID: process.processID, session: logSession) }
+    private let traceSession: SessionID = "TRACE-S1"
+    private var traceKey: Session.Key { Session.Key(processID: process.processID, session: traceSession) }
 
     private func requestStarted(_ session: SessionID, _ request: RequestID) -> Event.Payload {
         .requestStarted(.init(session: session, request: request))
