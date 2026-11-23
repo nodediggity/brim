@@ -3,7 +3,7 @@ import BrimCore
 
 final class SessionAggregatorRelaunchTests: XCTestCase {
     func test_apply_newProcessOfTheSameAppOnTheSameSimulatorEndsTheOldProcessSessions() {
-        let sut = makeSUT(applying: [
+        let sut = makeAggregator(applying: [
             makeEvent(requestStarted(oldSession), origin: oldProcess, timestamp: 10),
             makeEvent(requestStarted(newSession), origin: newProcess, timestamp: 20),
         ])
@@ -28,7 +28,7 @@ final class SessionAggregatorRelaunchTests: XCTestCase {
         ]
 
         for (label, origin) in cases {
-            let sut = makeSUT(applying: [
+            let sut = makeAggregator(applying: [
                 makeEvent(requestStarted(oldSession), origin: oldProcess, timestamp: 10),
                 makeEvent(requestStarted(Session.Key(processID: origin.processID, session: "2-1")), origin: origin, timestamp: 20),
             ])
@@ -42,7 +42,7 @@ final class SessionAggregatorRelaunchTests: XCTestCase {
         let secondMacProcess = Event.Origin(pid: 2, bundleID: "com.example.App")
         let firstMacSession = Session.Key(pid: 1, session: "1-1")
 
-        let sut = makeSUT(applying: [
+        let sut = makeAggregator(applying: [
             makeEvent(requestStarted(firstMacSession), origin: firstMacProcess, timestamp: 10),
             makeEvent(requestStarted(Session.Key(pid: 2, session: "2-1")), origin: secondMacProcess, timestamp: 20),
         ])
@@ -52,7 +52,7 @@ final class SessionAggregatorRelaunchTests: XCTestCase {
 
     func test_apply_runsTheRuleForEveryNewSessionButNotForLaterEventsOfOne() {
         let laterOldSession = Session.Key(udid: "SIM-A", pid: 1, session: "1-2")
-        var sut = makeSUT(applying: [
+        var sut = makeAggregator(applying: [
             makeEvent(requestStarted(oldSession), origin: oldProcess, timestamp: 10),
             makeEvent(requestStarted(newSession), origin: newProcess, timestamp: 20),
             makeEvent(requestStarted(laterOldSession), origin: oldProcess, timestamp: 25),
@@ -69,7 +69,7 @@ final class SessionAggregatorRelaunchTests: XCTestCase {
 
     func test_apply_newSessionOfAReusedPIDEndsTheProcessItReplaced() {
         let reusedSession = Session.Key(udid: "SIM-A", pid: 1, session: "run-c")
-        let sut = makeSUT(applying: [
+        let sut = makeAggregator(applying: [
             makeEvent(requestStarted(oldSession), origin: oldProcess, timestamp: 10),
             makeEvent(requestStarted(newSession), origin: newProcess, timestamp: 20),
             makeEvent(requestStarted(reusedSession), origin: oldProcess, timestamp: 30),
@@ -81,7 +81,7 @@ final class SessionAggregatorRelaunchTests: XCTestCase {
 
     func test_apply_newProcessKeepsAnEarlierEndAndLeavesSessionsActiveAfterIt() {
         let laterOldSession = Session.Key(udid: "SIM-A", pid: 1, session: "1-2")
-        let sut = makeSUT(applying: [
+        let sut = makeAggregator(applying: [
             makeEvent(requestStarted(oldSession), origin: oldProcess, timestamp: 10),
             makeEvent(.sessionEnded(.init(session: oldSession.session)), origin: oldProcess, timestamp: 15),
             makeEvent(requestStarted(laterOldSession), origin: oldProcess, timestamp: 30),
@@ -93,7 +93,7 @@ final class SessionAggregatorRelaunchTests: XCTestCase {
     }
 
     func test_apply_newProcessEndsAnOldSessionLastActiveAtTheSameTime() {
-        let sut = makeSUT(applying: [
+        let sut = makeAggregator(applying: [
             makeEvent(requestStarted(oldSession), origin: oldProcess, timestamp: 20),
             makeEvent(requestStarted(newSession), origin: newProcess, timestamp: 20),
         ])
@@ -102,7 +102,7 @@ final class SessionAggregatorRelaunchTests: XCTestCase {
     }
 
     func test_apply_newProcessWhoseFirstEventNamesNoSessionStillEndsTheOldProcessSessions() {
-        let sut = makeSUT(applying: [
+        let sut = makeAggregator(applying: [
             makeEvent(requestStarted(oldSession), origin: oldProcess, timestamp: 10),
             makeEvent(.contextExceeded(.init(tokenCount: 4200, contextSize: 4096)), origin: newProcess, timestamp: 20),
         ])
@@ -112,7 +112,7 @@ final class SessionAggregatorRelaunchTests: XCTestCase {
     }
 
     func test_apply_newProcessNeverEndsASessionWithoutABundleID() {
-        let sut = makeSUT(applying: [
+        let sut = makeAggregator(applying: [
             makeEvent(requestStarted(oldSession), origin: .init(udid: "SIM-A", pid: 1), timestamp: 10),
             makeEvent(requestStarted(newSession), origin: newProcess, timestamp: 20),
         ])
@@ -121,7 +121,7 @@ final class SessionAggregatorRelaunchTests: XCTestCase {
     }
 
     func test_apply_newProcessEndsASessionWhoseBundleIDArrivedOnALaterEvent() {
-        let sut = makeSUT(applying: [
+        let sut = makeAggregator(applying: [
             makeEvent(requestStarted(oldSession), origin: .init(udid: "SIM-A", pid: 1), timestamp: 10),
             makeEvent(.transcriptMeasured(.init(session: oldSession.session, tokens: 100, exactness: .counted)), origin: oldProcess, timestamp: 15),
             makeEvent(requestStarted(newSession), origin: newProcess, timestamp: 20),
@@ -136,14 +136,6 @@ final class SessionAggregatorRelaunchTests: XCTestCase {
     private let newProcess = Event.Origin(udid: "SIM-A", pid: 2, bundleID: "com.example.App")
     private let oldSession = Session.Key(udid: "SIM-A", pid: 1, session: "1-1")
     private let newSession = Session.Key(udid: "SIM-A", pid: 2, session: "2-1")
-
-    private func makeSUT(applying events: [Event]) -> SessionAggregator {
-        var sut = SessionAggregator()
-        for event in events {
-            _ = sut.apply(event)
-        }
-        return sut
-    }
 
     private func requestStarted(_ key: Session.Key) -> Event.Payload {
         .requestStarted(.init(session: key.session, request: RequestID(rawValue: "\(key.session.rawValue)-1")))

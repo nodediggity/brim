@@ -49,7 +49,7 @@ final class SessionAggregatorTests: XCTestCase {
 
     func test_apply_refreshesTheSessionFromEveryEventThatTargetsIt() {
         for payload in [started()] + otherPayloads {
-            var sut = makeSUT(applying: [makeEvent(started(), origin: .init(pid: 4242, bundleID: "com.example.Old", process: "Old"), timestamp: 10)])
+            var sut = makeAggregator(applying: [makeEvent(started(), origin: .init(pid: 4242, bundleID: "com.example.Old", process: "Old"), timestamp: 10)])
 
             XCTAssertEqual(sut.apply(makeEvent(payload, origin: .init(pid: 4242, bundleID: "com.example.New", process: "New"), source: .log, timestamp: 20)), key, payload.type)
 
@@ -62,7 +62,7 @@ final class SessionAggregatorTests: XCTestCase {
     }
 
     func test_apply_keepsMetadataTheEventLacksAndNeverMovesLastActivityBack() {
-        let sut = makeSUT(applying: [
+        let sut = makeAggregator(applying: [
             makeEvent(started(), origin: .init(pid: 4242, bundleID: "com.example.App", process: "App"), timestamp: 20),
             makeEvent(ended(), timestamp: 10),
         ])
@@ -91,7 +91,7 @@ final class SessionAggregatorTests: XCTestCase {
     }
 
     func test_apply_neverMovesAnImplicitStart() {
-        let sut = makeSUT(applying: [
+        let sut = makeAggregator(applying: [
             makeEvent(requestStarted(), timestamp: 20),
             makeEvent(transcriptMeasured(), timestamp: 10),
             makeEvent(ended(), timestamp: 30),
@@ -101,7 +101,7 @@ final class SessionAggregatorTests: XCTestCase {
     }
 
     func test_apply_lateSessionStartedCompletesAnImplicitSessionAndMovesItsStartBack() {
-        let sut = makeSUT(applying: [
+        let sut = makeAggregator(applying: [
             makeEvent(requestStarted(), timestamp: 20),
             makeEvent(started(model: "system", contextSize: 4096, toolCount: 2, instructionsTokens: 120), timestamp: 10),
         ])
@@ -117,7 +117,7 @@ final class SessionAggregatorTests: XCTestCase {
     }
 
     func test_apply_lateSessionStartedKeepsAnEarlierStart() {
-        let sut = makeSUT(applying: [
+        let sut = makeAggregator(applying: [
             makeEvent(requestStarted(), timestamp: 10),
             makeEvent(started(), timestamp: 20),
         ])
@@ -128,7 +128,7 @@ final class SessionAggregatorTests: XCTestCase {
     }
 
     func test_apply_sessionStartedReplacesOnlyTheMetadataItHas() {
-        let sut = makeSUT(applying: [
+        let sut = makeAggregator(applying: [
             makeEvent(started(model: "system", contextSize: 4096, toolCount: 2, instructionsTokens: 120), timestamp: 10),
             makeEvent(started(model: "custom"), timestamp: 20),
             makeEvent(started(contextSize: 8192), timestamp: 30),
@@ -142,7 +142,7 @@ final class SessionAggregatorTests: XCTestCase {
     }
 
     func test_apply_sessionEndedEndsTheSession() {
-        var sut = makeSUT(applying: [makeEvent(started(), timestamp: 10)])
+        var sut = makeAggregator(applying: [makeEvent(started(), timestamp: 10)])
         XCTAssertEqual(sut.session(key)?.hasEnded, false)
 
         _ = sut.apply(makeEvent(ended(), timestamp: 20))
@@ -154,14 +154,14 @@ final class SessionAggregatorTests: XCTestCase {
 
     func test_apply_sessionEndedKeepsTheLaterOfTwoEnds() {
         for (first, second) in [(20.0, 30.0), (30.0, 20.0)] {
-            let sut = makeSUT(applying: [makeEvent(ended(), timestamp: first), makeEvent(ended(), timestamp: second)])
+            let sut = makeAggregator(applying: [makeEvent(ended(), timestamp: first), makeEvent(ended(), timestamp: second)])
 
             XCTAssertEqual(sut.session(key)?.endedAt, 30, "ends at \(first) then \(second)")
         }
     }
 
     func test_apply_keepsAnEndedSessionEndedWhileLaterEventsStillUpdateIt() {
-        let sut = makeSUT(applying: [
+        let sut = makeAggregator(applying: [
             makeEvent(ended(), timestamp: 20),
             makeEvent(started(model: "system"), timestamp: 30),
             makeEvent(requestStarted(), origin: .init(pid: 4242, process: "App"), timestamp: 40),
@@ -175,7 +175,7 @@ final class SessionAggregatorTests: XCTestCase {
     }
 
     func test_apply_setupMeasuredReplacesEachPartItHas() {
-        var sut = makeSUT(applying: [makeEvent(started(), timestamp: 10)])
+        var sut = makeAggregator(applying: [makeEvent(started(), timestamp: 10)])
         XCTAssertEqual(sut.session(key)?.setupMeasured, false)
 
         _ = sut.apply(makeEvent(setupMeasured(instructions: 412, toolDefinitions: 300, toolCount: 3, outputFormat: 50), timestamp: 20))
@@ -190,13 +190,13 @@ final class SessionAggregatorTests: XCTestCase {
     }
 
     func test_apply_setupMeasuredWithNoPartsStillMarksTheSetupMeasured() {
-        let sut = makeSUT(applying: [makeEvent(setupMeasured(), timestamp: 10)])
+        let sut = makeAggregator(applying: [makeEvent(setupMeasured(), timestamp: 10)])
 
         XCTAssertEqual(sut.session(key)?.setupMeasured, true)
     }
 
     func test_apply_takesToolCountAndInstructionsFromWhicheverEventArrivedLastWithAValue() {
-        var sut = makeSUT(applying: [
+        var sut = makeAggregator(applying: [
             makeEvent(started(toolCount: 2, instructionsTokens: 120), timestamp: 30),
             makeEvent(setupMeasured(instructions: 412, toolCount: 3), timestamp: 20),
         ])
@@ -211,7 +211,7 @@ final class SessionAggregatorTests: XCTestCase {
     }
 
     func test_apply_requestStartedAddsARequestAndTheSessionIsResponding() {
-        var sut = makeSUT(applying: [makeEvent(started(), timestamp: 10)])
+        var sut = makeAggregator(applying: [makeEvent(started(), timestamp: 10)])
         XCTAssertEqual(sut.session(key)?.isResponding, false)
 
         _ = sut.apply(makeEvent(requestStarted(), source: .log, timestamp: 20))
@@ -226,7 +226,7 @@ final class SessionAggregatorTests: XCTestCase {
         let timing = Event.RequestTiming(durationMs: 10, ttftMs: 4)
         let text = Event.RequestText(prompt: "Hi", response: "Hello")
 
-        let sut = makeSUT(applying: [
+        let sut = makeAggregator(applying: [
             makeEvent(started(), timestamp: 10),
             makeEvent(requestStarted(), timestamp: 20),
             makeEvent(requestCompleted(usage: usage, timing: timing, text: text), timestamp: 30),
@@ -241,21 +241,21 @@ final class SessionAggregatorTests: XCTestCase {
         let usage = Event.TokenUsage(input: 812, output: 140, exactness: .exact)
         let timing = Event.RequestTiming(durationMs: 1830, ttftMs: 420)
 
-        let sut = makeSUT(applying: [makeEvent(requestCompleted(usage: usage, timing: timing), source: .log, timestamp: 30_000)])
+        let sut = makeAggregator(applying: [makeEvent(requestCompleted(usage: usage, timing: timing), source: .log, timestamp: 30_000)])
 
         XCTAssertEqual(sut.session(key)?.requests, [Session.Request(id: "4242-1-1", startedAt: 28_170, completedAt: 30_000, usage: usage, timing: timing, sources: [.log])])
     }
 
     func test_apply_requestCompletedWithoutAStartOrAUsableDurationAddsTheRequestStartedWhenItCompleted() {
         for timing in [nil, Event.RequestTiming(ttftMs: 420), Event.RequestTiming(durationMs: -5_000)] {
-            let sut = makeSUT(applying: [makeEvent(requestCompleted(timing: timing), timestamp: 30_000)])
+            let sut = makeAggregator(applying: [makeEvent(requestCompleted(timing: timing), timestamp: 30_000)])
 
             XCTAssertEqual(sut.session(key)?.requests, [Session.Request(id: "4242-1-1", startedAt: 30_000, completedAt: 30_000, timing: timing, sources: [.probe])], "\(String(describing: timing))")
         }
     }
 
     func test_apply_moreReportsForARequestKeepTheEarliestStartAndTheFirstCompletion() {
-        let sut = makeSUT(applying: [
+        let sut = makeAggregator(applying: [
             makeEvent(requestCompleted(timing: .init(durationMs: 5)), timestamp: 30),
             makeEvent(requestStarted(), timestamp: 20),
             makeEvent(requestStarted(), timestamp: 22),
@@ -278,7 +278,7 @@ final class SessionAggregatorTests: XCTestCase {
         ]
 
         for (held, offered, kept) in cases {
-            let sut = makeSUT(applying: [
+            let sut = makeAggregator(applying: [
                 makeEvent(requestCompleted(usage: held.map { .init(total: 100, exactness: $0) }), timestamp: 30),
                 makeEvent(completedWithTotal(200, exactness: offered), timestamp: 40),
             ])
@@ -291,7 +291,7 @@ final class SessionAggregatorTests: XCTestCase {
     }
 
     func test_apply_moreReportsForARequestTakeEachTimingFieldAndTheTextFromTheFirstReportThatHasIt() {
-        let sut = makeSUT(applying: [
+        let sut = makeAggregator(applying: [
             makeEvent(requestCompleted(), timestamp: 30),
             makeEvent(requestCompleted(timing: .init(durationMs: 10)), timestamp: 30),
             makeEvent(requestCompleted(timing: .init(durationMs: 20, ttftMs: 5), text: .init(prompt: "first")), timestamp: 30),
@@ -304,7 +304,7 @@ final class SessionAggregatorTests: XCTestCase {
     }
 
     func test_apply_moreReportsForARequestUniteTheirSources() {
-        let sut = makeSUT(applying: [
+        let sut = makeAggregator(applying: [
             makeEvent(requestStarted(), source: .probe, timestamp: 20),
             makeEvent(requestCompleted(), source: .log, timestamp: 30),
         ])
@@ -313,7 +313,7 @@ final class SessionAggregatorTests: XCTestCase {
     }
 
     func test_apply_keepsRequestsInStartOrderWhenACompletionArrivesFirst() {
-        let sut = makeSUT(applying: [
+        let sut = makeAggregator(applying: [
             makeEvent(started(), timestamp: 10),
             makeEvent(requestStarted("r2"), timestamp: 40),
             makeEvent(requestCompleted("r1", usage: .init(total: 100, exactness: .exact), timing: .init(durationMs: 15)), timestamp: 35),
@@ -328,7 +328,7 @@ final class SessionAggregatorTests: XCTestCase {
     }
 
     func test_apply_insertsANewRequestBeforeTheFirstThatStartsLaterSoEqualStartsKeepTheirArrivalOrder() {
-        let sut = makeSUT(applying: [
+        let sut = makeAggregator(applying: [
             makeEvent(requestStarted("r1"), timestamp: 30),
             makeEvent(requestStarted("r2"), timestamp: 10),
             makeEvent(requestStarted("r3"), timestamp: 20),
@@ -340,7 +340,7 @@ final class SessionAggregatorTests: XCTestCase {
     }
 
     func test_apply_movesARequestWhoseStartAnUpdateLowersAndLeavesTheOthersInPlace() {
-        let sut = makeSUT(applying: [
+        let sut = makeAggregator(applying: [
             makeEvent(requestStarted("r1"), timestamp: 20),
             makeEvent(requestStarted("r2"), timestamp: 20),
             makeEvent(requestStarted("r3"), timestamp: 30),
@@ -357,7 +357,7 @@ final class SessionAggregatorTests: XCTestCase {
     }
 
     func test_apply_requestCompletedOffersItsTotalAsTheContext() {
-        let sut = makeSUT(applying: [
+        let sut = makeAggregator(applying: [
             makeEvent(requestStarted(), timestamp: 20),
             makeEvent(requestCompleted(usage: .init(total: 900, exactness: .exact), timing: .init(durationMs: 10)), timestamp: 30),
         ])
@@ -368,7 +368,7 @@ final class SessionAggregatorTests: XCTestCase {
     }
 
     func test_apply_requestCompletedOffersItsTotalEvenWhenTheRequestKeepsItsEarlierUsage() {
-        let sut = makeSUT(applying: [
+        let sut = makeAggregator(applying: [
             makeEvent(completedWithTotal(100, exactness: .counted), timestamp: 30),
             makeEvent(completedWithTotal(120, exactness: .counted), timestamp: 40),
         ])
@@ -380,7 +380,7 @@ final class SessionAggregatorTests: XCTestCase {
 
     func test_apply_requestCompletedWithoutATotalLeavesTheContextUntouched() {
         for usage in [nil, Event.TokenUsage(input: 700, exactness: .exact)] {
-            let sut = makeSUT(applying: [
+            let sut = makeAggregator(applying: [
                 makeEvent(transcriptMeasured(tokens: 500), timestamp: 10),
                 makeEvent(requestCompleted(usage: usage), timestamp: 20),
             ])
@@ -390,13 +390,13 @@ final class SessionAggregatorTests: XCTestCase {
     }
 
     func test_apply_requestCompletedOffersInputPlusOutputWhenTheUsageHasNoTotal() {
-        let sut = makeSUT(applying: [makeEvent(requestCompleted(usage: .init(input: 700, output: 50, exactness: .estimated)), timestamp: 20)])
+        let sut = makeAggregator(applying: [makeEvent(requestCompleted(usage: .init(input: 700, output: 50, exactness: .estimated)), timestamp: 20)])
 
         XCTAssertEqual(sut.session(key)?.context, Session.Context(tokens: 750, exactness: .estimated, basis: .request, timestamp: 20))
     }
 
     func test_apply_transcriptMeasuredOffersItsTokensAsTheContext() {
-        let sut = makeSUT(applying: [makeEvent(transcriptMeasured(tokens: 870, exactness: .estimated), timestamp: 20)])
+        let sut = makeAggregator(applying: [makeEvent(transcriptMeasured(tokens: 870, exactness: .estimated), timestamp: 20)])
 
         XCTAssertEqual(sut.session(key)?.context, Session.Context(tokens: 870, exactness: .estimated, basis: .transcript, timestamp: 20))
     }
@@ -410,7 +410,7 @@ final class SessionAggregatorTests: XCTestCase {
         ]
 
         for (index, (events, context)) in cases.enumerated() {
-            XCTAssertEqual(makeSUT(applying: events).session(key)?.context, context, "case \(index)")
+            XCTAssertEqual(makeAggregator(applying: events).session(key)?.context, context, "case \(index)")
         }
     }
 
@@ -419,14 +419,14 @@ final class SessionAggregatorTests: XCTestCase {
         let orders = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]
 
         for order in orders {
-            let sut = makeSUT(applying: order.map { makeEvent(transcriptMeasured(tokens: measurements[$0].0), timestamp: measurements[$0].1) })
+            let sut = makeAggregator(applying: order.map { makeEvent(transcriptMeasured(tokens: measurements[$0].0), timestamp: measurements[$0].1) })
 
             XCTAssertEqual(sut.session(key)?.contextTokens, 300, "order \(order)")
         }
     }
 
     func test_apply_requestCompletedFillsTheContextSizeOnlyWhileItIsUnknown() {
-        var sut = makeSUT(applying: [
+        var sut = makeAggregator(applying: [
             makeEvent(requestCompleted("r1"), timestamp: 10),
             makeEvent(requestCompleted("r2", contextSize: 4096), timestamp: 20),
         ])
@@ -440,7 +440,7 @@ final class SessionAggregatorTests: XCTestCase {
     }
 
     func test_apply_contextExceededRecordsTheOverflowAndOffersItsCount() {
-        var sut = makeSUT(applying: [makeEvent(started(), timestamp: 10)])
+        var sut = makeAggregator(applying: [makeEvent(started(), timestamp: 10)])
         XCTAssertEqual(sut.session(key)?.hasOverflowed, false)
 
         _ = sut.apply(makeEvent(exceeded(tokenCount: 4102, contextSize: 4096), timestamp: 20))
@@ -453,7 +453,7 @@ final class SessionAggregatorTests: XCTestCase {
     }
 
     func test_apply_contextExceededFillsTheContextSizeOnlyWhileItIsUnknown() {
-        let sut = makeSUT(applying: [
+        let sut = makeAggregator(applying: [
             makeEvent(started(contextSize: 4096), timestamp: 10),
             makeEvent(exceeded(tokenCount: 8200, contextSize: 8192), timestamp: 20),
         ])
@@ -462,7 +462,7 @@ final class SessionAggregatorTests: XCTestCase {
     }
 
     func test_apply_laterContextExceededReplacesTheOverflowButKeepsTheEarlierCountAndSizeWhereItHasNone() {
-        var sut = makeSUT(applying: [
+        var sut = makeAggregator(applying: [
             makeEvent(exceeded(tokenCount: 4102, contextSize: 4096), timestamp: 20),
             makeEvent(exceeded(), timestamp: 30),
         ])
@@ -474,7 +474,7 @@ final class SessionAggregatorTests: XCTestCase {
     }
 
     func test_apply_keepsTheSessionOverflowedWhileANewerMeasurementReplacesTheContext() {
-        let sut = makeSUT(applying: [
+        let sut = makeAggregator(applying: [
             makeEvent(exceeded(tokenCount: 4200), timestamp: 40),
             makeEvent(transcriptMeasured(tokens: 300), timestamp: 50),
             makeEvent(ended(), timestamp: 60),
@@ -486,7 +486,7 @@ final class SessionAggregatorTests: XCTestCase {
     }
 
     func test_apply_keepsTheOverflowCountWhenTheFailedRequestCompletesWithoutUsageAtTheSameTime() {
-        let sut = makeSUT(applying: [
+        let sut = makeAggregator(applying: [
             makeEvent(requestStarted(), timestamp: 10),
             makeEvent(exceeded(tokenCount: 4099, contextSize: 4096), timestamp: 20),
             makeEvent(requestCompleted(), timestamp: 20),
@@ -497,7 +497,7 @@ final class SessionAggregatorTests: XCTestCase {
 
     func test_apply_unattributedContextExceededGoesToTheMostRecentlyActiveSessionOfItsProcess() {
         let process = Event.Origin(udid: "SIM-A", pid: 100)
-        var sut = makeSUT(applying: [
+        var sut = makeAggregator(applying: [
             makeEvent(started(session: "100-1"), origin: process, timestamp: 30),
             makeEvent(started(session: "100-2"), origin: process, timestamp: 20),
             makeEvent(started(session: "200-1"), origin: .init(udid: "SIM-A", pid: 200), timestamp: 50),
@@ -528,7 +528,7 @@ final class SessionAggregatorTests: XCTestCase {
         ]
 
         for (events, target) in cases {
-            var sut = makeSUT(applying: events.map { makeEvent(started(session: $0.session), origin: process, timestamp: $0.timestamp) })
+            var sut = makeAggregator(applying: events.map { makeEvent(started(session: $0.session), origin: process, timestamp: $0.timestamp) })
 
             let key = sut.apply(makeEvent(unattributedExceeded(), origin: process, timestamp: 40))
 
@@ -538,7 +538,7 @@ final class SessionAggregatorTests: XCTestCase {
 
     func test_apply_unattributedContextExceededCreatesAnImplicitSessionWhenItsProcessHasNone() {
         let simulator = Event.Origin(udid: "SIM-B", pid: 100)
-        var sut = makeSUT(applying: [makeEvent(started(session: "100-1"), origin: .init(udid: "SIM-A", pid: 100), timestamp: 10)])
+        var sut = makeAggregator(applying: [makeEvent(started(session: "100-1"), origin: .init(udid: "SIM-A", pid: 100), timestamp: 10)])
 
         let key = sut.apply(makeEvent(unattributedExceeded(tokenCount: 4200, contextSize: 4096), origin: simulator, timestamp: 20))
 
@@ -551,7 +551,7 @@ final class SessionAggregatorTests: XCTestCase {
     }
 
     func test_apply_endedSessionIsNeverResponding() {
-        let sut = makeSUT(applying: [
+        let sut = makeAggregator(applying: [
             makeEvent(requestStarted(), timestamp: 20),
             makeEvent(ended(), timestamp: 30),
         ])
@@ -565,14 +565,6 @@ final class SessionAggregatorTests: XCTestCase {
 
     /// The session most tests are about: `makeEvent`'s default origin, pid 4242.
     private let key = Session.Key(pid: 4242, session: "4242-1")
-
-    private func makeSUT(applying events: [Event]) -> SessionAggregator {
-        var sut = SessionAggregator()
-        for event in events {
-            _ = sut.apply(event)
-        }
-        return sut
-    }
 
     /// Every payload that names the session, other than `session.started`.
     private var otherPayloads: [Event.Payload] {
