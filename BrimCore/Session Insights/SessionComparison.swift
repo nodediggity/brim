@@ -10,25 +10,82 @@ public struct SessionComparison: Sendable, Hashable {
         public let delta: SessionInsights.Tokens?
     }
 
+    /// One run at the compared request.
+    public struct Side: Sendable, Hashable {
+        /// The compared request's total, or the session's newest measurement when no request is compared.
+        public let context: SessionInsights.Tokens?
+        public let contextSize: Int?
+        public let fill: Double?
+        public let level: ContextBudget.Level
+        /// An estimate at the average growth of the run's turns up to the compared request.
+        public let turnsLeft: Int?
+        /// All the session's requests, measured or not.
+        public let requests: Int
+        /// Whether the run overflowed by the compared request: only when the whole run is compared.
+        public let overflowed: Bool
+    }
+
     public let rows: [Row]
     /// The shorter run's count of measured requests.
     public let comparedRequests: Int
+    public let a: Side
+    public let b: Side
+    /// B's context minus A's, as exact as the less exact of the two.
+    public let difference: SessionInsights.Tokens?
+    /// The difference over A's context, when A's is above 0.
+    public let relativeDifference: Double?
 
     public init(a: Session, b: Session, budget: ContextBudget) {
-        let usagesA = Self.measuredUsages(of: a)
-        let usagesB = Self.measuredUsages(of: b)
-        rows = (0..<max(usagesA.count, usagesB.count)).map { index in
-            Row(number: index + 1, a: usagesA.indices.contains(index) ? usagesA[index] : nil,
-                b: usagesB.indices.contains(index) ? usagesB[index] : nil)
+        let measuredA = Self.measuredRows(of: a)
+        let measuredB = Self.measuredRows(of: b)
+        rows = (0..<max(measuredA.count, measuredB.count)).map { index in
+            Row(number: index + 1, a: measuredA.indices.contains(index) ? measuredA[index].request.usage : nil,
+                b: measuredB.indices.contains(index) ? measuredB[index].request.usage : nil)
         }
-        comparedRequests = min(usagesA.count, usagesB.count)
+        let compared = min(measuredA.count, measuredB.count)
+        comparedRequests = compared
+        self.a = Side(session: a, measured: measuredA, compared: compared, budget: budget)
+        self.b = Side(session: b, measured: measuredB, compared: compared, budget: budget)
+        if let contextA = self.a.context, let contextB = self.b.context {
+            let difference = contextB.count - contextA.count
+            self.difference = SessionInsights.Tokens(count: difference, exactness: min(contextA.exactness, contextB.exactness))
+            relativeDifference = contextA.count > 0 ? Double(difference) / Double(contextA.count) : nil
+        } else {
+            difference = nil
+            relativeDifference = nil
+        }
     }
 }
 
 extension SessionComparison {
-    /// The usage of each request with a total, in the session's request order.
-    private static func measuredUsages(of session: Session) -> [Event.TokenUsage] {
-        session.requests.compactMap { request in request.usage.flatMap { $0.effectiveTotal == nil ? nil : $0 } }
+    /// The insights' rows of the requests with a total, in the session's request order.
+    private static func measuredRows(of session: Session) -> [SessionInsights.Row] {
+        SessionInsights(session: session).rows.filter { $0.growth != nil }
+    }
+}
+
+extension SessionComparison.Side {
+    /// `measured` are the run's measured rows, of which the first `compared` are compared; with none compared,
+    /// the side describes the whole run.
+    init(session: Session, measured: [SessionInsights.Row], compared: Int, budget: ContextBudget) {
+        let described = compared > 0 ? measured.prefix(compared) : measured[...]
+        if compared > 0, let usage = described.last?.request.usage, let total = usage.effectiveTotal {
+            context = SessionInsights.Tokens(count: total, exactness: usage.exactness)
+        } else {
+            context = session.context.map { SessionInsights.Tokens(count: $0.tokens, exactness: $0.exactness) }
+        }
+        contextSize = session.contextSize
+        fill = ContextBudget.fill(tokens: context?.count, contextSize: contextSize)
+        overflowed = session.hasOverflowed && compared == measured.count
+        level = budget.level(tokens: context?.count, contextSize: contextSize, overflowed: overflowed)
+        let growths = described.filter { !$0.isSetup }.compactMap(\.growth)
+        let average = growths.isEmpty ? 0 : Double(growths.reduce(0, +)) / Double(growths.count)
+        if let context, let contextSize, average > 0, !overflowed {
+            turnsLeft = Int((Double(max(0, contextSize - context.count)) / average).rounded(.down))
+        } else {
+            turnsLeft = nil
+        }
+        requests = session.requests.count
     }
 }
 

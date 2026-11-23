@@ -51,16 +51,110 @@ final class SessionComparisonTests: XCTestCase {
         XCTAssertEqual(sut.rows.map(\.delta), [tokens(10, .estimated), tokens(-10, .counted)])
     }
 
+    func test_sides_compareTheContextAfterTheLastRequest() {
+        let sut = makeSUT(a: tripPlanner, b: runB)
+
+        XCTAssertEqual(sut.a.context, tokens(2618))
+        XCTAssertEqual(sut.b.context, tokens(2277))
+        XCTAssertEqual(sut.a.contextSize, 4096)
+        XCTAssertEqual(sut.a.fill, 2618.0 / 4096)
+        XCTAssertEqual(sut.b.fill, 2277.0 / 4096)
+        XCTAssertEqual(sut.a.level, .warning)
+        XCTAssertEqual(sut.b.level, .ok)
+        XCTAssertEqual(sut.a.requests, 5)
+        XCTAssertEqual(sut.difference, tokens(-341))
+        XCTAssertEqual(sut.relativeDifference ?? 0, -341.0 / 2618, accuracy: 0.000_001)
+    }
+
+    func test_sides_compareAtTheShorterRunsLength() {
+        let sut = makeSUT(a: tripPlanner, b: Array(runB.prefix(3)))
+
+        XCTAssertEqual(sut.a.context, tokens(1798))
+        XCTAssertEqual(sut.b.context, tokens(1457))
+        XCTAssertEqual(sut.a.requests, 5)
+        XCTAssertEqual(sut.b.requests, 3)
+        XCTAssertEqual(sut.difference, tokens(-341))
+    }
+
+    func test_sides_countEveryRequestOfTheSession() {
+        let sut = makeSUT(a: [exact(100, 20), nil, Event.TokenUsage(input: 125, exactness: .exact)], b: [exact(100, 20)])
+
+        XCTAssertEqual(sut.a.requests, 3)
+        XCTAssertEqual(sut.b.requests, 1)
+    }
+
+    func test_difference_isAsExactAsTheLessExactContext() {
+        let sut = makeSUT(a: [Event.TokenUsage(input: 100, output: 20, total: 120, exactness: .estimated)], b: [exact(110, 20)])
+
+        XCTAssertEqual(sut.a.context, tokens(120, .estimated))
+        XCTAssertEqual(sut.difference, tokens(10, .estimated))
+    }
+
+    func test_sides_withNoRequestComparedTakeTheSessionsNewestMeasurement() {
+        let sut = makeSUT(
+            a: makeMeasuredSession(tokens: 900, exactness: .counted),
+            b: makeMeasuredSession(tokens: 1200, exactness: .estimated, requests: makeCompletedRequests(runB)))
+
+        XCTAssertEqual(sut.comparedRequests, 0)
+        XCTAssertEqual(sut.a.context, tokens(900, .counted))
+        XCTAssertEqual(sut.b.context, tokens(1200, .estimated))
+        XCTAssertEqual(sut.difference, tokens(300, .estimated))
+    }
+
+    func test_relativeDifference_needsAContextAboveZero() {
+        let sut = makeSUT(a: [exact(0, 0)], b: [exact(10, 5)])
+
+        XCTAssertEqual(sut.difference, tokens(15))
+        XCTAssertNil(sut.relativeDifference)
+    }
+
+    func test_sides_overflowOnlyWhenTheWholeRunIsCompared() {
+        let overflowed = makeMeasuredSession(tokens: nil, overflow: overflow(at: 100), requests: makeCompletedRequests(tripPlanner))
+
+        let whole = makeSUT(a: overflowed, b: makeMeasuredSession(tokens: nil, requests: makeCompletedRequests(runB)))
+        let part = makeSUT(a: overflowed, b: makeMeasuredSession(tokens: nil, requests: makeCompletedRequests(Array(runB.prefix(3)))))
+
+        XCTAssertTrue(whole.a.overflowed)
+        XCTAssertEqual(whole.a.level, .exceeded)
+        XCTAssertNil(whole.a.turnsLeft)
+        XCTAssertFalse(part.a.overflowed)
+        XCTAssertEqual(part.a.level, .ok)
+        XCTAssertEqual(part.a.turnsLeft, 8)
+    }
+
+    func test_turnsLeft_useTheAverageGrowthUpToTheComparedRequest() {
+        let whole = makeSUT(a: tripPlanner, b: runB)
+        let part = makeSUT(a: tripPlanner, b: Array(runB.prefix(3)))
+
+        XCTAssertEqual(whole.a.turnsLeft, 4)
+        XCTAssertEqual(whole.b.turnsLeft, 7)
+        XCTAssertEqual(part.a.turnsLeft, 8)
+        XCTAssertEqual(part.b.turnsLeft, 29)
+    }
+
+    func test_turnsLeft_needAPositiveAverage() {
+        let one = makeSUT(a: [exact(100, 20)], b: [exact(100, 20)])
+        let shrinking = makeSUT(a: [exact(100, 20), exact(80, 10)], b: [exact(100, 20), exact(100, 20)])
+
+        XCTAssertNil(one.a.turnsLeft)
+        XCTAssertNil(shrinking.a.turnsLeft)
+        XCTAssertNil(shrinking.b.turnsLeft)
+    }
+
     // MARK: - Helpers
 
     /// The trip planner without the output format from request 2 on: 341 fewer input tokens each.
     private let runB = [exact(1121, 156), exact(1014, 171), exact(1269, 188), exact(1531, 214), exact(2135, 142)]
 
     private func makeSUT(a: [Event.TokenUsage?], b: [Event.TokenUsage?], budget: ContextBudget = .default) -> SessionComparison {
-        SessionComparison(
+        makeSUT(
             a: makeMeasuredSession(tokens: nil, requests: makeCompletedRequests(a)),
             b: makeMeasuredSession(tokens: nil, requests: makeCompletedRequests(b)),
             budget: budget)
+    }
+
+    private func makeSUT(a: Session, b: Session, budget: ContextBudget = .default) -> SessionComparison {
+        SessionComparison(a: a, b: b, budget: budget)
     }
 
     private func tokens(_ count: Int, _ exactness: Event.Exactness = .exact) -> SessionInsights.Tokens {
