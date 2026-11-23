@@ -224,7 +224,40 @@ final class SessionAggregatorReconciliationTests: XCTestCase {
         }
     }
 
+    func test_apply_unattributedOverflowAfterAFoldCountsTheMergedSessionsLaterActivity() {
+        let sut = makeAggregator(applying: [
+            makeEvent(requestStarted(probeSession, "7-1-1"), origin: process, source: .probe, timestamp: 1000),
+            makeEvent(transcriptMeasured(otherProbeSession), origin: process, source: .probe, timestamp: 2000),
+            makeEvent(transcriptMeasured(logSession), origin: process, source: .log, timestamp: 2000),
+            makeEvent(requestStarted(logSession, "LOG-R1"), origin: process, source: .log, timestamp: 1010),
+            makeEvent(.contextExceeded(.init(tokenCount: 4200)), origin: process, source: .probe, timestamp: 2100),
+        ])
+
+        XCTAssertEqual(sut.session(probeKey)?.hasOverflowed, true)
+        XCTAssertEqual(sut.session(otherProbeKey)?.hasOverflowed, false)
+    }
+
+    func test_apply_unattributedOverflowAfterAFoldIgnoresTheMergedSessionsEarlierActivity() {
+        let sut = makeAggregator(applying: [
+            makeEvent(transcriptMeasured(probeSession), origin: process, source: .probe, timestamp: 2000),
+            makeEvent(requestStarted(probeSession, "7-1-1"), origin: process, source: .probe, timestamp: 1000),
+            makeEvent(transcriptMeasured(otherProbeSession), origin: process, source: .probe, timestamp: 2000),
+            makeEvent(requestStarted(logSession, "LOG-R1"), origin: process, source: .log, timestamp: 1010),
+            makeEvent(.contextExceeded(.init(tokenCount: 4200)), origin: process, source: .probe, timestamp: 2100),
+        ])
+
+        XCTAssertEqual(sut.session(probeKey)?.hasOverflowed, false)
+        XCTAssertEqual(sut.session(otherProbeKey)?.hasOverflowed, true)
+    }
+
     // MARK: - Helpers
+
+    private let otherProbeSession: SessionID = "7-2"
+    private var otherProbeKey: Session.Key { Session.Key(processID: process.processID, session: otherProbeSession) }
+
+    private func transcriptMeasured(_ session: SessionID) -> Event.Payload {
+        .transcriptMeasured(.init(session: session, tokens: 100, exactness: .counted))
+    }
 
     private var linkingRequests: [Event] {
         [

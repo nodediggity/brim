@@ -12,6 +12,14 @@ public struct SessionAggregator: Sendable {
             }
             session.apply(event)
         }
+
+        /// Folds in another session; its arrival counts when its latest activity is the later one, or arrived later.
+        mutating func absorb(_ merged: Entry) {
+            if (merged.session.lastActivity, merged.arrival) > (session.lastActivity, arrival) {
+                arrival = merged.arrival
+            }
+            session.absorb(merged.session)
+        }
     }
 
     private var entries: [Session.Key: Entry] = [:]
@@ -91,8 +99,8 @@ public struct SessionAggregator: Sendable {
         guard candidates.count == 1, let other = candidates.first else { return key }
 
         let (kept, merged) = other.isKept(over: session) ? (other.key, session.key) : (session.key, other.key)
-        if let mergedSession = entries.removeValue(forKey: merged)?.session {
-            entries[kept]?.session.absorb(mergedSession)
+        if let mergedEntry = entries.removeValue(forKey: merged) {
+            entries[kept]?.absorb(mergedEntry)
         }
         links[merged] = kept
         return kept
