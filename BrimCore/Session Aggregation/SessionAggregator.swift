@@ -100,6 +100,18 @@ public struct SessionAggregator: Sendable {
             .map { SimulatorGroup(udid: $0.key, apps: $0.elements) }
     }
 
+    /// Each process's sessions numbered from 1 by when they started, then by key text.
+    public var sessionNumbers: [Session.Key: Int] {
+        let byStart = entries.values.map(\.session).sorted { ($0.startedAt, $0.key) < ($1.startedAt, $1.key) }
+        var numbers: [Session.Key: Int] = [:]
+        for process in byStart.grouped(by: \.key.processID) {
+            for (index, session) in process.elements.enumerated() {
+                numbers[session.key] = index + 1
+            }
+        }
+        return numbers
+    }
+
     private func canonicalKey(_ key: Session.Key) -> Session.Key {
         links[key] ?? key
     }
