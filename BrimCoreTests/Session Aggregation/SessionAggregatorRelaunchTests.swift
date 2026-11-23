@@ -37,13 +37,17 @@ final class SessionAggregatorRelaunchTests: XCTestCase {
         }
     }
 
-    func test_apply_newProcessOfTheSameAppOnTheMacEndsTheOldProcessSessions() {
+    func test_apply_newProcessOfTheSameAppOnTheMacEndsNothing() {
+        let firstMacProcess = Event.Origin(pid: 1, bundleID: "com.example.App")
+        let secondMacProcess = Event.Origin(pid: 2, bundleID: "com.example.App")
+        let firstMacSession = Session.Key(pid: 1, session: "1-1")
+
         let sut = makeSUT(applying: [
-            makeEvent(requestStarted(Session.Key(pid: 1, session: "1-1")), origin: .init(pid: 1, bundleID: "com.example.App"), timestamp: 10),
-            makeEvent(requestStarted(Session.Key(pid: 2, session: "2-1")), origin: .init(pid: 2, bundleID: "com.example.App"), timestamp: 20),
+            makeEvent(requestStarted(firstMacSession), origin: firstMacProcess, timestamp: 10),
+            makeEvent(requestStarted(Session.Key(pid: 2, session: "2-1")), origin: secondMacProcess, timestamp: 20),
         ])
 
-        XCTAssertEqual(sut.session(Session.Key(pid: 1, session: "1-1"))?.endedAt, 20)
+        XCTAssertEqual(sut.session(firstMacSession)?.hasEnded, false)
     }
 
     func test_apply_runsTheRuleForEveryNewSessionButNotForLaterEventsOfOne() {

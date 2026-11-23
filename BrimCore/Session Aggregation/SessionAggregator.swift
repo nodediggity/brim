@@ -48,9 +48,10 @@ public struct SessionAggregator: Sendable {
         return mostRecentlyActiveSession(of: process) ?? Session.Key(process: process, session: .implicit(of: process))
     }
 
-    /// An app runs once per device, so a new process of it means the old one was relaunched or killed.
+    /// A simulator runs one instance of an app, so a new process of it means the old one was relaunched or killed.
+    /// Not applied on the Mac, where helpers, test hosts and second instances can share an app's bundle id while it runs.
     private mutating func endSessionsReplaced(by event: Event) {
-        guard let bundleID = event.origin.bundleID else { return }
+        guard event.origin.udid != nil, let bundleID = event.origin.bundleID else { return }
         let process = event.origin.processID
         for (key, entry) in entries
         where key.process.udid == process.udid && key.process.pid != process.pid && entry.session.bundleID == bundleID
