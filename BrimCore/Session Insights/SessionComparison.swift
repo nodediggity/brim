@@ -122,9 +122,9 @@ public struct SessionComparison: Sendable, Hashable {
         self.a = Side(session: a, measured: measuredA, compared: compared, budget: budget)
         self.b = Side(session: b, measured: measuredB, compared: compared, budget: budget)
         if let contextA = self.a.context, let contextB = self.b.context {
-            let difference = contextB.count - contextA.count
-            self.difference = SessionInsights.Tokens(count: difference, exactness: min(contextA.exactness, contextB.exactness))
-            relativeDifference = contextA.count > 0 ? Double(difference) / Double(contextA.count) : nil
+            let difference = contextB.subtracting(contextA)
+            self.difference = difference
+            relativeDifference = contextA.count > 0 ? Double(difference.count) / Double(contextA.count) : nil
         } else {
             difference = nil
             relativeDifference = nil
@@ -137,17 +137,13 @@ public struct SessionComparison: Sendable, Hashable {
 extension SessionComparison {
     /// The insights' rows of the requests with a total, in the session's request order.
     private static func measuredRows(of session: Session) -> [SessionInsights.Row] {
-        SessionInsights(session: session).rows.filter { $0.growth != nil }
+        SessionInsights(session: session).rows.filter { $0.total != nil }
     }
 }
 
 extension SessionComparison {
     private static func partChanges(a: Session, b: Session) -> [PartChange] {
-        let parts = [
-            (SessionInsights.Part.instructions, a.instructionsTokens, b.instructionsTokens),
-            (.toolDefinitions, a.toolDefinitionsTokens, b.toolDefinitionsTokens),
-            (.outputFormat, a.outputFormatTokens, b.outputFormatTokens),
-        ]
+        let parts = zip(SessionInsights.setupParts(of: a), SessionInsights.setupParts(of: b)).map { ($0.part, $0.tokens, $1.tokens) }
         return parts.compactMap { part, valueA, valueB in
             guard valueA != nil || valueB != nil else { return nil }
             // A measured setup without the part has none of it.
@@ -176,8 +172,8 @@ extension SessionComparison.Side {
     /// the side describes the whole run.
     init(session: Session, measured: [SessionInsights.Row], compared: Int, budget: ContextBudget) {
         let described = compared > 0 ? measured.prefix(compared) : measured[...]
-        if compared > 0, let usage = described.last?.request.usage, let total = usage.effectiveTotal {
-            context = SessionInsights.Tokens(count: total, exactness: usage.exactness)
+        if compared > 0 {
+            context = described.last?.total
         } else {
             context = session.context.map { SessionInsights.Tokens(count: $0.tokens, exactness: $0.exactness) }
         }
@@ -185,11 +181,8 @@ extension SessionComparison.Side {
         fill = ContextBudget.fill(tokens: context?.count, contextSize: contextSize)
         overflowed = session.hasOverflowed && described.count == measured.count
         level = budget.level(tokens: context?.count, contextSize: contextSize, overflowed: overflowed)
-        let growths = described.filter { !$0.isSetup }.compactMap(\.growth)
-        let average = growths.isEmpty ? 0 : Double(growths.reduce(0, +)) / Double(growths.count)
-        if let context, let contextSize, average > 0, !overflowed {
-            // The counts come from an untrusted producer, so the estimate may not fit in an `Int`.
-            turnsLeft = Int(exactly: (Double(max(0, contextSize - context.count)) / average).rounded(.down))
+        if let context, let contextSize, !overflowed {
+            turnsLeft = SessionInsights.turnsLeft(in: max(0, contextSize - context.count), averageGrowth: SessionInsights.averageTurnGrowth(of: described))
         } else {
             turnsLeft = nil
         }
@@ -203,7 +196,7 @@ extension SessionComparison.Row {
         inputA = a?.inputTokens
         inputB = b?.inputTokens
         if let inputA, let inputB {
-            delta = SessionInsights.Tokens(count: inputB.count - inputA.count, exactness: min(inputA.exactness, inputB.exactness))
+            delta = inputB.subtracting(inputA)
         } else {
             delta = nil
         }

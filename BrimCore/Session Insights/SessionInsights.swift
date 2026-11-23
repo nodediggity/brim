@@ -5,6 +5,8 @@ public struct SessionInsights: Sendable, Hashable {
         /// From 1, in the session's request order.
         public let number: Int
         public let request: Session.Request
+        /// The request's effective total, as exact as its usage; none for a request that is not measured.
+        public let total: Tokens?
         /// The first request with a total: its growth is the session's setup (instructions, tools, first turn), not a turn.
         public let isSetup: Bool
         /// The request's total minus the previous measured request's; the whole total for the setup row. Can be negative.
@@ -59,23 +61,20 @@ public struct SessionInsights: Sendable, Hashable {
         var rows: [Row] = []
         var previousTotal: Int?
         for (index, request) in session.requests.enumerated() {
-            let total = request.usage?.effectiveTotal
+            let total = request.usage.flatMap { usage in usage.effectiveTotal.map { Tokens(count: $0, exactness: usage.exactness) } }
             rows.append(Row(number: index + 1, request: request, total: total, previousTotal: previousTotal))
-            previousTotal = total ?? previousTotal
+            previousTotal = total?.count ?? previousTotal
         }
         self.rows = rows
-        let turns = rows.filter { !$0.isSetup && $0.growth != nil }
+        let turns = rows.filter(\.isTurn)
         let growths = turns.compactMap(\.growth)
         largestGrowth = growths.count >= 2 ? growths.max().flatMap(growths.firstIndex(of:)).map { turns[$0] } : nil
-        averageTurnGrowth = growths.isEmpty ? nil : Double(growths.reduce(0, +)) / Double(growths.count)
+        let averageTurnGrowth = Self.averageTurnGrowth(of: rows)
+        self.averageTurnGrowth = averageTurnGrowth
         let used = Self.usedContext(of: session)
-        tokensLeft = used.map { Tokens(count: $0.size - $0.tokens, exactness: $0.context.exactness) }
-        if let tokensLeft, let averageTurnGrowth, averageTurnGrowth > 0, !session.hasOverflowed {
-            // The counts come from an untrusted producer, so the estimate may not fit in an `Int`.
-            turnsLeft = Int(exactly: (Double(tokensLeft.count) / averageTurnGrowth).rounded(.down))
-        } else {
-            turnsLeft = nil
-        }
+        let tokensLeft = used.map { Tokens(count: $0.size - $0.tokens, exactness: $0.context.exactness) }
+        self.tokensLeft = tokensLeft
+        turnsLeft = session.hasOverflowed ? nil : tokensLeft.flatMap { Self.turnsLeft(in: $0.count, averageGrowth: averageTurnGrowth) }
         parts = used.map { Self.parts(of: session, used: $0) } ?? []
         overflowRequest = session.overflow.flatMap { overflow in
             rows.last { $0.request.startedAt <= overflow.timestamp }?.number
@@ -109,16 +108,33 @@ extension SessionInsights {
         return parts
     }
 
+    /// The mean growth of the turns among `rows`, the rows with a growth that are not the setup row.
+    static func averageTurnGrowth(of rows: some Collection<Row>) -> Double? {
+        let growths = rows.filter(\.isTurn).compactMap(\.growth)
+        return growths.isEmpty ? nil : Double(growths.reduce(0, +)) / Double(growths.count)
+    }
+
+    /// An estimate of how many more requests fit in `room` at `averageGrowth`: none without a positive average,
+    /// or when there are too many for an `Int`, as the counts come from an untrusted producer.
+    static func turnsLeft(in room: Int, averageGrowth: Double?) -> Int? {
+        guard let averageGrowth, averageGrowth > 0 else { return nil }
+        return Int(exactly: (Double(room) / averageGrowth).rounded(.down))
+    }
+
+    /// The session's setup parts in order, with its tokens for each, none when not measured.
+    static func setupParts(of session: Session) -> [(part: Part, tokens: Int?)] {
+        [
+            (.instructions, session.instructionsTokens),
+            (.toolDefinitions, session.toolDefinitionsTokens),
+            (.outputFormat, session.outputFormatTokens),
+        ]
+    }
+
     /// The session's measured setup parts in order, each capped by what the parts before it leave of `limit`,
     /// skipping any that comes to 0. Their sum is at most `limit`, however large the parts.
     static func setupSegments(of session: Session, within limit: Int) -> [Segment] {
         var left = limit
-        let setup = [
-            (Part.instructions, session.instructionsTokens),
-            (.toolDefinitions, session.toolDefinitionsTokens),
-            (.outputFormat, session.outputFormatTokens),
-        ]
-        return setup.compactMap { part, value in
+        return setupParts(of: session).compactMap { part, value in
             let tokens = min(value ?? 0, left)
             guard tokens > 0 else { return nil }
             left -= tokens
@@ -136,21 +152,34 @@ extension SessionInsights {
 }
 
 extension SessionInsights.Row {
-    /// `total` is the request's effective total; `previousTotal` that of the last measured request before it, if any.
-    init(number: Int, request: Session.Request, total: Int?, previousTotal: Int?) {
+    /// `previousTotal` is the effective total of the last measured request before this one, if any.
+    init(number: Int, request: Session.Request, total: SessionInsights.Tokens?, previousTotal: Int?) {
         self.number = number
         self.request = request
+        self.total = total
         guard let total else {
             (isSetup, growth, addedInput) = (false, nil, nil)
             return
         }
         isSetup = previousTotal == nil
-        growth = total - (previousTotal ?? 0)
+        growth = total.count - (previousTotal ?? 0)
         if let previousTotal, let input = request.usage?.input {
             addedInput = input - previousTotal
         } else {
             addedInput = nil
         }
+    }
+}
+
+extension SessionInsights.Row {
+    /// A measured request after the setup row.
+    var isTurn: Bool { !isSetup && growth != nil }
+}
+
+extension SessionInsights.Tokens {
+    /// This count minus `other`'s, as exact as the less exact of the two.
+    func subtracting(_ other: SessionInsights.Tokens) -> SessionInsights.Tokens {
+        SessionInsights.Tokens(count: count - other.count, exactness: min(exactness, other.exactness))
     }
 }
 
