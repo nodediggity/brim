@@ -80,7 +80,7 @@ public struct SessionAggregator: Sendable {
     /// exactly one other session of the process, one that no source of this session reported, the two are folded.
     /// Returns the key of the session that holds the request afterwards.
     private mutating func reconcile(_ key: Session.Key, request id: RequestID) -> Session.Key {
-        guard let session = entries[key]?.session, let request = session.requests.first(where: { $0.id == id }) else { return key }
+        guard let session = entries[key]?.session, let request = session.request(id) else { return key }
 
         let candidates = entries.values.map(\.session).filter { other in
             other.key != key

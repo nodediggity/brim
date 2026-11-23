@@ -43,6 +43,8 @@ public struct Session: Sendable, Hashable {
     public var context: Context?
     /// The latest overflow. Never cleared: a session that overflowed stays overflowed.
     public var overflow: Overflow?
+    /// Another source's id for a request, to the id the request is stored under.
+    public private(set) var requestAliases: [RequestID: RequestID] = [:]
 
     public init(
         key: Key,
@@ -153,12 +155,29 @@ extension Session {
         context = measurement
     }
 
-    /// Merges one event's report of a request into the request with the same id, or adds it.
+    /// The request stored under `id`, or under the id `id` is an alias of.
+    func request(_ id: RequestID) -> Request? {
+        let id = requestAliases[id] ?? id
+        return requests.first { $0.id == id }
+    }
+
+    /// Merges one event's report of a request into the request it reports: the one with its id or aliased by it,
+    /// else the only request it is another source's report of, which its id then aliases. Otherwise adds it.
     /// The requests stay in start order: a request whose start the report lowers moves.
     private mutating func resolve(_ report: Request) {
-        guard let index = requests.firstIndex(where: { $0.id == report.id }) else {
+        let id = requestAliases[report.id] ?? report.id
+        if let index = requests.firstIndex(where: { $0.id == id }) {
+            return merge(report, at: index)
+        }
+        let matches = requests.indices.filter { requests[$0].isSameRequest(as: report) }
+        guard matches.count == 1, let index = matches.first else {
             return insertInStartOrder(report)
         }
+        requestAliases[report.id] = requests[index].id
+        merge(report, at: index)
+    }
+
+    private mutating func merge(_ report: Request, at index: Int) {
         let start = requests[index].startedAt
         requests[index].merge(report)
         if requests[index].startedAt < start {
