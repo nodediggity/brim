@@ -2,11 +2,6 @@ import XCTest
 import BrimCore
 
 final class DemoSourceTests: XCTestCase {
-    override func tearDown() {
-        for url in files { try? FileManager.default.removeItem(at: url) }
-        super.tearDown()
-    }
-
     func test_start_replaysEventsInTimestampOrderWithTiesInFileOrder() async throws {
         let (sut, _) = try makeSUT([started("a", at: 1000), started("b", at: 1200), started("c", at: 1100), started("d", at: 1100)])
 
@@ -69,18 +64,10 @@ final class DemoSourceTests: XCTestCase {
 
     // MARK: - Helpers
 
-    private var files: [URL] = []
-
     private func makeSUT(_ events: [Event], speed: Double = 1, oversleep: Duration = .zero, file: StaticString = #filePath, line: UInt = #line) throws -> (sut: DemoSource, time: TimeSpy) {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("demo-\(UUID().uuidString).ndjson")
-        try EventEncoder.encode(events).write(to: url)
-        files.append(url)
+        let url = try makeReplayFile(events)
         let time = TimeSpy(oversleep: oversleep)
         let sut = DemoSource(url: url, speed: speed, now: time.now, sleep: time.sleep)
         return (sut, time)
-    }
-
-    private func started(_ session: SessionID, at timestamp: Double) -> Event {
-        makeEvent(makeSessionStarted(session), source: .demo, timestamp: timestamp)
     }
 }

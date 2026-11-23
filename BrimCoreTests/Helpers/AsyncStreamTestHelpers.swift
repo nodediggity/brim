@@ -17,6 +17,26 @@ func collect<Element: Sendable>(_ count: Int, from stream: AsyncStream<Element>,
         }
         let first = await group.next() ?? nil
         group.cancelAll()
-        return first ?? []
+        if let first { return first }
+        // Timed out: the cancelled consumer returns what it has.
+        let partial = await group.next() ?? nil
+        return partial ?? []
+    }
+}
+
+/// Whether the stream finishes within `timeout`, ignoring any elements before it does.
+func finishes<Element: Sendable>(_ stream: AsyncStream<Element>, timeout: Duration = .seconds(1)) async -> Bool {
+    await withTaskGroup(of: Bool.self) { group in
+        group.addTask {
+            for await _ in stream {}
+            return !Task.isCancelled
+        }
+        group.addTask {
+            try? await Task.sleep(for: timeout)
+            return false
+        }
+        let first = await group.next() ?? false
+        group.cancelAll()
+        return first
     }
 }
