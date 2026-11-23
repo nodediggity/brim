@@ -6,7 +6,7 @@ extension Session {
         if probe != otherProbe { return probe }
         if isImplicit != other.isImplicit { return !isImplicit }
         if startedAt != other.startedAt { return startedAt < other.startedAt }
-        return key.description < other.key.description
+        return key < other.key
     }
 }
 
@@ -34,7 +34,7 @@ extension Session {
             resolve(request, reportedUnderOwnKey: false)
         }
         for (alias, id) in merged.requestAliases {
-            requestAliases[alias] = requestAliases[id] ?? id
+            requestAliases[alias] = storedID(for: id)
         }
     }
 }

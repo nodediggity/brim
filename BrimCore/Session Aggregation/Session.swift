@@ -158,8 +158,13 @@ extension Session {
 
     /// The request stored under `id`, or under the id `id` is an alias of.
     func request(_ id: RequestID) -> Request? {
-        let id = requestAliases[id] ?? id
+        let id = storedID(for: id)
         return requests.first { $0.id == id }
+    }
+
+    /// The id the request reported as `id` is stored under.
+    func storedID(for id: RequestID) -> RequestID {
+        requestAliases[id] ?? id
     }
 
     /// Merges one report of a request into the request it reports: the one with its id or aliased by it,
@@ -168,7 +173,7 @@ extension Session {
     /// don't depend on arrival order; the other id becomes an alias.
     /// The requests stay in start order: a request whose start the report lowers moves.
     mutating func resolve(_ report: Request, reportedUnderOwnKey: Bool) {
-        let id = requestAliases[report.id] ?? report.id
+        let id = storedID(for: report.id)
         if let index = requests.firstIndex(where: { $0.id == id }) {
             return merge(report, at: index)
         }
@@ -212,6 +217,13 @@ extension Session {
     mutating func endReplaced(at time: Double) {
         guard !hasEnded, lastActivity <= time else { return }
         endedAt = time
+    }
+}
+
+extension Session.Key: Comparable {
+    /// By their text.
+    public static func < (lhs: Self, rhs: Self) -> Bool {
+        lhs.description < rhs.description
     }
 }
 

@@ -15,11 +15,14 @@ public struct SessionAggregator: Sendable {
 
         /// Folds in another session; its arrival counts when its latest activity is the later one, or arrived later.
         mutating func absorb(_ merged: Entry) {
-            if (merged.session.lastActivity, merged.arrival) > (session.lastActivity, arrival) {
+            if merged.recency > recency {
                 arrival = merged.arrival
             }
             session.absorb(merged.session)
         }
+
+        /// The latest activity, then when it arrived: the larger, the more recently active.
+        var recency: (Double, Int) { (session.lastActivity, arrival) }
     }
 
     private var entries: [Session.Key: Entry] = [:]
@@ -53,7 +56,7 @@ public struct SessionAggregator: Sendable {
     /// sorted by their text.
     public func mergedKeys(into key: Session.Key) -> [Session.Key] {
         let key = canonicalKey(key)
-        return links.filter { $0.value == key }.keys.sorted { $0.description < $1.description }
+        return links.filter { $0.value == key }.keys.sorted()
     }
 
     private func canonicalKey(_ key: Session.Key) -> Session.Key {
@@ -114,7 +117,7 @@ public struct SessionAggregator: Sendable {
     private func mostRecentlyActiveSession(of process: ProcessID) -> Session.Key? {
         entries.values
             .filter { $0.session.key.processID == process }
-            .max { ($0.session.lastActivity, $0.arrival) < ($1.session.lastActivity, $1.arrival) }?
+            .max { $0.recency < $1.recency }?
             .session.key
     }
 }
