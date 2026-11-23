@@ -14,6 +14,12 @@ public actor DemoSource: EventSource {
 
     public private(set) var health = SourceHealth.idle
 
+    /// The bundled demo: three sessions of two apps on two simulators, ending in one overflow.
+    public static var bundledSessionURL: URL? { Bundle.brimCore.url(forResource: "demo-session", withExtension: "ndjson") }
+
+    /// Plays the bundled demo in about a minute.
+    public static let defaultSpeed: Double = 3
+
     private let now: @Sendable () -> Date
     private let sleep: @Sendable (Duration) async throws -> Void
     private let eventContinuation: AsyncStream<Event>.Continuation
@@ -21,7 +27,7 @@ public actor DemoSource: EventSource {
     private var replay: Task<Void, Never>?
 
     /// `speed` 0 or below counts as 1. `now` and `sleep` give the replay its time.
-    public init(url: URL, speed: Double, now: @escaping @Sendable () -> Date = Date.init, sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }) {
+    public init(url: URL, speed: Double = defaultSpeed, now: @escaping @Sendable () -> Date = Date.init, sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }) {
         self.url = url
         self.speed = speed > 0 ? speed : 1
         self.now = now
