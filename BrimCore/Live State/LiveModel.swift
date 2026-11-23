@@ -23,7 +23,7 @@ public final class LiveModel {
     public var isDemoRunning: Bool { demo != nil }
 
     /// - Parameter makeDemo: makes a demo source each time the demo starts; by default, a replay of the bundled session.
-    public init(menuBar: MenuBarGlyphView, now: @escaping () -> Date = Date.init, makeDemo: @escaping @MainActor () -> any EventSource = LiveModel.bundledDemo) {
+    public init(menuBar: MenuBarGlyphView, now: @escaping () -> Date = Date.init, makeDemo: @escaping @MainActor () -> any EventSource = { DemoSource.bundled() }) {
         self.menuBar = menuBar
         self.now = now
         self.makeDemo = makeDemo
@@ -123,11 +123,6 @@ public final class LiveModel {
         guard glyph != shownGlyph else { return }
         shownGlyph = glyph
         menuBar.display(glyph)
-    }
-
-    /// A replay of the bundled demo session. Should the file be missing, the replay fails naming it.
-    public static func bundledDemo() -> any EventSource {
-        DemoSource(url: DemoSource.bundledSessionURL ?? Bundle.brimCore.bundleURL.appending(path: "demo-session.ndjson"))
     }
 
     private static func milliseconds(_ date: Date) -> Double {

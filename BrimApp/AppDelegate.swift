@@ -23,12 +23,17 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     /// Shows the live state, ticking every 5 seconds; `SIGNAL_DEMO=1` also starts the demo.
     func start(environment: [String: String]) {
         model?.start(demo: environment["SIGNAL_DEMO"] == "1")
-        ticks = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
+        guard ticks == nil else { return }
+        let ticks = Timer(timeInterval: 5, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.model?.tick() }
         }
+        // A second's leeway lets the system batch the wake-up; the common modes keep it ticking while a menu is open.
+        ticks.tolerance = 1
+        RunLoop.main.add(ticks, forMode: .common)
+        self.ticks = ticks
     }
 
-    func configure(statusItem: NSStatusItem, popover: NSPopover = NSPopover(), makeDemo: @escaping @MainActor () -> any EventSource = LiveModel.bundledDemo) {
+    func configure(statusItem: NSStatusItem, popover: NSPopover = NSPopover(), makeDemo: @escaping @MainActor () -> any EventSource = { DemoSource.bundled() }) {
         popover.contentViewController = ViewController()
         popover.behavior = .transient
         popover.contentSize = NSSize(width: 320, height: 240)

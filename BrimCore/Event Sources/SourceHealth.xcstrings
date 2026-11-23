@@ -1,41 +1,40 @@
 {
-  "sourceLanguage" : "en",
-  "strings" : {
-    "Can't read %@: %@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Can't read %1$@: %2$@"
+  "sourceLanguage": "en",
+  "strings": {
+    "Can't read %@: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't read %1$@: %2$@"
           }
         }
-      }
+      },
+      "extractionState": "manual"
     },
-    "Skipped %lld lines that didn't decode, starting at line %lld." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Skipped %1$#@lines@ that didn't decode, starting at line %2$lld."
+    "Skipped %lld lines that didn't decode, starting at line %lld.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skipped %1$#@lines@ that didn't decode, starting at line %2$lld."
           },
-          "substitutions" : {
-            "lines" : {
-              "argNum" : 1,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg line"
+          "substitutions": {
+            "lines": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg line"
                     }
                   },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg lines"
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg lines"
                     }
                   }
                 }
@@ -43,8 +42,9 @@
             }
           }
         }
-      }
+      },
+      "extractionState": "manual"
     }
   },
-  "version" : "1.0"
+  "version": "1.0"
 }

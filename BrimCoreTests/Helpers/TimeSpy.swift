@@ -6,6 +6,10 @@ final class TimeSpy: Sendable {
     private struct State {
         var now: Date
         var sleeps: [Duration] = []
+
+        mutating func advance(by duration: Duration) {
+            now += TimeInterval(duration / .seconds(1))
+        }
     }
 
     private let state: Mutex<State>
@@ -22,11 +26,13 @@ final class TimeSpy: Sendable {
     func now() -> Date { state.withLock { $0.now } }
 
     func sleep(for duration: Duration) {
-        state.withLock { $0.sleeps.append(duration) }
-        advance(by: duration + oversleep)
+        state.withLock {
+            $0.sleeps.append(duration)
+            $0.advance(by: duration + oversleep)
+        }
     }
 
     func advance(by duration: Duration) {
-        state.withLock { $0.now += TimeInterval(duration / .seconds(1)) }
+        state.withLock { $0.advance(by: duration) }
     }
 }

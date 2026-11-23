@@ -1,6 +1,5 @@
 import XCTest
 
-
 /// Fails for every key that one of the bundle's localisations has in `table` and another lacks, plain or plural.
 /// Keys are compared rather than values, since a value in the development language may equal its key.
 func assertLocalizedKeysExist(in bundle: Bundle, _ table: String, file: StaticString = #filePath, line: UInt = #line) {

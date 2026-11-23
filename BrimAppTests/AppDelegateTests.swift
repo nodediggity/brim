@@ -96,18 +96,15 @@ struct AppDelegateTests {
 
     @Test("SIGNAL_DEMO=1 starts the demo, and nothing else does")
     func demoFromEnvironment() {
-        for (value, starts) in [("1", true), ("0", false), ("yes", false)] {
+        let cases: [([String: String], Bool)] = [(["SIGNAL_DEMO": "1"], true), (["SIGNAL_DEMO": "0"], false), (["SIGNAL_DEMO": "yes"], false), ([:], false)]
+        for (environment, starts) in cases {
             let (sut, _, cleanup) = makeSUT()
             defer { cleanup() }
 
-            sut.start(environment: ["SIGNAL_DEMO": value])
+            sut.start(environment: environment)
 
-            #expect(sut.model?.isDemoRunning == starts, "For \(value)")
+            #expect(sut.model?.isDemoRunning == starts, "For \(environment)")
         }
-        let (sut, _, cleanup) = makeSUT()
-        defer { cleanup() }
-        sut.start(environment: [:])
-        #expect(sut.model?.isDemoRunning == false)
     }
 
     @Test("The menu offers Start Demo, a disabled Stop Demo and Quit Brim while no demo runs")

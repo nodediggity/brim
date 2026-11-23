@@ -14,8 +14,15 @@ public actor DemoSource: EventSource {
 
     public private(set) var health = SourceHealth.idle
 
+    private static let bundledSessionName = "demo-session.ndjson"
+
     /// The bundled demo: three sessions of two apps on two simulators, ending in one overflow.
-    public static var bundledSessionURL: URL? { Bundle.brimCore.url(forResource: "demo-session", withExtension: "ndjson") }
+    public static var bundledSessionURL: URL? { Bundle.brimCore.url(forResource: bundledSessionName, withExtension: nil) }
+
+    /// A replay of the bundled demo at the default speed. Should the file be missing, the replay fails naming it.
+    public static func bundled() -> DemoSource {
+        DemoSource(url: bundledSessionURL ?? Bundle.brimCore.bundleURL.appending(path: bundledSessionName))
+    }
 
     /// Plays the bundled demo in about a minute.
     public static let defaultSpeed: Double = 3
