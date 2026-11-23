@@ -89,14 +89,14 @@ public struct SessionAggregator: Sendable {
         return [recent]
     }
 
-    /// The sessions grouped by simulator, then by app process. Sessions are in recent-activity order;
-    /// apps and simulators have the latest activity first, and on a tie the id that sorts first.
+    /// The sessions grouped by simulator, then by app process, every level in recent-activity order:
+    /// a group comes where its most recently active session does.
     public var groupedBySimulator: [SimulatorGroup] {
-        let apps = Dictionary(grouping: sessionsByRecentActivity, by: \.key.processID)
-            .map { AppGroup(processID: $0.key, sessions: $0.value) }
-        return Dictionary(grouping: apps, by: \.processID.udid)
-            .map { SimulatorGroup(udid: $0.key, apps: $0.value.sorted { ($0.lastActivity, $1.id) > ($1.lastActivity, $0.id) }) }
-            .sorted { ($0.lastActivity, $1.id) > ($1.lastActivity, $0.id) }
+        sessionsByRecentActivity
+            .grouped(by: \.key.processID)
+            .map { AppGroup(processID: $0.key, sessions: $0.elements) }
+            .grouped(by: \.processID.udid)
+            .map { SimulatorGroup(udid: $0.key, apps: $0.elements) }
     }
 
     private func canonicalKey(_ key: Session.Key) -> Session.Key {

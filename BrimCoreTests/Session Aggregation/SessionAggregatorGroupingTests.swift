@@ -25,18 +25,18 @@ final class SessionAggregatorGroupingTests: XCTestCase {
         XCTAssertEqual(groups[2].apps.map(\.id), ["host/400"])
     }
 
-    func test_groupedBySimulator_ordersAppsAndSimulatorsActiveAtTheSameTimeByID() {
+    func test_groupedBySimulator_ordersAppsAndSimulatorsActiveAtTheSameTimeByWhoseLatestActivityArrivedLast() {
         let sut = makeAggregator(applying: [
             started("300-1", origin: appC, at: 10),
-            started("200-1", origin: appB, at: 10),
             started("100-1", origin: appA, at: 10),
+            started("200-1", origin: appB, at: 10),
             started("400-1", origin: macApp, at: 10),
         ])
 
         let groups = sut.groupedBySimulator
 
-        XCTAssertEqual(groups.map(\.id), ["SIM-A", "SIM-B", "host"])
-        XCTAssertEqual(groups[0].apps.map(\.id), ["SIM-A/100", "SIM-A/200"])
+        XCTAssertEqual(groups.map(\.id), ["host", "SIM-A", "SIM-B"])
+        XCTAssertEqual(groups[1].apps.map(\.id), ["SIM-A/200", "SIM-A/100"])
     }
 
     func test_groupedBySimulator_keepsARelaunchedAppApartFromItsEarlierRun() {
