@@ -29,7 +29,7 @@ public struct MenuBarGlyph: Sendable, Hashable {
     public let style: Style
     /// How full the pane is drawn, 0…1; `nil` draws it empty.
     public let fill: Double?
-    /// None when idle, one when paused or for one session, two when several: the latest first.
+    /// The latest session's, and the second latest's when several: none without a session, one when paused.
     public let rows: [Row]
     /// How many shown sessions have no row.
     public let moreSessions: Int
@@ -40,34 +40,35 @@ public struct MenuBarGlyph: Sendable, Hashable {
 
     /// - Parameter sessions: the shown sessions, most recently active first.
     public init(sessions: [Session], budget: ContextBudget, isPaused: Bool, sourceProblem: Bool) {
-        style = Self.style(sessions: sessions, budget: budget, isPaused: isPaused)
-        fill = sessions.first.flatMap { Self.paneFill(of: $0, budget: budget) }
-        let described = sessions.prefix(isPaused ? 1 : 2)
-        rows = described.map { Self.row(for: $0, budget: budget) }
-        moreSessions = sessions.count - described.count
+        let readings = sessions.prefix(isPaused ? 1 : 2).map { Reading($0, budget: budget) }
+        rows = readings.map { Row(text: $0.amount.text, level: $0.level) }
+        style = Self.style(of: rows, isPaused: isPaused)
+        fill = readings.first?.paneFill
+        moreSessions = sessions.count - readings.count
         self.sourceProblem = sourceProblem
         accessibilityLabel = Self.accessibilityLabel(
-            describing: described, moreSessions: moreSessions, budget: budget, isPaused: isPaused, sourceProblem: sourceProblem)
+            describing: readings, moreSessions: moreSessions, isPaused: isPaused, sourceProblem: sourceProblem)
     }
 
-    /// Full once exceeded, even when the last measurement was low; else the fill, clamped.
-    private static func paneFill(of session: Session, budget: ContextBudget) -> Double? {
-        if budget.level(for: session) == .exceeded { return 1 }
-        return ContextBudget.fill(for: session).map { min(max($0, 0), 1) }
-    }
+    private static func style(of rows: [Row], isPaused: Bool) -> Style {
+        if isPaused { return .paused }
+        guard let latest = rows.first else { return .idle }
+        if rows.count > 1 { return .several }
 
-    private static func row(for session: Session, budget: ContextBudget) -> Row {
-        let level = budget.level(for: session)
-        let text = level == .exceeded ? "Full" : ContextBudget.fill(for: session).map(percent) ?? "—"
-        return Row(text: text, level: level)
+        switch latest.level {
+        case .unknown, .ok: return .ok
+        case .warning: return .warning
+        case .critical: return .critical
+        case .exceeded: return .exceeded
+        }
     }
 
     /// Each session as `<app name>, <amount>`, plus its level when warning or critical, joined by `; `,
     /// and how many more sessions there are; then pause and a source problem when they apply.
     private static func accessibilityLabel(
-        describing sessions: ArraySlice<Session>, moreSessions: Int, budget: ContextBudget, isPaused: Bool, sourceProblem: Bool
+        describing readings: [Reading], moreSessions: Int, isPaused: Bool, sourceProblem: Bool
     ) -> String {
-        var parts = sessions.map { description(of: $0, budget: budget) }
+        var parts = readings.map(\.description)
         switch moreSessions {
         case 0: break
         case 1: parts.append("and 1 more session")
@@ -78,34 +79,60 @@ public struct MenuBarGlyph: Sendable, Hashable {
         if sourceProblem { label += ", a source has a problem" }
         return label + "."
     }
+}
 
-    private static func description(of session: Session, budget: ContextBudget) -> String {
-        let level = budget.level(for: session)
-        let amount = level == .exceeded
-            ? "context full"
-            : ContextBudget.fill(for: session).map { "\(percent($0)) of context used" } ?? "context use unknown"
-        switch level {
-        case .warning: return "\(session.appName), \(amount), warning"
-        case .critical: return "\(session.appName), \(amount), critical"
-        case .unknown, .ok, .exceeded: return "\(session.appName), \(amount)"
+/// A described session's level and fill, worked out once for its row, the pane and the label.
+private struct Reading {
+    enum Amount {
+        case full
+        /// Rounded to the nearest whole percent.
+        case percent(Int)
+        case unknown
+
+        var text: String {
+            switch self {
+            case .full: "Full"
+            case let .percent(percent): "\(percent)%"
+            case .unknown: "—"
+            }
+        }
+
+        var spoken: String {
+            switch self {
+            case .full: "context full"
+            case let .percent(percent): "\(percent)% of context used"
+            case .unknown: "context use unknown"
+            }
         }
     }
 
-    /// Rounded to the nearest whole percent, with no space: `38%`.
-    private static func percent(_ fill: Double) -> String {
-        "\(Int((fill * 100).rounded()))%"
+    let appName: String
+    let level: ContextBudget.Level
+    let fill: Double?
+
+    init(_ session: Session, budget: ContextBudget) {
+        appName = session.appName
+        level = budget.level(for: session)
+        fill = ContextBudget.fill(for: session)
     }
 
-    private static func style(sessions: [Session], budget: ContextBudget, isPaused: Bool) -> Style {
-        if isPaused { return .paused }
-        guard let latest = sessions.first else { return .idle }
-        if sessions.count > 1 { return .several }
+    var amount: Amount {
+        if level == .exceeded { return .full }
+        return fill.map { .percent(Int(($0 * 100).rounded())) } ?? .unknown
+    }
 
-        switch budget.level(for: latest) {
-        case .unknown, .ok: return .ok
-        case .warning: return .warning
-        case .critical: return .critical
-        case .exceeded: return .exceeded
+    /// Full once exceeded, even when the last measurement was low; else the fill, clamped.
+    var paneFill: Double? {
+        if level == .exceeded { return 1 }
+        return fill.map { min(max($0, 0), 1) }
+    }
+
+    var description: String {
+        let suffix = switch level {
+        case .warning: ", warning"
+        case .critical: ", critical"
+        case .unknown, .ok, .exceeded: ""
         }
+        return "\(appName), \(amount.spoken)\(suffix)"
     }
 }
