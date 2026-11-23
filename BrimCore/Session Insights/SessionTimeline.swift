@@ -5,17 +5,18 @@ public struct SessionTimeline: Sendable, Hashable {
         /// The request's number, so numbers skip the requests without a bar.
         public let number: Int
         public let segments: [SessionInsights.Segment]
-
-        public var total: Int { segments.tokenCount }
+        /// The request's total, which the segments sum to.
+        public let total: Int
     }
 
     /// One completed request in the conversation list. A failed one has no counts.
     public struct Turn: Sendable, Hashable {
         public let number: Int
-        /// What the request added: the prompt and the framework's per-turn overhead. For the setup row, its input minus the setup.
+        /// What the request added: the prompt and the framework's per-turn overhead. For the setup row, its input less
+        /// the setup parts known so far. Negative when the host trimmed the history.
         public let prompt: Int?
         public let response: Int?
-        /// The setup row while the session's setup is unmeasured, so its prompt still holds the setup.
+        /// The setup row while the session's setup is unmeasured, so its prompt may still hold setup.
         public let includesSetup: Bool
         /// Noticeably longer than the session's other prompts.
         public fileprivate(set) var isLongPrompt = false
@@ -51,46 +52,51 @@ public struct SessionTimeline: Sendable, Hashable {
 
     public init(session: Session, budget: ContextBudget) {
         let insights = SessionInsights(session: session)
-        let bars = insights.rows.compactMap { row -> Bar? in
-            guard row.request.isCompleted, let usage = row.request.usage, let total = usage.effectiveTotal else { return nil }
-            return Bar(number: row.number, segments: Self.segments(of: session, usage: usage, total: total))
+        let completed = insights.rows.filter(\.request.isCompleted)
+        bars = completed.compactMap { row in
+            guard let usage = row.request.usage, let total = usage.effectiveTotal else { return nil }
+            return Bar(number: row.number, segments: Self.segments(of: session, usage: usage, total: total), total: total)
         }
-        self.bars = bars
-        turns = Self.markingLongPrompts(in: insights.rows.filter(\.request.isCompleted).map { Turn(row: $0, session: session) })
+        turns = Self.markingLongPrompts(in: completed.map { Turn(row: $0, session: session) })
         instructions = session.instructionsTokens
         toolDefinitions = session.toolDefinitionsTokens
         toolCount = session.toolCount
         outputFormat = session.outputFormatTokens
         contextSize = session.contextSize
 
-        var projections: [Projection] = []
-        var crossesWarningAt: Int?
-        var crossesCriticalAt: Int?
-        var overflowsAt: Int?
-        // The counts come from an untrusted producer, so the step may not fit in an `Int`, nor the running total.
+        // The counts come from an untrusted producer, so the step may not fit in an `Int`.
         let step = insights.averageTurnGrowth.flatMap { Int(exactly: $0.rounded()) }
-        if !session.hasOverflowed, let size = session.contextSize, size > 0, let last = bars.last, let step, step > 0 {
-            let warning = budget.warningThreshold * Double(size)
-            let critical = budget.criticalThreshold * Double(size)
-            var total = last.total
-            for number in last.number + 1...last.number + Self.maxProjections {
-                let (next, pastMax) = total.addingReportingOverflow(step)
-                total = pastMax ? .max : next
-                let overflows = pastMax || total > size
-                projections.append(Projection(number: number, total: min(total, size), overflows: overflows))
-                if crossesWarningAt == nil, Double(total) >= warning, Double(last.total) < warning { crossesWarningAt = number }
-                if crossesCriticalAt == nil, Double(total) >= critical, Double(last.total) < critical { crossesCriticalAt = number }
-                if overflows {
-                    overflowsAt = number
-                    break
-                }
-            }
+        guard !session.hasOverflowed, let size = session.contextSize, size > 0, let last = bars.last, let step, step > 0 else {
+            (projections, projectionStep, crossesWarningAt, crossesCriticalAt, overflowsAt) = ([], nil, nil, nil, nil)
+            return
         }
+        let projections = Self.projections(from: last, step: step, size: size)
         self.projections = projections
-        projectionStep = projections.isEmpty ? nil : step
-        self.crossesWarningAt = crossesWarningAt
-        self.crossesCriticalAt = crossesCriticalAt
-        self.overflowsAt = overflowsAt
+        projectionStep = step
+        // A projected total is capped at the size, which every threshold is at or below, so a capped one still reaches them.
+        func firstCrossing(of level: ContextBudget.Level) -> Int? {
+            guard budget.level(tokens: last.total, contextSize: size) < level else { return nil }
+            return projections.first { budget.level(tokens: $0.total, contextSize: size) >= level }?.number
+        }
+        crossesWarningAt = firstCrossing(of: .warning)
+        crossesCriticalAt = firstCrossing(of: .critical)
+        overflowsAt = projections.last.flatMap { $0.overflows ? $0.number : nil }
+    }
+}
+
+extension SessionTimeline {
+    /// From the last bar, a step at a time, until a total passes the size; a total that would pass the largest `Int` passes it.
+    private static func projections(from last: Bar, step: Int, size: Int) -> [Projection] {
+        var projections: [Projection] = []
+        var total = last.total
+        for number in last.number + 1...last.number + maxProjections {
+            let (next, pastMax) = total.addingReportingOverflow(step)
+            total = next
+            let overflows = pastMax || total > size
+            projections.append(Projection(number: number, total: overflows ? size : total, overflows: overflows))
+            if overflows { break }
+        }
+        return projections
     }
 }
 
