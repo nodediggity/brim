@@ -55,9 +55,11 @@ public struct SessionAggregator: Sendable {
         entries[canonicalKey(key)]?.session
     }
 
-    /// The keys of the sessions folded into the session under `key`, sorted by their text.
+    /// The keys of the sessions folded into the session under `key`, or under the key of the session it was folded into,
+    /// sorted by their text.
     public func mergedKeys(into key: Session.Key) -> [Session.Key] {
-        links.filter { $0.value == key }.keys.sorted { $0.description < $1.description }
+        let key = canonicalKey(key)
+        return links.filter { $0.value == key }.keys.sorted { $0.description < $1.description }
     }
 
     private func canonicalKey(_ key: Session.Key) -> Session.Key {

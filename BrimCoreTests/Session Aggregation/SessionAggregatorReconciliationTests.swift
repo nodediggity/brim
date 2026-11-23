@@ -300,7 +300,7 @@ final class SessionAggregatorReconciliationTests: XCTestCase {
         XCTAssertEqual(session?.requests.map(\.completedAt), [9000])
         XCTAssertEqual(session?.requests.map(\.sources), [[.log, .probe, .trace]])
         XCTAssertEqual(sut.mergedKeys(into: probeKey), [logKey, traceKey])
-        XCTAssertEqual(sut.mergedKeys(into: logKey), [])
+        XCTAssertEqual(sut.mergedKeys(into: logKey), [logKey, traceKey])
     }
 
     func test_apply_storesEachRequestUnderTheKeptSessionsOwnIdInEitherArrivalOrder() {
