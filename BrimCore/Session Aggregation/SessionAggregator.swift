@@ -106,6 +106,13 @@ public struct SessionAggregator: Sendable {
         links = links.filter { entries[$0.value] != nil }
     }
 
+    /// Clears every request's captured text and changes nothing else.
+    public mutating func removeCapturedText() {
+        for key in entries.keys {
+            entries[key]?.session.removeCapturedText()
+        }
+    }
+
     /// Each process's sessions numbered from 1 by when they started, then by key text.
     public var sessionNumbers: [Session.Key: Int] {
         let byStart = entries.values.map(\.session).sorted { ($0.startedAt, $0.key) < ($1.startedAt, $1.key) }

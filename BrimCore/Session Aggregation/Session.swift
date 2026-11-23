@@ -229,6 +229,12 @@ extension Session {
         guard !hasEnded, lastActivity <= time else { return }
         endedAt = time
     }
+
+    mutating func removeCapturedText() {
+        for index in requests.indices {
+            requests[index].text = nil
+        }
+    }
 }
 
 extension Session.Key: Comparable {

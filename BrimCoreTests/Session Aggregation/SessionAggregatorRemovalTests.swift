@@ -36,6 +36,29 @@ final class SessionAggregatorRemovalTests: XCTestCase {
         XCTAssertEqual(sut.sessionsByRecentActivity.map(\.key), [logKey(in: process)])
     }
 
+    func test_removeCapturedText_clearsEveryRequestsTextAndChangesNothingElse() {
+        let first = Session.Key(pid: 100, session: "100-1")
+        let second = Session.Key(pid: 200, session: "200-1")
+        let text = Event.RequestText(prompt: "Hi", response: "Hello")
+        var sut = makeAggregator(applying: [
+            makeEvent(makeRequestCompleted(first.session, "r1", text: text), origin: Event.Origin(pid: 100), timestamp: 10),
+            makeEvent(makeRequestCompleted(first.session, "r2"), origin: Event.Origin(pid: 100), timestamp: 20),
+            makeEvent(makeRequestCompleted(second.session, "r3", text: text), origin: Event.Origin(pid: 200), timestamp: 30),
+        ])
+        let expected = sut.sessionsByRecentActivity.map { session in
+            var session = session
+            for index in session.requests.indices {
+                session.requests[index].text = nil
+            }
+            return session
+        }
+
+        sut.removeCapturedText()
+
+        XCTAssertEqual(sut.sessionsByRecentActivity, expected)
+        XCTAssertEqual(sut.sessionsByRecentActivity.flatMap(\.requests).map(\.isCompleted), [true, true, true])
+    }
+
     // MARK: - Helpers
 
     private let process = Event.Origin(udid: "SIM-A", pid: 7)
