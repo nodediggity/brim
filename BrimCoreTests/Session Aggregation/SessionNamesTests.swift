@@ -42,6 +42,18 @@ final class SessionNamesTests: XCTestCase {
         XCTAssertEqual(sut.entries.keys.sorted(), [otherKey])
     }
 
+    func test_prune_dropsTheNamesSavedBeforeTheCutoffAndKeepsOneSavedAtIt() {
+        let third = Session.Key(udid: "SIM-A", pid: 100, session: "100-3")
+        var sut = SessionNames()
+        sut.setName("Before", for: key, at: 50)
+        sut.setName("At", for: otherKey, at: 60)
+        sut.setName("After", for: third, at: 70)
+
+        sut.prune(before: 60)
+
+        XCTAssertEqual(sut.entries.keys.sorted(), [otherKey, third])
+    }
+
     // MARK: - Helpers
 
     private let key = Session.Key(udid: "SIM-A", pid: 100, session: "100-1")

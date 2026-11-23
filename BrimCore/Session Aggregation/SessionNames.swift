@@ -30,4 +30,9 @@ public struct SessionNames: Sendable, Equatable {
             .trimmingCharacters(in: .whitespacesAndNewlines)
         entries[key] = name.isEmpty ? nil : Entry(name: name, savedAt: now)
     }
+
+    /// Drops the names saved before `cutoff`, as the history they describe is.
+    public mutating func prune(before cutoff: Double) {
+        entries = entries.filter { $0.value.savedAt >= cutoff }
+    }
 }
