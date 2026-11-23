@@ -1,0 +1,220 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Both runs use %@ tokens after %lld requests.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Both runs use %1$@ tokens after %2$#@requests@."
+          },
+          "substitutions": {
+            "requests": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg request"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg requests"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Every request in run B reads %@ fewer input tokens, so it ends at %@ instead of %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every request in run B reads %@ fewer input tokens, so it ends at %@ instead of %@."
+          }
+        }
+      }
+    },
+    "Every request in run B reads %@ more input tokens, so it ends at %@ instead of %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every request in run B reads %@ more input tokens, so it ends at %@ instead of %@."
+          }
+        }
+      }
+    },
+    "From request %@ on, each request in run B reads %@ fewer input tokens, so it ends at %@ instead of %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From request %@ on, each request in run B reads %@ fewer input tokens, so it ends at %@ instead of %@."
+          }
+        }
+      }
+    },
+    "From request %@ on, each request in run B reads %@ more input tokens, so it ends at %@ instead of %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From request %@ on, each request in run B reads %@ more input tokens, so it ends at %@ instead of %@."
+          }
+        }
+      }
+    },
+    "Instructions changed by %@ tokens (%@ → %@).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instructions changed by %@ tokens (%@ → %@)."
+          }
+        }
+      }
+    },
+    "Not enough requests with token counts to compare yet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not enough requests with token counts to compare yet."
+          }
+        }
+      }
+    },
+    "Output format changed by %@ tokens (%@ → %@).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Output format changed by %@ tokens (%@ → %@)."
+          }
+        }
+      }
+    },
+    "Run B crosses the critical level.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run B crosses the critical level."
+          }
+        }
+      }
+    },
+    "Run B crosses the warning level.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run B crosses the warning level."
+          }
+        }
+      }
+    },
+    "Run B doesn't run out of context.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run B doesn't run out of context."
+          }
+        }
+      }
+    },
+    "Run B runs out of context where run A didn't.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run B runs out of context where run A didn't."
+          }
+        }
+      }
+    },
+    "Run B stays below the critical level.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run B stays below the critical level."
+          }
+        }
+      }
+    },
+    "Run B stays below the warning level.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run B stays below the warning level."
+          }
+        }
+      }
+    },
+    "Run B uses %@ tokens after %lld requests, against %@ for run A.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run B uses %1$@ tokens after %2$#@requests@, against %3$@ for run A."
+          },
+          "substitutions": {
+            "requests": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg request"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg requests"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Tool descriptions changed by %@ tokens (%@ → %@).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tool descriptions changed by %@ tokens (%@ → %@)."
+          }
+        }
+      }
+    },
+    "not measured": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not measured"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
