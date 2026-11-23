@@ -5,7 +5,7 @@ import XCTest
 @MainActor
 final class LiveModelTests: XCTestCase {
     func test_apply_showsTheEventsSessionOnTheMenuBar() {
-        let (sut, view) = makeSUT()
+        let (sut, view, _) = makeSUT()
 
         sut.apply(makeEvent(makeSessionStarted("s1"), origin: notes, timestamp: nowMs))
 
@@ -15,7 +15,7 @@ final class LiveModelTests: XCTestCase {
     }
 
     func test_apply_runsTheStoragePolicyFirst() {
-        let (sut, _) = makeSUT()
+        let (sut, _, _) = makeSUT()
 
         sut.apply(makeEvent(makeRequestCompleted("s1", "r1", text: .init(prompt: "secret")), origin: notes, timestamp: nowMs))
 
@@ -25,7 +25,7 @@ final class LiveModelTests: XCTestCase {
     }
 
     func test_apply_movesTheClockToALaterEvent() {
-        let (sut, view) = makeSUT()
+        let (sut, view, _) = makeSUT()
 
         sut.apply(makeEvent(makeSessionStarted("s1"), origin: notes, timestamp: nowMs))
         sut.apply(makeEvent(makeSessionStarted("s2"), origin: notes, timestamp: nowMs + elevenMinutesMs))
@@ -35,7 +35,7 @@ final class LiveModelTests: XCTestCase {
     }
 
     func test_apply_tellsTheMenuBarOnlyWhenTheGlyphChanges() {
-        let (sut, view) = makeSUT()
+        let (sut, view, _) = makeSUT()
 
         sut.apply(makeEvent(makeSessionStarted("s1"), origin: notes, timestamp: nowMs))
         sut.apply(makeEvent(makeRequestStarted("s1", "r1"), origin: notes, timestamp: nowMs + 1))
@@ -44,7 +44,7 @@ final class LiveModelTests: XCTestCase {
     }
 
     func test_consume_startsTheSourceAndAppliesItsEvents() async {
-        let (sut, view) = makeSUT()
+        let (sut, view, _) = makeSUT()
         let source = EventSourceSpy()
 
         sut.consume(source)
@@ -55,18 +55,65 @@ final class LiveModelTests: XCTestCase {
         XCTAssertEqual(source.startCount, 1)
     }
 
+    func test_tick_showsIdleOnceAnEndedSessionHasLingered() {
+        let (sut, view, time) = makeSUT()
+        sut.apply(makeEvent(makeSessionStarted("s1"), origin: notes, timestamp: nowMs))
+        sut.apply(makeEvent(.sessionEnded(.init(session: "s1")), origin: notes, timestamp: nowMs))
+
+        time.advance(by: .seconds(7))
+        sut.tick()
+        XCTAssertEqual(view.glyphs.last?.style, .ok, "Expected the ended session still shown within 8 s")
+
+        time.advance(by: .seconds(2))
+        sut.tick()
+        XCTAssertEqual(view.glyphs.last?.style, .idle)
+    }
+
+    func test_tick_showsIdleOnceASessionHasGoneIdle() {
+        let (sut, view, time) = makeSUT()
+        sut.apply(makeEvent(makeSessionStarted("s1"), origin: notes, timestamp: nowMs))
+
+        time.advance(by: .seconds(600))
+        sut.tick()
+        XCTAssertEqual(view.glyphs.last?.style, .ok, "Expected the session still active at exactly 10 minutes")
+
+        time.advance(by: .seconds(1))
+        sut.tick()
+        XCTAssertEqual(view.glyphs.last?.style, .idle)
+    }
+
+    func test_tick_setsTheTimeBackFromALaterEvent() {
+        let (sut, view, _) = makeSUT()
+        sut.apply(makeEvent(makeSessionStarted("s1"), origin: notes, timestamp: nowMs))
+        sut.apply(makeEvent(makeSessionStarted("s2"), origin: notes, timestamp: nowMs + elevenMinutesMs))
+
+        sut.tick()
+
+        XCTAssertEqual(view.glyphs.last?.style, .several, "Expected the first session active again at the clock's time")
+    }
+
+    func test_tick_tellsTheMenuBarNothingWhenNothingChanged() {
+        let (sut, view, time) = makeSUT()
+        sut.apply(makeEvent(makeSessionStarted("s1"), origin: notes, timestamp: nowMs))
+
+        time.advance(by: .seconds(5))
+        sut.tick()
+
+        XCTAssertEqual(view.glyphs.count, 1)
+    }
+
     // MARK: - Helpers
 
-    private let now = Date(timeIntervalSince1970: 1_800_000_000)
-    private var nowMs: Double { now.timeIntervalSince1970 * 1000 }
+    private let nowMs: Double = 1_800_000_000_000
     private let elevenMinutesMs: Double = 660_000
     private let notes = Event.Origin(pid: 4242, process: "Notes")
 
-    private func makeSUT(file: StaticString = #filePath, line: UInt = #line) -> (sut: LiveModel, view: MenuBarGlyphViewSpy) {
+    private func makeSUT(file: StaticString = #filePath, line: UInt = #line) -> (sut: LiveModel, view: MenuBarGlyphViewSpy, time: TimeSpy) {
         let view = MenuBarGlyphViewSpy()
-        let sut = LiveModel(menuBar: view, now: { [now] in now })
+        let time = TimeSpy(now: Date(timeIntervalSince1970: nowMs / 1000))
+        let sut = LiveModel(menuBar: view, now: time.now)
         trackForMemoryLeaks(sut, file: file, line: line)
         trackForMemoryLeaks(view, file: file, line: line)
-        return (sut, view)
+        return (sut, view, time)
     }
 }

@@ -1,7 +1,7 @@
 import Foundation
 import Synchronization
 
-/// A clock for a replay: `sleep` records the duration asked for and moves `now` on by it, plus `oversleep`.
+/// A clock for tests: `advance` moves `now` on; `sleep` records the duration asked for and moves `now` on by it, plus `oversleep`.
 final class TimeSpy: Sendable {
     private struct State {
         var now: Date
@@ -22,9 +22,11 @@ final class TimeSpy: Sendable {
     func now() -> Date { state.withLock { $0.now } }
 
     func sleep(for duration: Duration) {
-        state.withLock {
-            $0.sleeps.append(duration)
-            $0.now += TimeInterval((duration + oversleep) / .seconds(1))
-        }
+        state.withLock { $0.sleeps.append(duration) }
+        advance(by: duration + oversleep)
+    }
+
+    func advance(by duration: Duration) {
+        state.withLock { $0.now += TimeInterval(duration / .seconds(1)) }
     }
 }

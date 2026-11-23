@@ -7,6 +7,7 @@ public final class LiveModel {
 
     private let menuBar: MenuBarGlyphView
     private let policy = StoragePolicy()
+    private let now: () -> Date
     /// The model's time in milliseconds since 1970.
     private var nowMs: Double
     private var shownGlyph: MenuBarGlyph?
@@ -14,7 +15,8 @@ public final class LiveModel {
 
     public init(menuBar: MenuBarGlyphView, now: @escaping () -> Date = Date.init) {
         self.menuBar = menuBar
-        nowMs = now().timeIntervalSince1970 * 1000
+        self.now = now
+        nowMs = Self.milliseconds(now())
     }
 
     isolated deinit {
@@ -26,6 +28,13 @@ public final class LiveModel {
         guard let event = policy.storable(event) else { return }
         _ = aggregator.apply(event)
         nowMs = max(nowMs, event.timestamp)
+        refreshMenuBar()
+    }
+
+    /// Sets the model's time to the clock's, even back from a later event's, so sessions go idle and ended ones stop lingering.
+    /// The app calls it every 5 seconds.
+    public func tick() {
+        nowMs = Self.milliseconds(now())
         refreshMenuBar()
     }
 
@@ -45,5 +54,9 @@ public final class LiveModel {
         guard glyph != shownGlyph else { return }
         shownGlyph = glyph
         menuBar.display(glyph)
+    }
+
+    private static func milliseconds(_ date: Date) -> Double {
+        date.timeIntervalSince1970 * 1000
     }
 }
