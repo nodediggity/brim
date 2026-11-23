@@ -86,11 +86,6 @@ public struct Session: Sendable, Hashable {
         self.overflow = overflow
     }
 
-    /// The fixed part of the context: instructions, tool definitions and output format, each unknown one counted as 0.
-    public var setupTokens: Int {
-        (instructionsTokens ?? 0) + (toolDefinitionsTokens ?? 0) + (outputFormatTokens ?? 0)
-    }
-
     public var appName: String {
         Self.appName(process: process, bundleID: bundleID, pid: key.processID.pid)
     }

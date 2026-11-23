@@ -97,8 +97,8 @@ extension SessionInsights {
     /// with the latest response apart when the context is the total of the request that completed last; then the free space.
     private static func parts(of session: Session, used: UsedContext) -> [Segment] {
         let context = used.context
-        var left = used.tokens
-        var parts = setupSegments(of: session, within: &left)
+        var parts = setupSegments(of: session, within: used.tokens)
+        let left = used.tokens - parts.tokenCount
         let latest = context.basis == .request ? lastCompletedUsage(in: session) : nil
         let latestResponse = latest?.effectiveTotal == context.tokens ? min(latest?.output ?? 0, left) : 0
         parts.append(Segment(part: .earlierTurns, tokens: Tokens(count: left - latestResponse, exactness: context.exactness)))
@@ -109,8 +109,10 @@ extension SessionInsights {
         return parts
     }
 
-    /// The session's measured setup parts in order, each capped by what is `left` and using it up, skipping any that comes to 0.
-    static func setupSegments(of session: Session, within left: inout Int) -> [Segment] {
+    /// The session's measured setup parts in order, each capped by what the parts before it leave of `limit`,
+    /// skipping any that comes to 0. Their sum is at most `limit`, however large the parts.
+    static func setupSegments(of session: Session, within limit: Int) -> [Segment] {
+        var left = limit
         let setup = [
             (Part.instructions, session.instructionsTokens),
             (.toolDefinitions, session.toolDefinitionsTokens),
@@ -150,4 +152,8 @@ extension SessionInsights.Row {
             addedInput = nil
         }
     }
+}
+
+extension [SessionInsights.Segment] {
+    var tokenCount: Int { reduce(0) { $0 + $1.tokens.count } }
 }

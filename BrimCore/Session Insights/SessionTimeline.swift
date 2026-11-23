@@ -6,7 +6,7 @@ public struct SessionTimeline: Sendable, Hashable {
         public let number: Int
         public let segments: [SessionInsights.Segment]
 
-        public var total: Int { segments.reduce(0) { $0 + $1.tokens.count } }
+        public var total: Int { segments.tokenCount }
     }
 
     /// One completed request in the conversation list. A failed one has no counts.
@@ -99,9 +99,9 @@ extension SessionTimeline {
     /// which hold this prompt and any unmeasured setup; then the response.
     private static func segments(of session: Session, usage: Event.TokenUsage, total: Int) -> [SessionInsights.Segment] {
         let latestResponse = min(usage.output ?? 0, total)
-        var left = total - latestResponse
-        var segments = SessionInsights.setupSegments(of: session, within: &left)
-        segments.append(.init(part: .earlierTurns, tokens: .init(count: left, exactness: usage.exactness)))
+        let room = total - latestResponse
+        var segments = SessionInsights.setupSegments(of: session, within: room)
+        segments.append(.init(part: .earlierTurns, tokens: .init(count: room - segments.tokenCount, exactness: usage.exactness)))
         segments.append(.init(part: .latestResponse, tokens: .init(count: latestResponse, exactness: usage.exactness)))
         return segments
     }
@@ -132,10 +132,8 @@ extension SessionTimeline.Turn {
     init(row: SessionInsights.Row, session: Session) {
         let usage = row.request.usage
         number = row.number
-        if row.isSetup, var left = usage?.input {
-            // Part by part, each capped, rather than less `setupTokens`: huge parts could overflow their sum.
-            _ = SessionInsights.setupSegments(of: session, within: &left)
-            prompt = left
+        if row.isSetup, let input = usage?.input {
+            prompt = input - SessionInsights.setupSegments(of: session, within: input).tokenCount
         } else {
             prompt = row.addedInput
         }
