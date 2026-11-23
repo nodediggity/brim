@@ -1,5 +1,10 @@
 import XCTest
 
+/// BrimCore's framework bundle, which holds its string catalogs.
+func brimCoreBundle(file: StaticString = #filePath, line: UInt = #line) throws -> Bundle {
+    try XCTUnwrap(Bundle.allFrameworks.first { $0.bundleIdentifier?.hasSuffix(".BrimCore") == true }, "BrimCore isn't loaded", file: file, line: line)
+}
+
 /// Fails for every key that one of the bundle's localisations has in `table` and another lacks, plain or plural.
 /// Keys are compared rather than values, since a value in the development language may equal its key.
 func assertLocalizedKeysExist(in bundle: Bundle, _ table: String, file: StaticString = #filePath, line: UInt = #line) {

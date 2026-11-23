@@ -118,18 +118,15 @@ final class DemoSourceHealthTests: XCTestCase {
     }
 
     private func makeSUT(url: URL, sleep: (@Sendable (Duration) async throws -> Void)? = nil, file: StaticString = #filePath, line: UInt = #line) -> DemoSource {
-        let time = TimeSpy()
-        let sut = DemoSource(url: url, speed: 1, now: time.now, sleep: sleep ?? time.sleep)
-        trackForMemoryLeaks(sut, file: file, line: line)
-        return sut
+        makeDemoSource(url: url, sleep: sleep, file: file, line: line).source
     }
 
     private func readError(at url: URL) throws -> String {
         do {
             _ = try Data(contentsOf: url)
-            throw XCTSkip("\(url.lastPathComponent) exists")
         } catch {
             return error.localizedDescription
         }
+        throw XCTSkip("\(url.lastPathComponent) exists")
     }
 }

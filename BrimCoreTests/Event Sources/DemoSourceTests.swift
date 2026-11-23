@@ -1,6 +1,7 @@
 import XCTest
 import BrimCore
 
+@MainActor
 final class DemoSourceTests: XCTestCase {
     func test_start_replaysEventsInTimestampOrderWithTiesInFileOrder() async throws {
         let (sut, _) = try makeSUT([started("a", at: 1000), started("b", at: 1200), started("c", at: 1100), started("d", at: 1100)])
@@ -64,10 +65,7 @@ final class DemoSourceTests: XCTestCase {
 
     // MARK: - Helpers
 
-    private func makeSUT(_ events: [Event], speed: Double = 1, oversleep: Duration = .zero, file: StaticString = #filePath, line: UInt = #line) throws -> (sut: DemoSource, time: TimeSpy) {
-        let url = try makeReplayFile(events)
-        let time = TimeSpy(oversleep: oversleep)
-        let sut = DemoSource(url: url, speed: speed, now: time.now, sleep: time.sleep)
-        return (sut, time)
+    private func makeSUT(_ events: [Event], speed: Double = 1, oversleep: Duration = .zero, file: StaticString = #filePath, line: UInt = #line) throws -> (source: DemoSource, time: TimeSpy) {
+        makeDemoSource(url: try makeReplayFile(events), speed: speed, oversleep: oversleep, file: file, line: line)
     }
 }

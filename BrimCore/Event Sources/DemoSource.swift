@@ -42,6 +42,7 @@ public actor DemoSource: EventSource {
         healthContinuation.finish()
     }
 
+    /// Plays the file from the beginning, cancelling a replay already playing.
     public func start() {
         replay?.cancel()
         replay = Task { [weak self, url, speed, now, sleep] in

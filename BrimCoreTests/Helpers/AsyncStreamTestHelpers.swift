@@ -1,6 +1,7 @@
 import Foundation
 
 /// The stream's first `count` elements, or what arrived within `timeout` when fewer came.
+/// Timing out cancels the iteration, which ends the stream: later reads of it get nothing.
 func collect<Element: Sendable>(_ count: Int, from stream: AsyncStream<Element>, timeout: Duration = .seconds(1)) async -> [Element] {
     await withTaskGroup(of: [Element]?.self) { group in
         group.addTask {

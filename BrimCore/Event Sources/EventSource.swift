@@ -7,7 +7,7 @@ public protocol EventSource: AnyObject, Sendable {
     var events: AsyncStream<Event> { get }
     var healthUpdates: AsyncStream<SourceHealth> { get }
 
-    /// Starts producing events, or starts again from the beginning when already running.
+    /// Starts producing events, or restarts when already running.
     func start() async
     /// Stops producing events. Safe to call when not running.
     func stop() async
