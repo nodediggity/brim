@@ -31,6 +31,8 @@ public struct MenuBarGlyph: Sendable, Hashable {
     public let fill: Double?
     /// None when idle, one when paused or for one session, two when several: the latest first.
     public let rows: [Row]
+    /// How many shown sessions have no row.
+    public let moreSessions: Int
     /// A source is failing or reconnecting.
     public let sourceProblem: Bool
     /// What VoiceOver reads for the item, in English.
@@ -42,9 +44,10 @@ public struct MenuBarGlyph: Sendable, Hashable {
         fill = sessions.first.flatMap(ContextBudget.fill(for:)).map { min(max($0, 0), 1) }
         let described = sessions.prefix(isPaused ? 1 : 2)
         rows = described.map { Self.row(for: $0, budget: budget) }
+        moreSessions = sessions.count - described.count
         self.sourceProblem = sourceProblem
         accessibilityLabel = Self.accessibilityLabel(
-            describing: described, budget: budget, isPaused: isPaused, sourceProblem: sourceProblem)
+            describing: described, moreSessions: moreSessions, budget: budget, isPaused: isPaused, sourceProblem: sourceProblem)
     }
 
     private static func row(for session: Session, budget: ContextBudget) -> Row {
@@ -53,14 +56,18 @@ public struct MenuBarGlyph: Sendable, Hashable {
         return Row(text: text, level: level)
     }
 
-    /// Each session as `<app name>, <amount>`, plus its level when warning or critical, joined by `; `;
-    /// then pause and a source problem when they apply.
+    /// Each session as `<app name>, <amount>`, plus its level when warning or critical, joined by `; `,
+    /// and how many more sessions there are; then pause and a source problem when they apply.
     private static func accessibilityLabel(
-        describing sessions: ArraySlice<Session>, budget: ContextBudget, isPaused: Bool, sourceProblem: Bool
+        describing sessions: ArraySlice<Session>, moreSessions: Int, budget: ContextBudget, isPaused: Bool, sourceProblem: Bool
     ) -> String {
-        var label = sessions.isEmpty
-            ? "Brim, no active session"
-            : sessions.map { description(of: $0, budget: budget) }.joined(separator: "; ")
+        var parts = sessions.map { description(of: $0, budget: budget) }
+        switch moreSessions {
+        case 0: break
+        case 1: parts.append("and 1 more session")
+        default: parts.append("and \(moreSessions) more sessions")
+        }
+        var label = parts.isEmpty ? "Brim, no active session" : parts.joined(separator: "; ")
         if isPaused { label += ", paused" }
         if sourceProblem { label += ", a source has a problem" }
         return label + "."

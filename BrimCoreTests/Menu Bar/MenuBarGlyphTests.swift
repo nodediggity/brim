@@ -84,7 +84,7 @@ final class MenuBarGlyphTests: XCTestCase {
         let session = makeSession("Notes", tokens: 2621)
 
         XCTAssertEqual(
-            makeSUT(sessions: [session, makeSession("Recipe Remix", tokens: 1556)], isPaused: true).accessibilityLabel,
+            makeSUT(sessions: [session], isPaused: true).accessibilityLabel,
             "Notes, 64% of context used, warning, paused.")
         XCTAssertEqual(
             makeSUT(sessions: [session], sourceProblem: true).accessibilityLabel,
@@ -92,6 +92,31 @@ final class MenuBarGlyphTests: XCTestCase {
         XCTAssertEqual(
             makeSUT(sessions: [], isPaused: true, sourceProblem: true).accessibilityLabel,
             "Brim, no active session, paused, a source has a problem.")
+    }
+
+    func test_moreSessions_countsTheShownSessionsWithoutARow() {
+        let sessions = (1...4).map { _ in makeSession(tokens: ok) }
+
+        XCTAssertEqual(makeSUT(sessions: []).moreSessions, 0)
+        XCTAssertEqual(makeSUT(sessions: Array(sessions.prefix(1))).moreSessions, 0)
+        XCTAssertEqual(makeSUT(sessions: Array(sessions.prefix(2))).moreSessions, 0)
+        XCTAssertEqual(makeSUT(sessions: Array(sessions.prefix(3))).moreSessions, 1)
+        XCTAssertEqual(makeSUT(sessions: sessions).moreSessions, 2)
+        XCTAssertEqual(makeSUT(sessions: Array(sessions.prefix(2)), isPaused: true).moreSessions, 1)
+    }
+
+    func test_accessibilityLabel_endsItsSessionsWithHowManyMoreThereAre() {
+        let notes = makeSession("Notes", tokens: 2621), remix = makeSession("Recipe Remix", tokens: 1556)
+
+        XCTAssertEqual(
+            makeSUT(sessions: [notes, remix, remix]).accessibilityLabel,
+            "Notes, 64% of context used, warning; Recipe Remix, 38% of context used; and 1 more session.")
+        XCTAssertEqual(
+            makeSUT(sessions: [notes, remix, remix, remix], sourceProblem: true).accessibilityLabel,
+            "Notes, 64% of context used, warning; Recipe Remix, 38% of context used; and 2 more sessions, a source has a problem.")
+        XCTAssertEqual(
+            makeSUT(sessions: [notes, remix], isPaused: true).accessibilityLabel,
+            "Notes, 64% of context used, warning; and 1 more session, paused.")
     }
 
     // MARK: - Helpers
