@@ -98,6 +98,12 @@ final class SessionAggregatorSelectionTests: XCTestCase {
         XCTAssertEqual(sut.shownSessions(now: 9_000).map(\.key), [])
     }
 
+    func test_shownSessions_neverLingerOnASessionThatWentIdleWithoutEnding() {
+        let sut = makeAggregator(applying: [touch(first, at: 1_000)])
+
+        XCTAssertEqual(sut.shownSessions(now: 1_600, idleTimeout: 500).map(\.key), [])
+    }
+
     func test_shownSessions_useTheCallersIdleTimeoutAndLinger() {
         let sut = makeAggregator(applying: [
             touch(first, at: 500),
@@ -116,10 +122,14 @@ final class SessionAggregatorSelectionTests: XCTestCase {
     private let otherProcess = Session.Key(pid: 200, session: "200-1")
 
     private func end(_ key: Session.Key, at timestamp: Double) -> Event {
-        makeEvent(.sessionEnded(.init(session: key.session)), origin: Event.Origin(udid: key.processID.udid, pid: key.processID.pid), timestamp: timestamp)
+        makeEvent(.sessionEnded(.init(session: key.session)), origin: origin(of: key), timestamp: timestamp)
     }
 
     private func touch(_ key: Session.Key, at timestamp: Double) -> Event {
-        makeEvent(makeTranscriptMeasured(key.session), origin: Event.Origin(udid: key.processID.udid, pid: key.processID.pid), timestamp: timestamp)
+        makeEvent(makeTranscriptMeasured(key.session), origin: origin(of: key), timestamp: timestamp)
+    }
+
+    private func origin(of key: Session.Key) -> Event.Origin {
+        Event.Origin(udid: key.processID.udid, pid: key.processID.pid)
     }
 }
