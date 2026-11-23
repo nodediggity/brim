@@ -496,6 +496,60 @@ final class SessionAggregatorTests: XCTestCase {
         XCTAssertEqual(sut.session(key)?.context, Session.Context(tokens: 4099, exactness: .exact, basis: .overflow, timestamp: 20))
     }
 
+    func test_apply_unattributedContextExceededGoesToTheMostRecentlyActiveSessionOfItsProcess() {
+        let process = Event.Origin(udid: "SIM-A", pid: 100)
+        var sut = makeSUT(applying: [
+            makeEvent(.sessionStarted(.init(session: "100-1")), origin: process, timestamp: 30),
+            makeEvent(.sessionStarted(.init(session: "100-2")), origin: process, timestamp: 20),
+            makeEvent(.sessionStarted(.init(session: "200-1")), origin: .init(udid: "SIM-A", pid: 200), timestamp: 50),
+            makeEvent(.sessionStarted(.init(session: "100-1")), origin: .init(udid: "SIM-B", pid: 100), timestamp: 50),
+            makeEvent(.sessionStarted(.init(session: "100-1")), origin: .init(pid: 100), timestamp: 50),
+        ])
+
+        let key = sut.apply(makeEvent(unattributedExceeded(), origin: process, timestamp: 40))
+
+        XCTAssertEqual(key, Session.Key(udid: "SIM-A", pid: 100, session: "100-1"))
+        let overflowed = [
+            Session.Key(udid: "SIM-A", pid: 100, session: "100-1"),
+            Session.Key(udid: "SIM-A", pid: 100, session: "100-2"),
+            Session.Key(udid: "SIM-A", pid: 200, session: "200-1"),
+            Session.Key(udid: "SIM-B", pid: 100, session: "100-1"),
+            Session.Key(pid: 100, session: "100-1"),
+        ].map { sut.session($0)?.hasOverflowed }
+        XCTAssertEqual(overflowed, [true, false, false, false, false])
+    }
+
+    func test_apply_unattributedContextExceededOnATieGoesToTheSessionWhoseLatestEventArrivedLast() {
+        let process = Event.Origin(udid: "SIM-A", pid: 100)
+        let cases: [(sessions: [SessionID], target: SessionID)] = [
+            (["100-1", "100-2"], "100-2"),
+            (["100-2", "100-1"], "100-1"),
+            (["100-1", "100-2", "100-1"], "100-1"),
+        ]
+
+        for (sessions, target) in cases {
+            var sut = makeSUT(applying: sessions.map { makeEvent(.sessionStarted(.init(session: $0)), origin: process, timestamp: 30) })
+
+            let key = sut.apply(makeEvent(unattributedExceeded(), origin: process, timestamp: 40))
+
+            XCTAssertEqual(key, Session.Key(udid: "SIM-A", pid: 100, session: target), "\(sessions)")
+        }
+    }
+
+    func test_apply_unattributedContextExceededCreatesAnImplicitSessionWhenItsProcessHasNone() {
+        let simulator = Event.Origin(udid: "SIM-B", pid: 100)
+        var sut = makeSUT(applying: [makeEvent(.sessionStarted(.init(session: "100-1")), origin: .init(udid: "SIM-A", pid: 100), timestamp: 10)])
+
+        let key = sut.apply(makeEvent(unattributedExceeded(), origin: simulator, timestamp: 20))
+
+        XCTAssertEqual(key, Session.Key(udid: "SIM-B", pid: 100, session: "100-implicit"))
+        let session = key.flatMap(sut.session)
+        XCTAssertEqual(session?.isImplicit, true)
+        XCTAssertEqual(session?.contextSize, 4096)
+        XCTAssertEqual(session?.contextTokens, 4200)
+        XCTAssertEqual(sut.session(Session.Key(udid: "SIM-A", pid: 100, session: "100-1"))?.hasOverflowed, false)
+    }
+
     func test_apply_endedSessionIsNeverResponding() {
         let sut = makeSUT(applying: [
             makeEvent(requestStarted(), timestamp: 20),
@@ -554,6 +608,10 @@ final class SessionAggregatorTests: XCTestCase {
 
     private func exceeded(tokenCount: Int? = nil, contextSize: Int? = nil) -> Event.Payload {
         .contextExceeded(.init(session: key.session, tokenCount: tokenCount, contextSize: contextSize))
+    }
+
+    private func unattributedExceeded() -> Event.Payload {
+        .contextExceeded(.init(tokenCount: 4200, contextSize: 4096))
     }
 
     private func completedWithTotal(_ total: Int, exactness: Event.Exactness = .exact) -> Event.Payload {
