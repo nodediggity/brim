@@ -2,7 +2,7 @@
 /// The caller runs the storage policy first.
 public struct SessionAggregator: Sendable {
     private var sessions: [Session.Key: Session] = [:]
-    /// When each session's latest event arrived, counted in events applied, to break ties in `lastActivity`.
+    /// When the event that set or matched each session's `lastActivity` arrived, counted in events applied, to break ties in it.
     private var arrivals: [Session.Key: Int] = [:]
     private var arrivalCount = 0
 
@@ -12,9 +12,12 @@ public struct SessionAggregator: Sendable {
     public mutating func apply(_ event: Event) -> Session.Key? {
         guard let key = targetKey(for: event) else { return nil }
 
+        let lastActivity = sessions[key]?.lastActivity ?? event.timestamp
         sessions[key, default: Session(key: key, isImplicit: true, startedAt: event.timestamp, lastActivity: event.timestamp)].apply(event)
         arrivalCount += 1
-        arrivals[key] = arrivalCount
+        if event.timestamp >= lastActivity {
+            arrivals[key] = arrivalCount
+        }
         return key
     }
 
@@ -34,7 +37,7 @@ public struct SessionAggregator: Sendable {
             ?? Session.Key(origin: event.origin, session: SessionID(rawValue: "\(event.origin.pid)-implicit"))
     }
 
-    /// Of the sessions of the origin's process, the one with the latest activity; on a tie, the one whose latest event arrived last.
+    /// Of the sessions of the origin's process, the one with the latest activity; on a tie, the one whose latest activity arrived last.
     private func mostRecentlyActiveSession(of origin: Event.Origin) -> Session.Key? {
         sessions.values
             .filter { $0.key.udid == origin.udid && $0.key.pid == origin.pid }

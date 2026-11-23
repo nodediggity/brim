@@ -519,20 +519,21 @@ final class SessionAggregatorTests: XCTestCase {
         XCTAssertEqual(overflowed, [true, false, false, false, false])
     }
 
-    func test_apply_unattributedContextExceededOnATieGoesToTheSessionWhoseLatestEventArrivedLast() {
+    func test_apply_unattributedContextExceededOnATieGoesToTheSessionWhoseLatestActivityArrivedLast() {
         let process = Event.Origin(udid: "SIM-A", pid: 100)
-        let cases: [(sessions: [SessionID], target: SessionID)] = [
-            (["100-1", "100-2"], "100-2"),
-            (["100-2", "100-1"], "100-1"),
-            (["100-1", "100-2", "100-1"], "100-1"),
+        let cases: [(events: [(session: SessionID, timestamp: Double)], target: SessionID)] = [
+            ([("100-1", 30), ("100-2", 30)], "100-2"),
+            ([("100-2", 30), ("100-1", 30)], "100-1"),
+            ([("100-1", 30), ("100-2", 30), ("100-1", 30)], "100-1"),
+            ([("100-1", 30), ("100-2", 30), ("100-1", 10)], "100-2"),
         ]
 
-        for (sessions, target) in cases {
-            var sut = makeSUT(applying: sessions.map { makeEvent(.sessionStarted(.init(session: $0)), origin: process, timestamp: 30) })
+        for (events, target) in cases {
+            var sut = makeSUT(applying: events.map { makeEvent(.sessionStarted(.init(session: $0.session)), origin: process, timestamp: $0.timestamp) })
 
             let key = sut.apply(makeEvent(unattributedExceeded(), origin: process, timestamp: 40))
 
-            XCTAssertEqual(key, Session.Key(udid: "SIM-A", pid: 100, session: target), "\(sessions)")
+            XCTAssertEqual(key, Session.Key(udid: "SIM-A", pid: 100, session: target), "\(events)")
         }
     }
 
