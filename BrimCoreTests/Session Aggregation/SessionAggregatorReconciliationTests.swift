@@ -103,6 +103,16 @@ final class SessionAggregatorReconciliationTests: XCTestCase {
         assertSeparate([probeKey, logKey], in: sut)
     }
 
+    func test_apply_addsALinkedSourcesRequestOnItsOwnWhenItMatchesTwoRequestsOfTheSession() {
+        let sut = makeAggregator(applying: linkingRequests + [
+            makeEvent(requestStarted(probeSession, "7-1-2"), origin: process, source: .probe, timestamp: 5000),
+            makeEvent(requestStarted(probeSession, "7-1-3"), origin: process, source: .probe, timestamp: 5200),
+            makeEvent(requestStarted(logSession, "LOG-R2"), origin: process, source: .log, timestamp: 5010),
+        ])
+
+        XCTAssertEqual(sut.session(probeKey)?.requests.map(\.id), ["7-1-1", "7-1-2", "LOG-R2", "7-1-3"])
+    }
+
     func test_apply_keepsTheProbeSessionOverOneThatIsNotImplicitAndStartedEarlier() {
         let sut = makeAggregator(applying: [
             makeEvent(requestStarted(probeSession, "7-1-1"), origin: process, source: .probe, timestamp: 1000),
