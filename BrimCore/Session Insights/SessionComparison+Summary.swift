@@ -70,7 +70,5 @@ private func number(_ count: Int, _ locale: Locale) -> String {
 }
 
 private func localized(_ value: String.LocalizationValue, locale: Locale) -> String {
-    String(localized: value, table: "SessionComparison", bundle: Bundle(for: BundleToken.self), locale: locale)
+    localized(value, table: "SessionComparison", locale: locale)
 }
-
-private final class BundleToken {}
