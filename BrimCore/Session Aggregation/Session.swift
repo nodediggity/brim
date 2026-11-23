@@ -2,16 +2,16 @@
 public struct Session: Sendable, Hashable {
     /// Identifies a session: session ids are unique only within the process that created them.
     public struct Key: Sendable, Hashable {
-        public var process: ProcessID
+        public var processID: ProcessID
         public var session: SessionID
 
-        public init(process: ProcessID, session: SessionID) {
-            self.process = process
+        public init(processID: ProcessID, session: SessionID) {
+            self.processID = processID
             self.session = session
         }
 
         public init(udid: String? = nil, pid: Int, session: SessionID) {
-            self.init(process: ProcessID(udid: udid, pid: pid), session: session)
+            self.init(processID: ProcessID(udid: udid, pid: pid), session: session)
         }
     }
 
@@ -184,6 +184,6 @@ extension Session {
 extension Session.Key: CustomStringConvertible {
     /// `<udid or "host">/<pid>/<session>`: the tie-break when sorting, and the key for user-given names.
     public var description: String {
-        "\(process)/\(session.rawValue)"
+        "\(processID)/\(session.rawValue)"
     }
 }

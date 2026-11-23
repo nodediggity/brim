@@ -30,7 +30,7 @@ final class SessionAggregatorRelaunchTests: XCTestCase {
         for (label, origin) in cases {
             let sut = makeSUT(applying: [
                 makeEvent(requestStarted(oldSession), origin: oldProcess, timestamp: 10),
-                makeEvent(requestStarted(Session.Key(process: origin.processID, session: "2-1")), origin: origin, timestamp: 20),
+                makeEvent(requestStarted(Session.Key(processID: origin.processID, session: "2-1")), origin: origin, timestamp: 20),
             ])
 
             XCTAssertEqual(sut.session(oldSession)?.hasEnded, false, label)

@@ -40,12 +40,12 @@ public struct SessionAggregator: Sendable {
     /// or to that process's implicit session when it has none.
     private func targetKey(for event: Event) -> Session.Key? {
         if let sessionID = event.sessionID {
-            return Session.Key(process: event.origin.processID, session: sessionID)
+            return Session.Key(processID: event.origin.processID, session: sessionID)
         }
         guard case .contextExceeded = event.payload else { return nil }
 
         let process = event.origin.processID
-        return mostRecentlyActiveSession(of: process) ?? Session.Key(process: process, session: .implicit(of: process))
+        return mostRecentlyActiveSession(of: process) ?? Session.Key(processID: process, session: .implicit(of: process))
     }
 
     /// A simulator runs one instance of an app, so a new process of it means the old one was relaunched or killed.
@@ -54,7 +54,7 @@ public struct SessionAggregator: Sendable {
         guard event.origin.udid != nil, let bundleID = event.origin.bundleID else { return }
         let process = event.origin.processID
         let replaced = entries.filter { key, entry in
-            key.process.udid == process.udid && key.process.pid != process.pid && entry.session.bundleID == bundleID
+            key.processID.udid == process.udid && key.processID.pid != process.pid && entry.session.bundleID == bundleID
         }
         for key in replaced.keys {
             entries[key]?.session.endReplaced(at: event.timestamp)
@@ -64,7 +64,7 @@ public struct SessionAggregator: Sendable {
     /// Of the process's sessions, the one with the latest activity; on a tie, the one whose latest activity arrived last.
     private func mostRecentlyActiveSession(of process: ProcessID) -> Session.Key? {
         entries.values
-            .filter { $0.session.key.process == process }
+            .filter { $0.session.key.processID == process }
             .max { ($0.session.lastActivity, $0.arrival) < ($1.session.lastActivity, $1.arrival) }?
             .session.key
     }
