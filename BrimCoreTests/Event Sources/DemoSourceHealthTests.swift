@@ -71,6 +71,15 @@ final class DemoSourceHealthTests: XCTestCase {
         XCTAssertEqual(replayed, [])
     }
 
+    func test_stop_reportsNothingWhenAlreadyIdle() async throws {
+        let sut = try makeSUT([started("a", at: 0)])
+
+        await sut.stop()
+
+        let updates = await collect(1, from: sut.healthUpdates, timeout: .milliseconds(200))
+        XCTAssertEqual(updates, [])
+    }
+
     func test_start_whilePlayingPlaysAgainFromTheBeginningWithoutIdle() async throws {
         let sut = try makeSUT([started("a", at: 0), started("b", at: 60_000)], sleep: sleepUntilCancelled)
         await sut.start()

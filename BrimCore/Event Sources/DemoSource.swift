@@ -44,33 +44,24 @@ public actor DemoSource: EventSource {
 
     public func start() {
         replay?.cancel()
-        let data: Data
-        do {
-            data = try Data(contentsOf: url)
-        } catch {
-            replay = nil
-            setHealth(.failed(.unreadableFile(name: url.lastPathComponent, reason: error.localizedDescription)))
-            return
-        }
-        let decoded = EventStreamMapper.map(data)
-        let recorded = decoded.events.enumerated()
-            .sorted { ($0.element.timestamp, $0.offset) < ($1.element.timestamp, $1.offset) }
-            .map(\.element)
-        if let firstError = decoded.errors.first {
-            setHealth(.degraded(.undecodableLines(count: decoded.errors.count, firstLine: firstError.line)))
-        } else {
-            setHealth(.running)
-        }
-        replay = Task { [weak self, speed, now, sleep, eventContinuation] in
-            await Self.play(recorded, speed: speed, now: now, sleep: sleep, into: eventContinuation)
-            guard !Task.isCancelled else { return }
-            await self?.setHealth(.finished)
+        replay = Task { [weak self, url, speed, now, sleep] in
+            let loaded: (events: [Event], health: SourceHealth)
+            do {
+                loaded = try await Self.load(url)
+            } catch {
+                await self?.report(.failed(.unreadableFile(name: url.lastPathComponent, reason: error.localizedDescription)))
+                return
+            }
+            await self?.report(loaded.health)
+            await Self.play(loaded.events, speed: speed, now: now, sleep: sleep) { await self?.deliver($0) }
+            await self?.report(.finished)
         }
     }
 
     public func stop() {
         replay?.cancel()
         replay = nil
+        guard health != .idle else { return }
         setHealth(.idle)
     }
 
@@ -79,9 +70,33 @@ public actor DemoSource: EventSource {
         healthContinuation.yield(health)
     }
 
+    // A replay's reports are checked here on the actor, where start() and stop() cancel it, so a replay
+    // cancelled while it waited for the actor can't slip in after them.
+
+    private func report(_ health: SourceHealth) {
+        guard !Task.isCancelled else { return }
+        setHealth(health)
+    }
+
+    private func deliver(_ event: Event) {
+        guard !Task.isCancelled else { return }
+        eventContinuation.yield(event)
+    }
+
+    /// The file's events in timestamp order, ties in file order, and the health they start the replay with.
+    @concurrent
+    private static func load(_ url: URL) async throws -> (events: [Event], health: SourceHealth) {
+        let decoded = EventStreamMapper.map(try Data(contentsOf: url))
+        let events = decoded.events.enumerated()
+            .sorted { ($0.element.timestamp, $0.offset) < ($1.element.timestamp, $1.offset) }
+            .map(\.element)
+        guard let firstError = decoded.errors.first else { return (events, .running) }
+        return (events, .degraded(.undecodableLines(count: decoded.errors.count, firstLine: firstError.line)))
+    }
+
     /// Each event's offset is measured from the replay's start, not the previous event, so waking late doesn't delay the rest.
     /// Static, so a replay waiting for its next event doesn't keep the source alive.
-    private static func play(_ recorded: [Event], speed: Double, now: () -> Date, sleep: (Duration) async throws -> Void, into continuation: AsyncStream<Event>.Continuation) async {
+    private static func play(_ recorded: [Event], speed: Double, now: () -> Date, sleep: (Duration) async throws -> Void, deliver: (Event) async -> Void) async {
         guard let first = recorded.first?.timestamp else { return }
         let start = now()
         for var event in recorded {
@@ -90,9 +105,8 @@ public actor DemoSource: EventSource {
             if wait > 0 {
                 do { try await sleep(.milliseconds(wait)) } catch { return }
             }
-            guard !Task.isCancelled else { return }
             event.timestamp = start.timeIntervalSince1970 * 1000 + offset
-            continuation.yield(event)
+            await deliver(event)
         }
     }
 }
