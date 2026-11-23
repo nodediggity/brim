@@ -2,19 +2,16 @@
 public struct Session: Sendable, Hashable {
     /// Identifies a session: session ids are unique only within the process that created them.
     public struct Key: Sendable, Hashable {
-        /// The simulator's UDID; absent for a process on the Mac itself.
-        public var udid: String?
-        public var pid: Int
+        public var process: ProcessID
         public var session: SessionID
 
-        public init(udid: String? = nil, pid: Int, session: SessionID) {
-            self.udid = udid
-            self.pid = pid
+        public init(process: ProcessID, session: SessionID) {
+            self.process = process
             self.session = session
         }
 
-        init(origin: Event.Origin, session: SessionID) {
-            self.init(udid: origin.udid, pid: origin.pid, session: session)
+        public init(udid: String? = nil, pid: Int, session: SessionID) {
+            self.init(process: ProcessID(udid: udid, pid: pid), session: session)
         }
     }
 
@@ -179,6 +176,6 @@ extension Session {
 extension Session.Key: CustomStringConvertible {
     /// `<udid or "host">/<pid>/<session>`: the tie-break when sorting, and the key for user-given names.
     public var description: String {
-        "\(udid ?? "host")/\(pid)/\(session.rawValue)"
+        "\(process)/\(session.rawValue)"
     }
 }

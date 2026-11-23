@@ -14,5 +14,9 @@ extension Event {
             self.bundleID = bundleID
             self.process = process
         }
+
+        public var processID: ProcessID {
+            ProcessID(udid: udid, pid: pid)
+        }
     }
 }

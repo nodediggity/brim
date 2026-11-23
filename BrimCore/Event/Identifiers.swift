@@ -32,3 +32,10 @@ extension ProcessID: CustomStringConvertible {
         "\(udid ?? "host")/\(pid)"
     }
 }
+
+extension SessionID {
+    /// The session of a process that an event names none for: `<pid>-implicit`.
+    static func implicit(of process: ProcessID) -> SessionID {
+        SessionID(rawValue: "\(process.pid)-implicit")
+    }
+}

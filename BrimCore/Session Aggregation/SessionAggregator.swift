@@ -37,18 +37,18 @@ public struct SessionAggregator: Sendable {
     /// or to that process's implicit session when it has none.
     private func targetKey(for event: Event) -> Session.Key? {
         if let sessionID = event.sessionID {
-            return Session.Key(origin: event.origin, session: sessionID)
+            return Session.Key(process: event.origin.processID, session: sessionID)
         }
         guard case .contextExceeded = event.payload else { return nil }
 
-        return mostRecentlyActiveSession(of: event.origin)
-            ?? Session.Key(origin: event.origin, session: SessionID(rawValue: "\(event.origin.pid)-implicit"))
+        let process = event.origin.processID
+        return mostRecentlyActiveSession(of: process) ?? Session.Key(process: process, session: .implicit(of: process))
     }
 
-    /// Of the sessions of the origin's process, the one with the latest activity; on a tie, the one whose latest activity arrived last.
-    private func mostRecentlyActiveSession(of origin: Event.Origin) -> Session.Key? {
+    /// Of the process's sessions, the one with the latest activity; on a tie, the one whose latest activity arrived last.
+    private func mostRecentlyActiveSession(of process: ProcessID) -> Session.Key? {
         entries.values
-            .filter { $0.session.key.udid == origin.udid && $0.session.key.pid == origin.pid }
+            .filter { $0.session.key.process == process }
             .max { ($0.session.lastActivity, $0.arrival) < ($1.session.lastActivity, $1.arrival) }?
             .session.key
     }
