@@ -73,13 +73,54 @@ final class SessionInsightsTests: XCTestCase {
         XCTAssertNil(sut.averageTurnGrowth)
     }
 
+    func test_tokensAndTurnsLeft_asInTheTripPlanner() {
+        let sut = makeSUT(tripPlanner, context: 2618)
+
+        XCTAssertEqual(sut.tokensLeft, SessionInsights.Tokens(count: 1478, exactness: .exact))
+        XCTAssertEqual(sut.turnsLeft, 4)
+    }
+
+    func test_tokensLeft_isAsExactAsTheContextMeasurement() {
+        let sut = makeSUT(tripPlanner, context: 2700, exactness: .estimated)
+
+        XCTAssertEqual(sut.tokensLeft, SessionInsights.Tokens(count: 1396, exactness: .estimated))
+    }
+
+    func test_overflow_leavesNoTokensAndNoTurns() {
+        let sut = makeSUT(tripPlanner, context: 4308, overflow: Session.Overflow(tokenCount: 4308, contextSize: 4096, timestamp: 100))
+
+        XCTAssertEqual(sut.tokensLeft?.count, 0)
+        XCTAssertNil(sut.turnsLeft)
+    }
+
+    func test_unknownContextOrSize_leavesNoTokensOrTurns() {
+        XCTAssertNil(makeSUT(tripPlanner).tokensLeft)
+        XCTAssertNil(makeSUT(tripPlanner, context: 2618, contextSize: nil).tokensLeft)
+        XCTAssertNil(makeSUT(tripPlanner).turnsLeft)
+    }
+
+    func test_turnsLeft_needsAPositiveAverage() {
+        XCTAssertNil(makeSUT([exact(100, 20)], context: 120).turnsLeft, "no turns")
+        XCTAssertNil(makeSUT([exact(100, 20), exact(90, 10)], context: 100).turnsLeft, "negative average")
+        XCTAssertNil(makeSUT([exact(100, 20), exact(110, 10)], context: 120).turnsLeft, "zero average")
+    }
+
     // MARK: - Helpers
 
     /// The trip planner: five exact requests in a 4096-token context, totals 1277, 1526, 1798, 2086 and 2618.
     private let tripPlanner = [exact(1121, 156), exact(1355, 171), exact(1610, 188), exact(1872, 214), exact(2476, 142)]
 
-    private func makeSUT(_ usages: [Event.TokenUsage?]) -> SessionInsights {
-        SessionInsights(session: makeSessionWithRequests(usages))
+    private func makeSUT(
+        _ usages: [Event.TokenUsage?],
+        context: Int? = nil,
+        exactness: Event.Exactness = .exact,
+        contextSize: Int? = 4096,
+        overflow: Session.Overflow? = nil
+    ) -> SessionInsights {
+        var session = makeSessionWithRequests(usages, contextSize: contextSize)
+        session.context = context.map { Session.Context(tokens: $0, exactness: exactness, basis: .request, timestamp: 100) }
+        session.overflow = overflow
+        return SessionInsights(session: session)
     }
 }
 

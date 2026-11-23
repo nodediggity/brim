@@ -13,11 +13,26 @@ public struct SessionInsights: Sendable, Hashable {
         public let addedInput: Int?
     }
 
+    /// A number of tokens and how it was obtained.
+    public struct Tokens: Sendable, Hashable {
+        public let count: Int
+        public let exactness: Event.Exactness
+
+        public init(count: Int, exactness: Event.Exactness) {
+            self.count = count
+            self.exactness = exactness
+        }
+    }
+
     public let rows: [Row]
     /// The turn that grew the context most, the earliest on a tie, once there are two turns to compare.
     public let largestGrowth: Row?
     /// The turns' mean growth.
     public let averageTurnGrowth: Double?
+    /// The room left in the context, as exact as the context measurement; 0 once it is full.
+    public let tokensLeft: Tokens?
+    /// An estimate: how many more requests fit at the average growth. None once the session has overflowed.
+    public let turnsLeft: Int?
 
     public init(session: Session) {
         var rows: [Row] = []
@@ -31,6 +46,16 @@ public struct SessionInsights: Sendable, Hashable {
         // `max(by:)` keeps the first of equal elements.
         largestGrowth = turns.count >= 2 ? turns.max { $0.growth < $1.growth }?.row : nil
         averageTurnGrowth = turns.isEmpty ? nil : Double(turns.map(\.growth).reduce(0, +)) / Double(turns.count)
+        if let context = session.context, let size = session.contextSize {
+            tokensLeft = Tokens(count: max(0, size - context.tokens), exactness: context.exactness)
+        } else {
+            tokensLeft = nil
+        }
+        if let tokensLeft, let averageTurnGrowth, averageTurnGrowth > 0, !session.hasOverflowed {
+            turnsLeft = Int((Double(tokensLeft.count) / averageTurnGrowth).rounded(.down))
+        } else {
+            turnsLeft = nil
+        }
     }
 }
 
