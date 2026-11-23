@@ -50,8 +50,10 @@ public struct SessionAggregator: Sendable {
 
     /// An app runs once per device, so a new process of it means the old one was relaunched or killed.
     private mutating func endSessionsReplaced(by event: Event) {
+        guard let bundleID = event.origin.bundleID else { return }
         let process = event.origin.processID
-        for (key, entry) in entries where key.process != process && !entry.session.hasEnded {
+        for (key, entry) in entries
+        where key.process.udid == process.udid && key.process.pid != process.pid && entry.session.bundleID == bundleID && !entry.session.hasEnded {
             entries[key]?.session.endedAt = event.timestamp
         }
     }

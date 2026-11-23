@@ -19,6 +19,33 @@ final class SessionAggregatorRelaunchTests: XCTestCase {
         XCTAssertEqual(new?.isResponding, true)
     }
 
+    func test_apply_newProcessEndsNothingOnAnotherSimulatorForAnotherAppOrWithoutABundleID() {
+        let cases: [(label: String, origin: Event.Origin)] = [
+            ("another simulator", Event.Origin(udid: "SIM-B", pid: 2, bundleID: "com.example.App")),
+            ("the Mac", Event.Origin(pid: 2, bundleID: "com.example.App")),
+            ("another app", Event.Origin(udid: "SIM-A", pid: 2, bundleID: "com.example.Other")),
+            ("no bundle id", Event.Origin(udid: "SIM-A", pid: 2)),
+        ]
+
+        for (label, origin) in cases {
+            let sut = makeSUT(applying: [
+                makeEvent(requestStarted(oldSession), origin: oldProcess, timestamp: 10),
+                makeEvent(requestStarted(Session.Key(process: origin.processID, session: "2-1")), origin: origin, timestamp: 20),
+            ])
+
+            XCTAssertEqual(sut.session(oldSession)?.hasEnded, false, label)
+        }
+    }
+
+    func test_apply_newProcessOfTheSameAppOnTheMacEndsTheOldProcessSessions() {
+        let sut = makeSUT(applying: [
+            makeEvent(requestStarted(Session.Key(pid: 1, session: "1-1")), origin: .init(pid: 1, bundleID: "com.example.App"), timestamp: 10),
+            makeEvent(requestStarted(Session.Key(pid: 2, session: "2-1")), origin: .init(pid: 2, bundleID: "com.example.App"), timestamp: 20),
+        ])
+
+        XCTAssertEqual(sut.session(Session.Key(pid: 1, session: "1-1"))?.endedAt, 20)
+    }
+
     // MARK: - Helpers
 
     private let oldProcess = Event.Origin(udid: "SIM-A", pid: 1, bundleID: "com.example.App")
