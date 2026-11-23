@@ -1,0 +1,33 @@
+import Foundation
+
+/// The names the user gave sessions, kept for as long as the event history.
+public struct SessionNames: Sendable, Equatable {
+    public struct Entry: Sendable, Hashable {
+        public var name: String
+        /// When it was named, for pruning.
+        public var savedAt: Double
+
+        public init(name: String, savedAt: Double) {
+            self.name = name
+            self.savedAt = savedAt
+        }
+    }
+
+    public private(set) var entries: [Session.Key: Entry] = [:]
+
+    public init() {}
+
+    /// The longest name kept, in characters.
+    public static let maxLength = 60
+
+    public func name(for key: Session.Key) -> String? {
+        entries[key]?.name
+    }
+
+    /// Keeps the name trimmed of whitespace and newlines and cut to `maxLength`; a blank name removes it.
+    public mutating func setName(_ name: String, for key: Session.Key, at now: Double) {
+        let name = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.maxLength))
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        entries[key] = name.isEmpty ? nil : Entry(name: name, savedAt: now)
+    }
+}
