@@ -12,17 +12,53 @@ public final class LiveModel {
     private let now: () -> Date
     /// The model's time in milliseconds since 1970.
     private var nowMs: Double
+    private let makeDemo: @MainActor () -> any EventSource
     private var shownGlyph: MenuBarGlyph?
-    private var consumers: [Task<Void, Never>] = []
+    private var started = false
+    private var demo: (any EventSource)?
+    /// The tasks reading each consumed source's streams.
+    private var consumers: [ObjectIdentifier: [Task<Void, Never>]] = [:]
 
-    public init(menuBar: MenuBarGlyphView, now: @escaping () -> Date = Date.init) {
+    public var isDemoRunning: Bool { demo != nil }
+
+    /// - Parameter makeDemo: makes a demo source each time the demo starts; by default, a replay of the bundled session.
+    public init(menuBar: MenuBarGlyphView, now: @escaping () -> Date = Date.init, makeDemo: @escaping @MainActor () -> any EventSource = LiveModel.bundledDemo) {
         self.menuBar = menuBar
         self.now = now
+        self.makeDemo = makeDemo
         nowMs = Self.milliseconds(now())
     }
 
     isolated deinit {
-        consumers.forEach { $0.cancel() }
+        consumers.values.joined().forEach { $0.cancel() }
+    }
+
+    /// Shows the menu bar's glyph, and starts the demo when asked. Only the first call does anything.
+    public func start(demo: Bool = false) {
+        guard !started else { return }
+        started = true
+        refreshMenuBar()
+        if demo { startDemo() }
+    }
+
+    /// Replays the demo from the beginning, replacing a running demo and its sessions.
+    public func startDemo() {
+        stopDemo()
+        let demo = makeDemo()
+        self.demo = demo
+        consume(demo)
+    }
+
+    /// Stops the demo, forgets its health and removes the sessions only it reported.
+    public func stopDemo() {
+        guard let demo else { return }
+        self.demo = nil
+        // Stop reading first, so nothing the stopped demo sent can come back.
+        consumers.removeValue(forKey: ObjectIdentifier(demo))?.forEach { $0.cancel() }
+        Task { await demo.stop() }
+        sourceHealth[.demo] = nil
+        aggregator.removeSessions { $0.sources == [.demo] }
+        refreshMenuBar()
     }
 
     /// Applies an event that passes the storage policy, moving the time on when the event is later.
@@ -41,20 +77,25 @@ public final class LiveModel {
     }
 
     /// Applies the source's events and keeps its health as they arrive, and starts it.
+    /// Reading stops when the task is cancelled; a stream still hands over what it buffered, so each value checks first.
     public func consume(_ source: any EventSource) {
         let (kind, events, healthUpdates) = (source.kind, source.events, source.healthUpdates)
-        consumers.append(Task { [weak self] in
-            for await event in events {
-                self?.apply(event)
-            }
-        })
-        consumers.append(Task { [weak self] in
-            for await health in healthUpdates {
-                self?.sourceHealth[kind] = health
-                self?.refreshMenuBar()
-            }
-        })
-        consumers.append(Task { await source.start() })
+        consumers[ObjectIdentifier(source), default: []] += [
+            Task { [weak self] in
+                for await event in events {
+                    guard !Task.isCancelled else { return }
+                    self?.apply(event)
+                }
+            },
+            Task { [weak self] in
+                for await health in healthUpdates {
+                    guard !Task.isCancelled else { return }
+                    self?.sourceHealth[kind] = health
+                    self?.refreshMenuBar()
+                }
+            },
+            Task { await source.start() },
+        ]
     }
 
     /// A source other than the demo is reconnecting, degraded or failed.
@@ -73,6 +114,11 @@ public final class LiveModel {
         guard glyph != shownGlyph else { return }
         shownGlyph = glyph
         menuBar.display(glyph)
+    }
+
+    /// A replay of the bundled demo session. Should the file be missing, the replay fails naming it.
+    public static func bundledDemo() -> any EventSource {
+        DemoSource(url: DemoSource.bundledSessionURL ?? Bundle.brimCore.bundleURL.appending(path: "demo-session.ndjson"))
     }
 
     private static func milliseconds(_ date: Date) -> Double {
