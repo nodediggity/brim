@@ -4,10 +4,10 @@ import BrimCore
 final class SessionAggregatorReconciliationTests: XCTestCase {
     func test_apply_linksTheLogSessionToTheProbeSessionHoldingTheSameRequestAndKeepsTheProbes() {
         var sut = makeAggregator(applying: [
-            makeEvent(requestStarted(probeSession, "7-1-1"), origin: process, source: .probe, timestamp: 1000),
+            probe(makeRequestStarted(probeSession, "7-1-1"), at: 1000),
         ])
 
-        let changed = sut.apply(makeEvent(requestStarted(logSession, "LOG-R1"), origin: process, source: .log, timestamp: 1010))
+        let changed = sut.apply(log(makeRequestStarted(logSession, "LOG-R1"), at: 1010))
 
         XCTAssertEqual(changed, probeKey)
         XCTAssertEqual(sut.session(probeKey)?.key, probeKey)
@@ -16,10 +16,10 @@ final class SessionAggregatorReconciliationTests: XCTestCase {
 
     func test_apply_keepsTheProbeSessionWhenTheLogSessionArrivedFirst() {
         var sut = makeAggregator(applying: [
-            makeEvent(requestStarted(logSession, "LOG-R1"), origin: process, source: .log, timestamp: 1010),
+            log(makeRequestStarted(logSession, "LOG-R1"), at: 1010),
         ])
 
-        let changed = sut.apply(makeEvent(requestStarted(probeSession, "7-1-1"), origin: process, source: .probe, timestamp: 1000))
+        let changed = sut.apply(probe(makeRequestStarted(probeSession, "7-1-1"), at: 1000))
 
         XCTAssertEqual(changed, probeKey)
         XCTAssertEqual(sut.session(logKey)?.key, probeKey)
@@ -27,13 +27,13 @@ final class SessionAggregatorReconciliationTests: XCTestCase {
 
     func test_apply_sendsLaterRequestsOfEitherSourceToTheMatchingRequestOfTheKeptSession() {
         let sut = makeAggregator(applying: [
-            makeEvent(requestStarted(probeSession, "7-1-1"), origin: process, source: .probe, timestamp: 1000),
-            makeEvent(requestStarted(logSession, "LOG-R1"), origin: process, source: .log, timestamp: 1010),
-            makeEvent(requestCompleted(probeSession, "7-1-1", total: 100), origin: process, source: .probe, timestamp: 2000),
-            makeEvent(requestCompleted(logSession, "LOG-R1", total: 100), origin: process, source: .log, timestamp: 2001),
-            makeEvent(requestStarted(logSession, "LOG-R2"), origin: process, source: .log, timestamp: 5000),
-            makeEvent(requestStarted(probeSession, "7-1-2"), origin: process, source: .probe, timestamp: 5004),
-            makeEvent(requestCompleted(probeSession, "7-1-2", total: 180), origin: process, source: .probe, timestamp: 9000),
+            probe(makeRequestStarted(probeSession, "7-1-1"), at: 1000),
+            log(makeRequestStarted(logSession, "LOG-R1"), at: 1010),
+            probe(makeRequestCompleted(probeSession, "7-1-1", usage: total(100)), at: 2000),
+            log(makeRequestCompleted(logSession, "LOG-R1", usage: total(100)), at: 2001),
+            log(makeRequestStarted(logSession, "LOG-R2"), at: 5000),
+            probe(makeRequestStarted(probeSession, "7-1-2"), at: 5004),
+            probe(makeRequestCompleted(probeSession, "7-1-2", usage: total(180)), at: 9000),
         ])
 
         let session = sut.session(logKey)
@@ -47,8 +47,8 @@ final class SessionAggregatorReconciliationTests: XCTestCase {
         let otherProcess = Event.Origin(udid: "SIM-A", pid: 8, bundleID: "com.example.App")
         let otherLogKey = Session.Key(processID: otherProcess.processID, session: logSession)
         let sut = makeAggregator(applying: [
-            makeEvent(requestStarted(probeSession, "7-1-1"), origin: process, source: .probe, timestamp: 1000),
-            makeEvent(requestStarted(logSession, "LOG-R1"), origin: otherProcess, source: .log, timestamp: 1010),
+            probe(makeRequestStarted(probeSession, "7-1-1"), at: 1000),
+            makeEvent(makeRequestStarted(logSession, "LOG-R1"), origin: otherProcess, source: .log, timestamp: 1010),
         ])
 
         assertSeparate([probeKey, otherLogKey], in: sut)
@@ -56,8 +56,8 @@ final class SessionAggregatorReconciliationTests: XCTestCase {
 
     func test_apply_neverLinksRequestsStartingMoreThanTheWindowApart() {
         let sut = makeAggregator(applying: [
-            makeEvent(requestStarted(probeSession, "7-1-1"), origin: process, source: .probe, timestamp: 1000),
-            makeEvent(requestStarted(logSession, "LOG-R1"), origin: process, source: .log, timestamp: 1301),
+            probe(makeRequestStarted(probeSession, "7-1-1"), at: 1000),
+            log(makeRequestStarted(logSession, "LOG-R1"), at: 1301),
         ])
 
         assertSeparate([probeKey, logKey], in: sut)
@@ -65,8 +65,8 @@ final class SessionAggregatorReconciliationTests: XCTestCase {
 
     func test_apply_neverLinksRequestsWithDifferentTotals() {
         let sut = makeAggregator(applying: [
-            makeEvent(requestCompleted(probeSession, "7-1-1", total: 128), origin: process, source: .probe, timestamp: 2000),
-            makeEvent(requestCompleted(logSession, "LOG-R1", total: 300), origin: process, source: .log, timestamp: 2002),
+            probe(makeRequestCompleted(probeSession, "7-1-1", usage: total(128)), at: 2000),
+            log(makeRequestCompleted(logSession, "LOG-R1", usage: total(300)), at: 2002),
         ])
 
         assertSeparate([probeKey, logKey], in: sut)
@@ -74,30 +74,29 @@ final class SessionAggregatorReconciliationTests: XCTestCase {
 
     func test_apply_neverLinksSessionsWhoseSourcesOverlap() {
         let sut = makeAggregator(applying: [
-            makeEvent(requestStarted(logSession, "LOG-R1"), origin: process, source: .log, timestamp: 1010),
-            makeEvent(.contextExceeded(.init(tokenCount: 4200)), origin: process, source: .probe, timestamp: 1020),
-            makeEvent(requestStarted(probeSession, "7-1-1"), origin: process, source: .probe, timestamp: 1000),
+            log(makeRequestStarted(logSession, "LOG-R1"), at: 1010),
+            probe(.contextExceeded(.init(tokenCount: 4200)), at: 1020),
+            probe(makeRequestStarted(probeSession, "7-1-1"), at: 1000),
         ])
 
         assertSeparate([probeKey, logKey], in: sut)
     }
 
     func test_apply_leavesSessionsApartWhenTwoSessionsHoldTheSameRequest() {
-        let secondProbeKey = Session.Key(processID: process.processID, session: "7-2")
         let sut = makeAggregator(applying: [
-            makeEvent(requestStarted(probeSession, "7-1-1"), origin: process, source: .probe, timestamp: 1000),
-            makeEvent(requestStarted(secondProbeKey.session, "7-2-1"), origin: process, source: .probe, timestamp: 1010),
-            makeEvent(requestStarted(logSession, "LOG-R1"), origin: process, source: .log, timestamp: 1005),
+            probe(makeRequestStarted(probeSession, "7-1-1"), at: 1000),
+            probe(makeRequestStarted(otherProbeSession, "7-2-1"), at: 1010),
+            log(makeRequestStarted(logSession, "LOG-R1"), at: 1005),
         ])
 
-        assertSeparate([probeKey, secondProbeKey, logKey], in: sut)
+        assertSeparate([probeKey, otherProbeKey, logKey], in: sut)
     }
 
     func test_apply_leavesSessionsApartWhenTheRequestMatchesTwoRequestsOfTheOtherSession() {
         let sut = makeAggregator(applying: [
-            makeEvent(requestStarted(probeSession, "7-1-1"), origin: process, source: .probe, timestamp: 1000),
-            makeEvent(requestStarted(probeSession, "7-1-2"), origin: process, source: .probe, timestamp: 1200),
-            makeEvent(requestStarted(logSession, "LOG-R1"), origin: process, source: .log, timestamp: 1010),
+            probe(makeRequestStarted(probeSession, "7-1-1"), at: 1000),
+            probe(makeRequestStarted(probeSession, "7-1-2"), at: 1200),
+            log(makeRequestStarted(logSession, "LOG-R1"), at: 1010),
         ])
 
         assertSeparate([probeKey, logKey], in: sut)
@@ -105,9 +104,9 @@ final class SessionAggregatorReconciliationTests: XCTestCase {
 
     func test_apply_addsALinkedSourcesRequestOnItsOwnWhenItMatchesTwoRequestsOfTheSession() {
         let sut = makeAggregator(applying: linkingRequests + [
-            makeEvent(requestStarted(probeSession, "7-1-2"), origin: process, source: .probe, timestamp: 5000),
-            makeEvent(requestStarted(probeSession, "7-1-3"), origin: process, source: .probe, timestamp: 5200),
-            makeEvent(requestStarted(logSession, "LOG-R2"), origin: process, source: .log, timestamp: 5010),
+            probe(makeRequestStarted(probeSession, "7-1-2"), at: 5000),
+            probe(makeRequestStarted(probeSession, "7-1-3"), at: 5200),
+            log(makeRequestStarted(logSession, "LOG-R2"), at: 5010),
         ])
 
         XCTAssertEqual(sut.session(probeKey)?.requests.map(\.id), ["7-1-1", "7-1-2", "LOG-R2", "7-1-3"])
@@ -115,34 +114,30 @@ final class SessionAggregatorReconciliationTests: XCTestCase {
 
     func test_apply_keepsTheProbeSessionOverOneThatIsNotImplicitAndStartedEarlier() {
         let sut = makeAggregator(applying: [
-            makeEvent(requestStarted(probeSession, "7-1-1"), origin: process, source: .probe, timestamp: 1000),
-            makeEvent(.sessionStarted(.init(session: logSession)), origin: process, source: .log, timestamp: 900),
-            makeEvent(requestStarted(logSession, "LOG-R1"), origin: process, source: .log, timestamp: 1010),
+            probe(makeRequestStarted(probeSession, "7-1-1"), at: 1000),
+            log(.sessionStarted(.init(session: logSession)), at: 900),
+            log(makeRequestStarted(logSession, "LOG-R1"), at: 1010),
         ])
 
         XCTAssertEqual(sut.session(logKey)?.key, probeKey)
     }
 
     func test_apply_withoutAProbeKeepsTheSessionThatIsNotImplicitOverOneThatStartedEarlier() {
-        let sut = makeAggregator(applying: [
-            makeEvent(requestStarted(logSession, "LOG-R1"), origin: process, source: .log, timestamp: 1000),
-            makeEvent(.sessionStarted(.init(session: traceSession)), origin: process, source: .trace, timestamp: 1005),
-            makeEvent(requestStarted(traceSession, "TRACE-R1"), origin: process, source: .trace, timestamp: 1010),
-        ])
-        XCTAssertEqual(sut.session(logKey)?.key, traceKey)
+        let logEvent = log(makeRequestStarted(logSession, "LOG-R1"), at: 1000)
+        let traceEvents = [
+            trace(.sessionStarted(.init(session: traceSession)), at: 1005),
+            trace(makeRequestStarted(traceSession, "TRACE-R1"), at: 1010),
+        ]
 
-        let reversed = makeAggregator(applying: [
-            makeEvent(.sessionStarted(.init(session: traceSession)), origin: process, source: .trace, timestamp: 1005),
-            makeEvent(requestStarted(traceSession, "TRACE-R1"), origin: process, source: .trace, timestamp: 1010),
-            makeEvent(requestStarted(logSession, "LOG-R1"), origin: process, source: .log, timestamp: 1000),
-        ])
-        XCTAssertEqual(reversed.session(logKey)?.key, traceKey)
+        for (label, events) in [("log first", [logEvent] + traceEvents), ("trace first", traceEvents + [logEvent])] {
+            XCTAssertEqual(makeAggregator(applying: events).session(logKey)?.key, traceKey, label)
+        }
     }
 
     func test_apply_amongImplicitSessionsWithoutAProbeKeepsTheOneThatStartedEarlier() {
         let sut = makeAggregator(applying: [
-            makeEvent(requestStarted(traceSession, "TRACE-R1"), origin: process, source: .trace, timestamp: 1000),
-            makeEvent(requestStarted(logSession, "LOG-R1"), origin: process, source: .log, timestamp: 1010),
+            trace(makeRequestStarted(traceSession, "TRACE-R1"), at: 1000),
+            log(makeRequestStarted(logSession, "LOG-R1"), at: 1010),
         ])
 
         XCTAssertEqual(sut.session(logKey)?.key, traceKey)
@@ -150,8 +145,8 @@ final class SessionAggregatorReconciliationTests: XCTestCase {
 
     func test_apply_amongImplicitSessionsStartedTogetherWithoutAProbeKeepsTheOneWhoseKeySortsFirst() {
         let sut = makeAggregator(applying: [
-            makeEvent(requestStarted(logSession, "LOG-R1"), origin: process, source: .log, timestamp: 1000),
-            makeEvent(requestStarted(traceSession, "TRACE-R1"), origin: process, source: .trace, timestamp: 1000),
+            log(makeRequestStarted(logSession, "LOG-R1"), at: 1000),
+            trace(makeRequestStarted(traceSession, "TRACE-R1"), at: 1000),
         ])
 
         XCTAssertLessThan(logKey.description, traceKey.description)
@@ -162,11 +157,11 @@ final class SessionAggregatorReconciliationTests: XCTestCase {
         let probeProcess = Event.Origin(udid: "SIM-A", pid: 7, process: "ProbeApp")
         let logProcess = Event.Origin(udid: "SIM-A", pid: 7, bundleID: "com.example.App", process: "LogApp")
         let sut = makeAggregator(applying: [
-            makeEvent(requestStarted(probeSession, "7-1-1"), origin: probeProcess, source: .probe, timestamp: 1000),
+            makeEvent(makeRequestStarted(probeSession, "7-1-1"), origin: probeProcess, source: .probe, timestamp: 1000),
             makeEvent(.sessionStarted(.init(session: logSession, model: "system", contextSize: 4096, toolCount: 3, instructionsTokens: 67)), origin: logProcess, source: .log, timestamp: 800),
             makeEvent(.setupMeasured(.init(session: logSession, toolDefinitions: 286, outputFormat: 50, exactness: .counted)), origin: logProcess, source: .log, timestamp: 810),
             makeEvent(.sessionEnded(.init(session: logSession)), origin: logProcess, source: .log, timestamp: 1005),
-            makeEvent(requestStarted(logSession, "LOG-R1"), origin: logProcess, source: .log, timestamp: 1010),
+            makeEvent(makeRequestStarted(logSession, "LOG-R1"), origin: logProcess, source: .log, timestamp: 1010),
         ])
 
         let session = sut.session(probeKey)
@@ -189,14 +184,14 @@ final class SessionAggregatorReconciliationTests: XCTestCase {
 
     func test_apply_foldKeepsWhatTheKeptSessionHas() {
         let sut = makeAggregator(applying: [
-            makeEvent(.sessionStarted(.init(session: probeSession, model: "probe", contextSize: 4096, toolCount: 2, instructionsTokens: 100)), origin: process, source: .probe, timestamp: 900),
-            makeEvent(.setupMeasured(.init(session: probeSession, toolDefinitions: 10, outputFormat: 5, exactness: .counted)), origin: process, source: .probe, timestamp: 905),
-            makeEvent(.sessionEnded(.init(session: probeSession)), origin: process, source: .probe, timestamp: 1500),
-            makeEvent(requestStarted(probeSession, "7-1-1"), origin: process, source: .probe, timestamp: 1000),
-            makeEvent(.sessionStarted(.init(session: logSession, model: "log", contextSize: 8192, toolCount: 3, instructionsTokens: 67)), origin: process, source: .log, timestamp: 950),
-            makeEvent(.setupMeasured(.init(session: logSession, toolDefinitions: 286, outputFormat: 50, exactness: .counted)), origin: process, source: .log, timestamp: 960),
-            makeEvent(.sessionEnded(.init(session: logSession)), origin: process, source: .log, timestamp: 1400),
-            makeEvent(requestStarted(logSession, "LOG-R1"), origin: process, source: .log, timestamp: 1010),
+            probe(.sessionStarted(.init(session: probeSession, model: "probe", contextSize: 4096, toolCount: 2, instructionsTokens: 100)), at: 900),
+            probe(.setupMeasured(.init(session: probeSession, toolDefinitions: 10, outputFormat: 5, exactness: .counted)), at: 905),
+            probe(.sessionEnded(.init(session: probeSession)), at: 1500),
+            probe(makeRequestStarted(probeSession, "7-1-1"), at: 1000),
+            log(.sessionStarted(.init(session: logSession, model: "log", contextSize: 8192, toolCount: 3, instructionsTokens: 67)), at: 950),
+            log(.setupMeasured(.init(session: logSession, toolDefinitions: 286, outputFormat: 50, exactness: .counted)), at: 960),
+            log(.sessionEnded(.init(session: logSession)), at: 1400),
+            log(makeRequestStarted(logSession, "LOG-R1"), at: 1010),
         ])
 
         let session = sut.session(logKey)
@@ -215,25 +210,25 @@ final class SessionAggregatorReconciliationTests: XCTestCase {
 
     func test_apply_foldTakesTheMergedOverflowOnlyForItsTokenCountAndFillsTheContextSize() {
         let withoutCount = makeAggregator(applying: [
-            makeEvent(.contextExceeded(.init(session: probeSession, contextSize: 4096)), origin: process, source: .probe, timestamp: 1001),
-            makeEvent(.contextExceeded(.init(session: logSession, tokenCount: 4102)), origin: process, source: .log, timestamp: 990),
+            probe(.contextExceeded(.init(session: probeSession, contextSize: 4096)), at: 1001),
+            log(.contextExceeded(.init(session: logSession, tokenCount: 4102)), at: 990),
         ] + linkingRequests)
         XCTAssertEqual(withoutCount.session(probeKey)?.overflow, Session.Overflow(tokenCount: 4102, contextSize: 4096, timestamp: 990))
 
         let withCount = makeAggregator(applying: [
-            makeEvent(.contextExceeded(.init(session: probeSession, tokenCount: 4099)), origin: process, source: .probe, timestamp: 990),
-            makeEvent(.contextExceeded(.init(session: logSession, tokenCount: 4102, contextSize: 4096)), origin: process, source: .log, timestamp: 1001),
+            probe(.contextExceeded(.init(session: probeSession, tokenCount: 4099)), at: 990),
+            log(.contextExceeded(.init(session: logSession, tokenCount: 4102, contextSize: 4096)), at: 1001),
         ] + linkingRequests)
         XCTAssertEqual(withCount.session(probeKey)?.overflow, Session.Overflow(tokenCount: 4099, contextSize: 4096, timestamp: 990))
 
         let neitherCount = makeAggregator(applying: [
-            makeEvent(.contextExceeded(.init(session: probeSession, contextSize: 4096)), origin: process, source: .probe, timestamp: 1001),
-            makeEvent(.contextExceeded(.init(session: logSession)), origin: process, source: .log, timestamp: 990),
+            probe(.contextExceeded(.init(session: probeSession, contextSize: 4096)), at: 1001),
+            log(.contextExceeded(.init(session: logSession)), at: 990),
         ] + linkingRequests)
         XCTAssertEqual(neitherCount.session(probeKey)?.overflow, Session.Overflow(contextSize: 4096, timestamp: 1001))
 
         let onlyMerged = makeAggregator(applying: [
-            makeEvent(.contextExceeded(.init(session: logSession, contextSize: 4096)), origin: process, source: .log, timestamp: 990),
+            log(.contextExceeded(.init(session: logSession, contextSize: 4096)), at: 990),
         ] + linkingRequests)
         XCTAssertEqual(onlyMerged.session(probeKey)?.overflow, Session.Overflow(contextSize: 4096, timestamp: 990))
     }
@@ -247,8 +242,8 @@ final class SessionAggregatorReconciliationTests: XCTestCase {
 
         for (probeAt, logAt, expected) in cases {
             let sut = makeAggregator(applying: [
-                makeEvent(.transcriptMeasured(.init(session: probeSession, tokens: 500, exactness: .counted)), origin: process, source: .probe, timestamp: probeAt),
-                makeEvent(.transcriptMeasured(.init(session: logSession, tokens: 600, exactness: .counted)), origin: process, source: .log, timestamp: logAt),
+                probe(makeTranscriptMeasured(probeSession, tokens: 500), at: probeAt),
+                log(makeTranscriptMeasured(logSession, tokens: 600), at: logAt),
             ] + linkingRequests)
 
             XCTAssertEqual(sut.session(probeKey)?.contextTokens, expected, "probe at \(probeAt), log at \(logAt)")
@@ -257,11 +252,11 @@ final class SessionAggregatorReconciliationTests: XCTestCase {
 
     func test_apply_unattributedOverflowAfterAFoldCountsTheMergedSessionsLaterActivity() {
         let sut = makeAggregator(applying: [
-            makeEvent(requestStarted(probeSession, "7-1-1"), origin: process, source: .probe, timestamp: 1000),
-            makeEvent(transcriptMeasured(otherProbeSession), origin: process, source: .probe, timestamp: 2000),
-            makeEvent(transcriptMeasured(logSession), origin: process, source: .log, timestamp: 2000),
-            makeEvent(requestStarted(logSession, "LOG-R1"), origin: process, source: .log, timestamp: 1010),
-            makeEvent(.contextExceeded(.init(tokenCount: 4200)), origin: process, source: .probe, timestamp: 2100),
+            probe(makeRequestStarted(probeSession, "7-1-1"), at: 1000),
+            probe(makeTranscriptMeasured(otherProbeSession), at: 2000),
+            log(makeTranscriptMeasured(logSession), at: 2000),
+            log(makeRequestStarted(logSession, "LOG-R1"), at: 1010),
+            probe(.contextExceeded(.init(tokenCount: 4200)), at: 2100),
         ])
 
         XCTAssertEqual(sut.session(probeKey)?.hasOverflowed, true)
@@ -270,11 +265,11 @@ final class SessionAggregatorReconciliationTests: XCTestCase {
 
     func test_apply_unattributedOverflowAfterAFoldIgnoresTheMergedSessionsEarlierActivity() {
         let sut = makeAggregator(applying: [
-            makeEvent(transcriptMeasured(probeSession), origin: process, source: .probe, timestamp: 2000),
-            makeEvent(requestStarted(probeSession, "7-1-1"), origin: process, source: .probe, timestamp: 1000),
-            makeEvent(transcriptMeasured(otherProbeSession), origin: process, source: .probe, timestamp: 2000),
-            makeEvent(requestStarted(logSession, "LOG-R1"), origin: process, source: .log, timestamp: 1010),
-            makeEvent(.contextExceeded(.init(tokenCount: 4200)), origin: process, source: .probe, timestamp: 2100),
+            probe(makeTranscriptMeasured(probeSession), at: 2000),
+            probe(makeRequestStarted(probeSession, "7-1-1"), at: 1000),
+            probe(makeTranscriptMeasured(otherProbeSession), at: 2000),
+            log(makeRequestStarted(logSession, "LOG-R1"), at: 1010),
+            probe(.contextExceeded(.init(tokenCount: 4200)), at: 2100),
         ])
 
         XCTAssertEqual(sut.session(probeKey)?.hasOverflowed, false)
@@ -283,27 +278,27 @@ final class SessionAggregatorReconciliationTests: XCTestCase {
 
     func test_apply_foldMovesTheMergedSessionsRequestsIntoTheKeptOne() {
         var sut = makeAggregator(applying: [
-            makeEvent(requestStarted(probeSession, "7-1-1"), origin: process, source: .probe, timestamp: 1000),
-            makeEvent(requestStarted(logSession, "LOG-R0"), origin: process, source: .log, timestamp: 500),
-            makeEvent(requestStarted(logSession, "LOG-R1"), origin: process, source: .log, timestamp: 1010),
+            probe(makeRequestStarted(probeSession, "7-1-1"), at: 1000),
+            log(makeRequestStarted(logSession, "LOG-R0"), at: 500),
+            log(makeRequestStarted(logSession, "LOG-R1"), at: 1010),
         ])
         XCTAssertEqual(sut.session(probeKey)?.requests.map(\.id), ["LOG-R0", "7-1-1"])
         XCTAssertEqual(sut.session(probeKey)?.requests.map(\.sources), [[.log], [.log, .probe]])
 
-        _ = sut.apply(makeEvent(requestCompleted(logSession, "LOG-R1", total: 100), origin: process, source: .log, timestamp: 9000))
+        _ = sut.apply(log(makeRequestCompleted(logSession, "LOG-R1", usage: total(100)), at: 9000))
 
         XCTAssertEqual(sut.session(probeKey)?.requests.map(\.completedAt), [nil, 9000])
     }
 
     func test_apply_foldOfAFoldedSessionKeepsEveryKeyAndAliasPointingAtTheKeptSession() {
         var sut = makeAggregator(applying: [
-            makeEvent(requestStarted(logSession, "LOG-R1"), origin: process, source: .log, timestamp: 1000),
-            makeEvent(requestStarted(traceSession, "TRACE-R1"), origin: process, source: .trace, timestamp: 1005),
+            log(makeRequestStarted(logSession, "LOG-R1"), at: 1000),
+            trace(makeRequestStarted(traceSession, "TRACE-R1"), at: 1005),
         ])
         XCTAssertEqual(sut.session(traceKey)?.key, logKey)
 
-        _ = sut.apply(makeEvent(requestStarted(probeSession, "7-1-1"), origin: process, source: .probe, timestamp: 1002))
-        _ = sut.apply(makeEvent(requestCompleted(traceSession, "TRACE-R1", total: 100), origin: process, source: .trace, timestamp: 9000))
+        _ = sut.apply(probe(makeRequestStarted(probeSession, "7-1-1"), at: 1002))
+        _ = sut.apply(trace(makeRequestCompleted(traceSession, "TRACE-R1", usage: total(100)), at: 9000))
 
         let session = sut.session(traceKey)
         XCTAssertEqual(session?.key, probeKey)
@@ -315,14 +310,14 @@ final class SessionAggregatorReconciliationTests: XCTestCase {
 
     func test_apply_storesEachRequestUnderTheKeptSessionsOwnIdInEitherArrivalOrder() {
         let probeEvents = [
-            makeEvent(requestStarted(probeSession, "7-1-1"), origin: process, source: .probe, timestamp: 1000),
-            makeEvent(requestCompleted(probeSession, "7-1-1", total: 100), origin: process, source: .probe, timestamp: 2000),
-            makeEvent(requestStarted(probeSession, "7-1-2"), origin: process, source: .probe, timestamp: 5004),
+            probe(makeRequestStarted(probeSession, "7-1-1"), at: 1000),
+            probe(makeRequestCompleted(probeSession, "7-1-1", usage: total(100)), at: 2000),
+            probe(makeRequestStarted(probeSession, "7-1-2"), at: 5004),
         ]
         let logEvents = [
-            makeEvent(requestStarted(logSession, "LOG-R1"), origin: process, source: .log, timestamp: 1010),
-            makeEvent(requestCompleted(logSession, "LOG-R1", total: 100), origin: process, source: .log, timestamp: 2001),
-            makeEvent(requestStarted(logSession, "LOG-R2"), origin: process, source: .log, timestamp: 5000),
+            log(makeRequestStarted(logSession, "LOG-R1"), at: 1010),
+            log(makeRequestCompleted(logSession, "LOG-R1", usage: total(100)), at: 2001),
+            log(makeRequestStarted(logSession, "LOG-R2"), at: 5000),
         ]
         let interleaved = [probeEvents[0], logEvents[0], probeEvents[1], logEvents[1], logEvents[2], probeEvents[2]]
 
@@ -336,12 +331,12 @@ final class SessionAggregatorReconciliationTests: XCTestCase {
 
     func test_apply_renamingAStoredRequestRepointsTheAliasesOfItsOldId() {
         let sut = makeAggregator(applying: [
-            makeEvent(requestStarted(logSession, "LOG-R1"), origin: process, source: .log, timestamp: 1000),
-            makeEvent(requestStarted(traceSession, "TRACE-R1"), origin: process, source: .trace, timestamp: 1005),
-            makeEvent(requestStarted(logSession, "LOG-R2"), origin: process, source: .log, timestamp: 5000),
-            makeEvent(requestStarted(traceSession, "TRACE-R2"), origin: process, source: .trace, timestamp: 5003),
-            makeEvent(requestStarted(probeSession, "7-1-1"), origin: process, source: .probe, timestamp: 1002),
-            makeEvent(requestStarted(probeSession, "7-1-2"), origin: process, source: .probe, timestamp: 5004),
+            log(makeRequestStarted(logSession, "LOG-R1"), at: 1000),
+            trace(makeRequestStarted(traceSession, "TRACE-R1"), at: 1005),
+            log(makeRequestStarted(logSession, "LOG-R2"), at: 5000),
+            trace(makeRequestStarted(traceSession, "TRACE-R2"), at: 5003),
+            probe(makeRequestStarted(probeSession, "7-1-1"), at: 1002),
+            probe(makeRequestStarted(probeSession, "7-1-2"), at: 5004),
         ])
 
         let session = sut.session(probeKey)
@@ -351,17 +346,10 @@ final class SessionAggregatorReconciliationTests: XCTestCase {
 
     // MARK: - Helpers
 
-    private let otherProbeSession: SessionID = "7-2"
-    private var otherProbeKey: Session.Key { Session.Key(processID: process.processID, session: otherProbeSession) }
-
-    private func transcriptMeasured(_ session: SessionID) -> Event.Payload {
-        .transcriptMeasured(.init(session: session, tokens: 100, exactness: .counted))
-    }
-
     private var linkingRequests: [Event] {
         [
-            makeEvent(requestStarted(probeSession, "7-1-1"), origin: process, source: .probe, timestamp: 1000),
-            makeEvent(requestStarted(logSession, "LOG-R1"), origin: process, source: .log, timestamp: 1010),
+            probe(makeRequestStarted(probeSession, "7-1-1"), at: 1000),
+            log(makeRequestStarted(logSession, "LOG-R1"), at: 1010),
         ]
     }
 
@@ -378,12 +366,22 @@ final class SessionAggregatorReconciliationTests: XCTestCase {
     private var logKey: Session.Key { Session.Key(processID: process.processID, session: logSession) }
     private let traceSession: SessionID = "TRACE-S1"
     private var traceKey: Session.Key { Session.Key(processID: process.processID, session: traceSession) }
+    private let otherProbeSession: SessionID = "7-2"
+    private var otherProbeKey: Session.Key { Session.Key(processID: process.processID, session: otherProbeSession) }
 
-    private func requestStarted(_ session: SessionID, _ request: RequestID) -> Event.Payload {
-        .requestStarted(.init(session: session, request: request))
+    private func probe(_ payload: Event.Payload, at timestamp: Double) -> Event {
+        makeEvent(payload, origin: process, source: .probe, timestamp: timestamp)
     }
 
-    private func requestCompleted(_ session: SessionID, _ request: RequestID, total: Int) -> Event.Payload {
-        .requestCompleted(.init(session: session, request: request, usage: .init(total: total, exactness: .exact)))
+    private func log(_ payload: Event.Payload, at timestamp: Double) -> Event {
+        makeEvent(payload, origin: process, source: .log, timestamp: timestamp)
+    }
+
+    private func trace(_ payload: Event.Payload, at timestamp: Double) -> Event {
+        makeEvent(payload, origin: process, source: .trace, timestamp: timestamp)
+    }
+
+    private func total(_ total: Int) -> Event.TokenUsage {
+        Event.TokenUsage(total: total, exactness: .exact)
     }
 }

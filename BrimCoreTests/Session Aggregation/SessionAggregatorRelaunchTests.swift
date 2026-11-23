@@ -123,7 +123,7 @@ final class SessionAggregatorRelaunchTests: XCTestCase {
     func test_apply_newProcessEndsASessionWhoseBundleIDArrivedOnALaterEvent() {
         let sut = makeAggregator(applying: [
             makeEvent(requestStarted(oldSession), origin: .init(udid: "SIM-A", pid: 1), timestamp: 10),
-            makeEvent(.transcriptMeasured(.init(session: oldSession.session, tokens: 100, exactness: .counted)), origin: oldProcess, timestamp: 15),
+            makeEvent(makeTranscriptMeasured(oldSession.session), origin: oldProcess, timestamp: 15),
             makeEvent(requestStarted(newSession), origin: newProcess, timestamp: 20),
         ])
 
@@ -138,6 +138,6 @@ final class SessionAggregatorRelaunchTests: XCTestCase {
     private let newSession = Session.Key(udid: "SIM-A", pid: 2, session: "2-1")
 
     private func requestStarted(_ key: Session.Key) -> Event.Payload {
-        .requestStarted(.init(session: key.session, request: RequestID(rawValue: "\(key.session.rawValue)-1")))
+        makeRequestStarted(key.session, RequestID(rawValue: "\(key.session.rawValue)-1"))
     }
 }

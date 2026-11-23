@@ -1,7 +1,7 @@
 import XCTest
 import BrimCore
 
-/// The M2 demo run on iOS 27.1: one request without the probe (pid 34313), then the app relaunched with the probe
+/// A recorded demo run on iOS 27.1: one request without the probe (pid 34313), then the app relaunched with the probe
 /// (pid 34376) and a multi-turn conversation seen by both the log and the probe.
 final class SessionAggregatorDemoRunTests: XCTestCase {
     func test_demoRun_showsTheRelaunchedConversationOnceWhicheverSourceArrivesFirst() throws {
