@@ -51,6 +51,9 @@ public struct SessionInsights: Sendable, Hashable {
     public let turnsLeft: Int?
     /// The context bar's parts in order, summing to the context size; empty while the context or its size is unknown.
     public let parts: [Segment]
+    /// The number of the request that ran out of context: the last one that started by the overflow,
+    /// since the overflow does not say which.
+    public let overflowRequest: Int?
 
     public init(session: Session) {
         var rows: [Row] = []
@@ -76,6 +79,9 @@ public struct SessionInsights: Sendable, Hashable {
             turnsLeft = nil
         }
         parts = Self.parts(of: session)
+        overflowRequest = session.overflow.flatMap { overflow in
+            rows.last { $0.request.startedAt <= overflow.timestamp }?.number
+        }
     }
 }
 

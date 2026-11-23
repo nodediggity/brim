@@ -87,7 +87,7 @@ final class SessionInsightsTests: XCTestCase {
     }
 
     func test_overflow_leavesNoTokensAndNoTurns() {
-        let sut = makeSUT(tripPlanner, context: 4308, overflow: Session.Overflow(tokenCount: 4308, contextSize: 4096, timestamp: 100))
+        let sut = makeSUT(tripPlanner, context: 4308, overflow: overflow(at: 100))
 
         XCTAssertEqual(sut.tokensLeft?.count, 0)
         XCTAssertNil(sut.turnsLeft)
@@ -175,6 +175,22 @@ final class SessionInsightsTests: XCTestCase {
         XCTAssertEqual(makeSUT(tripPlanner, context: 2618, contextSize: nil).parts, [])
     }
 
+    func test_overflowRequest_isTheLastRequestStartedByTheOverflow() {
+        XCTAssertEqual(makeSUT(tripPlanner, overflow: overflow(at: 55)).overflowRequest, 5)
+        XCTAssertEqual(makeSUT(tripPlanner, overflow: overflow(at: 30)).overflowRequest, 3, "started at the overflow")
+    }
+
+    func test_overflowRequest_leavesOutRequestsStartedAfterTheOverflow() {
+        let sut = makeSUT(tripPlanner, overflow: overflow(at: 35))
+
+        XCTAssertEqual(sut.overflowRequest, 3)
+    }
+
+    func test_overflowRequest_isNoneWithoutAnOverflowOrARequestStartedByIt() {
+        XCTAssertNil(makeSUT(tripPlanner).overflowRequest)
+        XCTAssertNil(makeSUT(tripPlanner, overflow: overflow(at: 5)).overflowRequest)
+    }
+
     // MARK: - Helpers
 
     /// The trip planner: five exact requests in a 4096-token context, totals 1277, 1526, 1798, 2086 and 2618.
@@ -210,4 +226,8 @@ private func total(_ total: Int) -> Event.TokenUsage {
 
 private func segment(_ part: SessionInsights.Part, _ count: Int, _ exactness: Event.Exactness = .exact) -> SessionInsights.Segment {
     SessionInsights.Segment(part: part, tokens: SessionInsights.Tokens(count: count, exactness: exactness))
+}
+
+private func overflow(at timestamp: Double) -> Session.Overflow {
+    Session.Overflow(tokenCount: 4308, contextSize: 4096, timestamp: timestamp)
 }
