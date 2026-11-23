@@ -24,6 +24,21 @@ public struct SessionInsights: Sendable, Hashable {
         }
     }
 
+    /// One part of the context bar. Only the parts there are numbers for.
+    public enum Part: Sendable, Hashable, CaseIterable {
+        case instructions, toolDefinitions, outputFormat, earlierTurns, latestResponse, free
+    }
+
+    public struct Segment: Sendable, Hashable {
+        public let part: Part
+        public let tokens: Tokens
+
+        public init(part: Part, tokens: Tokens) {
+            self.part = part
+            self.tokens = tokens
+        }
+    }
+
     public let rows: [Row]
     /// The turn that grew the context most, the earliest on a tie, once there are two turns to compare.
     public let largestGrowth: Row?
@@ -34,6 +49,8 @@ public struct SessionInsights: Sendable, Hashable {
     /// An estimate: how many more requests fit at the average growth. None once the session has overflowed,
     /// or when there are too many for an `Int`.
     public let turnsLeft: Int?
+    /// The context bar's parts in order, summing to the context size; empty while the context or its size is unknown.
+    public let parts: [Segment]
 
     public init(session: Session) {
         var rows: [Row] = []
@@ -58,6 +75,38 @@ public struct SessionInsights: Sendable, Hashable {
         } else {
             turnsLeft = nil
         }
+        parts = Self.parts(of: session)
+    }
+}
+
+extension SessionInsights {
+    /// The measured setup parts first, each capped by what is left of the context used; then the rest of the context used,
+    /// with the latest response apart when the context is that request's total; then the free space.
+    private static func parts(of session: Session) -> [Segment] {
+        guard let context = session.context, let size = session.contextSize else { return [] }
+        let used = min(context.tokens, size)
+        var left = used
+        var parts: [Segment] = []
+        let setup = [
+            (Part.instructions, session.instructionsTokens),
+            (.toolDefinitions, session.toolDefinitionsTokens),
+            (.outputFormat, session.outputFormatTokens),
+        ]
+        for (part, value) in setup {
+            let tokens = min(value ?? 0, left)
+            guard tokens > 0 else { continue }
+            parts.append(Segment(part: part, tokens: Tokens(count: tokens, exactness: .counted)))
+            left -= tokens
+        }
+
+        let latest = session.requests.last { $0.usage?.effectiveTotal != nil }?.usage
+        let latestResponse = latest?.effectiveTotal == context.tokens ? min(latest?.output ?? 0, left) : 0
+        parts.append(Segment(part: .earlierTurns, tokens: Tokens(count: left - latestResponse, exactness: context.exactness)))
+        if latestResponse > 0 {
+            parts.append(Segment(part: .latestResponse, tokens: Tokens(count: latestResponse, exactness: context.exactness)))
+        }
+        parts.append(Segment(part: .free, tokens: Tokens(count: size - used, exactness: context.exactness)))
+        return parts
     }
 }
 

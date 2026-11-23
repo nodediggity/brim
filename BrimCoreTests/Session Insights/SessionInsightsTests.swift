@@ -117,6 +117,64 @@ final class SessionInsightsTests: XCTestCase {
         XCTAssertNil(sut.turnsLeft)
     }
 
+    func test_parts_asInTheTripPlannerWithInstructions() {
+        let sut = makeSUT(tripPlanner, context: 2618, instructions: 412)
+
+        XCTAssertEqual(sut.parts, [
+            segment(.instructions, 412, .counted),
+            segment(.earlierTurns, 2064),
+            segment(.latestResponse, 142),
+            segment(.free, 1478),
+        ])
+    }
+
+    func test_parts_leaveOutSetupPartsWithoutNumbers() {
+        let sut = makeSUT(tripPlanner, context: 2618)
+
+        XCTAssertEqual(sut.parts.map(\.part), [.earlierTurns, .latestResponse, .free])
+    }
+
+    func test_parts_showEverySetupPartMeasured() {
+        let sut = makeSUT(tripPlanner, context: 2618, instructions: 412, toolDefinitions: 286, outputFormat: 341)
+
+        XCTAssertEqual(sut.parts, [
+            segment(.instructions, 412, .counted),
+            segment(.toolDefinitions, 286, .counted),
+            segment(.outputFormat, 341, .counted),
+            segment(.earlierTurns, 1437),
+            segment(.latestResponse, 142),
+            segment(.free, 1478),
+        ])
+    }
+
+    func test_parts_areCappedByWhatIsLeftOfTheContextUsed() {
+        let sut = makeSUT([exact(100, 20)], context: 120, instructions: 90, toolDefinitions: 50)
+
+        XCTAssertEqual(sut.parts, [
+            segment(.instructions, 90, .counted),
+            segment(.toolDefinitions, 30, .counted),
+            segment(.earlierTurns, 0),
+            segment(.free, 3976),
+        ])
+    }
+
+    func test_parts_haveNoLatestResponseWhenTheContextIsNotTheLastRequestsTotal() {
+        let sut = makeSUT(tripPlanner, context: 2700, exactness: .estimated)
+
+        XCTAssertEqual(sut.parts, [segment(.earlierTurns, 2700, .estimated), segment(.free, 1396, .estimated)])
+    }
+
+    func test_parts_leaveNoFreeSpaceWhenTheContextIsAboveItsSize() {
+        let sut = makeSUT(tripPlanner, context: 4308)
+
+        XCTAssertEqual(sut.parts, [segment(.earlierTurns, 4096), segment(.free, 0)])
+    }
+
+    func test_parts_areEmptyWithoutAContextOrASize() {
+        XCTAssertEqual(makeSUT(tripPlanner).parts, [])
+        XCTAssertEqual(makeSUT(tripPlanner, context: 2618, contextSize: nil).parts, [])
+    }
+
     // MARK: - Helpers
 
     /// The trip planner: five exact requests in a 4096-token context, totals 1277, 1526, 1798, 2086 and 2618.
@@ -127,9 +185,15 @@ final class SessionInsightsTests: XCTestCase {
         context: Int? = nil,
         exactness: Event.Exactness = .exact,
         contextSize: Int? = 4096,
-        overflow: Session.Overflow? = nil
+        overflow: Session.Overflow? = nil,
+        instructions: Int? = nil,
+        toolDefinitions: Int? = nil,
+        outputFormat: Int? = nil
     ) -> SessionInsights {
         var session = makeSessionWithRequests(usages, contextSize: contextSize)
+        session.instructionsTokens = instructions
+        session.toolDefinitionsTokens = toolDefinitions
+        session.outputFormatTokens = outputFormat
         session.context = context.map { Session.Context(tokens: $0, exactness: exactness, basis: .request, timestamp: 100) }
         session.overflow = overflow
         return SessionInsights(session: session)
@@ -142,4 +206,8 @@ private func exact(_ input: Int, _ output: Int) -> Event.TokenUsage {
 
 private func total(_ total: Int) -> Event.TokenUsage {
     Event.TokenUsage(total: total, exactness: .exact)
+}
+
+private func segment(_ part: SessionInsights.Part, _ count: Int, _ exactness: Event.Exactness = .exact) -> SessionInsights.Segment {
+    SessionInsights.Segment(part: part, tokens: SessionInsights.Tokens(count: count, exactness: exactness))
 }
