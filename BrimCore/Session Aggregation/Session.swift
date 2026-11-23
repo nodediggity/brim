@@ -126,9 +126,9 @@ extension Session {
             toolCount = payload.toolCount ?? toolCount
             outputFormatTokens = payload.outputFormat ?? outputFormatTokens
         case let .requestStarted(payload):
-            resolve(Request(reporting: payload, at: event.timestamp, from: event.source))
+            resolve(Request(reporting: payload, at: event.timestamp, from: event.source), isOwn: payload.session == key.session)
         case let .requestCompleted(payload):
-            resolve(Request(reporting: payload, at: event.timestamp, from: event.source))
+            resolve(Request(reporting: payload, at: event.timestamp, from: event.source), isOwn: payload.session == key.session)
             contextSize = contextSize ?? payload.contextSize
             if let usage = payload.usage, let tokens = usage.effectiveTotal {
                 offer(Context(tokens: tokens, exactness: usage.exactness, basis: .request, timestamp: event.timestamp))
@@ -161,10 +161,12 @@ extension Session {
         return requests.first { $0.id == id }
     }
 
-    /// Merges one event's report of a request into the request it reports: the one with its id or aliased by it,
-    /// else the only request it is another source's report of, which its id then aliases. Otherwise adds it.
+    /// Merges one report of a request into the request it reports: the one with its id or aliased by it,
+    /// else the only request it is another source's report of. Otherwise adds it.
+    /// A matched request is stored under the id of the report made under this session's own key, so the stored ids
+    /// don't depend on arrival order; the other id becomes an alias.
     /// The requests stay in start order: a request whose start the report lowers moves.
-    mutating func resolve(_ report: Request) {
+    mutating func resolve(_ report: Request, isOwn: Bool) {
         let id = requestAliases[report.id] ?? report.id
         if let index = requests.firstIndex(where: { $0.id == id }) {
             return merge(report, at: index)
@@ -173,8 +175,21 @@ extension Session {
         guard matches.count == 1, let index = matches.first else {
             return insertInStartOrder(report)
         }
-        requestAliases[report.id] = requests[index].id
+        if isOwn {
+            renameRequest(at: index, to: report.id)
+        } else {
+            requestAliases[report.id] = requests[index].id
+        }
         merge(report, at: index)
+    }
+
+    private mutating func renameRequest(at index: Int, to newID: RequestID) {
+        let oldID = requests[index].id
+        requests[index].id = newID
+        for (alias, target) in requestAliases where target == oldID {
+            requestAliases[alias] = newID
+        }
+        requestAliases[oldID] = newID
     }
 
     private mutating func merge(_ report: Request, at index: Int) {

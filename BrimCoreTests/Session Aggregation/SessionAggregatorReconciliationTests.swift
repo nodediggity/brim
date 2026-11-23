@@ -282,6 +282,42 @@ final class SessionAggregatorReconciliationTests: XCTestCase {
         XCTAssertEqual(sut.mergedKeys(into: logKey), [])
     }
 
+    func test_apply_storesEachRequestUnderTheKeptSessionsOwnIdInEitherArrivalOrder() {
+        let probeEvents = [
+            makeEvent(requestStarted(probeSession, "7-1-1"), origin: process, source: .probe, timestamp: 1000),
+            makeEvent(requestCompleted(probeSession, "7-1-1", total: 100), origin: process, source: .probe, timestamp: 2000),
+            makeEvent(requestStarted(probeSession, "7-1-2"), origin: process, source: .probe, timestamp: 5004),
+        ]
+        let logEvents = [
+            makeEvent(requestStarted(logSession, "LOG-R1"), origin: process, source: .log, timestamp: 1010),
+            makeEvent(requestCompleted(logSession, "LOG-R1", total: 100), origin: process, source: .log, timestamp: 2001),
+            makeEvent(requestStarted(logSession, "LOG-R2"), origin: process, source: .log, timestamp: 5000),
+        ]
+        let interleaved = [probeEvents[0], logEvents[0], probeEvents[1], logEvents[1], logEvents[2], probeEvents[2]]
+
+        for (label, events) in [("interleaved", interleaved), ("probe first", probeEvents + logEvents), ("log first", logEvents + probeEvents)] {
+            let session = makeAggregator(applying: events).session(probeKey)
+
+            XCTAssertEqual(session?.requests.map(\.id), ["7-1-1", "7-1-2"], label)
+            XCTAssertEqual(session?.requestAliases, ["LOG-R1": "7-1-1", "LOG-R2": "7-1-2"], label)
+        }
+    }
+
+    func test_apply_renamingAStoredRequestRepointsTheAliasesOfItsOldId() {
+        let sut = makeAggregator(applying: [
+            makeEvent(requestStarted(logSession, "LOG-R1"), origin: process, source: .log, timestamp: 1000),
+            makeEvent(requestStarted(traceSession, "TRACE-R1"), origin: process, source: .trace, timestamp: 1005),
+            makeEvent(requestStarted(logSession, "LOG-R2"), origin: process, source: .log, timestamp: 5000),
+            makeEvent(requestStarted(traceSession, "TRACE-R2"), origin: process, source: .trace, timestamp: 5003),
+            makeEvent(requestStarted(probeSession, "7-1-1"), origin: process, source: .probe, timestamp: 1002),
+            makeEvent(requestStarted(probeSession, "7-1-2"), origin: process, source: .probe, timestamp: 5004),
+        ])
+
+        let session = sut.session(probeKey)
+        XCTAssertEqual(session?.requests.map(\.id), ["7-1-1", "7-1-2"])
+        XCTAssertEqual(session?.requestAliases, ["LOG-R1": "7-1-1", "TRACE-R1": "7-1-1", "LOG-R2": "7-1-2", "TRACE-R2": "7-1-2"])
+    }
+
     // MARK: - Helpers
 
     private let otherProbeSession: SessionID = "7-2"
