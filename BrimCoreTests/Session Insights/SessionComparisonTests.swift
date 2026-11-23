@@ -361,6 +361,22 @@ final class SessionComparisonTests: XCTestCase {
             "Both runs use 2.618 tokens after 5 requests. Instructions changed by +1.050 tokens (1.400 \u{2192} 2.450).")
     }
 
+    func test_hugeCounts_giveDeltasAndADifferenceWithoutTrapping() {
+        let sut = makeSUT(a: [exact(Int.max, 0)], b: [exact(0, 0)])
+
+        XCTAssertEqual(sut.rows.map(\.delta), [tokens(-Int.max)])
+        XCTAssertEqual(sut.difference, tokens(-Int.max))
+        XCTAssertEqual(sut.relativeDifference, -1)
+    }
+
+    func test_turnsLeft_isNoneWhenTooLargeForAnInteger() {
+        let session = makeMeasuredSession(tokens: nil, contextSize: Int.max, requests: makeCompletedRequests([exact(0, 0), exact(0, 1)]))
+
+        let sut = makeSUT(a: session, b: session)
+
+        XCTAssertNil(sut.a.turnsLeft)
+    }
+
     // MARK: - Helpers
 
     private let english = Locale(identifier: "en_US")

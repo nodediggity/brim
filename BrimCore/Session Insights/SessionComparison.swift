@@ -187,7 +187,8 @@ extension SessionComparison.Side {
         let growths = described.filter { !$0.isSetup }.compactMap(\.growth)
         let average = growths.isEmpty ? 0 : Double(growths.reduce(0, +)) / Double(growths.count)
         if let context, let contextSize, average > 0, !overflowed {
-            turnsLeft = Int((Double(max(0, contextSize - context.count)) / average).rounded(.down))
+            // The counts come from an untrusted producer, so the estimate may not fit in an `Int`.
+            turnsLeft = Int(exactly: (Double(max(0, contextSize - context.count)) / average).rounded(.down))
         } else {
             turnsLeft = nil
         }
