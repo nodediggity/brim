@@ -13,3 +13,22 @@ public struct RequestID: RawRepresentable, Sendable, Hashable, ExpressibleByStri
     public init(rawValue: String) { self.rawValue = rawValue }
     public init(stringLiteral value: String) { self.init(rawValue: value) }
 }
+
+/// Identifies an app process: its pid on a simulator, or on the Mac itself.
+public struct ProcessID: Sendable, Hashable {
+    /// The simulator's UDID; absent for a process on the Mac itself.
+    public var udid: String?
+    public var pid: Int
+
+    public init(udid: String? = nil, pid: Int) {
+        self.udid = udid
+        self.pid = pid
+    }
+}
+
+extension ProcessID: CustomStringConvertible {
+    /// `<udid or "host">/<pid>`.
+    public var description: String {
+        "\(udid ?? "host")/\(pid)"
+    }
+}
