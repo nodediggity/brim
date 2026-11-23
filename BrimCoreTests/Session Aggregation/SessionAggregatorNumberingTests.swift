@@ -22,14 +22,10 @@ final class SessionAggregatorNumberingTests: XCTestCase {
     }
 
     func test_sessionNumbers_skipASessionFoldedIntoAnother() {
-        let process = Event.Origin(udid: "SIM-A", pid: 7)
-        let probeKey = Session.Key(processID: process.processID, session: "7-1")
-        let sut = makeAggregator(applying: [
-            makeEvent(makeRequestStarted("7-1", "7-1-1"), origin: process, source: .probe, timestamp: 1000),
-            makeEvent(makeRequestStarted("LOG-S1", "LOG-R1"), origin: process, source: .log, timestamp: 1010),
-        ])
+        let linked = makeLinkedSessions(in: Event.Origin(udid: "SIM-A", pid: 7))
+        let sut = makeAggregator(applying: linked.events)
 
-        XCTAssertEqual(sut.sessionNumbers, [probeKey: 1])
+        XCTAssertEqual(sut.sessionNumbers, [linked.probe: 1])
     }
 
     func test_sessionNumbers_areEmptyWithoutSessions() {
@@ -43,6 +39,6 @@ final class SessionAggregatorNumberingTests: XCTestCase {
     private let otherProcess = Session.Key(pid: 200, session: "200-1")
 
     private func start(_ key: Session.Key, at timestamp: Double) -> Event {
-        makeEvent(.sessionStarted(.init(session: key.session)), origin: Event.Origin(pid: key.processID.pid), timestamp: timestamp)
+        makeEvent(makeSessionStarted(key.session), origin: Event.Origin(pid: key.processID.pid), timestamp: timestamp)
     }
 }
