@@ -426,6 +426,20 @@ final class SessionAggregatorTests: XCTestCase {
         }
     }
 
+    func test_apply_requestCompletedFillsTheContextSizeOnlyWhileItIsUnknown() {
+        var sut = makeSUT(applying: [
+            makeEvent(requestCompleted("r1"), timestamp: 10),
+            makeEvent(requestCompleted("r2", contextSize: 4096), timestamp: 20),
+        ])
+        XCTAssertEqual(sut.session(key)?.contextSize, 4096)
+
+        _ = sut.apply(makeEvent(requestCompleted("r3", contextSize: 8192), timestamp: 30))
+        XCTAssertEqual(sut.session(key)?.contextSize, 4096)
+
+        _ = sut.apply(makeEvent(started(contextSize: 8192), timestamp: 40))
+        XCTAssertEqual(sut.session(key)?.contextSize, 8192)
+    }
+
     func test_apply_endedSessionIsNeverResponding() {
         let sut = makeSUT(applying: [
             makeEvent(requestStarted(), timestamp: 20),
@@ -474,8 +488,8 @@ final class SessionAggregatorTests: XCTestCase {
         .requestStarted(.init(session: key.session, request: request))
     }
 
-    private func requestCompleted(_ request: RequestID = "4242-1-1", usage: Event.TokenUsage? = nil, timing: Event.RequestTiming? = nil, text: Event.RequestText? = nil) -> Event.Payload {
-        .requestCompleted(.init(session: key.session, request: request, usage: usage, timing: timing, text: text))
+    private func requestCompleted(_ request: RequestID = "4242-1-1", usage: Event.TokenUsage? = nil, timing: Event.RequestTiming? = nil, contextSize: Int? = nil, text: Event.RequestText? = nil) -> Event.Payload {
+        .requestCompleted(.init(session: key.session, request: request, usage: usage, timing: timing, contextSize: contextSize, text: text))
     }
 
     private func transcriptMeasured(tokens: Int = 1234, exactness: Event.Exactness = .counted) -> Event.Payload {

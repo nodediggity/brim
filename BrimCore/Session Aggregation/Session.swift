@@ -131,6 +131,7 @@ extension Session {
                 timing: payload.timing,
                 text: payload.text,
                 sources: [event.source]))
+            contextSize = contextSize ?? payload.contextSize
             if let usage = payload.usage, let tokens = usage.effectiveTotal {
                 offer(Context(tokens: tokens, exactness: usage.exactness, basis: .request, timestamp: event.timestamp))
             }
