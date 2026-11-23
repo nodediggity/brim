@@ -54,6 +54,33 @@ final class SessionNamesTests: XCTestCase {
         XCTAssertEqual(sut.entries.keys.sorted(), [otherKey, third])
     }
 
+    func test_name_fallsBackToTheFirstNamedMergedKeyByText() {
+        let mergedA = Session.Key(udid: "SIM-A", pid: 100, session: "LOG-A")
+        let mergedB = Session.Key(udid: "SIM-A", pid: 100, session: "LOG-B")
+        var sut = SessionNames()
+        sut.setName("From B", for: mergedB, at: 100)
+        sut.setName("From A", for: mergedA, at: 100)
+
+        XCTAssertEqual(sut.name(for: key, mergedKeys: [mergedB, mergedA]), "From A")
+        XCTAssertEqual(sut.name(for: key, mergedKeys: [otherKey, mergedB]), "From B")
+    }
+
+    func test_name_prefersTheSessionsOwnNameToAMergedKeys() {
+        let merged = Session.Key(udid: "SIM-A", pid: 100, session: "LOG-A")
+        var sut = SessionNames()
+        sut.setName("Merged", for: merged, at: 100)
+        sut.setName("Own", for: key, at: 100)
+
+        XCTAssertEqual(sut.name(for: key, mergedKeys: [merged]), "Own")
+    }
+
+    func test_name_isNoneWhenNoKeyIsNamed() {
+        var sut = SessionNames()
+        sut.setName("Other", for: otherKey, at: 100)
+
+        XCTAssertNil(sut.name(for: key, mergedKeys: [Session.Key(udid: "SIM-A", pid: 100, session: "LOG-A")]))
+    }
+
     // MARK: - Helpers
 
     private let key = Session.Key(udid: "SIM-A", pid: 100, session: "100-1")
