@@ -93,7 +93,7 @@ extension SessionInsights {
     }
 
     /// The measured setup parts first, each capped by what is left of the context used; then the rest of the context used,
-    /// with the latest response apart when the context is that request's total; then the free space.
+    /// with the latest response apart when the context is the total of the request that completed last; then the free space.
     private static func parts(of session: Session, used: UsedContext) -> [Segment] {
         let context = used.context
         var left = used.tokens
@@ -110,7 +110,7 @@ extension SessionInsights {
             left -= tokens
         }
 
-        let latest = session.requests.last { $0.usage?.effectiveTotal != nil }?.usage
+        let latest = context.basis == .request ? lastCompletedUsage(in: session) : nil
         let latestResponse = latest?.effectiveTotal == context.tokens ? min(latest?.output ?? 0, left) : 0
         parts.append(Segment(part: .earlierTurns, tokens: Tokens(count: left - latestResponse, exactness: context.exactness)))
         if latestResponse > 0 {
@@ -118,6 +118,14 @@ extension SessionInsights {
         }
         parts.append(Segment(part: .free, tokens: Tokens(count: used.size - used.tokens, exactness: context.exactness)))
         return parts
+    }
+
+    /// The usage of the measured request that completed last, whose total a request's measurement of the context would be.
+    private static func lastCompletedUsage(in session: Session) -> Event.TokenUsage? {
+        session.requests
+            .filter { $0.isCompleted && $0.usage?.effectiveTotal != nil }
+            .max { ($0.completedAt ?? 0) < ($1.completedAt ?? 0) }?
+            .usage
     }
 }
 

@@ -171,6 +171,23 @@ final class SessionInsightsTests: XCTestCase {
         XCTAssertEqual(sut.parts, [segment(.earlierTurns, 2700, .estimated), segment(.free, 1396, .estimated)])
     }
 
+    func test_parts_haveNoLatestResponseWhenATranscriptMeasuresTheLastRequestsTotal() {
+        let sut = makeSUT(tripPlanner, context: 2618, basis: .transcript)
+
+        XCTAssertEqual(sut.parts, [segment(.earlierTurns, 2618), segment(.free, 1478)])
+    }
+
+    func test_parts_takeTheLatestResponseFromTheRequestThatCompletedLast() {
+        var session = makeSession(tripPlanner, context: 2086)
+        session.requests[3].completedAt = 70
+
+        XCTAssertEqual(SessionInsights(session: session).parts, [
+            segment(.earlierTurns, 1872),
+            segment(.latestResponse, 214),
+            segment(.free, 2010),
+        ])
+    }
+
     func test_parts_leaveNoFreeSpaceWhenTheContextIsAboveItsSize() {
         let sut = makeSUT(tripPlanner, context: 4308)
 
@@ -207,19 +224,36 @@ final class SessionInsightsTests: XCTestCase {
         _ usages: [Event.TokenUsage?],
         context: Int? = nil,
         exactness: Event.Exactness = .exact,
+        basis: Session.Context.Basis = .request,
         contextSize: Int? = 4096,
         overflow: Session.Overflow? = nil,
         instructions: Int? = nil,
         toolDefinitions: Int? = nil,
         outputFormat: Int? = nil
     ) -> SessionInsights {
+        SessionInsights(session: makeSession(
+            usages, context: context, exactness: exactness, basis: basis, contextSize: contextSize, overflow: overflow,
+            instructions: instructions, toolDefinitions: toolDefinitions, outputFormat: outputFormat))
+    }
+
+    private func makeSession(
+        _ usages: [Event.TokenUsage?],
+        context: Int? = nil,
+        exactness: Event.Exactness = .exact,
+        basis: Session.Context.Basis = .request,
+        contextSize: Int? = 4096,
+        overflow: Session.Overflow? = nil,
+        instructions: Int? = nil,
+        toolDefinitions: Int? = nil,
+        outputFormat: Int? = nil
+    ) -> Session {
         var session = makeSessionWithRequests(usages, contextSize: contextSize)
         session.instructionsTokens = instructions
         session.toolDefinitionsTokens = toolDefinitions
         session.outputFormatTokens = outputFormat
-        session.context = context.map { Session.Context(tokens: $0, exactness: exactness, basis: .request, timestamp: 100) }
+        session.context = context.map { Session.Context(tokens: $0, exactness: exactness, basis: basis, timestamp: 100) }
         session.overflow = overflow
-        return SessionInsights(session: session)
+        return session
     }
 }
 
