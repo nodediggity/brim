@@ -246,8 +246,8 @@ final class SessionAggregatorTests: XCTestCase {
         XCTAssertEqual(sut.session(key)?.requests, [Session.Request(id: "4242-1-1", startedAt: 28_170, completedAt: 30_000, usage: usage, timing: timing, sources: [.log])])
     }
 
-    func test_apply_requestCompletedWithoutAStartOrADurationAddsTheRequestStartedWhenItCompleted() {
-        for timing in [nil, Event.RequestTiming(ttftMs: 420)] {
+    func test_apply_requestCompletedWithoutAStartOrAUsableDurationAddsTheRequestStartedWhenItCompleted() {
+        for timing in [nil, Event.RequestTiming(ttftMs: 420), Event.RequestTiming(durationMs: -5_000)] {
             let sut = makeSUT(applying: [makeEvent(requestCompleted(timing: timing), timestamp: 30_000)])
 
             XCTAssertEqual(sut.session(key)?.requests, [Session.Request(id: "4242-1-1", startedAt: 30_000, completedAt: 30_000, timing: timing, sources: [.probe])], "\(String(describing: timing))")

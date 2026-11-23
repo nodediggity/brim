@@ -131,7 +131,8 @@ extension Session {
         case let .requestCompleted(payload):
             resolve(Request(
                 id: payload.request,
-                startedAt: event.timestamp - (payload.timing?.durationMs ?? 0),
+                // Durations are accepted as sent, so a negative one must not put the start after the completion.
+                startedAt: event.timestamp - max(payload.timing?.durationMs ?? 0, 0),
                 completedAt: event.timestamp,
                 usage: payload.usage,
                 timing: payload.timing,
