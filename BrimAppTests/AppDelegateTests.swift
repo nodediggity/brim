@@ -6,6 +6,7 @@
 //
 
 import AppKit
+import BrimCore
 import Testing
 @testable import BrimApp
 
@@ -65,6 +66,88 @@ struct AppDelegateTests {
         #expect(popover.performCloseCallCount == 1, "Expected the popover to be closed")
         #expect(popover.showCallCount == 0, "Expected the popover not to be shown")
     }
+
+    @Test("Start shows the idle glyph's label on the status item")
+    func startShowsIdleGlyph() throws {
+        let (sut, statusItem, cleanup) = makeSUT()
+        defer { cleanup() }
+        let button = try #require(statusItem.button)
+
+        sut.start(environment: [:])
+
+        #expect(button.title == "")
+        #expect(button.accessibilityLabel() == "Brim, no active session.")
+    }
+
+    @Test("The status item shows the glyph's text and label as sessions arrive")
+    func showsGlyphTextAndLabel() throws {
+        let (sut, statusItem, cleanup) = makeSUT()
+        defer { cleanup() }
+        let button = try #require(statusItem.button)
+        sut.start(environment: [:])
+
+        sut.model?.apply(makeSessionStarted("s1"))
+        #expect(button.title == "—")
+        #expect(button.accessibilityLabel() == "Notes, context use unknown.")
+
+        sut.model?.apply(makeSessionStarted("s2"))
+        #expect(button.title == "— —")
+    }
+
+    @Test("SIGNAL_DEMO=1 starts the demo, and nothing else does")
+    func demoFromEnvironment() {
+        for (value, starts) in [("1", true), ("0", false), ("yes", false)] {
+            let (sut, _, cleanup) = makeSUT()
+            defer { cleanup() }
+
+            sut.start(environment: ["SIGNAL_DEMO": value])
+
+            #expect(sut.model?.isDemoRunning == starts, "For \(value)")
+        }
+        let (sut, _, cleanup) = makeSUT()
+        defer { cleanup() }
+        sut.start(environment: [:])
+        #expect(sut.model?.isDemoRunning == false)
+    }
+
+    @Test("The menu offers Start Demo, a disabled Stop Demo and Quit Brim while no demo runs")
+    func menuWithoutDemo() throws {
+        let (sut, _, cleanup) = makeSUT()
+        defer { cleanup() }
+        sut.start(environment: [:])
+
+        let menu = sut.makeMenu()
+
+        try #require(menu.items.count == 4)
+        #expect(menu.items.map(\.title) == ["Start Demo", "Stop Demo", "", "Quit Brim"])
+        #expect(menu.items[2].isSeparatorItem)
+        #expect(menu.items.filter { !$0.isSeparatorItem }.map(\.isEnabled) == [true, false, true])
+    }
+
+    @Test("The menu offers Restart Demo and an enabled Stop Demo while a demo runs")
+    func menuWithDemo() {
+        let (sut, _, cleanup) = makeSUT()
+        defer { cleanup() }
+        sut.start(environment: ["SIGNAL_DEMO": "1"])
+
+        let menu = sut.makeMenu()
+
+        #expect(menu.items.prefix(2).map(\.title) == ["Restart Demo", "Stop Demo"])
+        #expect(menu.items.prefix(2).map(\.isEnabled) == [true, true])
+    }
+
+    @Test("The menu's demo items start and stop the demo")
+    func menuStartsAndStopsDemo() throws {
+        let (sut, _, cleanup) = makeSUT()
+        defer { cleanup() }
+        sut.start(environment: [:])
+
+        try perform(sut.makeMenu().item(withTitle: "Start Demo"))
+        #expect(sut.model?.isDemoRunning == true)
+
+        try perform(sut.makeMenu().item(withTitle: "Stop Demo"))
+        #expect(sut.model?.isDemoRunning == false)
+    }
 }
 
 // MARK: - Helpers
@@ -81,9 +164,29 @@ private extension AppDelegateTests {
         let sut = AppDelegate()
         let popover = NSPopoverSpy()
         let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        sut.configure(statusItem: statusItem, popover: popover)
+        sut.configure(statusItem: statusItem, popover: popover, makeDemo: { EventSourceStub() })
 
         return (sut, popover, statusItem, { NSStatusBar.system.removeStatusItem(statusItem) })
+    }
+
+    func makeSessionStarted(_ session: SessionID) -> Event {
+        Event(timestamp: Date().timeIntervalSince1970 * 1000, source: .probe, origin: Event.Origin(pid: 4242, process: "Notes"), payload: .sessionStarted(.init(session: session)))
+    }
+
+    func perform(_ item: NSMenuItem?) throws {
+        let item = try #require(item)
+        let action = try #require(item.action)
+        #expect(NSApp.sendAction(action, to: item.target, from: item), "Expected \(item.title) to be handled")
+    }
+
+    /// A source that sends nothing.
+    final class EventSourceStub: EventSource {
+        let kind = Event.SourceKind.demo
+        let events = AsyncStream<Event> { _ in }
+        let healthUpdates = AsyncStream<SourceHealth> { _ in }
+
+        func start() async {}
+        func stop() async {}
     }
 
     class NSPopoverSpy: NSPopover {

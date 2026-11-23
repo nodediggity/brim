@@ -8,6 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		F8743B0A30B1DF68003533B1 /* BrimCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F8743B0030B1DF68003533B1 /* BrimCore.framework */; };
+		F8743C0130B1DF69003533B1 /* BrimCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F8743B0030B1DF68003533B1 /* BrimCore.framework */; };
+		F8743C0230B1DF69003533B1 /* BrimCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = F8743B0030B1DF68003533B1 /* BrimCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -32,7 +34,26 @@
 			remoteGlobalIDString = F8743B1230B1DF68003533B1;
 			remoteInfo = BrimCore;
 		};
+		F8743C0430B1DF69003533B1 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F874374830B1DF64003533B1 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F8743B1230B1DF68003533B1;
+			remoteInfo = BrimCore;
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		F8743C0330B1DF69003533B1 /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			dstPath = "";
+			dstSubfolder = Frameworks;
+			files = (
+				F8743C0230B1DF69003533B1 /* BrimCore.framework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		F874375030B1DF64003533B1 /* BrimApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BrimApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -75,6 +96,7 @@
 		F874374D30B1DF64003533B1 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			files = (
+				F8743C0130B1DF69003533B1 /* BrimCore.framework in Frameworks */,
 			);
 		};
 		F874375D30B1DF66003533B1 /* Frameworks */ = {
@@ -144,8 +166,12 @@
 				F874374C30B1DF64003533B1 /* Sources */,
 				F874374D30B1DF64003533B1 /* Frameworks */,
 				F874374E30B1DF64003533B1 /* Resources */,
+				F8743C0330B1DF69003533B1 /* Embed Frameworks */,
 			);
 			buildRules = (
+			);
+			dependencies = (
+				F8743C0530B1DF69003533B1 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				F874375230B1DF64003533B1 /* BrimApp */,
@@ -359,6 +385,11 @@
 			isa = PBXTargetDependency;
 			target = F8743B1230B1DF68003533B1 /* BrimCore */;
 			targetProxy = F8743B1030B1DF68003533B1 /* PBXContainerItemProxy */;
+		};
+		F8743C0530B1DF69003533B1 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F8743B1230B1DF68003533B1 /* BrimCore */;
+			targetProxy = F8743C0430B1DF69003533B1 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
