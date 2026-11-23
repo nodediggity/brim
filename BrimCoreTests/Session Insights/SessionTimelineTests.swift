@@ -64,18 +64,73 @@ final class SessionTimelineTests: XCTestCase {
         XCTAssertEqual(sut.bars.map(\.segments), [[segment(.earlierTurns, 0), segment(.latestResponse, 30)]])
     }
 
+    func test_turns_followTheConversationAsInTheTripPlanner() {
+        let sut = makeSUT(tripPlanner, instructions: 412)
+
+        XCTAssertEqual(sut.turns.map(\.number), [1, 2, 3, 4, 5])
+        XCTAssertEqual(sut.turns.map(\.prompt), [709, 78, 84, 74, 390])
+        XCTAssertEqual(sut.turns.map(\.response), [156, 171, 188, 214, 142])
+        XCTAssertEqual(sut.turns.map(\.includesSetup), [true, false, false, false, false])
+        XCTAssertEqual(sut.turns.map(\.exactness), [.exact, .exact, .exact, .exact, .exact])
+    }
+
+    func test_firstTurn_takesOutTheMeasuredSetup() {
+        let sut = makeSUT(tripPlanner, instructions: 412, toolDefinitions: 286, outputFormat: 341, setupMeasured: true)
+
+        XCTAssertEqual(sut.turns.first?.prompt, 82)
+        XCTAssertEqual(sut.turns.first?.includesSetup, false)
+    }
+
+    func test_firstTurn_takesOutNoMoreSetupThanItsInput() {
+        let sut = makeSUT([exact(100, 20)], instructions: 90, toolDefinitions: 50, setupMeasured: true)
+
+        XCTAssertEqual(sut.turns.map(\.prompt), [0])
+    }
+
+    func test_turns_includeFailedRequestsButNotRequestsInFlight() {
+        var requests = makeCompletedRequests([exact(100, 20), nil, exact(130, 10)])
+        requests.append(Session.Request(id: "r4", startedAt: 40))
+
+        let sut = SessionTimeline(session: makeMeasuredSession(tokens: nil, requests: requests), budget: .default)
+
+        XCTAssertEqual(sut.turns.map(\.number), [1, 2, 3])
+        XCTAssertEqual(sut.turns.map(\.prompt), [100, nil, 10])
+        XCTAssertEqual(sut.turns.map(\.response), [20, nil, 10])
+        XCTAssertEqual(sut.turns.map(\.exactness), [.exact, nil, .exact])
+    }
+
+    func test_turnsWithoutInput_haveNoPrompt() {
+        let sut = makeSUT([total(120), total(200)])
+
+        XCTAssertEqual(sut.turns.map(\.prompt), [nil, nil])
+        XCTAssertEqual(sut.turns.map(\.response), [nil, nil])
+    }
+
+    func test_setup_isCopiedFromTheSession() {
+        let session = makeMeasuredSession(tokens: nil, contextSize: 4096, instructions: 412, toolDefinitions: 286, outputFormat: 341, toolCount: 3)
+
+        let sut = SessionTimeline(session: session, budget: .default)
+
+        XCTAssertEqual(sut.instructions, 412)
+        XCTAssertEqual(sut.toolDefinitions, 286)
+        XCTAssertEqual(sut.toolCount, 3)
+        XCTAssertEqual(sut.outputFormat, 341)
+        XCTAssertEqual(sut.contextSize, 4096)
+    }
+
     // MARK: - Helpers
 
     private func makeSUT(
         _ usages: [Event.TokenUsage?],
         instructions: Int? = nil,
         toolDefinitions: Int? = nil,
-        outputFormat: Int? = nil
+        outputFormat: Int? = nil,
+        setupMeasured: Bool = false
     ) -> SessionTimeline {
         SessionTimeline(
             session: makeMeasuredSession(
                 tokens: nil, requests: makeCompletedRequests(usages),
-                instructions: instructions, toolDefinitions: toolDefinitions, outputFormat: outputFormat),
+                instructions: instructions, toolDefinitions: toolDefinitions, outputFormat: outputFormat, setupMeasured: setupMeasured),
             budget: .default)
     }
 }

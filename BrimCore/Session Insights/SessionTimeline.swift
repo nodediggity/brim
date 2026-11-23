@@ -9,7 +9,24 @@ public struct SessionTimeline: Sendable, Hashable {
         public var total: Int { segments.reduce(0) { $0 + $1.tokens.count } }
     }
 
+    /// One completed request in the conversation list. A failed one has no counts.
+    public struct Turn: Sendable, Hashable {
+        public let number: Int
+        /// What the request added: the prompt and the framework's per-turn overhead. For the setup row, its input minus the setup.
+        public let prompt: Int?
+        public let response: Int?
+        /// The setup row while the session's setup is unmeasured, so its prompt still holds the setup.
+        public let includesSetup: Bool
+        public let exactness: Event.Exactness?
+    }
+
     public let bars: [Bar]
+    public let turns: [Turn]
+    public let instructions: Int?
+    public let toolDefinitions: Int?
+    public let toolCount: Int?
+    public let outputFormat: Int?
+    public let contextSize: Int?
 
     public init(session: Session, budget: ContextBudget) {
         let insights = SessionInsights(session: session)
@@ -17,6 +34,12 @@ public struct SessionTimeline: Sendable, Hashable {
             guard row.request.isCompleted, let usage = row.request.usage, let total = usage.effectiveTotal else { return nil }
             return Bar(number: row.number, segments: Self.segments(of: session, usage: usage, total: total))
         }
+        turns = insights.rows.filter(\.request.isCompleted).map { Turn(row: $0, session: session) }
+        instructions = session.instructionsTokens
+        toolDefinitions = session.toolDefinitionsTokens
+        toolCount = session.toolCount
+        outputFormat = session.outputFormatTokens
+        contextSize = session.contextSize
     }
 }
 
@@ -30,5 +53,22 @@ extension SessionTimeline {
         segments.append(.init(part: .earlierTurns, tokens: .init(count: left, exactness: usage.exactness)))
         segments.append(.init(part: .latestResponse, tokens: .init(count: latestResponse, exactness: usage.exactness)))
         return segments
+    }
+}
+
+extension SessionTimeline.Turn {
+    init(row: SessionInsights.Row, session: Session) {
+        let usage = row.request.usage
+        number = row.number
+        if row.isSetup, var left = usage?.input {
+            // Part by part, each capped, rather than less `setupTokens`: huge parts could overflow their sum.
+            _ = SessionInsights.setupSegments(of: session, within: &left)
+            prompt = left
+        } else {
+            prompt = row.addedInput
+        }
+        response = usage?.output
+        includesSetup = row.isSetup && !session.setupMeasured
+        exactness = usage?.exactness
     }
 }

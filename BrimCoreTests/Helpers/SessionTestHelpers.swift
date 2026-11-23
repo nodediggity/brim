@@ -1,7 +1,7 @@
 import BrimCore
 
 /// A session whose newest context measurement is `tokens`, with the given process name, context size, overflow,
-/// requests and setup parts.
+/// requests and setup.
 func makeMeasuredSession(
     _ key: Session.Key = Session.Key(pid: 100, session: "100-1"),
     process: String? = nil,
@@ -13,15 +13,19 @@ func makeMeasuredSession(
     requests: [Session.Request] = [],
     instructions: Int? = nil,
     toolDefinitions: Int? = nil,
-    outputFormat: Int? = nil
+    outputFormat: Int? = nil,
+    toolCount: Int? = nil,
+    setupMeasured: Bool = false
 ) -> Session {
     Session(
         key: key,
         process: process,
         contextSize: contextSize,
+        toolCount: toolCount,
         instructionsTokens: instructions,
         toolDefinitionsTokens: toolDefinitions,
         outputFormatTokens: outputFormat,
+        setupMeasured: setupMeasured,
         isImplicit: false,
         startedAt: 0,
         lastActivity: 0,
