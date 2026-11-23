@@ -29,6 +29,49 @@ final class ContextBudgetTests: XCTestCase {
         XCTAssertEqual(ContextBudget(warning: 0.5, critical: 1.0)?.criticalThreshold, 1.0)
     }
 
+    func test_level_aroundTheDefaultBoundariesOfA4096TokenWindow() {
+        let cases: [(tokens: Int, level: ContextBudget.Level)] = [
+            (0, .ok), (2457, .ok), (2458, .warning), (3481, .warning), (3482, .critical), (4096, .critical), (4097, .exceeded),
+        ]
+
+        for (tokens, level) in cases {
+            XCTAssertEqual(ContextBudget.default.level(tokens: tokens, contextSize: 4096), level, "\(tokens)")
+        }
+    }
+
+    func test_level_isTheHigherLevelExactlyAtAThreshold() {
+        XCTAssertEqual(ContextBudget.default.level(tokens: 59, contextSize: 100), .ok)
+        XCTAssertEqual(ContextBudget.default.level(tokens: 60, contextSize: 100), .warning)
+        XCTAssertEqual(ContextBudget.default.level(tokens: 84, contextSize: 100), .warning)
+        XCTAssertEqual(ContextBudget.default.level(tokens: 85, contextSize: 100), .critical)
+    }
+
+    func test_level_usesTheBudgetsThresholds() {
+        let budget = ContextBudget(warning: 0.5, critical: 0.75)!
+
+        XCTAssertEqual(budget.level(tokens: 49, contextSize: 100), .ok)
+        XCTAssertEqual(budget.level(tokens: 50, contextSize: 100), .warning)
+        XCTAssertEqual(budget.level(tokens: 74, contextSize: 100), .warning)
+        XCTAssertEqual(budget.level(tokens: 75, contextSize: 100), .critical)
+    }
+
+    func test_level_isUnknownWithoutAFill() {
+        XCTAssertEqual(ContextBudget.default.level(tokens: nil, contextSize: 4096), .unknown)
+        XCTAssertEqual(ContextBudget.default.level(tokens: 100, contextSize: nil), .unknown)
+        XCTAssertEqual(ContextBudget.default.level(tokens: 100, contextSize: 0), .unknown)
+    }
+
+    func test_level_isExceededOnceTheContextOverflowedWhateverTheNumbers() {
+        XCTAssertEqual(ContextBudget.default.level(tokens: 10, contextSize: 4096, overflowed: true), .exceeded)
+        XCTAssertEqual(ContextBudget.default.level(tokens: nil, contextSize: nil, overflowed: true), .exceeded)
+    }
+
+    func test_levels_areOrderedFromTheLeastToTheMostSevere() {
+        let levels: [ContextBudget.Level] = [.critical, .unknown, .exceeded, .ok, .warning]
+
+        XCTAssertEqual(levels.sorted(), [.unknown, .ok, .warning, .critical, .exceeded])
+    }
+
     func test_init_rejectsAnyOtherPair() {
         let rejected: [(warning: Double, critical: Double)] = [(0.0, 0.5), (0.6, 0.6), (0.9, 0.8), (0.5, 1.01), (-0.1, 0.5)]
 
