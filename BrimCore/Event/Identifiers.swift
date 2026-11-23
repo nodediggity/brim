@@ -29,8 +29,11 @@ public struct ProcessID: Sendable, Hashable {
 extension ProcessID: CustomStringConvertible {
     /// `<udid or "host">/<pid>`.
     public var description: String {
-        "\(udid ?? "host")/\(pid)"
+        "\(udid ?? Self.hostLabel)/\(pid)"
     }
+
+    /// Stands in for the udid of a process on the Mac.
+    static let hostLabel = "host"
 }
 
 extension SessionID {

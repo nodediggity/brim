@@ -65,7 +65,7 @@ public struct SessionAggregator: Sendable {
     }
 
     public var mostRecentlyActive: Session? {
-        entries.values.max { $0.recency < $1.recency }?.session
+        mostRecentEntry()?.session
     }
 
     /// How long a session that has not ended stays active without an event: ten minutes.
@@ -73,7 +73,7 @@ public struct SessionAggregator: Sendable {
 
     /// The sessions that have not ended and had an event within `idleTimeout` of `now`, in recent-activity order.
     public func activeSessions(now: Double, idleTimeout: Double = idleTimeoutMs) -> [Session] {
-        sessionsByRecentActivity.filter { !$0.hasEnded && now - $0.lastActivity <= idleTimeout }
+        sessionsByRecentActivity.filter { Self.isActive($0, now: now, idleTimeout: idleTimeout) }
     }
 
     /// How long the most recently active session stays shown after it ends, when no session is active: eight seconds.
@@ -82,8 +82,9 @@ public struct SessionAggregator: Sendable {
     /// The active sessions, else the most recently active session for under `linger` after it ended,
     /// so a run of sessions carries on from one to the next instead of flashing idle between them.
     public func shownSessions(now: Double, idleTimeout: Double = idleTimeoutMs, linger: Double = endedLingerMs) -> [Session] {
-        let active = activeSessions(now: now, idleTimeout: idleTimeout)
-        guard active.isEmpty, let recent = mostRecentlyActive, let endedAt = recent.endedAt, now - endedAt < linger else {
+        let sessions = sessionsByRecentActivity
+        let active = sessions.filter { Self.isActive($0, now: now, idleTimeout: idleTimeout) }
+        guard active.isEmpty, let recent = sessions.first, let endedAt = recent.endedAt, now - endedAt < linger else {
             return active
         }
         return [recent]
@@ -163,11 +164,16 @@ public struct SessionAggregator: Sendable {
         return session.key < other.key
     }
 
-    /// Of the process's sessions, the one with the latest activity; on a tie, the one whose latest activity arrived last.
     private func mostRecentlyActiveSession(of process: ProcessID) -> Session.Key? {
-        entries.values
-            .filter { $0.session.key.processID == process }
-            .max { $0.recency < $1.recency }?
-            .session.key
+        mostRecentEntry { $0.session.key.processID == process }?.session.key
+    }
+
+    /// Of the entries that satisfy `predicate`, the one with the latest activity; on a tie, the one whose latest activity arrived last.
+    private func mostRecentEntry(where predicate: (Entry) -> Bool = { _ in true }) -> Entry? {
+        entries.values.filter(predicate).max { $0.recency < $1.recency }
+    }
+
+    private static func isActive(_ session: Session, now: Double, idleTimeout: Double) -> Bool {
+        !session.hasEnded && now - session.lastActivity <= idleTimeout
     }
 }

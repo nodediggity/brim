@@ -10,7 +10,7 @@ public struct SimulatorGroup: Sendable, Hashable, Identifiable {
     }
 
     /// The udid, or `host` for the Mac.
-    public var id: String { udid ?? "host" }
+    public var id: String { udid ?? ProcessID.hostLabel }
 
-    public var lastActivity: Double { apps.map(\.lastActivity).max() ?? 0 }
+    public var lastActivity: Double { apps.first?.lastActivity ?? 0 }
 }

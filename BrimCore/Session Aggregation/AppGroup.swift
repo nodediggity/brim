@@ -24,5 +24,6 @@ public struct AppGroup: Sendable, Hashable, Identifiable {
         return Session.appName(process: process, bundleID: bundleID, pid: processID.pid)
     }
 
-    public var lastActivity: Double { sessions.map(\.lastActivity).max() ?? 0 }
+    /// The most recently active session's.
+    public var lastActivity: Double { sessions.first?.lastActivity ?? 0 }
 }
