@@ -33,8 +33,7 @@ final class DemoSourceHealthTests: XCTestCase {
 
     func test_start_failsWithTheFileNameWhenTheFileCannotBeRead() async throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("missing-\(UUID().uuidString).ndjson")
-        let sut = DemoSource(url: url, speed: 1)
-        trackForMemoryLeaks(sut)
+        let sut = makeSUT(url: url)
         let reason = try readError(at: url)
 
         await sut.start()
@@ -44,6 +43,19 @@ final class DemoSourceHealthTests: XCTestCase {
         XCTAssertEqual(updates, [expected])
         let health = await sut.health
         XCTAssertEqual(health, expected)
+    }
+
+    func test_start_skipsLinesThatDoNotDecodeAndReportsThemAsDegraded() async throws {
+        let lines = try [started("a", at: 0), started("b", at: 100)].map { String(decoding: try EventEncoder.encode($0), as: UTF8.self) }
+        let url = try makeReplayFile(Data([lines[0], "not json", lines[1], #"{"v":2}"#].joined(separator: "\n").utf8))
+        let sut = makeSUT(url: url)
+
+        await sut.start()
+
+        let replayed = await collect(2, from: sut.events)
+        XCTAssertEqual(replayed.compactMap(\.sessionID), ["a", "b"])
+        let updates = await collect(2, from: sut.healthUpdates)
+        XCTAssertEqual(updates, [.degraded(.undecodableLines(count: 2, firstLine: 2)), .finished])
     }
 
     func test_stop_reportsIdleAndReplaysNothingMore() async throws {
@@ -93,7 +105,10 @@ final class DemoSourceHealthTests: XCTestCase {
     private let sleepIgnoringCancellation: @Sendable (Duration) async throws -> Void = { _ in try? await Task.sleep(for: .seconds(3600)) }
 
     private func makeSUT(_ events: [Event], sleep: (@Sendable (Duration) async throws -> Void)? = nil, file: StaticString = #filePath, line: UInt = #line) throws -> DemoSource {
-        let url = try makeReplayFile(events)
+        makeSUT(url: try makeReplayFile(events), sleep: sleep, file: file, line: line)
+    }
+
+    private func makeSUT(url: URL, sleep: (@Sendable (Duration) async throws -> Void)? = nil, file: StaticString = #filePath, line: UInt = #line) -> DemoSource {
         let time = TimeSpy()
         let sut = DemoSource(url: url, speed: 1, now: time.now, sleep: sleep ?? time.sleep)
         trackForMemoryLeaks(sut, file: file, line: line)

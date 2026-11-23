@@ -4,6 +4,8 @@ public enum SourceHealth: Sendable, Hashable {
     public enum Problem: Sendable, Hashable {
         /// The file couldn't be read; `reason` is the system's description, already localised.
         case unreadableFile(name: String, reason: String)
+        /// `count` lines didn't decode, the first of them numbered `firstLine` from 1.
+        case undecodableLines(count: Int, firstLine: Int)
     }
 
     /// Created but not started, or stopped.

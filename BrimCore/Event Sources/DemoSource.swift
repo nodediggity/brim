@@ -46,10 +46,15 @@ public actor DemoSource: EventSource {
             setHealth(.failed(.unreadableFile(name: url.lastPathComponent, reason: error.localizedDescription)))
             return
         }
-        let recorded = EventStreamMapper.map(data).events.enumerated()
+        let decoded = EventStreamMapper.map(data)
+        let recorded = decoded.events.enumerated()
             .sorted { ($0.element.timestamp, $0.offset) < ($1.element.timestamp, $1.offset) }
             .map(\.element)
-        setHealth(.running)
+        if let firstError = decoded.errors.first {
+            setHealth(.degraded(.undecodableLines(count: decoded.errors.count, firstLine: firstError.line)))
+        } else {
+            setHealth(.running)
+        }
         replay = Task { [weak self, speed, now, sleep, eventContinuation] in
             await Self.play(recorded, speed: speed, now: now, sleep: sleep, into: eventContinuation)
             guard !Task.isCancelled else { return }
