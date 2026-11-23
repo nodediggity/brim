@@ -9,21 +9,22 @@ public struct ThresholdAlerts: Sendable {
     public struct Alert: Sendable, Hashable {
         public var session: Session.Key
         public var kind: Kind
-        public var fill: Double?
         /// The session's newest context measurement, so its tokens keep their exactness.
         public var context: Session.Context?
-        /// The overflow's context size, else the session's.
         public var contextSize: Int?
         /// For an overflow, the token count the framework reported it needed.
         public var needed: Int?
 
-        public init(session: Session.Key, kind: Kind, fill: Double?, context: Session.Context?, contextSize: Int?, needed: Int?) {
+        public init(session: Session.Key, kind: Kind, context: Session.Context?, contextSize: Int?, needed: Int?) {
             self.session = session
             self.kind = kind
-            self.fill = fill
             self.context = context
             self.contextSize = contextSize
             self.needed = needed
+        }
+
+        public var fill: Double? {
+            ContextBudget.fill(tokens: context?.tokens, contextSize: contextSize)
         }
     }
 
@@ -51,9 +52,8 @@ public struct ThresholdAlerts: Sendable {
         return Alert(
             session: session.key,
             kind: kind,
-            fill: ContextBudget.fill(for: session),
             context: session.context,
-            contextSize: session.overflow?.contextSize ?? session.contextSize,
+            contextSize: session.contextSize,
             needed: session.overflow?.tokenCount)
     }
 

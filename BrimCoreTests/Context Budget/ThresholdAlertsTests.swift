@@ -14,7 +14,7 @@ final class ThresholdAlertsTests: XCTestCase {
         let critical = makeSession(tokens: 3600)
 
         XCTAssertEqual(sut.check(critical, budget: .default), ThresholdAlerts.Alert(
-            session: key, kind: .critical, fill: 3600.0 / 4096, context: critical.context, contextSize: 4096, needed: nil))
+            session: key, kind: .critical, context: critical.context, contextSize: 4096, needed: nil))
         XCTAssertNil(sut.check(makeSession(tokens: 3700), budget: .default), "still critical")
     }
 
@@ -24,7 +24,7 @@ final class ThresholdAlertsTests: XCTestCase {
         let overflowed = makeSession(tokens: 3700, overflow: Session.Overflow(tokenCount: 4308, contextSize: 4096, timestamp: 1))
 
         XCTAssertEqual(sut.check(overflowed, budget: .default), ThresholdAlerts.Alert(
-            session: key, kind: .exceeded, fill: 3700.0 / 4096, context: overflowed.context, contextSize: 4096, needed: 4308))
+            session: key, kind: .exceeded, context: overflowed.context, contextSize: 4096, needed: 4308))
         XCTAssertNil(sut.check(overflowed, budget: .default), "a repeat check")
     }
 
@@ -46,14 +46,14 @@ final class ThresholdAlertsTests: XCTestCase {
         XCTAssertNil(alert?.needed)
     }
 
-    func test_check_takesTheOverflowsContextSizeElseTheSessions() {
-        var first = ThresholdAlerts()
-        let overflowSize = makeSession(tokens: nil, contextSize: nil, overflow: Session.Overflow(contextSize: 4096, timestamp: 1))
-        XCTAssertEqual(first.check(overflowSize, budget: .default)?.contextSize, 4096)
+    func test_check_describesTheSessionByItsOwnContextSizeWhenTheOverflowReportsAnother() {
+        var sut = ThresholdAlerts()
+        let session = makeSession(tokens: 9000, contextSize: 4096, overflow: Session.Overflow(tokenCount: 9000, contextSize: 8192, timestamp: 1))
 
-        var second = ThresholdAlerts()
-        let sessionSize = makeSession(tokens: 100, contextSize: 2048, overflow: Session.Overflow(timestamp: 1))
-        XCTAssertEqual(second.check(sessionSize, budget: .default)?.contextSize, 2048)
+        let alert = sut.check(session, budget: .default)
+
+        XCTAssertEqual(alert?.contextSize, 4096)
+        XCTAssertEqual(alert?.fill, 9000.0 / 4096)
     }
 
     func test_check_staysQuietWhenALevelFallsAndRisesAgain() {
