@@ -91,6 +91,13 @@ public struct Session: Sendable, Hashable {
         (instructionsTokens ?? 0) + (toolDefinitionsTokens ?? 0) + (outputFormatTokens ?? 0)
     }
 
+    /// The process name, else the last part of the bundle id, else `pid <pid>`.
+    public var appName: String {
+        if let process, !process.isEmpty { return process }
+        if let last = bundleID?.split(separator: ".").last { return String(last) }
+        return "pid \(key.processID.pid)"
+    }
+
     public var hasEnded: Bool { endedAt != nil }
 
     public var contextTokens: Int? { context?.tokens }

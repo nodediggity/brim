@@ -10,11 +10,28 @@ final class SessionTests: XCTestCase {
         XCTAssertEqual(makeSession().setupTokens, 0)
     }
 
+    func test_appName_isTheProcessNameElseTheBundleIDsLastPartElseThePID() {
+        XCTAssertEqual(makeSession(bundleID: "com.example.RecipeRemix", process: "Recipe Remix").appName, "Recipe Remix")
+        XCTAssertEqual(makeSession(bundleID: "com.example.RecipeRemix", process: "").appName, "RecipeRemix")
+        XCTAssertEqual(makeSession(bundleID: "com.example.RecipeRemix").appName, "RecipeRemix")
+        XCTAssertEqual(makeSession(bundleID: "RecipeRemix").appName, "RecipeRemix")
+        XCTAssertEqual(makeSession(bundleID: "").appName, "pid 100")
+        XCTAssertEqual(makeSession().appName, "pid 100")
+    }
+
     // MARK: - Helpers
 
-    private func makeSession(instructions: Int? = nil, toolDefinitions: Int? = nil, outputFormat: Int? = nil) -> Session {
+    private func makeSession(
+        bundleID: String? = nil,
+        process: String? = nil,
+        instructions: Int? = nil,
+        toolDefinitions: Int? = nil,
+        outputFormat: Int? = nil
+    ) -> Session {
         Session(
             key: .init(pid: 100, session: "100-1"),
+            bundleID: bundleID,
+            process: process,
             instructionsTokens: instructions,
             toolDefinitionsTokens: toolDefinitions,
             outputFormatTokens: outputFormat,
