@@ -11,49 +11,62 @@ extension SessionComparison {
 extension SessionComparison.Banner {
     /// The statement, then the clause and the part change when there are any, each a whole sentence for translators.
     fileprivate func sentences(locale: Locale) -> [String] {
-        func number(_ count: Int) -> String { count.formatted(.number.locale(locale)) }
-        func text(_ value: String.LocalizationValue) -> String { localized(value, locale: locale) }
-
-        var sentences: [String]
-        switch statement {
-        case let .steadyChange(from, perRequest, a, b):
-            let (amount, start, end) = (number(abs(perRequest.count)), number(a.count), number(b.count))
-            switch (from == 1, perRequest.count < 0) {
-            case (true, true):
-                sentences = [text("Every compared request in run B reads \(amount) fewer input tokens, so it ends at \(end) instead of \(start).")]
-            case (true, false):
-                sentences = [text("Every compared request in run B reads \(amount) more input tokens, so it ends at \(end) instead of \(start).")]
-            case (false, true):
-                sentences = [text("From request \(number(from)) on, each compared request in run B reads \(amount) fewer input tokens, so it ends at \(end) instead of \(start).")]
-            case (false, false):
-                sentences = [text("From request \(number(from)) on, each compared request in run B reads \(amount) more input tokens, so it ends at \(end) instead of \(start).")]
-            }
-        case let .same(context, requests):
-            sentences = [text("Both runs use \(number(context.count)) tokens after \(requests) requests.")]
-        case let .different(a, b, requests):
-            sentences = [text("Run B uses \(number(b.count)) tokens after \(requests) requests, against \(number(a.count)) for run A.")]
-        }
-        switch clause {
-        case .doesNotRunOut: sentences.append(text("Run B doesn't run out of context."))
-        case .runsOutWhereADidNot: sentences.append(text("Run B runs out of context where run A didn't."))
-        case .staysBelow(.critical): sentences.append(text("Run B stays below the critical level."))
-        case .staysBelow: sentences.append(text("Run B stays below the warning level."))
-        case .crosses(.critical): sentences.append(text("Run B crosses the critical level."))
-        case .crosses: sentences.append(text("Run B crosses the warning level."))
-        case nil: break
-        }
-        if let partChange {
-            let delta = partChange.delta.count.formatted(.number.sign(strategy: .always()).locale(locale))
-            let (a, b) = (partChange.a.map { number($0.count) } ?? text("not measured"), partChange.b.map { number($0.count) } ?? text("not measured"))
-            switch partChange.part {
-            case .instructions: sentences.append(text("Instructions changed by \(delta) tokens (\(a) → \(b))."))
-            case .toolDefinitions: sentences.append(text("Tool descriptions changed by \(delta) tokens (\(a) → \(b))."))
-            case .outputFormat: sentences.append(text("Output format changed by \(delta) tokens (\(a) → \(b))."))
-            case .earlierTurns, .latestResponse, .free: break
-            }
-        }
-        return sentences
+        [statementSentence(locale: locale), clauseSentence(locale: locale), partChange.flatMap { Self.sentence(for: $0, locale: locale) }]
+            .compactMap { $0 }
     }
+
+    private func statementSentence(locale: Locale) -> String {
+        switch statement {
+        case let .steadyChange(change, a, b):
+            Self.sentence(for: change, a: number(a.count, locale), b: number(b.count, locale), locale: locale)
+        case let .same(context, requests):
+            localized("Both runs use \(number(context.count, locale)) tokens after \(requests) requests.", locale: locale)
+        case let .different(a, b, requests):
+            localized("Run B uses \(number(b.count, locale)) tokens after \(requests) requests, against \(number(a.count, locale)) for run A.", locale: locale)
+        }
+    }
+
+    private func clauseSentence(locale: Locale) -> String? {
+        switch clause {
+        case .doesNotRunOut: localized("Run B doesn't run out of context.", locale: locale)
+        case .runsOutWhereADidNot: localized("Run B runs out of context where run A didn't.", locale: locale)
+        case .staysBelow(.critical): localized("Run B stays below the critical level.", locale: locale)
+        case .staysBelow: localized("Run B stays below the warning level.", locale: locale)
+        case .crosses(.critical): localized("Run B crosses the critical level.", locale: locale)
+        case .crosses: localized("Run B crosses the warning level.", locale: locale)
+        case nil: nil
+        }
+    }
+
+    private static func sentence(for change: SessionComparison.SteadyChange, a: String, b: String, locale: Locale) -> String {
+        let (from, amount) = (number(change.from, locale), number(abs(change.perRequest.count), locale))
+        return switch (change.from == 1, change.perRequest.count < 0) {
+        case (true, true):
+            localized("Every compared request in run B reads \(amount) fewer input tokens, so it ends at \(b) instead of \(a).", locale: locale)
+        case (true, false):
+            localized("Every compared request in run B reads \(amount) more input tokens, so it ends at \(b) instead of \(a).", locale: locale)
+        case (false, true):
+            localized("From request \(from) on, each compared request in run B reads \(amount) fewer input tokens, so it ends at \(b) instead of \(a).", locale: locale)
+        case (false, false):
+            localized("From request \(from) on, each compared request in run B reads \(amount) more input tokens, so it ends at \(b) instead of \(a).", locale: locale)
+        }
+    }
+
+    private static func sentence(for change: SessionComparison.PartChange, locale: Locale) -> String? {
+        let delta = change.delta.count.formatted(.number.sign(strategy: .always()).locale(locale))
+        let notMeasured = localized("not measured", locale: locale)
+        let (a, b) = (change.a.map { number($0.count, locale) } ?? notMeasured, change.b.map { number($0.count, locale) } ?? notMeasured)
+        return switch change.part {
+        case .instructions: localized("Instructions changed by \(delta) tokens (\(a) → \(b)).", locale: locale)
+        case .toolDefinitions: localized("Tool descriptions changed by \(delta) tokens (\(a) → \(b)).", locale: locale)
+        case .outputFormat: localized("Output format changed by \(delta) tokens (\(a) → \(b)).", locale: locale)
+        case .earlierTurns, .latestResponse, .free: nil
+        }
+    }
+}
+
+private func number(_ count: Int, _ locale: Locale) -> String {
+    count.formatted(.number.locale(locale))
 }
 
 private func localized(_ value: String.LocalizationValue, locale: Locale) -> String {

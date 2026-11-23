@@ -230,7 +230,7 @@ final class SessionComparisonTests: XCTestCase {
     func test_banner_statesASteadyChange() {
         let sut = makeSUT(a: tripPlanner, b: runB)
 
-        XCTAssertEqual(sut.banner?.statement, .steadyChange(from: 2, perRequest: tokens(-341), a: tokens(2618), b: tokens(2277)))
+        XCTAssertEqual(sut.banner?.statement, .steadyChange(.init(from: 2, perRequest: tokens(-341)), a: tokens(2618), b: tokens(2277)))
     }
 
     func test_banner_statesTheContextsWhenTheTotalsGoAgainstTheSteadyChange() {

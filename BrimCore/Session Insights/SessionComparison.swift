@@ -39,13 +39,18 @@ public struct SessionComparison: Sendable, Hashable {
         public let from: Int
         /// As exact as the least exact of those requests' deltas.
         public let perRequest: SessionInsights.Tokens
+
+        public init(from: Int, perRequest: SessionInsights.Tokens) {
+            self.from = from
+            self.perRequest = perRequest
+        }
     }
 
     /// What the banner says, as data a view can word in any language.
     public struct Banner: Sendable, Hashable {
         public enum Statement: Sendable, Hashable {
-            /// Every compared request from `from` on reads `perRequest` more input tokens in run B, which ends at `b` instead of `a`.
-            case steadyChange(from: Int, perRequest: SessionInsights.Tokens, a: SessionInsights.Tokens, b: SessionInsights.Tokens)
+            /// The steady change, after which run B ends at `b` instead of `a`.
+            case steadyChange(SteadyChange, a: SessionInsights.Tokens, b: SessionInsights.Tokens)
             /// Both runs use `context` tokens after `requests` requests.
             case same(SessionInsights.Tokens, after: Int)
             /// Run B uses `b` tokens after `requests` requests, run A `a`.
@@ -74,21 +79,30 @@ public struct SessionComparison: Sendable, Hashable {
     public let comparedRequests: Int
     public let a: Side
     public let b: Side
-    /// B's context minus A's, as exact as the less exact of the two.
-    public let difference: SessionInsights.Tokens?
-    /// The difference over A's context, when A's is above 0.
-    public let relativeDifference: Double?
     /// Instructions, tool definitions and output format, in that order.
     public let partChanges: [PartChange]
     public let steadyChange: SteadyChange?
 
+    /// B's context minus A's, as exact as the less exact of the two.
+    public var difference: SessionInsights.Tokens? {
+        guard let contextA = a.context, let contextB = b.context else { return nil }
+        return contextB.subtracting(contextA)
+    }
+
+    /// The difference over A's context, when A's is above 0.
+    public var relativeDifference: Double? {
+        guard let difference, let contextA = a.context, contextA.count > 0 else { return nil }
+        return Double(difference.count) / Double(contextA.count)
+    }
+
     /// None until both runs have a measured request to compare.
     public var banner: Banner? {
-        guard comparedRequests > 0, let contextA = a.context, let contextB = b.context, let difference else { return nil }
+        guard comparedRequests > 0, let contextA = a.context, let contextB = b.context else { return nil }
+        let difference = contextB.subtracting(contextA)
         let statement: Banner.Statement
         // The steady change explains the difference only when the totals moved the same way; longer responses can outweigh it.
         if let steadyChange, steadyChange.perRequest.count.signum() == difference.count.signum() {
-            statement = .steadyChange(from: steadyChange.from, perRequest: steadyChange.perRequest, a: contextA, b: contextB)
+            statement = .steadyChange(steadyChange, a: contextA, b: contextB)
         } else if difference.count == 0 {
             statement = .same(SessionInsights.Tokens(count: contextA.count, exactness: difference.exactness), after: comparedRequests)
         } else {
@@ -121,14 +135,6 @@ public struct SessionComparison: Sendable, Hashable {
         comparedRequests = compared
         self.a = Side(session: a, measured: measuredA, compared: compared, budget: budget)
         self.b = Side(session: b, measured: measuredB, compared: compared, budget: budget)
-        if let contextA = self.a.context, let contextB = self.b.context {
-            let difference = contextB.subtracting(contextA)
-            self.difference = difference
-            relativeDifference = contextA.count > 0 ? Double(difference.count) / Double(contextA.count) : nil
-        } else {
-            difference = nil
-            relativeDifference = nil
-        }
         partChanges = Self.partChanges(a: a, b: b)
         steadyChange = Self.steadyChange(in: rows.prefix(compared).map(\.delta))
     }
@@ -139,9 +145,7 @@ extension SessionComparison {
     private static func measuredRows(of session: Session) -> [SessionInsights.Row] {
         SessionInsights(session: session).rows.filter { $0.total != nil }
     }
-}
 
-extension SessionComparison {
     private static func partChanges(a: Session, b: Session) -> [PartChange] {
         let parts = zip(SessionInsights.setupParts(of: a), SessionInsights.setupParts(of: b)).map { ($0.part, $0.tokens, $1.tokens) }
         return parts.compactMap { part, valueA, valueB in
@@ -162,7 +166,7 @@ extension SessionComparison {
         guard let last = deltas.last ?? nil, last.count != 0 else { return nil }
         let run = deltas.reversed().prefix { $0?.count == last.count }.compactMap { $0 }
         guard run.count >= 2 else { return nil }
-        let exactness = run.map(\.exactness).min() ?? last.exactness
+        let exactness = run.map(\.exactness).reduce(last.exactness, min)
         return SteadyChange(from: deltas.count - run.count + 1, perRequest: SessionInsights.Tokens(count: last.count, exactness: exactness))
     }
 }
