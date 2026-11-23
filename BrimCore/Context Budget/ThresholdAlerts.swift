@@ -1,9 +1,17 @@
 /// Which notification is due after a session changed: when it reaches the critical level or runs out of context,
 /// at most once per session for each, and only as the level rises.
 public struct ThresholdAlerts: Sendable {
-    public enum Kind: Sendable, Hashable {
+    public enum Kind: Sendable, Hashable, CaseIterable {
         case critical
         case exceeded
+
+        /// The level from which a session has reached it.
+        var level: ContextBudget.Level {
+            switch self {
+            case .critical: .critical
+            case .exceeded: .exceeded
+            }
+        }
     }
 
     public struct Alert: Sendable, Hashable {
@@ -35,20 +43,25 @@ public struct ThresholdAlerts: Sendable {
 
     /// Marks what the session has already reached as notified, without alerting: for history restored at launch.
     public mutating func acknowledge(_ session: Session, budget: ContextBudget) {
-        notified[session.key, default: []].formUnion(Self.reached(budget.level(for: session)))
+        let reached = Self.reached(budget.level(for: session))
+        guard !reached.isEmpty else { return }
+        notified[session.key, default: []].formUnion(reached)
     }
 
     /// The alert for the most severe kind the session has newly reached, if any.
     /// Everything it reached counts as notified, so a session that overflows straight past critical alerts once.
     /// `mergedKeys` are the keys of the sessions folded into it: what they reached moves to it, so a fold never alerts twice.
     public mutating func check(_ session: Session, mergedKeys: [Session.Key] = [], budget: ContextBudget) -> Alert? {
-        var seen = notified[session.key, default: []]
+        var seen = notified.removeValue(forKey: session.key) ?? []
         for key in mergedKeys {
             seen.formUnion(notified.removeValue(forKey: key) ?? [])
         }
         let reached = Self.reached(budget.level(for: session))
-        notified[session.key] = seen.union(reached)
-        guard let kind = [Kind.exceeded, .critical].first(where: { reached.contains($0) && !seen.contains($0) }) else { return nil }
+        let notifiedKinds = seen.union(reached)
+        if !notifiedKinds.isEmpty {
+            notified[session.key] = notifiedKinds
+        }
+        guard let kind = reached.subtracting(seen).max(by: { $0.level < $1.level }) else { return nil }
         return Alert(
             session: session.key,
             kind: kind,
@@ -63,10 +76,6 @@ public struct ThresholdAlerts: Sendable {
     }
 
     private static func reached(_ level: ContextBudget.Level) -> Set<Kind> {
-        switch level {
-        case .exceeded: [.critical, .exceeded]
-        case .critical: [.critical]
-        case .unknown, .ok, .warning: []
-        }
+        Set(Kind.allCases.filter { $0.level <= level })
     }
 }
