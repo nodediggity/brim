@@ -41,13 +41,19 @@ public struct MenuBarGlyph: Sendable, Hashable {
     /// - Parameter sessions: the shown sessions, most recently active first.
     public init(sessions: [Session], budget: ContextBudget, isPaused: Bool, sourceProblem: Bool) {
         style = Self.style(sessions: sessions, budget: budget, isPaused: isPaused)
-        fill = sessions.first.flatMap(ContextBudget.fill(for:)).map { min(max($0, 0), 1) }
+        fill = sessions.first.flatMap { Self.paneFill(of: $0, budget: budget) }
         let described = sessions.prefix(isPaused ? 1 : 2)
         rows = described.map { Self.row(for: $0, budget: budget) }
         moreSessions = sessions.count - described.count
         self.sourceProblem = sourceProblem
         accessibilityLabel = Self.accessibilityLabel(
             describing: described, moreSessions: moreSessions, budget: budget, isPaused: isPaused, sourceProblem: sourceProblem)
+    }
+
+    /// Full once exceeded, even when the last measurement was low; else the fill, clamped.
+    private static func paneFill(of session: Session, budget: ContextBudget) -> Double? {
+        if budget.level(for: session) == .exceeded { return 1 }
+        return ContextBudget.fill(for: session).map { min(max($0, 0), 1) }
     }
 
     private static func row(for session: Session, budget: ContextBudget) -> Row {

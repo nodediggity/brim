@@ -55,6 +55,13 @@ final class MenuBarGlyphTests: XCTestCase {
         XCTAssertNil(makeSUT(sessions: []).fill)
     }
 
+    func test_fill_isFullOnceTheLatestSessionHasExceeded_whateverItsLastMeasurement() {
+        let overflowed = makeSession(tokens: 1024, overflow: .init(timestamp: 0))
+
+        XCTAssertEqual(makeSUT(sessions: [overflowed, makeSession(tokens: ok)]).fill, 1)
+        XCTAssertEqual(makeSUT(sessions: [makeSession(tokens: 1024), overflowed]).fill, 0.25)
+    }
+
     func test_sourceProblem_isCarried() {
         XCTAssertTrue(makeSUT(sessions: [], sourceProblem: true).sourceProblem)
         XCTAssertFalse(makeSUT(sessions: []).sourceProblem)
