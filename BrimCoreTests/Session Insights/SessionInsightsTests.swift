@@ -93,6 +93,13 @@ final class SessionInsightsTests: XCTestCase {
         XCTAssertNil(sut.turnsLeft)
     }
 
+    func test_overflow_fillsTheContextWhateverItLastMeasured() {
+        let sut = makeSUT(tripPlanner, context: 3000, exactness: .estimated, overflow: overflow(at: 60))
+
+        XCTAssertEqual(sut.tokensLeft?.count, 0)
+        XCTAssertEqual(sut.parts, [segment(.earlierTurns, 4096, .estimated), segment(.free, 0, .estimated)])
+    }
+
     func test_unknownContextOrSize_leavesNoTokensOrTurns() {
         XCTAssertNil(makeSUT(tripPlanner).tokensLeft)
         XCTAssertNil(makeSUT(tripPlanner, context: 2618, contextSize: nil).tokensLeft)

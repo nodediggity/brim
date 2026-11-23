@@ -44,7 +44,7 @@ public struct SessionInsights: Sendable, Hashable {
     public let largestGrowth: Row?
     /// The turns' mean growth.
     public let averageTurnGrowth: Double?
-    /// The room left in the context, as exact as the context measurement; 0 once it is full.
+    /// The room left in the context, as exact as the context measurement; 0 once it is full or the session has overflowed.
     public let tokensLeft: Tokens?
     /// An estimate: how many more requests fit at the average growth. None once the session has overflowed,
     /// or when there are too many for an `Int`.
@@ -67,18 +67,15 @@ public struct SessionInsights: Sendable, Hashable {
         // `max(by:)` keeps the first of equal elements.
         largestGrowth = turns.count >= 2 ? turns.max { $0.growth < $1.growth }?.row : nil
         averageTurnGrowth = turns.isEmpty ? nil : Double(turns.map(\.growth).reduce(0, +)) / Double(turns.count)
-        if let context = session.context, let size = session.contextSize {
-            tokensLeft = Tokens(count: max(0, size - context.tokens), exactness: context.exactness)
-        } else {
-            tokensLeft = nil
-        }
+        let used = Self.usedContext(of: session)
+        tokensLeft = used.map { Tokens(count: $0.size - $0.tokens, exactness: $0.context.exactness) }
         if let tokensLeft, let averageTurnGrowth, averageTurnGrowth > 0, !session.hasOverflowed {
             // The counts come from an untrusted producer, so the estimate may not fit in an `Int`.
             turnsLeft = Int(exactly: (Double(tokensLeft.count) / averageTurnGrowth).rounded(.down))
         } else {
             turnsLeft = nil
         }
-        parts = Self.parts(of: session)
+        parts = used.map { Self.parts(of: session, used: $0) } ?? []
         overflowRequest = session.overflow.flatMap { overflow in
             rows.last { $0.request.startedAt <= overflow.timestamp }?.number
         }
@@ -86,12 +83,20 @@ public struct SessionInsights: Sendable, Hashable {
 }
 
 extension SessionInsights {
+    private typealias UsedContext = (context: Session.Context, size: Int, tokens: Int)
+
+    /// The context's newest measurement, its size, and the tokens used: all of them once the session has overflowed,
+    /// whatever it last measured.
+    private static func usedContext(of session: Session) -> UsedContext? {
+        guard let context = session.context, let size = session.contextSize else { return nil }
+        return (context, size, session.hasOverflowed ? size : min(context.tokens, size))
+    }
+
     /// The measured setup parts first, each capped by what is left of the context used; then the rest of the context used,
     /// with the latest response apart when the context is that request's total; then the free space.
-    private static func parts(of session: Session) -> [Segment] {
-        guard let context = session.context, let size = session.contextSize else { return [] }
-        let used = min(context.tokens, size)
-        var left = used
+    private static func parts(of session: Session, used: UsedContext) -> [Segment] {
+        let context = used.context
+        var left = used.tokens
         var parts: [Segment] = []
         let setup = [
             (Part.instructions, session.instructionsTokens),
@@ -111,7 +116,7 @@ extension SessionInsights {
         if latestResponse > 0 {
             parts.append(Segment(part: .latestResponse, tokens: Tokens(count: latestResponse, exactness: context.exactness)))
         }
-        parts.append(Segment(part: .free, tokens: Tokens(count: size - used, exactness: context.exactness)))
+        parts.append(Segment(part: .free, tokens: Tokens(count: used.size - used.tokens, exactness: context.exactness)))
         return parts
     }
 }
