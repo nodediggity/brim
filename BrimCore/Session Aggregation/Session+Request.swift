@@ -25,6 +25,24 @@ extension Session {
 }
 
 extension Session.Request {
+    /// One `request.started`'s report of the request.
+    init(reporting payload: Event.RequestStarted, at timestamp: Double, from source: Event.SourceKind) {
+        self.init(id: payload.request, startedAt: timestamp, sources: [source])
+    }
+
+    /// One `request.completed`'s report of the request: it started the duration before it completed.
+    init(reporting payload: Event.RequestCompleted, at timestamp: Double, from source: Event.SourceKind) {
+        self.init(
+            id: payload.request,
+            // Durations are accepted as sent, so a negative one must not put the start after the completion.
+            startedAt: timestamp - max(payload.timing?.durationMs ?? 0, 0),
+            completedAt: timestamp,
+            usage: payload.usage,
+            timing: payload.timing,
+            text: payload.text,
+            sources: [source])
+    }
+
     /// Folds a later report of the same request into it.
     mutating func merge(_ report: Session.Request) {
         startedAt = min(startedAt, report.startedAt)

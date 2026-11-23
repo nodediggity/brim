@@ -127,17 +127,9 @@ extension Session {
             toolCount = payload.toolCount ?? toolCount
             outputFormatTokens = payload.outputFormat ?? outputFormatTokens
         case let .requestStarted(payload):
-            resolve(Request(id: payload.request, startedAt: event.timestamp, sources: [event.source]))
+            resolve(Request(reporting: payload, at: event.timestamp, from: event.source))
         case let .requestCompleted(payload):
-            resolve(Request(
-                id: payload.request,
-                // Durations are accepted as sent, so a negative one must not put the start after the completion.
-                startedAt: event.timestamp - max(payload.timing?.durationMs ?? 0, 0),
-                completedAt: event.timestamp,
-                usage: payload.usage,
-                timing: payload.timing,
-                text: payload.text,
-                sources: [event.source]))
+            resolve(Request(reporting: payload, at: event.timestamp, from: event.source))
             contextSize = contextSize ?? payload.contextSize
             if let usage = payload.usage, let tokens = usage.effectiveTotal {
                 offer(Context(tokens: tokens, exactness: usage.exactness, basis: .request, timestamp: event.timestamp))
