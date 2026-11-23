@@ -76,6 +76,19 @@ public struct SessionAggregator: Sendable {
         sessionsByRecentActivity.filter { !$0.hasEnded && now - $0.lastActivity <= idleTimeout }
     }
 
+    /// How long the most recently active session stays shown after it ends, when no session is active: eight seconds.
+    public static let endedLingerMs: Double = 8_000
+
+    /// The active sessions, else the most recently active session for under `linger` after it ended,
+    /// so a run of sessions carries on from one to the next instead of flashing idle between them.
+    public func shownSessions(now: Double, idleTimeout: Double = idleTimeoutMs, linger: Double = endedLingerMs) -> [Session] {
+        let active = activeSessions(now: now, idleTimeout: idleTimeout)
+        guard active.isEmpty, let recent = mostRecentlyActive, let endedAt = recent.endedAt, now - endedAt < linger else {
+            return active
+        }
+        return [recent]
+    }
+
     private func canonicalKey(_ key: Session.Key) -> Session.Key {
         links[key] ?? key
     }

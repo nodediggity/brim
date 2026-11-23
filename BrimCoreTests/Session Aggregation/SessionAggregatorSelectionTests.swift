@@ -55,6 +55,60 @@ final class SessionAggregatorSelectionTests: XCTestCase {
         XCTAssertEqual(sut.activeSessions(now: 1_501, idleTimeout: 500).map(\.key), [])
     }
 
+    func test_shownSessions_withNoneActiveLingerOnTheMostRecentlyActiveSessionForUnderEightSecondsAfterItEnded() {
+        let sut = makeAggregator(applying: [
+            touch(first, at: 500),
+            end(first, at: 1_000),
+        ])
+
+        XCTAssertEqual(SessionAggregator.endedLingerMs, 8_000)
+        XCTAssertEqual(sut.activeSessions(now: 2_000).map(\.key), [])
+        XCTAssertEqual(sut.shownSessions(now: 2_000).map(\.key), [first])
+        XCTAssertEqual(sut.shownSessions(now: 8_999).map(\.key), [first])
+        XCTAssertEqual(sut.shownSessions(now: 9_000).map(\.key), [], "exactly eight seconds")
+    }
+
+    func test_shownSessions_areTheActiveSessionsWhenAnyIsActive() {
+        let sut = makeAggregator(applying: [
+            touch(first, at: 500),
+            end(first, at: 1_000),
+            touch(second, at: 3_000),
+        ])
+
+        XCTAssertEqual(sut.shownSessions(now: 3_000).map(\.key), [second])
+    }
+
+    func test_shownSessions_neverLingerOnAnEndedSessionWhileAnotherIsActive() {
+        let sut = makeAggregator(applying: [
+            touch(first, at: 500),
+            touch(second, at: 600),
+            end(second, at: 1_000),
+        ])
+
+        XCTAssertEqual(sut.shownSessions(now: 2_000).map(\.key), [first])
+    }
+
+    func test_shownSessions_measureTheLingerFromTheEndSoALaterEventDoesNotRestartIt() {
+        let sut = makeAggregator(applying: [
+            end(first, at: 1_000),
+            touch(first, at: 5_000),
+        ])
+
+        XCTAssertEqual(sut.shownSessions(now: 8_999).map(\.key), [first])
+        XCTAssertEqual(sut.shownSessions(now: 9_000).map(\.key), [])
+    }
+
+    func test_shownSessions_useTheCallersIdleTimeoutAndLinger() {
+        let sut = makeAggregator(applying: [
+            touch(first, at: 500),
+            touch(second, at: 600),
+            end(second, at: 1_000),
+        ])
+
+        XCTAssertEqual(sut.shownSessions(now: 1_100, idleTimeout: 500, linger: 200).map(\.key), [second])
+        XCTAssertEqual(sut.shownSessions(now: 1_200, idleTimeout: 500, linger: 200).map(\.key), [])
+    }
+
     // MARK: - Helpers
 
     private let first = Session.Key(pid: 100, session: "100-1")
