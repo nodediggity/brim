@@ -26,9 +26,7 @@ extension Session {
         outputFormatTokens = outputFormatTokens ?? merged.outputFormatTokens
         setupMeasured = setupMeasured || merged.setupMeasured
         endedAt = endedAt ?? merged.endedAt
-        if overflow?.tokenCount == nil, let mergedOverflow = merged.overflow {
-            overflow = mergedOverflow
-        }
+        overflow = Overflow.folding(overflow, merged.overflow)
         if let mergedContext = merged.context {
             offer(mergedContext)
         }

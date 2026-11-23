@@ -13,3 +13,14 @@ extension Session {
         }
     }
 }
+
+extension Session.Overflow {
+    /// Two sources' records of one session's overflow as one: the merged record only when it alone has the token count,
+    /// with a missing context size taken from the other.
+    static func folding(_ kept: Self?, _ merged: Self?) -> Self? {
+        guard let kept, let merged else { return kept ?? merged }
+        var folded = kept.tokenCount == nil && merged.tokenCount != nil ? merged : kept
+        folded.contextSize = folded.contextSize ?? kept.contextSize ?? merged.contextSize
+        return folded
+    }
+}

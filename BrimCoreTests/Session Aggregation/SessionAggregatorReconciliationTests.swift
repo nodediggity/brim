@@ -203,18 +203,29 @@ final class SessionAggregatorReconciliationTests: XCTestCase {
         XCTAssertEqual(session?.endedAt, 1500)
     }
 
-    func test_apply_foldTakesTheMergedOverflowOnlyWhenTheKeptOneHasNoTokenCount() {
+    func test_apply_foldTakesTheMergedOverflowOnlyForItsTokenCountAndFillsTheContextSize() {
         let withoutCount = makeAggregator(applying: [
             makeEvent(.contextExceeded(.init(session: probeSession, contextSize: 4096)), origin: process, source: .probe, timestamp: 1001),
             makeEvent(.contextExceeded(.init(session: logSession, tokenCount: 4102)), origin: process, source: .log, timestamp: 990),
         ] + linkingRequests)
-        XCTAssertEqual(withoutCount.session(probeKey)?.overflow, Session.Overflow(tokenCount: 4102, timestamp: 990))
+        XCTAssertEqual(withoutCount.session(probeKey)?.overflow, Session.Overflow(tokenCount: 4102, contextSize: 4096, timestamp: 990))
 
         let withCount = makeAggregator(applying: [
             makeEvent(.contextExceeded(.init(session: probeSession, tokenCount: 4099)), origin: process, source: .probe, timestamp: 990),
             makeEvent(.contextExceeded(.init(session: logSession, tokenCount: 4102, contextSize: 4096)), origin: process, source: .log, timestamp: 1001),
         ] + linkingRequests)
-        XCTAssertEqual(withCount.session(probeKey)?.overflow, Session.Overflow(tokenCount: 4099, timestamp: 990))
+        XCTAssertEqual(withCount.session(probeKey)?.overflow, Session.Overflow(tokenCount: 4099, contextSize: 4096, timestamp: 990))
+
+        let neitherCount = makeAggregator(applying: [
+            makeEvent(.contextExceeded(.init(session: probeSession, contextSize: 4096)), origin: process, source: .probe, timestamp: 1001),
+            makeEvent(.contextExceeded(.init(session: logSession)), origin: process, source: .log, timestamp: 990),
+        ] + linkingRequests)
+        XCTAssertEqual(neitherCount.session(probeKey)?.overflow, Session.Overflow(contextSize: 4096, timestamp: 1001))
+
+        let onlyMerged = makeAggregator(applying: [
+            makeEvent(.contextExceeded(.init(session: logSession, contextSize: 4096)), origin: process, source: .log, timestamp: 990),
+        ] + linkingRequests)
+        XCTAssertEqual(onlyMerged.session(probeKey)?.overflow, Session.Overflow(contextSize: 4096, timestamp: 990))
     }
 
     func test_apply_foldOffersTheMergedContextWhichWinsWhenNewerOrAsNew() {
