@@ -32,5 +32,11 @@ extension Session {
         if let mergedContext = merged.context {
             offer(mergedContext)
         }
+        for request in merged.requests {
+            resolve(request)
+        }
+        for (alias, id) in merged.requestAliases {
+            requestAliases[alias] = requestAliases[id] ?? id
+        }
     }
 }

@@ -250,6 +250,38 @@ final class SessionAggregatorReconciliationTests: XCTestCase {
         XCTAssertEqual(sut.session(otherProbeKey)?.hasOverflowed, true)
     }
 
+    func test_apply_foldMovesTheMergedSessionsRequestsIntoTheKeptOne() {
+        var sut = makeAggregator(applying: [
+            makeEvent(requestStarted(probeSession, "7-1-1"), origin: process, source: .probe, timestamp: 1000),
+            makeEvent(requestStarted(logSession, "LOG-R0"), origin: process, source: .log, timestamp: 500),
+            makeEvent(requestStarted(logSession, "LOG-R1"), origin: process, source: .log, timestamp: 1010),
+        ])
+        XCTAssertEqual(sut.session(probeKey)?.requests.map(\.id), ["LOG-R0", "7-1-1"])
+        XCTAssertEqual(sut.session(probeKey)?.requests.map(\.sources), [[.log], [.log, .probe]])
+
+        _ = sut.apply(makeEvent(requestCompleted(logSession, "LOG-R1", total: 100), origin: process, source: .log, timestamp: 9000))
+
+        XCTAssertEqual(sut.session(probeKey)?.requests.map(\.completedAt), [nil, 9000])
+    }
+
+    func test_apply_foldOfAFoldedSessionKeepsEveryKeyAndAliasPointingAtTheKeptSession() {
+        var sut = makeAggregator(applying: [
+            makeEvent(requestStarted(logSession, "LOG-R1"), origin: process, source: .log, timestamp: 1000),
+            makeEvent(requestStarted(traceSession, "TRACE-R1"), origin: process, source: .trace, timestamp: 1005),
+        ])
+        XCTAssertEqual(sut.session(traceKey)?.key, logKey)
+
+        _ = sut.apply(makeEvent(requestStarted(probeSession, "7-1-1"), origin: process, source: .probe, timestamp: 1002))
+        _ = sut.apply(makeEvent(requestCompleted(traceSession, "TRACE-R1", total: 100), origin: process, source: .trace, timestamp: 9000))
+
+        let session = sut.session(traceKey)
+        XCTAssertEqual(session?.key, probeKey)
+        XCTAssertEqual(session?.requests.map(\.completedAt), [9000])
+        XCTAssertEqual(session?.requests.map(\.sources), [[.log, .probe, .trace]])
+        XCTAssertEqual(sut.mergedKeys(into: probeKey), [logKey, traceKey])
+        XCTAssertEqual(sut.mergedKeys(into: logKey), [])
+    }
+
     // MARK: - Helpers
 
     private let otherProbeSession: SessionID = "7-2"

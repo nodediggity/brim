@@ -44,7 +44,7 @@ public struct Session: Sendable, Hashable {
     /// The latest overflow. Never cleared: a session that overflowed stays overflowed.
     public var overflow: Overflow?
     /// Another source's id for a request, to the id the request is stored under.
-    public private(set) var requestAliases: [RequestID: RequestID] = [:]
+    public internal(set) var requestAliases: [RequestID: RequestID] = [:]
 
     public init(
         key: Key,
@@ -164,7 +164,7 @@ extension Session {
     /// Merges one event's report of a request into the request it reports: the one with its id or aliased by it,
     /// else the only request it is another source's report of, which its id then aliases. Otherwise adds it.
     /// The requests stay in start order: a request whose start the report lowers moves.
-    private mutating func resolve(_ report: Request) {
+    mutating func resolve(_ report: Request) {
         let id = requestAliases[report.id] ?? report.id
         if let index = requests.firstIndex(where: { $0.id == id }) {
             return merge(report, at: index)
