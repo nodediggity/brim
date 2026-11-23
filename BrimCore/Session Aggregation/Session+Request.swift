@@ -60,3 +60,11 @@ extension Session.Request {
         return Event.RequestTiming(durationMs: timing.durationMs ?? other.durationMs, ttftMs: timing.ttftMs ?? other.ttftMs)
     }
 }
+
+extension Session {
+    mutating func removeCapturedText() {
+        for index in requests.indices {
+            requests[index].text = nil
+        }
+    }
+}

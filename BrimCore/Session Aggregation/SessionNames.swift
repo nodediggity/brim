@@ -1,6 +1,6 @@
 import Foundation
 
-/// The names the user gave sessions, kept for as long as the event history.
+/// The names the user gave sessions, each with when it was saved, so names can be pruned with the event history.
 public struct SessionNames: Sendable, Equatable {
     public struct Entry: Sendable, Hashable {
         public var name: String

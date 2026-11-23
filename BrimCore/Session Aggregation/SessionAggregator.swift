@@ -108,8 +108,8 @@ public struct SessionAggregator: Sendable {
 
     /// Clears every request's captured text and changes nothing else.
     public mutating func removeCapturedText() {
-        for key in entries.keys {
-            entries[key]?.session.removeCapturedText()
+        for index in entries.values.indices {
+            entries.values[index].session.removeCapturedText()
         }
     }
 
