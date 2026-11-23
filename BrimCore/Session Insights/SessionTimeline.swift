@@ -17,6 +17,8 @@ public struct SessionTimeline: Sendable, Hashable {
         public let response: Int?
         /// The setup row while the session's setup is unmeasured, so its prompt still holds the setup.
         public let includesSetup: Bool
+        /// Noticeably longer than the session's other prompts.
+        public fileprivate(set) var isLongPrompt = false
         public let exactness: Event.Exactness?
     }
 
@@ -34,7 +36,7 @@ public struct SessionTimeline: Sendable, Hashable {
             guard row.request.isCompleted, let usage = row.request.usage, let total = usage.effectiveTotal else { return nil }
             return Bar(number: row.number, segments: Self.segments(of: session, usage: usage, total: total))
         }
-        turns = insights.rows.filter(\.request.isCompleted).map { Turn(row: $0, session: session) }
+        turns = Self.markingLongPrompts(in: insights.rows.filter(\.request.isCompleted).map { Turn(row: $0, session: session) })
         instructions = session.instructionsTokens
         toolDefinitions = session.toolDefinitionsTokens
         toolCount = session.toolCount
@@ -53,6 +55,23 @@ extension SessionTimeline {
         segments.append(.init(part: .earlierTurns, tokens: .init(count: left, exactness: usage.exactness)))
         segments.append(.init(part: .latestResponse, tokens: .init(count: latestResponse, exactness: usage.exactness)))
         return segments
+    }
+}
+
+extension SessionTimeline {
+    /// A prompt is long at twice the median of the prompts without unmeasured setup, and at least 50 tokens.
+    /// The median is the upper middle, and needs three prompts.
+    private static func markingLongPrompts(in turns: [Turn]) -> [Turn] {
+        let prompts = turns.filter { !$0.includesSetup }.compactMap(\.prompt).sorted()
+        guard prompts.count >= 3 else { return turns }
+        let median = Double(prompts[prompts.count / 2])
+        return turns.map { turn in
+            var turn = turn
+            if !turn.includesSetup, let prompt = turn.prompt, Double(prompt) >= 2 * median, prompt >= 50 {
+                turn.isLongPrompt = true
+            }
+            return turn
+        }
     }
 }
 

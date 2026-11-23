@@ -106,6 +106,37 @@ final class SessionTimelineTests: XCTestCase {
         XCTAssertEqual(sut.turns.map(\.response), [nil, nil])
     }
 
+    func test_longPrompt_isMarkedAsInTheTripPlanner() {
+        let sut = makeSUT(tripPlanner, instructions: 412)
+
+        XCTAssertEqual(sut.turns.map(\.isLongPrompt), [false, false, false, false, true])
+    }
+
+    func test_longPrompt_needsThreePromptsToCompare() {
+        XCTAssertEqual(makeSUT([exact(100, 0)]).turns.map(\.isLongPrompt), [false])
+        XCTAssertEqual(makeSUT([exact(100, 0), exact(110, 0), exact(500, 0)]).turns.map(\.isLongPrompt), [false, false, false])
+    }
+
+    func test_longPrompt_needsFiftyTokens() {
+        let sut = makeSUT([exact(100, 0), exact(110, 0), exact(120, 0), exact(130, 0), exact(170, 0)])
+
+        XCTAssertEqual(sut.turns.map(\.isLongPrompt), [false, false, false, false, false])
+    }
+
+    func test_longPrompt_comparesWithTheUpperMiddleOfAnEvenCount() {
+        let sut = makeSUT([exact(100, 0), exact(130, 0), exact(190, 0), exact(290, 0), exact(440, 0)])
+
+        XCTAssertEqual(sut.turns.map(\.prompt), [100, 30, 60, 100, 150])
+        XCTAssertEqual(sut.turns.map(\.isLongPrompt), [false, false, false, false, false])
+    }
+
+    func test_longPrompt_countsTheFirstPromptOnceTheSetupIsMeasured() {
+        let usages = [exact(500, 0), exact(520, 0), exact(540, 0), exact(560, 0)]
+
+        XCTAssertEqual(makeSUT(usages, instructions: 10, setupMeasured: true).turns.map(\.isLongPrompt), [true, false, false, false])
+        XCTAssertEqual(makeSUT(usages, instructions: 10).turns.map(\.isLongPrompt), [false, false, false, false])
+    }
+
     func test_setup_isCopiedFromTheSession() {
         let session = makeMeasuredSession(tokens: nil, contextSize: 4096, instructions: 412, toolDefinitions: 286, outputFormat: 341, toolCount: 3)
 
