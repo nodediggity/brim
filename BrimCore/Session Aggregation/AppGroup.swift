@@ -17,8 +17,12 @@ public struct AppGroup: Sendable, Hashable, Identifiable {
         sessions.lazy.compactMap(\.bundleID).first { !$0.isEmpty }
     }
 
-    /// The most recently active session's.
-    public var appName: String { sessions.first?.appName ?? "" }
+    /// The first non-empty process name among the sessions, most recently active first,
+    /// else the last part of the bundle id, else `pid <pid>`.
+    public var appName: String {
+        let process = sessions.lazy.compactMap(\.process).first { !$0.isEmpty }
+        return Session.appName(process: process, bundleID: bundleID, pid: processID.pid)
+    }
 
     public var lastActivity: Double { sessions.map(\.lastActivity).max() ?? 0 }
 }

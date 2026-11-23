@@ -27,6 +27,24 @@ final class AppGroupTests: XCTestCase {
         XCTAssertEqual(sut.appName, "Recipe Remix")
     }
 
+    func test_appName_fallsBackToAnOlderSessionsProcessNameThenTheGroupsBundleIDThenThePID() {
+        let newestWithoutNames = makeSession("100-2", lastActivity: 30, bundleID: "", process: "")
+
+        let withOlderProcess = AppGroup(processID: process, sessions: [
+            newestWithoutNames,
+            makeSession("100-1", lastActivity: 20, bundleID: "com.example.RecipeRemix", process: "Recipe Remix"),
+        ])
+        let withOlderBundleID = AppGroup(processID: process, sessions: [
+            newestWithoutNames,
+            makeSession("100-1", lastActivity: 20, bundleID: "com.example.RecipeRemix"),
+        ])
+        let withoutNames = AppGroup(processID: process, sessions: [newestWithoutNames])
+
+        XCTAssertEqual(withOlderProcess.appName, "Recipe Remix")
+        XCTAssertEqual(withOlderBundleID.appName, "RecipeRemix")
+        XCTAssertEqual(withoutNames.appName, "pid 100")
+    }
+
     func test_lastActivity_isTheLatestOfItsSessions() {
         let sut = AppGroup(processID: process, sessions: [
             makeSession("100-2", lastActivity: 30),
