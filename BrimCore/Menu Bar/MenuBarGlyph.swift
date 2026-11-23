@@ -15,11 +15,42 @@ public struct MenuBarGlyph: Sendable, Hashable {
         case several
     }
 
+    /// A line of text, and the level that colours it.
+    public struct Row: Sendable, Hashable {
+        public let text: String
+        public let level: ContextBudget.Level
+
+        public init(text: String, level: ContextBudget.Level) {
+            self.text = text
+            self.level = level
+        }
+    }
+
     public let style: Style
+    /// How full the pane is drawn, 0…1; `nil` draws it empty.
+    public let fill: Double?
+    /// None when idle, one when paused or for one session, two when several: the latest first.
+    public let rows: [Row]
+    /// A source is failing or reconnecting.
+    public let sourceProblem: Bool
 
     /// - Parameter sessions: the shown sessions, most recently active first.
     public init(sessions: [Session], budget: ContextBudget, isPaused: Bool, sourceProblem: Bool) {
         style = Self.style(sessions: sessions, budget: budget, isPaused: isPaused)
+        fill = sessions.first.flatMap(ContextBudget.fill(for:)).map { min(max($0, 0), 1) }
+        rows = sessions.prefix(isPaused ? 1 : 2).map { Self.row(for: $0, budget: budget) }
+        self.sourceProblem = sourceProblem
+    }
+
+    private static func row(for session: Session, budget: ContextBudget) -> Row {
+        let level = budget.level(for: session)
+        let text = level == .exceeded ? "Full" : ContextBudget.fill(for: session).map(percent) ?? "—"
+        return Row(text: text, level: level)
+    }
+
+    /// Rounded to the nearest whole percent, with no space: `38%`.
+    private static func percent(_ fill: Double) -> String {
+        "\(Int((fill * 100).rounded()))%"
     }
 
     private static func style(sessions: [Session], budget: ContextBudget, isPaused: Bool) -> Style {
