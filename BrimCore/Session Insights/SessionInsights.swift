@@ -31,7 +31,8 @@ public struct SessionInsights: Sendable, Hashable {
     public let averageTurnGrowth: Double?
     /// The room left in the context, as exact as the context measurement; 0 once it is full.
     public let tokensLeft: Tokens?
-    /// An estimate: how many more requests fit at the average growth. None once the session has overflowed.
+    /// An estimate: how many more requests fit at the average growth. None once the session has overflowed,
+    /// or when there are too many for an `Int`.
     public let turnsLeft: Int?
 
     public init(session: Session) {
@@ -52,7 +53,8 @@ public struct SessionInsights: Sendable, Hashable {
             tokensLeft = nil
         }
         if let tokensLeft, let averageTurnGrowth, averageTurnGrowth > 0, !session.hasOverflowed {
-            turnsLeft = Int((Double(tokensLeft.count) / averageTurnGrowth).rounded(.down))
+            // The counts come from an untrusted producer, so the estimate may not fit in an `Int`.
+            turnsLeft = Int(exactly: (Double(tokensLeft.count) / averageTurnGrowth).rounded(.down))
         } else {
             turnsLeft = nil
         }

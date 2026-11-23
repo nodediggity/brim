@@ -105,6 +105,18 @@ final class SessionInsightsTests: XCTestCase {
         XCTAssertNil(makeSUT([exact(100, 20), exact(110, 10)], context: 120).turnsLeft, "zero average")
     }
 
+    func test_hugeTotals_averageWithoutOverflowing() {
+        let sut = makeSUT([total(0), total(.max), total(0), total(.max)])
+
+        XCTAssertEqual(sut.averageTurnGrowth, Double(Int.max) / 3)
+    }
+
+    func test_turnsLeft_isNoneWhenTooManyForAnInt() {
+        let sut = makeSUT([total(100), total(101)], context: 101, contextSize: .max)
+
+        XCTAssertNil(sut.turnsLeft)
+    }
+
     // MARK: - Helpers
 
     /// The trip planner: five exact requests in a 4096-token context, totals 1277, 1526, 1798, 2086 and 2618.
@@ -126,4 +138,8 @@ final class SessionInsightsTests: XCTestCase {
 
 private func exact(_ input: Int, _ output: Int) -> Event.TokenUsage {
     Event.TokenUsage(input: input, output: output, total: input + output, exactness: .exact)
+}
+
+private func total(_ total: Int) -> Event.TokenUsage {
+    Event.TokenUsage(total: total, exactness: .exact)
 }
