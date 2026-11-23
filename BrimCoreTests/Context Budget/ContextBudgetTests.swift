@@ -66,6 +66,26 @@ final class ContextBudgetTests: XCTestCase {
         XCTAssertEqual(ContextBudget.default.level(tokens: nil, contextSize: nil, overflowed: true), .exceeded)
     }
 
+    func test_sessionFillAndLevel_comeFromItsContextTokensAndContextSize() {
+        let session = makeSession(contextTokens: 3000, contextSize: 4096)
+
+        XCTAssertEqual(ContextBudget.fill(for: session), 3000.0 / 4096)
+        XCTAssertEqual(ContextBudget.default.level(for: session), .warning)
+    }
+
+    func test_sessionLevel_isExceededOnceTheSessionOverflowed() {
+        let session = makeSession(contextTokens: 10, contextSize: 4096, overflow: Session.Overflow(timestamp: 1))
+
+        XCTAssertEqual(ContextBudget.default.level(for: session), .exceeded)
+    }
+
+    func test_sessionFillAndLevel_areUnknownWithoutAMeasurement() {
+        let session = makeSession(contextTokens: nil, contextSize: 4096)
+
+        XCTAssertNil(ContextBudget.fill(for: session))
+        XCTAssertEqual(ContextBudget.default.level(for: session), .unknown)
+    }
+
     func test_levels_areOrderedFromTheLeastToTheMostSevere() {
         let levels: [ContextBudget.Level] = [.critical, .unknown, .exceeded, .ok, .warning]
 
@@ -78,5 +98,18 @@ final class ContextBudgetTests: XCTestCase {
         for pair in rejected {
             XCTAssertNil(ContextBudget(warning: pair.warning, critical: pair.critical), "\(pair)")
         }
+    }
+
+    // MARK: - Helpers
+
+    private func makeSession(contextTokens: Int?, contextSize: Int?, overflow: Session.Overflow? = nil) -> Session {
+        Session(
+            key: Session.Key(pid: 100, session: "100-1"),
+            contextSize: contextSize,
+            isImplicit: false,
+            startedAt: 0,
+            lastActivity: 0,
+            context: contextTokens.map { Session.Context(tokens: $0, exactness: .exact, basis: .request, timestamp: 0) },
+            overflow: overflow)
     }
 }

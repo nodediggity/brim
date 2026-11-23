@@ -40,4 +40,14 @@ public struct ContextBudget: Sendable, Hashable {
         if fill >= warningThreshold { return .warning }
         return .ok
     }
+
+    /// The session's fill, from its newest context measurement and its context size.
+    public static func fill(for session: Session) -> Double? {
+        fill(tokens: session.contextTokens, contextSize: session.contextSize)
+    }
+
+    /// The session's level, from its newest context measurement, its context size and whether it overflowed.
+    public func level(for session: Session) -> Level {
+        level(tokens: session.contextTokens, contextSize: session.contextSize, overflowed: session.hasOverflowed)
+    }
 }
