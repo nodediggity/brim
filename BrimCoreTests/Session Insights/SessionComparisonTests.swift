@@ -233,6 +233,19 @@ final class SessionComparisonTests: XCTestCase {
         XCTAssertEqual(sut.banner?.statement, .steadyChange(from: 2, perRequest: tokens(-341), a: tokens(2618), b: tokens(2277)))
     }
 
+    func test_banner_statesTheContextsWhenTheTotalsGoAgainstTheSteadyChange() {
+        let longer = makeSUT(
+            a: [exact(100, 20), exact(130, 10), exact(150, 10)],
+            b: [exact(90, 20), exact(120, 10), exact(140, 100)])
+        let level = makeSUT(
+            a: [exact(100, 20), exact(130, 10), exact(150, 10)],
+            b: [exact(90, 20), exact(120, 10), exact(140, 20)])
+
+        XCTAssertEqual(longer.steadyChange?.perRequest, tokens(-10))
+        XCTAssertEqual(longer.banner?.statement, .different(a: tokens(160), b: tokens(240), after: 3))
+        XCTAssertEqual(level.banner?.statement, .same(tokens(160), after: 3))
+    }
+
     func test_banner_statesTheContextsWithoutASteadyChange() {
         let varying = [exact(1121, 156), exact(1300, 171), exact(1610, 188), exact(1800, 214), exact(2400, 142)]
         let estimated = Event.TokenUsage(input: 2476, output: 142, total: 2618, exactness: .estimated)

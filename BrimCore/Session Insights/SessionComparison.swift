@@ -86,7 +86,8 @@ public struct SessionComparison: Sendable, Hashable {
     public var banner: Banner? {
         guard comparedRequests > 0, let contextA = a.context, let contextB = b.context, let difference else { return nil }
         let statement: Banner.Statement
-        if let steadyChange {
+        // The steady change explains the difference only when the totals moved the same way; longer responses can outweigh it.
+        if let steadyChange, steadyChange.perRequest.count.signum() == difference.count.signum() {
             statement = .steadyChange(from: steadyChange.from, perRequest: steadyChange.perRequest, a: contextA, b: contextB)
         } else if difference.count == 0 {
             statement = .same(SessionInsights.Tokens(count: contextA.count, exactness: difference.exactness), after: comparedRequests)
