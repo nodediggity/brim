@@ -245,7 +245,3 @@ final class SessionInsightsTests: XCTestCase {
             requests: makeCompletedRequests(usages), instructions: instructions, toolDefinitions: toolDefinitions, outputFormat: outputFormat))
     }
 }
-
-private func overflow(at timestamp: Double) -> Session.Overflow {
-    Session.Overflow(tokenCount: 4308, contextSize: 4096, timestamp: timestamp)
-}

@@ -52,7 +52,7 @@ final class SessionTimelineTests: XCTestCase {
         var requests = makeCompletedRequests([exact(100, 20), nil, Event.TokenUsage(input: 125, exactness: .exact), exact(130, 10)])
         requests.append(Session.Request(id: "r5", startedAt: 50, usage: exact(150, 10)))
 
-        let sut = SessionTimeline(session: makeMeasuredSession(tokens: nil, requests: requests), budget: .default)
+        let sut = makeSUT(requests: requests)
 
         XCTAssertEqual(sut.bars.map(\.number), [1, 4])
         XCTAssertEqual(sut.bars.map(\.total), [120, 140])
@@ -91,7 +91,7 @@ final class SessionTimelineTests: XCTestCase {
         var requests = makeCompletedRequests([exact(100, 20), nil, exact(130, 10)])
         requests.append(Session.Request(id: "r4", startedAt: 40))
 
-        let sut = SessionTimeline(session: makeMeasuredSession(tokens: nil, requests: requests), budget: .default)
+        let sut = makeSUT(requests: requests)
 
         XCTAssertEqual(sut.turns.map(\.number), [1, 2, 3])
         XCTAssertEqual(sut.turns.map(\.prompt), [100, nil, 10])
@@ -178,7 +178,6 @@ final class SessionTimelineTests: XCTestCase {
     func test_projection_stopsAtEightRequests() {
         let sut = makeSUT([exact(100, 10), exact(115, 10), exact(130, 10)])
 
-        XCTAssertEqual(SessionTimeline.maxProjections, 8)
         XCTAssertEqual(sut.projections.map(\.total), [155, 170, 185, 200, 215, 230, 245, 260])
         XCTAssertEqual(sut.projections.map(\.overflows), Array(repeating: false, count: 8))
         XCTAssertNil(sut.overflowsAt)
@@ -188,7 +187,7 @@ final class SessionTimelineTests: XCTestCase {
         var requests = makeCompletedRequests(tripPlanner)
         requests.append(Session.Request(id: "r6", startedAt: 60))
 
-        let sut = SessionTimeline(session: makeMeasuredSession(tokens: nil, requests: requests), budget: .default)
+        let sut = makeSUT(requests: requests)
 
         XCTAssertEqual(sut.turns.map(\.number), [1, 2, 3, 4, 5])
         XCTAssertEqual(sut.projections.first?.number, 6)
@@ -196,9 +195,7 @@ final class SessionTimelineTests: XCTestCase {
     }
 
     func test_projection_isNoneWithoutSomethingToProjectFrom() {
-        let overflow = Session.Overflow(tokenCount: 4308, contextSize: 4096, timestamp: 100)
-
-        assertNoProjection(makeSUT(tripPlanner, overflow: overflow))
+        assertNoProjection(makeSUT(tripPlanner, overflow: overflow(at: 100)))
         assertNoProjection(makeSUT([exact(100, 20)]))
         assertNoProjection(makeSUT(tripPlanner, contextSize: nil))
         assertNoProjection(makeSUT(tripPlanner, contextSize: 0))
@@ -251,9 +248,24 @@ final class SessionTimelineTests: XCTestCase {
         overflow: Session.Overflow? = nil,
         budget: ContextBudget = .default
     ) -> SessionTimeline {
+        makeSUT(
+            requests: makeCompletedRequests(usages), instructions: instructions, toolDefinitions: toolDefinitions,
+            outputFormat: outputFormat, setupMeasured: setupMeasured, contextSize: contextSize, overflow: overflow, budget: budget)
+    }
+
+    private func makeSUT(
+        requests: [Session.Request],
+        instructions: Int? = nil,
+        toolDefinitions: Int? = nil,
+        outputFormat: Int? = nil,
+        setupMeasured: Bool = false,
+        contextSize: Int? = 4096,
+        overflow: Session.Overflow? = nil,
+        budget: ContextBudget = .default
+    ) -> SessionTimeline {
         SessionTimeline(
             session: makeMeasuredSession(
-                tokens: nil, contextSize: contextSize, overflow: overflow, requests: makeCompletedRequests(usages),
+                tokens: nil, contextSize: contextSize, overflow: overflow, requests: requests,
                 instructions: instructions, toolDefinitions: toolDefinitions, outputFormat: outputFormat, setupMeasured: setupMeasured),
             budget: budget)
     }

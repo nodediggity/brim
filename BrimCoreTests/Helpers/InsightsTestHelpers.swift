@@ -7,3 +7,8 @@ let tripPlanner = [exact(1121, 156), exact(1355, 171), exact(1610, 188), exact(1
 func segment(_ part: SessionInsights.Part, _ count: Int, _ exactness: Event.Exactness = .exact) -> SessionInsights.Segment {
     SessionInsights.Segment(part: part, tokens: SessionInsights.Tokens(count: count, exactness: exactness))
 }
+
+/// The trip planner's overflow at `timestamp`: 4308 tokens needed in its 4096-token context.
+func overflow(at timestamp: Double) -> Session.Overflow {
+    Session.Overflow(tokenCount: 4308, contextSize: 4096, timestamp: timestamp)
+}
