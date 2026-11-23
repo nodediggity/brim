@@ -89,8 +89,8 @@ public struct SessionAggregator: Sendable {
         }
     }
 
-    /// Two sources report one real session under different ids. When the request just reported matches a request of
-    /// exactly one other session of the process, one that no source of this session reported, the two are folded.
+    /// Two sources report one real session under different ids. When the request just reported matches exactly one
+    /// request of exactly one other session of the process, one that no source of this session reported, the two are folded.
     /// Returns the key of the session that holds the request afterwards.
     private mutating func reconcile(_ key: Session.Key, request id: RequestID) -> Session.Key {
         guard let session = entries[key]?.session, let request = session.request(id) else { return key }
@@ -99,7 +99,7 @@ public struct SessionAggregator: Sendable {
             other.key != key
                 && other.key.processID == key.processID
                 && other.sources.isDisjoint(with: session.sources)
-                && other.requests.contains { $0.isSameRequest(as: request) }
+                && other.requests.count { $0.isSameRequest(as: request) } == 1
         }
         guard candidates.count == 1, let other = candidates.first else { return key }
 
