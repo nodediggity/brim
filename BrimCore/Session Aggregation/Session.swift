@@ -42,6 +42,8 @@ public struct Session: Sendable, Hashable {
     public var lastActivity: Double
     public var endedAt: Double?
     public var requests: [Request]
+    /// The newest measurement of the context, whatever its exactness.
+    public var context: Context?
 
     public init(
         key: Key,
@@ -59,7 +61,8 @@ public struct Session: Sendable, Hashable {
         startedAt: Double,
         lastActivity: Double,
         endedAt: Double? = nil,
-        requests: [Request] = []
+        requests: [Request] = [],
+        context: Context? = nil
     ) {
         self.key = key
         self.bundleID = bundleID
@@ -77,6 +80,7 @@ public struct Session: Sendable, Hashable {
         self.lastActivity = lastActivity
         self.endedAt = endedAt
         self.requests = requests
+        self.context = context
     }
 
     /// The fixed part of the context: instructions, tool definitions and output format, each unknown one counted as 0.
@@ -85,6 +89,8 @@ public struct Session: Sendable, Hashable {
     }
 
     public var hasEnded: Bool { endedAt != nil }
+
+    public var contextTokens: Int? { context?.tokens }
 
     /// A request is still waiting for its response.
     public var isResponding: Bool { !hasEnded && requests.contains { !$0.isCompleted } }
@@ -125,9 +131,20 @@ extension Session {
                 timing: payload.timing,
                 text: payload.text,
                 sources: [event.source]))
-        case .transcriptMeasured, .contextExceeded, .probeStatus, .unknown:
+            if let usage = payload.usage, let tokens = usage.effectiveTotal {
+                offer(Context(tokens: tokens, exactness: usage.exactness, basis: .request, timestamp: event.timestamp))
+            }
+        case let .transcriptMeasured(payload):
+            offer(Context(tokens: payload.tokens, exactness: payload.exactness, basis: .transcript, timestamp: event.timestamp))
+        case .contextExceeded, .probeStatus, .unknown:
             break
         }
+    }
+
+    /// Takes the measurement unless the one held is strictly newer, so on equal times the later arrival wins.
+    private mutating func offer(_ measurement: Context) {
+        if let context, context.timestamp > measurement.timestamp { return }
+        context = measurement
     }
 
     /// Merges one event's report of a request into the request with the same id, or adds it.
