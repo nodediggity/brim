@@ -76,14 +76,14 @@ final class SessionInsightsTests: XCTestCase {
     func test_tokensAndTurnsLeft_asInTheTripPlanner() {
         let sut = makeSUT(tripPlanner, context: 2618)
 
-        XCTAssertEqual(sut.tokensLeft, SessionInsights.Tokens(count: 1478, exactness: .exact))
+        XCTAssertEqual(sut.tokensLeft, tokens(1478))
         XCTAssertEqual(sut.turnsLeft, 4)
     }
 
     func test_tokensLeft_isAsExactAsTheContextMeasurement() {
         let sut = makeSUT(tripPlanner, context: 2700, exactness: .estimated)
 
-        XCTAssertEqual(sut.tokensLeft, SessionInsights.Tokens(count: 1396, exactness: .estimated))
+        XCTAssertEqual(sut.tokensLeft, tokens(1396, .estimated))
     }
 
     func test_overflow_leavesNoTokensAndNoTurns() {

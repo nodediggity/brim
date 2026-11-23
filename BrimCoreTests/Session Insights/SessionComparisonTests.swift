@@ -120,10 +120,8 @@ final class SessionComparisonTests: XCTestCase {
     }
 
     func test_sides_overflowOnlyWhenTheWholeRunIsCompared() {
-        let overflowed = makeMeasuredSession(tokens: nil, overflow: overflow(at: 100), requests: makeCompletedRequests(tripPlanner))
-
-        let whole = makeSUT(a: overflowed, b: makeMeasuredSession(tokens: nil, requests: makeCompletedRequests(runB)))
-        let part = makeSUT(a: overflowed, b: makeMeasuredSession(tokens: nil, requests: makeCompletedRequests(Array(runB.prefix(3)))))
+        let whole = makeSUT(a: overflowed(tripPlanner), b: run(runB))
+        let part = makeSUT(a: overflowed(tripPlanner), b: run(Array(runB.prefix(3))))
 
         XCTAssertTrue(whole.a.overflowed)
         XCTAssertEqual(whole.a.level, .exceeded)
@@ -204,8 +202,6 @@ final class SessionComparisonTests: XCTestCase {
     }
 
     func test_steadyChange_needsTwoEqualDeltasEndingInAKnownNonZeroOne() {
-        let varying = [exact(1121, 156), exact(1300, 171), exact(1610, 188), exact(1800, 214), exact(2400, 142)]
-
         XCTAssertNil(makeSUT(a: tripPlanner, b: varying).steadyChange)
         XCTAssertNil(makeSUT(a: tripPlanner, b: tripPlanner).steadyChange)
         XCTAssertNil(makeSUT(a: [exact(100, 20)], b: [exact(110, 20)]).steadyChange)
@@ -247,7 +243,6 @@ final class SessionComparisonTests: XCTestCase {
     }
 
     func test_banner_statesTheContextsWithoutASteadyChange() {
-        let varying = [exact(1121, 156), exact(1300, 171), exact(1610, 188), exact(1800, 214), exact(2400, 142)]
         let estimated = Event.TokenUsage(input: 2476, output: 142, total: 2618, exactness: .estimated)
 
         XCTAssertEqual(makeSUT(a: tripPlanner, b: varying).banner?.statement, .different(a: tokens(2618), b: tokens(2542), after: 5))
@@ -267,8 +262,6 @@ final class SessionComparisonTests: XCTestCase {
     }
 
     func test_banner_hasNoClauseForEqualLevels() {
-        let varying = [exact(1121, 156), exact(1300, 171), exact(1610, 188), exact(1800, 214), exact(2400, 142)]
-
         let sut = makeSUT(a: tripPlanner, b: varying)
 
         XCTAssertNotNil(sut.banner)
@@ -289,8 +282,8 @@ final class SessionComparisonTests: XCTestCase {
     }
 
     func test_banner_saysWhichRunRanOutOfContext() {
-        let overflowedA = makeMeasuredSession(tokens: nil, overflow: overflow(at: 100), requests: makeCompletedRequests(tripPlanner))
-        let overflowedB = makeMeasuredSession(tokens: nil, overflow: overflow(at: 100), requests: makeCompletedRequests(runB))
+        let overflowedA = overflowed(tripPlanner)
+        let overflowedB = overflowed(runB)
 
         XCTAssertEqual(makeSUT(a: overflowedA, b: run(runB)).banner?.clause, .doesNotRunOut)
         XCTAssertEqual(makeSUT(a: run(tripPlanner), b: overflowedB).banner?.clause, .runsOutWhereADidNot)
@@ -300,9 +293,7 @@ final class SessionComparisonTests: XCTestCase {
     }
 
     func test_banner_ignoresAnOverflowPastTheComparedRequest() {
-        let overflowed = makeMeasuredSession(tokens: nil, overflow: overflow(at: 100), requests: makeCompletedRequests(tripPlanner))
-
-        let sut = makeSUT(a: overflowed, b: run(Array(runB.prefix(3))))
+        let sut = makeSUT(a: overflowed(tripPlanner), b: run(Array(runB.prefix(3))))
 
         XCTAssertNotNil(sut.banner)
         XCTAssertNil(sut.banner?.clause)
@@ -341,8 +332,6 @@ final class SessionComparisonTests: XCTestCase {
     }
 
     func test_summary_givesBothContextsWithoutASteadyChange() {
-        let varying = [exact(1121, 156), exact(1300, 171), exact(1610, 188), exact(1800, 214), exact(2400, 142)]
-
         XCTAssertEqual(makeSUT(a: tripPlanner, b: varying).summary(locale: english),
             "Run B uses 2,542 tokens after 5 requests, against 2,618 for run A.")
         XCTAssertEqual(makeSUT(a: [exact(100, 20)], b: [exact(110, 20)]).summary(locale: english),
@@ -360,16 +349,15 @@ final class SessionComparisonTests: XCTestCase {
     }
 
     func test_summary_saysWhichLevelRunBCrossesAndWhichRunRanOut() {
-        let overflowedA = makeMeasuredSession(tokens: nil, overflow: overflow(at: 100), requests: makeCompletedRequests(tripPlanner))
-        let overflowedB = makeMeasuredSession(tokens: nil, overflow: overflow(at: 100), requests: makeCompletedRequests(tripPlanner))
+        let overflowedPlanner = overflowed(tripPlanner)
 
         XCTAssertEqual(makeSUT(a: runB, b: tripPlanner).summary(locale: english),
             "From request 2 on, each compared request in run B reads 341 more input tokens, so it ends at 2,618 instead of 2,277. "
             + "Run B crosses the warning level.")
-        XCTAssertEqual(makeSUT(a: overflowedA, b: run(runB)).summary(locale: english),
+        XCTAssertEqual(makeSUT(a: overflowedPlanner, b: run(runB)).summary(locale: english),
             "From request 2 on, each compared request in run B reads 341 fewer input tokens, so it ends at 2,277 instead of 2,618. "
             + "Run B doesn't run out of context.")
-        XCTAssertEqual(makeSUT(a: run(runB), b: overflowedB).summary(locale: english),
+        XCTAssertEqual(makeSUT(a: run(runB), b: overflowedPlanner).summary(locale: english),
             "From request 2 on, each compared request in run B reads 341 more input tokens, so it ends at 2,618 instead of 2,277. "
             + "Run B runs out of context where run A didn't.")
     }
@@ -426,17 +414,17 @@ final class SessionComparisonTests: XCTestCase {
     private let english = Locale(identifier: "en_US")
 
     /// The trip planner without the output format from request 2 on: 341 fewer input tokens each.
+    /// Inputs that differ from the trip planner's by varying amounts, so no delta repeats to the end.
+    private let varying = [exact(1121, 156), exact(1300, 171), exact(1610, 188), exact(1800, 214), exact(2400, 142)]
+
     private let runB = [exact(1121, 156), exact(1014, 171), exact(1269, 188), exact(1531, 214), exact(2135, 142)]
 
-    private func makeSUT(a: [Event.TokenUsage?], b: [Event.TokenUsage?], budget: ContextBudget = .default) -> SessionComparison {
-        makeSUT(
-            a: makeMeasuredSession(tokens: nil, requests: makeCompletedRequests(a)),
-            b: makeMeasuredSession(tokens: nil, requests: makeCompletedRequests(b)),
-            budget: budget)
+    private func makeSUT(a: [Event.TokenUsage?], b: [Event.TokenUsage?]) -> SessionComparison {
+        makeSUT(a: run(a), b: run(b))
     }
 
-    private func makeSUT(a: Session, b: Session, budget: ContextBudget = .default) -> SessionComparison {
-        SessionComparison(a: a, b: b, budget: budget)
+    private func makeSUT(a: Session, b: Session) -> SessionComparison {
+        SessionComparison(a: a, b: b, budget: .default)
     }
 
     private func run(
@@ -451,7 +439,8 @@ final class SessionComparisonTests: XCTestCase {
             toolDefinitions: toolDefinitions, outputFormat: outputFormat, setupMeasured: setupMeasured)
     }
 
-    private func tokens(_ count: Int, _ exactness: Event.Exactness = .exact) -> SessionInsights.Tokens {
-        SessionInsights.Tokens(count: count, exactness: exactness)
+    /// A run of `usages` as completed requests that overflows after them.
+    private func overflowed(_ usages: [Event.TokenUsage?]) -> Session {
+        makeMeasuredSession(tokens: nil, overflow: overflow(at: 100), requests: makeCompletedRequests(usages))
     }
 }
