@@ -4,6 +4,8 @@ import Foundation
 @MainActor
 public final class LiveModel {
     public private(set) var aggregator = SessionAggregator()
+    /// Each source's latest health; no entry means the source is off.
+    public private(set) var sourceHealth: [Event.SourceKind: SourceHealth] = [:]
 
     private let menuBar: MenuBarGlyphView
     private let policy = StoragePolicy()
@@ -38,19 +40,36 @@ public final class LiveModel {
         refreshMenuBar()
     }
 
-    /// Applies the source's events as they arrive, and starts it.
+    /// Applies the source's events and keeps its health as they arrive, and starts it.
     public func consume(_ source: any EventSource) {
-        let events = source.events
+        let (kind, events, healthUpdates) = (source.kind, source.events, source.healthUpdates)
         consumers.append(Task { [weak self] in
             for await event in events {
                 self?.apply(event)
             }
         })
+        consumers.append(Task { [weak self] in
+            for await health in healthUpdates {
+                self?.sourceHealth[kind] = health
+                self?.refreshMenuBar()
+            }
+        })
         consumers.append(Task { await source.start() })
     }
 
+    /// A source other than the demo is reconnecting, degraded or failed.
+    private var hasSourceProblem: Bool {
+        sourceHealth.contains { kind, health in
+            switch health {
+            case .reconnecting, .degraded, .failed: kind != .demo
+            case .idle, .running, .finished: false
+            }
+        }
+    }
+
     private func refreshMenuBar() {
-        let glyph = MenuBarGlyph(sessions: aggregator.shownSessions(now: nowMs), budget: .default, isPaused: false, sourceProblem: false)
+        let glyph = MenuBarGlyph(
+            sessions: aggregator.shownSessions(now: nowMs), budget: .default, isPaused: false, sourceProblem: hasSourceProblem)
         guard glyph != shownGlyph else { return }
         shownGlyph = glyph
         menuBar.display(glyph)

@@ -102,6 +102,50 @@ final class LiveModelTests: XCTestCase {
         XCTAssertEqual(view.glyphs.count, 1)
     }
 
+    func test_consume_keepsEachSourcesLatestHealth() async {
+        let (sut, _, _) = makeSUT()
+        let probe = EventSourceSpy(kind: .probe)
+        let demo = EventSourceSpy(kind: .demo)
+
+        sut.consume(probe)
+        sut.consume(demo)
+        probe.send(.running)
+        probe.send(.reconnecting(attempt: 2))
+        demo.send(.finished)
+
+        let arrived = await eventually { sut.sourceHealth == [.probe: .reconnecting(attempt: 2), .demo: .finished] }
+        XCTAssertTrue(arrived, "Got \(sut.sourceHealth)")
+    }
+
+    func test_consume_marksTheMenuBarWhileASourceOtherThanTheDemoHasAProblem() async {
+        let problems: [SourceHealth] = [.reconnecting(attempt: 1), .degraded(.undecodableLines(count: 1, firstLine: 3)), .failed(.unreadableFile(name: "f", reason: "r"))]
+        for problem in problems {
+            let (sut, view, _) = makeSUT()
+            let source = EventSourceSpy(kind: .probe)
+            sut.apply(makeEvent(makeSessionStarted("s1"), origin: notes, timestamp: nowMs))
+
+            sut.consume(source)
+            source.send(problem)
+            source.send(.running)
+
+            let glyphs = await collect(3, from: view.displays)
+            XCTAssertEqual(glyphs.map(\.sourceProblem), [false, true, false], "For \(problem)")
+        }
+    }
+
+    func test_consume_neverMarksTheMenuBarForTheDemosProblems() async {
+        let (sut, view, _) = makeSUT()
+        let demo = EventSourceSpy(kind: .demo)
+        sut.apply(makeEvent(makeSessionStarted("s1"), origin: notes, timestamp: nowMs))
+
+        sut.consume(demo)
+        demo.send(.failed(.unreadableFile(name: "f", reason: "r")))
+
+        let arrived = await eventually { sut.sourceHealth[.demo] != nil }
+        XCTAssertTrue(arrived)
+        XCTAssertEqual(view.glyphs.map(\.sourceProblem), [false])
+    }
+
     // MARK: - Helpers
 
     private let nowMs: Double = 1_800_000_000_000

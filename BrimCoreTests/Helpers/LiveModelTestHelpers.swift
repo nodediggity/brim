@@ -18,6 +18,17 @@ final class MenuBarGlyphViewSpy: MenuBarGlyphView {
     }
 }
 
+/// Whether `condition` holds within `timeout`, checking every few milliseconds.
+@MainActor
+func eventually(timeout: Duration = .seconds(1), _ condition: () -> Bool) async -> Bool {
+    let deadline = ContinuousClock.now + timeout
+    while !condition() {
+        guard ContinuousClock.now < deadline else { return false }
+        try? await Task.sleep(for: .milliseconds(5))
+    }
+    return true
+}
+
 /// A source whose events and health the test sends, counting calls to `start()` and `stop()`.
 final class EventSourceSpy: EventSource {
     private struct Calls {
