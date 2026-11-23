@@ -172,8 +172,7 @@ extension Session {
         if let index = requests.firstIndex(where: { $0.id == id }) {
             return merge(report, at: index)
         }
-        let matches = requests.indices.filter { requests[$0].isSameRequest(as: report) }
-        guard matches.count == 1, let index = matches.first else {
+        guard let index = requests.indices.single(where: { requests[$0].isSameRequest(as: report) }) else {
             return insertInStartOrder(report)
         }
         if reportedUnderOwnKey {

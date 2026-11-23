@@ -91,13 +91,13 @@ public struct SessionAggregator: Sendable {
     private mutating func reconcile(_ key: Session.Key, request id: RequestID) -> Session.Key {
         guard let session = entries[key]?.session, let request = session.request(id) else { return key }
 
-        let candidates = entries.values.map(\.session).filter { other in
-            other.key != key
-                && other.key.processID == key.processID
-                && other.sources.isDisjoint(with: session.sources)
-                && other.requests.count { $0.isSameRequest(as: request) } == 1
+        let candidate = entries.values.single { entry in
+            entry.session.key != key
+                && entry.session.key.processID == key.processID
+                && entry.session.sources.isDisjoint(with: session.sources)
+                && entry.session.requests.single { $0.isSameRequest(as: request) } != nil
         }
-        guard candidates.count == 1, let other = candidates.first else { return key }
+        guard let other = candidate?.session else { return key }
 
         let (kept, merged) = other.isKept(over: session) ? (other.key, session.key) : (session.key, other.key)
         if let mergedEntry = entries.removeValue(forKey: merged) {
