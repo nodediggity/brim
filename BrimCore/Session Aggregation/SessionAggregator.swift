@@ -102,7 +102,7 @@ public struct SessionAggregator: Sendable {
         }
         guard let other = candidate?.session else { return key }
 
-        let (kept, merged) = other.isKept(over: session) ? (other.key, session.key) : (session.key, other.key)
+        let (kept, merged) = Self.isKept(other, over: session) ? (other.key, session.key) : (session.key, other.key)
         if let mergedEntry = entries.removeValue(forKey: merged) {
             entries[kept]?.absorb(mergedEntry)
         }
@@ -111,6 +111,16 @@ public struct SessionAggregator: Sendable {
         }
         links[merged] = kept
         return kept
+    }
+
+    /// Whether `session`, rather than `other`, is kept when the two are folded into one: the one the probe reported,
+    /// else the one a `session.started` announced, else the one that started first, else the one whose key sorts first.
+    private static func isKept(_ session: Session, over other: Session) -> Bool {
+        let probe = session.sources.contains(.probe), otherProbe = other.sources.contains(.probe)
+        if probe != otherProbe { return probe }
+        if session.isImplicit != other.isImplicit { return !session.isImplicit }
+        if session.startedAt != other.startedAt { return session.startedAt < other.startedAt }
+        return session.key < other.key
     }
 
     /// Of the process's sessions, the one with the latest activity; on a tie, the one whose latest activity arrived last.
