@@ -141,6 +141,68 @@ final class SessionComparisonTests: XCTestCase {
         XCTAssertNil(shrinking.b.turnsLeft)
     }
 
+    func test_partChanges_compareASetupPartEitherRunHas() {
+        let sut = makeSUT(a: run(tripPlanner, outputFormat: 341, setupMeasured: true), b: run(runB, setupMeasured: true))
+
+        XCTAssertEqual(sut.partChanges.map(\.part), [.outputFormat])
+        XCTAssertEqual(sut.partChanges.map(\.a), [tokens(341, .counted)])
+        XCTAssertEqual(sut.partChanges.map(\.b), [tokens(0, .counted)])
+        XCTAssertEqual(sut.partChanges.map(\.delta), [tokens(-341, .counted)])
+    }
+
+    func test_partChanges_leaveAPartNotMeasuredWhenItsRunsSetupIsNot() {
+        let sut = makeSUT(a: run(tripPlanner, instructions: 412), b: run(runB))
+
+        XCTAssertEqual(sut.partChanges.map(\.a), [tokens(412, .counted)])
+        XCTAssertEqual(sut.partChanges.map(\.b), [nil])
+        XCTAssertEqual(sut.partChanges.map(\.delta), [tokens(-412, .counted)])
+    }
+
+    func test_partChanges_followTheSetupOrder() {
+        let sut = makeSUT(
+            a: run(tripPlanner, instructions: 400, toolDefinitions: 200, setupMeasured: true),
+            b: run(runB, outputFormat: 50, setupMeasured: true))
+
+        XCTAssertEqual(sut.partChanges.map(\.part), [.instructions, .toolDefinitions, .outputFormat])
+        XCTAssertEqual(sut.partChanges.map(\.a), [400, 200, 0].map { tokens($0, .counted) })
+        XCTAssertEqual(sut.partChanges.map(\.b), [0, 0, 50].map { tokens($0, .counted) })
+    }
+
+    func test_partChanges_skipAPartNeitherRunHas() {
+        let sut = makeSUT(a: run(tripPlanner, setupMeasured: true), b: run(runB, setupMeasured: true))
+
+        XCTAssertEqual(sut.partChanges, [])
+    }
+
+    func test_steadyChange_startsWhereTheEqualDeltasToTheLastRequestStart() {
+        let whole = makeSUT(a: tripPlanner, b: runB)
+        let part = makeSUT(a: tripPlanner, b: Array(runB.prefix(3)))
+
+        XCTAssertEqual(whole.steadyChange?.from, 2)
+        XCTAssertEqual(whole.steadyChange?.perRequest, tokens(-341))
+        XCTAssertEqual(part.steadyChange?.from, 2)
+    }
+
+    func test_steadyChange_fromTheFirstRequestIsAsExactAsItsLeastExactDelta() {
+        let sut = makeSUT(
+            a: [exact(100, 20), exact(130, 10)],
+            b: [exact(110, 20), Event.TokenUsage(input: 140, output: 10, total: 150, exactness: .estimated)])
+
+        XCTAssertEqual(sut.steadyChange?.from, 1)
+        XCTAssertEqual(sut.steadyChange?.perRequest, tokens(10, .estimated))
+    }
+
+    func test_steadyChange_needsTwoEqualDeltasEndingInAKnownNonZeroOne() {
+        let varying = [exact(1121, 156), exact(1300, 171), exact(1610, 188), exact(1800, 214), exact(2400, 142)]
+
+        XCTAssertNil(makeSUT(a: tripPlanner, b: varying).steadyChange)
+        XCTAssertNil(makeSUT(a: tripPlanner, b: tripPlanner).steadyChange)
+        XCTAssertNil(makeSUT(a: [exact(100, 20)], b: [exact(110, 20)]).steadyChange)
+        XCTAssertNil(makeSUT(
+            a: [exact(100, 20), exact(130, 10), exact(150, 10)],
+            b: [exact(110, 20), exact(140, 10), total(170)]).steadyChange)
+    }
+
     // MARK: - Helpers
 
     /// The trip planner without the output format from request 2 on: 341 fewer input tokens each.
@@ -155,6 +217,18 @@ final class SessionComparisonTests: XCTestCase {
 
     private func makeSUT(a: Session, b: Session, budget: ContextBudget = .default) -> SessionComparison {
         SessionComparison(a: a, b: b, budget: budget)
+    }
+
+    private func run(
+        _ usages: [Event.TokenUsage?],
+        instructions: Int? = nil,
+        toolDefinitions: Int? = nil,
+        outputFormat: Int? = nil,
+        setupMeasured: Bool = false
+    ) -> Session {
+        makeMeasuredSession(
+            tokens: nil, requests: makeCompletedRequests(usages), instructions: instructions,
+            toolDefinitions: toolDefinitions, outputFormat: outputFormat, setupMeasured: setupMeasured)
     }
 
     private func tokens(_ count: Int, _ exactness: Event.Exactness = .exact) -> SessionInsights.Tokens {

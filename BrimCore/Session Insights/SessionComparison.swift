@@ -25,6 +25,22 @@ public struct SessionComparison: Sendable, Hashable {
         public let overflowed: Bool
     }
 
+    /// A setup part either run has: each run's tokens, none when that run's setup is not measured,
+    /// and B's minus A's, counting not measured as 0. All `counted`.
+    public struct PartChange: Sendable, Hashable {
+        public let part: SessionInsights.Part
+        public let a: SessionInsights.Tokens?
+        public let b: SessionInsights.Tokens?
+        public let delta: SessionInsights.Tokens
+    }
+
+    /// Every compared request from `from` on differs by the same `perRequest` input tokens, B's minus A's.
+    public struct SteadyChange: Sendable, Hashable {
+        public let from: Int
+        /// As exact as the least exact of those requests' deltas.
+        public let perRequest: SessionInsights.Tokens
+    }
+
     public let rows: [Row]
     /// The shorter run's count of measured requests.
     public let comparedRequests: Int
@@ -34,6 +50,9 @@ public struct SessionComparison: Sendable, Hashable {
     public let difference: SessionInsights.Tokens?
     /// The difference over A's context, when A's is above 0.
     public let relativeDifference: Double?
+    /// Instructions, tool definitions and output format, in that order.
+    public let partChanges: [PartChange]
+    public let steadyChange: SteadyChange?
 
     public init(a: Session, b: Session, budget: ContextBudget) {
         let measuredA = Self.measuredRows(of: a)
@@ -54,6 +73,8 @@ public struct SessionComparison: Sendable, Hashable {
             difference = nil
             relativeDifference = nil
         }
+        partChanges = Self.partChanges(a: a, b: b)
+        steadyChange = Self.steadyChange(in: rows.prefix(compared).map(\.delta))
     }
 }
 
@@ -61,6 +82,36 @@ extension SessionComparison {
     /// The insights' rows of the requests with a total, in the session's request order.
     private static func measuredRows(of session: Session) -> [SessionInsights.Row] {
         SessionInsights(session: session).rows.filter { $0.growth != nil }
+    }
+}
+
+extension SessionComparison {
+    private static func partChanges(a: Session, b: Session) -> [PartChange] {
+        let parts = [
+            (SessionInsights.Part.instructions, a.instructionsTokens, b.instructionsTokens),
+            (.toolDefinitions, a.toolDefinitionsTokens, b.toolDefinitionsTokens),
+            (.outputFormat, a.outputFormatTokens, b.outputFormatTokens),
+        ]
+        return parts.compactMap { part, valueA, valueB in
+            guard valueA != nil || valueB != nil else { return nil }
+            // A measured setup without the part has none of it.
+            let countA = valueA ?? (a.setupMeasured ? 0 : nil)
+            let countB = valueB ?? (b.setupMeasured ? 0 : nil)
+            return PartChange(
+                part: part,
+                a: countA.map { SessionInsights.Tokens(count: $0, exactness: .counted) },
+                b: countB.map { SessionInsights.Tokens(count: $0, exactness: .counted) },
+                delta: SessionInsights.Tokens(count: (countB ?? 0) - (countA ?? 0), exactness: .counted))
+        }
+    }
+
+    /// The run of equal deltas that ends at the last one, when the last is known and not 0, and the run is at least two long.
+    private static func steadyChange(in deltas: [SessionInsights.Tokens?]) -> SteadyChange? {
+        guard let last = deltas.last ?? nil, last.count != 0 else { return nil }
+        let run = deltas.reversed().prefix { $0?.count == last.count }.compactMap { $0 }
+        guard run.count >= 2 else { return nil }
+        let exactness = run.map(\.exactness).min() ?? last.exactness
+        return SteadyChange(from: deltas.count - run.count + 1, perRequest: SessionInsights.Tokens(count: last.count, exactness: exactness))
     }
 }
 
