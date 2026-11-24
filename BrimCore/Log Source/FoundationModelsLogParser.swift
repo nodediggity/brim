@@ -11,6 +11,9 @@ public struct FoundationModelsLogParser: Sendable {
         public var unrecognisedLines = 0
         /// The start of the latest unrecognised message, at most 200 characters.
         public var lastUnrecognised: String?
+        /// Lines naming the Foundation Models subsystem with its `Instrument` or `session` category, read from the
+        /// raw text, so they are counted even when a change to the log's format stops them decoding.
+        public var modelLinesRead = 0
     }
 
     public private(set) var diagnostics = Diagnostics()
@@ -45,6 +48,9 @@ public struct FoundationModelsLogParser: Sendable {
 
     public mutating func parse(line: String) -> [Event] {
         diagnostics.linesRead += 1
+        if line.contains(Self.foundationModels), line.contains(#""Instrument""#) || line.contains(#""session""#) {
+            diagnostics.modelLinesRead += 1
+        }
         // Every line worth decoding names one of the two subsystems, so most lines are skipped without decoding.
         guard line.contains(Self.foundationModels) || line.contains(Self.tokenGenerationCore),
               let entry = try? Self.decoder.decode(LogLine.self, from: Data(line.utf8)),

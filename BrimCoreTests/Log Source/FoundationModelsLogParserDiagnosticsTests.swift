@@ -66,4 +66,42 @@ final class FoundationModelsLogParserDiagnosticsTests: XCTestCase {
         XCTAssertEqual(sut.diagnostics.unrecognisedLines, 0)
         XCTAssertNil(sut.diagnostics.lastUnrecognised)
     }
+
+    func test_modelLinesRead_countsInstrumentAndSessionLinesWhetherOrNotTheyGiveEvents() {
+        var sut = makeLogParser()
+
+        _ = sut.parse(line: instrumentLine("request_start"))
+        _ = sut.parse(line: instrumentLine("response_start"))
+        _ = sut.parse(line: logLine(message: "no separator"))
+        _ = sut.parse(line: signpostLine("begin"))
+        _ = sut.parse(line: logLine(category: "session", message: "SessionID=S", signpostName: "ToolCalling", signpostType: "begin"))
+
+        XCTAssertEqual(sut.diagnostics.modelLinesRead, 5)
+    }
+
+    func test_modelLinesRead_countsModelLinesThatNoLongerDecode() {
+        var sut = makeLogParser()
+
+        _ = sut.parse(line: logLine(pid: nil))
+        _ = sut.parse(line: logLine(timestamp: "2026-10-11T17:44:44Z"))
+        _ = sut.parse(line: instrumentLine("request_start").replacingOccurrences(of: "\"eventMessage\"", with: "\"composedMessage\""))
+        _ = sut.parse(line: instrumentLine("request_start").replacingOccurrences(of: "{", with: "[", options: .anchored))
+
+        XCTAssertEqual(sut.diagnostics.modelLinesRead, 4)
+        XCTAssertEqual(sut.diagnostics.linesUsed, 0)
+    }
+
+    func test_modelLinesRead_leavesOutContextSizeAndOtherLines() {
+        var sut = makeLogParser()
+
+        _ = sut.parse(line: contextSizeLine("Fetched context size: 4096"))
+        _ = sut.parse(line: logLine(category: "LanguageModelSession", message: "anything"))
+        _ = sut.parse(line: logLine(category: "InstrumentSignpost", message: "anything"))
+        _ = sut.parse(line: logLine(subsystem: "com.example", message: "anything"))
+        _ = sut.parse(line: "Filtering the log data using \"subsystem == \"com.apple.FoundationModels\"\"")
+        _ = sut.parse(line: "")
+
+        XCTAssertEqual(sut.diagnostics.modelLinesRead, 0)
+        XCTAssertEqual(sut.diagnostics.linesRead, 6)
+    }
 }
