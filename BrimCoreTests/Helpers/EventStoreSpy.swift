@@ -22,6 +22,14 @@ final class EventStoreSpy: EventStore {
 
     var messages: [Message] { state.withLock { $0.messages } }
 
+    /// The events of every insert asked for, failed or not, in order.
+    var insertedEvents: [Event] {
+        messages.flatMap { message -> [Event] in
+            guard case .insert(let events) = message else { return [] }
+            return events
+        }
+    }
+
     func stub(_ change: (inout Stubs) -> Void) {
         state.withLock { change(&$0.stubs) }
     }

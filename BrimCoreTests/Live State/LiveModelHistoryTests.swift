@@ -50,6 +50,59 @@ final class LiveModelHistoryTests: XCTestCase {
         XCTAssertTrue(failures.errors.isEmpty)
     }
 
+    func test_consume_savesTheSourcesEventsInArrivalOrder() async {
+        let (sut, store, _) = makeSUT()
+        let source = EventSourceSpy()
+        let events = (1...20).map { makeEvent(makeRequestStarted("s1", RequestID(rawValue: "r\($0)")), timestamp: nowMs) }
+
+        sut.consume(source)
+        events.forEach(source.send)
+
+        await assertEventually { store.insertedEvents == events }
+    }
+
+    func test_consume_savesTheEventsAsTheStoragePolicyAllows() async {
+        let (sut, store, _) = makeSUT()
+        let source = EventSourceSpy()
+
+        sut.consume(source)
+        source.send(requestWithText())
+
+        await assertEventually { store.insertedEvents == [requestWithoutText()] }
+    }
+
+    func test_consume_neverSavesTheDemosEvents() async {
+        let (sut, store, _) = makeSUT()
+        let demo = EventSourceSpy(kind: .demo)
+        let probe = EventSourceSpy(kind: .probe)
+        let probeEvent = makeEvent(makeSessionStarted("s2"), source: .probe, timestamp: nowMs)
+
+        sut.consume(demo)
+        demo.send(makeEvent(makeSessionStarted("s1"), source: .demo, timestamp: nowMs))
+        await assertEventually { sut.aggregator.sessionsByRecentActivity.count == 1 }
+        sut.consume(probe)
+        probe.send(probeEvent)
+
+        await assertEventually { store.insertedEvents == [probeEvent] }
+    }
+
+    func test_consume_whenASaveFailsReportsItAndSavesLaterEvents() async {
+        let (sut, store, failures) = makeSUT()
+        let source = EventSourceSpy()
+        let first = makeEvent(makeSessionStarted("s1"), timestamp: nowMs)
+        let second = makeEvent(makeSessionStarted("s2"), timestamp: nowMs)
+        store.stub { $0.insertion = .failure(anyError()) }
+
+        sut.consume(source)
+        source.send(first)
+        await assertEventually { failures.errors.count == 1 }
+        store.stub { $0.insertion = .success(()) }
+        source.send(second)
+
+        await assertEventually { store.insertedEvents == [first, second] }
+        XCTAssertEqual(failures.errors.map { $0 as? AnyError }, [anyError()])
+    }
+
     // MARK: - Helpers
 
     @MainActor

@@ -14,6 +14,9 @@ public final class LiveModel {
     private let menuBar: MenuBarGlyphView
     private let history: EventHistory?
     private let storeFailed: @MainActor (any Error) -> Void
+    /// Events waiting to be saved, in arrival order, and the task saving them one at a time.
+    private let unsaved: AsyncStream<Event>.Continuation
+    private let saver: Task<Void, Never>
     private let policy = StoragePolicy()
     private let now: () -> Date
     /// The model's time in milliseconds since 1970.
@@ -40,12 +43,25 @@ public final class LiveModel {
         self.menuBar = menuBar
         self.history = history
         self.storeFailed = storeFailed
+        let (events, unsaved) = AsyncStream<Event>.makeStream()
+        self.unsaved = unsaved
+        saver = Task { [weak history] in
+            for await event in events {
+                do {
+                    try await history?.save(event)
+                } catch {
+                    storeFailed(error)
+                }
+            }
+        }
         self.now = now
         self.makeDemo = makeDemo
         nowMs = now().millisecondsSince1970
     }
 
     isolated deinit {
+        unsaved.finish()
+        saver.cancel()
         for consumer in consumers.values {
             consumer.readers.forEach { $0.cancel() }
             consumer.start.cancel()
@@ -112,7 +128,7 @@ public final class LiveModel {
         refreshMenuBar()
     }
 
-    /// Applies the source's events and keeps its health as they arrive, and starts it.
+    /// Applies and saves the source's events and keeps its health as they arrive, and starts it. The history never keeps the demo's.
     /// Reading stops when the task is cancelled; a stream still hands over what it buffered, so each value checks first.
     public func consume(_ source: any EventSource) {
         let (kind, events, healthUpdates) = (source.kind, source.events, source.healthUpdates)
@@ -121,6 +137,7 @@ public final class LiveModel {
                 for await event in events {
                     guard !Task.isCancelled else { return }
                     self?.apply(event)
+                    self?.unsaved.yield(event)
                 }
             },
             Task { [weak self] in
