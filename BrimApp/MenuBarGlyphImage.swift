@@ -79,8 +79,11 @@ private struct Drawing {
     }
 
     private func drawFull(color: NSColor, onRed: NSColor) {
-        color.set()
-        NSBezierPath(roundedRect: NSRect(origin: .zero, size: size), xRadius: Self.height / 2, yRadius: Self.height / 2).fill()
+        // On the capsule's rounded end, as near its top-right corner as the image allows.
+        withRing(at: NSPoint(x: size.width - 2.5, y: 2.5), color: color) {
+            color.set()
+            NSBezierPath(roundedRect: NSRect(origin: .zero, size: size), xRadius: Self.height / 2, yRadius: Self.height / 2).fill()
+        }
         var x = padding
         if let symbol = Self.symbol {
             let rect = NSRect(x: x, y: (Self.height - symbol.size.height) / 2, width: symbol.size.width, height: symbol.size.height)
@@ -94,7 +97,10 @@ private struct Drawing {
 
     private func drawPaneAndText(color: NSColor, palette: MenuBarGlyphPalette) {
         let x = leading + padding
-        drawPane(in: NSRect(x: x, y: (Self.height - Self.pane) / 2, width: Self.pane, height: Self.pane), color: color)
+        let pane = NSRect(x: x, y: (Self.height - Self.pane) / 2, width: Self.pane, height: Self.pane)
+        withRing(at: NSPoint(x: pane.maxX - 0.5, y: pane.minY + 0.5), color: color) {
+            drawPane(in: pane, color: color)
+        }
         let textX = x + Self.pane + Self.gap
         if glyph.style == .several {
             let lineHeight = Self.text("0", font: Self.severalFont).size().height
@@ -131,6 +137,26 @@ private struct Drawing {
                 NSBezierPath(roundedRect: line, xRadius: 0.8, yRadius: 0.8).fill()
             }
         }
+    }
+
+    /// With a source problem, draws `parts` with a circle cut out of them and a ring in it, so the ring reads as cut in.
+    private func withRing(at center: NSPoint, color: NSColor, _ parts: () -> Void) {
+        guard glyph.sourceProblem, let context = NSGraphicsContext.current?.cgContext else { return parts() }
+        func circle(diameter: CGFloat) -> NSRect {
+            NSRect(x: center.x - diameter / 2, y: center.y - diameter / 2, width: diameter, height: diameter)
+        }
+        context.saveGState()
+        context.beginTransparencyLayer(auxiliaryInfo: nil)
+        parts()
+        context.setBlendMode(.clear)
+        context.fillEllipse(in: circle(diameter: 7.5))
+        context.endTransparencyLayer()
+        context.restoreGState()
+
+        color.set()
+        let ring = NSBezierPath(ovalIn: circle(diameter: 5).insetBy(dx: 0.65, dy: 0.65))
+        ring.lineWidth = 1.3
+        ring.stroke()
     }
 
     private func drawPauseBars(in inner: NSRect) {

@@ -18,6 +18,11 @@ final class MenuBarGlyphImageSnapshotTests: XCTestCase {
         assert(glyph: makeGlyph([warning, critical93]), named: "8-several")
     }
 
+    func test_sourceProblem_cutsARingIntoThePaneOrTheFullCapsule() {
+        assert(glyph: makeGlyph([ok], sourceProblem: true), named: "7-source-problem")
+        assert(glyph: makeGlyph([exceeded], sourceProblem: true), named: "10-exceeded-source-problem")
+    }
+
     // MARK: - Helpers
 
     /// Token counts of a 4096-token context under the default budget, filling 38 %, 64 %, 91 %, 93 % and over.
