@@ -44,6 +44,61 @@
         }
       },
       "extractionState": "manual"
+    },
+    "%lld unrecognised Foundation Models log lines; last: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$#@lines@; last: %2$@"
+          },
+          "substitutions": {
+            "lines": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg unrecognised Foundation Models log line"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg unrecognised Foundation Models log lines"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Can't list simulators: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't list simulators: %@"
+          }
+        }
+      }
+    },
+    "Foundation Models log lines are arriving, but none could be read. The log's format may have changed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foundation Models log lines are arriving, but none could be read. The log's format may have changed."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

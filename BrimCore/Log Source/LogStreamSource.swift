@@ -2,7 +2,8 @@ import Foundation
 
 /// Streams the unified log of every booted simulator through the parser: one stream per simulator, opened when it
 /// boots and stopped when it shuts down. A stream that ends, cleanly or not, starts again with a new parser after a
-/// backoff, for as long as its simulator stays booted.
+/// backoff, for as long as its simulator stays booted. Health puts a failure to list the simulators first, then any
+/// stream's problem, then the highest reconnecting attempt.
 public actor LogStreamSource: EventSource {
     /// Lists of simulators, the first at once and then on each change.
     public typealias DeviceUpdates = @Sendable () -> AsyncStream<Result<[SimulatorDevice], any Error>>
@@ -25,8 +26,17 @@ public actor LogStreamSource: EventSource {
     private let healthContinuation: AsyncStream<SourceHealth>.Continuation
     private var following: Task<Void, Never>?
     private var streams: [String: Task<Void, Never>] = [:]
-    /// Each stream's latest attempt, 0 while it runs.
-    private var attempts: [String: Int] = [:]
+    private var states: [String: StreamState] = [:]
+    private var discoveryProblem: SourceHealth.Problem?
+
+    private struct StreamState {
+        /// 0 while the stream runs.
+        var attempt = 0
+        var problem: SourceHealth.Problem?
+    }
+
+    /// Model lines a stream reads without any giving an event before its log's format counts as not understood.
+    private static let silentLossAfter = 20
 
     /// - Parameters:
     ///   - bundleIdentifier: The bundle identifier for an executable's path, when it can be found.
@@ -71,7 +81,8 @@ public actor LogStreamSource: EventSource {
         following = nil
         streams.values.forEach { $0.cancel() }
         streams = [:]
-        attempts = [:]
+        states = [:]
+        discoveryProblem = nil
         setHealth(.idle)
     }
 
@@ -81,26 +92,42 @@ public actor LogStreamSource: EventSource {
         healthContinuation.yield(health)
     }
 
-    /// Reconnecting with the highest attempt among the streams, else running.
     private func updateHealth() {
-        let attempt = attempts.values.max() ?? 0
-        setHealth(attempt > 0 ? .reconnecting(attempt: attempt) : .running)
+        if let discoveryProblem {
+            setHealth(.failed(discoveryProblem))
+        } else if let problem = states.sorted(by: { $0.key < $1.key }).lazy.compactMap(\.value.problem).first {
+            setHealth(.degraded(problem))
+        } else if let attempt = states.values.map(\.attempt).max(), attempt > 0 {
+            setHealth(.reconnecting(attempt: attempt))
+        } else {
+            setHealth(.running)
+        }
     }
 
     // Updates and events are checked here on the actor, where stop() cancels the tasks sending them, so one
     // cancelled while it waited for the actor can't slip in after it.
 
     private func apply(_ update: Result<[SimulatorDevice], any Error>) {
-        guard !Task.isCancelled, case let .success(devices) = update else { return }
+        guard !Task.isCancelled else { return }
+        let devices: [SimulatorDevice]
+        switch update {
+        case let .success(listed):
+            devices = listed
+            discoveryProblem = nil
+        case let .failure(error):
+            discoveryProblem = .simulatorsNotListed(reason: error.localizedDescription)
+            updateHealth()
+            return
+        }
         let booted = Set(devices.filter(\.isBooted).map(\.udid))
         for (udid, stream) in streams where !booted.contains(udid) {
             stream.cancel()
             streams[udid] = nil
-            attempts[udid] = nil
+            states[udid] = nil
         }
         for udid in booted where streams[udid] == nil {
             streams[udid] = stream(udid)
-            attempts[udid] = 0
+            states[udid] = StreamState()
         }
         updateHealth()
     }
@@ -111,11 +138,18 @@ public actor LogStreamSource: EventSource {
             while !Task.isCancelled {
                 let started = now()
                 var parser = FoundationModelsLogParser(udid: udid, bundleIdentifier: bundleIdentifier)
+                var problem: SourceHealth.Problem?
                 do {
                     for try await line in lines(udid, predicate) {
+                        let unrecognised = parser.diagnostics.unrecognisedLines
                         let events = parser.parse(line: line)
+                        let found = Self.problem(after: parser.diagnostics, gaveEvents: !events.isEmpty, unrecognisedBefore: unrecognised, current: problem)
                         if !events.isEmpty {
                             await self?.deliver(events)
+                        }
+                        if found != problem {
+                            problem = found
+                            await self?.record(problem, for: udid)
                         }
                     }
                 } catch {}
@@ -131,9 +165,33 @@ public actor LogStreamSource: EventSource {
         }
     }
 
+    /// A line that gives an event clears the stream's problem, as the log still parses; an unrecognised line, or
+    /// enough model lines without any event, sets one.
+    private static func problem(
+        after diagnostics: FoundationModelsLogParser.Diagnostics, gaveEvents: Bool, unrecognisedBefore: Int, current: SourceHealth.Problem?
+    ) -> SourceHealth.Problem? {
+        if gaveEvents {
+            return nil
+        }
+        if diagnostics.unrecognisedLines > unrecognisedBefore {
+            return .unrecognisedLogLines(count: diagnostics.unrecognisedLines, last: diagnostics.lastUnrecognised ?? "")
+        }
+        if current == nil, diagnostics.linesUsed == 0, diagnostics.modelLinesRead >= silentLossAfter {
+            return .logFormatNotUnderstood
+        }
+        return current
+    }
+
+    /// The stream starts again with a new parser, so its problem goes with the old one.
     private func record(attempt: Int, for udid: String) {
-        guard !Task.isCancelled, attempts[udid] != nil else { return }
-        attempts[udid] = attempt
+        guard !Task.isCancelled, states[udid] != nil else { return }
+        states[udid] = StreamState(attempt: attempt)
+        updateHealth()
+    }
+
+    private func record(_ problem: SourceHealth.Problem?, for udid: String) {
+        guard !Task.isCancelled, states[udid] != nil else { return }
+        states[udid]?.problem = problem
         updateHealth()
     }
 
