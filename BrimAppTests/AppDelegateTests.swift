@@ -7,6 +7,7 @@
 
 import AppKit
 import BrimCore
+import Synchronization
 import Testing
 @testable import BrimApp
 
@@ -134,6 +135,53 @@ struct AppDelegateTests {
         try perform(sut.makeMenu().item(withTitle: "Stop Demo"))
         #expect(sut.model?.isDemoRunning == false)
     }
+
+    @Test("Start restores the history, then starts the log source once and hands it the host's context size")
+    func startRestoresThenStartsTheLogSource() async {
+        let recorder = Recorder()
+        let (sut, _, cleanup) = makeSUT(recorder: recorder, hostContextSize: 4096)
+        defer { cleanup() }
+
+        sut.start(environment: [:])
+        sut.start(environment: [:])
+        await sut.launching?.value
+
+        #expect(recorder.calls == ["retrieve", "make log source", "host context size 4096"])
+    }
+
+    @Test("Start hands the log source no size when the host's can't be read")
+    func startWithoutHostContextSize() async {
+        let recorder = Recorder()
+        let (sut, _, cleanup) = makeSUT(recorder: recorder, hostContextSize: nil)
+        defer { cleanup() }
+
+        sut.start(environment: [:])
+        await sut.launching?.value
+
+        #expect(recorder.calls == ["retrieve", "make log source"])
+    }
+
+    @Test("SIGNAL_LOG_SOURCE=0 restores the history but never makes the log source")
+    func logSourceOffFromEnvironment() async {
+        let recorder = Recorder()
+        let (sut, _, cleanup) = makeSUT(recorder: recorder, hostContextSize: 4096)
+        defer { cleanup() }
+
+        sut.start(environment: ["SIGNAL_LOG_SOURCE": "0"])
+        await sut.launching?.value
+
+        #expect(recorder.calls == ["retrieve"])
+    }
+
+    @Test("The event store is in Application Support, or in SIGNAL_EVENTS_DIR when set")
+    func eventStoreLocation() {
+        let applicationSupport = URL(fileURLWithPath: "/Users/someone/Library/Application Support")
+
+        #expect(LiveComposer.eventStoreURL(environment: [:], applicationSupport: applicationSupport).path
+            == "/Users/someone/Library/Application Support/Brim/events/events.sqlite")
+        #expect(LiveComposer.eventStoreURL(environment: ["SIGNAL_EVENTS_DIR": "/tmp/run"], applicationSupport: applicationSupport).path
+            == "/tmp/run/events.sqlite")
+    }
 }
 
 // MARK: - Helpers
@@ -146,11 +194,20 @@ private extension AppDelegateTests {
         return (sut, statusItem, cleanup)
     }
 
-    func makeSUTWithPopoverSpy() -> (AppDelegate, NSPopoverSpy, NSStatusItem, Cleanup) {
+    func makeSUT(recorder: Recorder, hostContextSize: Int?) -> (AppDelegate, NSStatusItem, Cleanup) {
+        let dependencies = LiveDependencies(
+            history: EventHistory(store: EventStoreStub(recorder: recorder)),
+            makeLogSource: { recorder.record("make log source"); return LogSourceSpy(recorder: recorder) },
+            readHostContextSize: { hostContextSize })
+        let (sut, _, statusItem, cleanup) = makeSUTWithPopoverSpy(dependencies: dependencies)
+        return (sut, statusItem, cleanup)
+    }
+
+    func makeSUTWithPopoverSpy(dependencies: LiveDependencies = LiveDependencies()) -> (AppDelegate, NSPopoverSpy, NSStatusItem, Cleanup) {
         let sut = AppDelegate()
         let popover = NSPopoverSpy()
         let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        sut.configure(statusItem: statusItem, popover: popover, makeDemo: { EventSourceStub() })
+        sut.configure(statusItem: statusItem, popover: popover, makeDemo: { EventSourceStub() }, dependencies: dependencies)
 
         return (sut, popover, statusItem, { NSStatusBar.system.removeStatusItem(statusItem) })
     }
@@ -163,6 +220,54 @@ private extension AppDelegateTests {
         let item = try #require(item)
         let action = try #require(item.action)
         #expect(NSApp.sendAction(action, to: item.target, from: item), "Expected \(item.title) to be handled")
+    }
+
+    /// What the store and the log source were asked to do, in order.
+    final class Recorder: Sendable {
+        private let recorded = Mutex<[String]>([])
+
+        var calls: [String] { recorded.withLock { $0 } }
+
+        func record(_ call: String) {
+            recorded.withLock { $0.append(call) }
+        }
+    }
+
+    /// An empty store that records its retrievals.
+    final class EventStoreStub: EventStore {
+        private let recorder: Recorder
+
+        init(recorder: Recorder) {
+            self.recorder = recorder
+        }
+
+        func insert(_ events: [Event]) throws {}
+        func retrieve(since timestamp: Double) throws -> StoredEvents {
+            recorder.record("retrieve")
+            return StoredEvents(events: [])
+        }
+        func deleteEvents(before timestamp: Double) throws {}
+        func deleteAll() throws {}
+        func removeCapturedText() throws -> Int { 0 }
+    }
+
+    /// A log source that sends nothing and records the context sizes it's given.
+    final class LogSourceSpy: HostContextSizeReceiving {
+        let kind = Event.SourceKind.log
+        let events = AsyncStream<Event> { _ in }
+        let healthUpdates = AsyncStream<SourceHealth> { _ in }
+        private let recorder: Recorder
+
+        init(recorder: Recorder) {
+            self.recorder = recorder
+        }
+
+        func start() async {}
+        func stop() async {}
+
+        func setHostContextSize(_ size: Int?) async {
+            recorder.record("host context size \(size.map(String.init) ?? "nil")")
+        }
     }
 
     /// A source that sends nothing.

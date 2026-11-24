@@ -14,13 +14,21 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private(set) var popover = NSPopover()
     private(set) var model: LiveModel?
     private var ticks: Timer?
+    private var dependencies = LiveDependencies()
+    private let runner = ProcessRunner()
+    /// The restore at launch and the start of the log source after it.
+    private(set) var launching: Task<Void, Never>?
 
     func applicationDidFinishLaunching(_ aNotification: Notification) {
-        configure(statusItem: NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength))
-        start(environment: ProcessInfo.processInfo.environment)
+        let environment = ProcessInfo.processInfo.environment
+        configure(
+            statusItem: NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength),
+            dependencies: LiveComposer.dependencies(environment: environment, runner: runner))
+        start(environment: environment)
     }
 
-    /// Shows the live state, ticking every 5 seconds; `SIGNAL_DEMO=1` also starts the demo.
+    /// Shows the live state, ticking every 5 seconds, restores the history and then starts the log source.
+    /// `SIGNAL_DEMO=1` also starts the demo; `SIGNAL_LOG_SOURCE=0` leaves the log source off.
     func start(environment: [String: String]) {
         model?.start(demo: environment["SIGNAL_DEMO"] == "1")
         guard ticks == nil else { return }
@@ -31,9 +39,26 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         ticks.tolerance = 1
         RunLoop.main.add(ticks, forMode: .common)
         self.ticks = ticks
+        launch(withLogSource: environment["SIGNAL_LOG_SOURCE"] != "0")
     }
 
-    func configure(statusItem: NSStatusItem, popover: NSPopover = NSPopover(), makeDemo: @escaping @MainActor () -> any EventSource = { DemoSource.bundled() }) {
+    private func launch(withLogSource: Bool) {
+        let makeLogSource = withLogSource ? dependencies.makeLogSource : nil
+        let readHostContextSize = dependencies.readHostContextSize
+        launching = Task { [weak self] in
+            await self?.model?.restore()
+            guard let makeLogSource, let model = self?.model else { return }
+            let source = makeLogSource()
+            model.consume(source)
+            guard let size = await readHostContextSize() else { return }
+            await source.setHostContextSize(size)
+        }
+    }
+
+    func configure(
+        statusItem: NSStatusItem, popover: NSPopover = NSPopover(), makeDemo: @escaping @MainActor () -> any EventSource = { DemoSource.bundled() },
+        dependencies: LiveDependencies = LiveDependencies()
+    ) {
         popover.contentViewController = ViewController()
         popover.behavior = .transient
         popover.contentSize = NSSize(width: 320, height: 240)
@@ -46,7 +71,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         self.statusItem = statusItem
         self.popover = popover
-        model = LiveModel(menuBar: StatusItemGlyphView(statusItem: statusItem), makeDemo: makeDemo)
+        self.dependencies = dependencies
+        model = LiveModel(
+            menuBar: StatusItemGlyphView(statusItem: statusItem), history: dependencies.history, makeDemo: makeDemo,
+            storeFailed: dependencies.storeFailed)
     }
 
     func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool {

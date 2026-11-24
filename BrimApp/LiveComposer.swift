@@ -1,0 +1,54 @@
+import BrimCore
+import Foundation
+import FoundationModels
+import os
+
+/// Builds the app's live dependencies from the system's.
+enum LiveComposer {
+    static func dependencies(environment: [String: String], runner: ProcessRunner) -> LiveDependencies {
+        let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "Brim", category: "ingest")
+        let storeFailed: @MainActor (any Error) -> Void = { error in
+            logger.error("Event store failed: \(String(describing: error), privacy: .public)")
+        }
+        return LiveDependencies(
+            history: makeHistory(at: eventStoreURL(environment: environment), storeFailed: storeFailed),
+            storeFailed: storeFailed,
+            makeLogSource: { makeLogSource(runner: runner) },
+            readHostContextSize: { await readHostContextSize() })
+    }
+
+    /// `SIGNAL_EVENTS_DIR` moves the store for development and test runs.
+    static func eventStoreURL(environment: [String: String], applicationSupport: URL = .applicationSupportDirectory) -> URL {
+        let directory = environment["SIGNAL_EVENTS_DIR"].map { URL(fileURLWithPath: $0, isDirectory: true) }
+            ?? applicationSupport.appending(path: "Brim/events", directoryHint: .isDirectory)
+        return directory.appending(path: "events.sqlite")
+    }
+
+    /// Without a store, Brim runs on and keeps nothing.
+    private static func makeHistory(at storeURL: URL, storeFailed: @MainActor (any Error) -> Void) -> EventHistory? {
+        do {
+            return EventHistory(store: try CoreDataEventStore(storeURL: storeURL))
+        } catch {
+            storeFailed(error)
+            return nil
+        }
+    }
+
+    private static func makeLogSource(runner: ProcessRunner) -> LogStreamSource {
+        let monitor = SimulatorMonitor(list: SimulatorMonitor.automatic(runner: runner))
+        let resolver = BundleIdentifierResolver()
+        return LogStreamSource(
+            deviceUpdates: { monitor.updates() },
+            lines: { udid, predicate in runner.lines(CoreSimulator.simctl, LogStreamCommand.arguments(udid: udid, predicate: predicate)) },
+            bundleIdentifier: { resolver.bundleIdentifier(forExecutable: $0) })
+    }
+
+    /// Reading the size can block for seconds, so it runs off the main actor at low priority.
+    private nonisolated static func readHostContextSize() async -> Int? {
+        let reader = HostContextSizeReader(
+            isAvailable: { SystemLanguageModel.default.isAvailable },
+            size: { SystemLanguageModel.default.contextSize },
+            wait: { try? await Task.sleep(for: .milliseconds(500)) })
+        return await Task.detached(priority: .utility) { await reader.read() }.value
+    }
+}
