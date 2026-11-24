@@ -21,6 +21,17 @@ final class MenuBarGlyphImageSnapshotTests: XCTestCase {
     func test_sourceProblem_cutsARingIntoThePaneOrTheFullCapsule() {
         assert(glyph: makeGlyph([ok], sourceProblem: true), named: "7-source-problem")
         assert(glyph: makeGlyph([exceeded], sourceProblem: true), named: "10-exceeded-source-problem")
+        assert(glyph: makeGlyph([], sourceProblem: true), named: "11-idle-source-problem")
+        assert(glyph: makeGlyph([critical], sourceProblem: true), named: "12-critical-source-problem")
+    }
+
+    func test_image_takesItsTonesFromTheAppearanceItIsDrawnIn() {
+        let image = MenuBarGlyphImage.make(makeGlyph([warning]))
+
+        let inLight = snapshot(size: image.size, appearance: light) { image.draw(in: $0) }
+        let inDark = snapshot(size: image.size, appearance: dark) { image.draw(in: $0) }
+
+        XCTAssertNotEqual(inLight, inDark, "Expected the same image to draw in a dark menu bar's tones once the appearance changes")
     }
 
     // MARK: - Helpers

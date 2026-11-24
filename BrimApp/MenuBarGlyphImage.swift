@@ -36,11 +36,7 @@ private struct Drawing {
         self.glyph = glyph
         leading = glyph.style == .warning ? 1.5 : 0
         lineWidth = glyph.style == .critical ? 1.7 : 1.5
-        padding = switch glyph.style {
-        case .exceeded: 5
-        case .critical: 4
-        case .idle, .ok, .warning, .paused, .several: 0
-        }
+        padding = glyph.style == .exceeded ? 5 : 0
         let content: CGFloat
         switch glyph.style {
         case .exceeded:
@@ -50,12 +46,18 @@ private struct Drawing {
             let textWidth = glyph.rows.map { Self.text($0.text, font: font).size().width }.max()
             content = Self.pane + (textWidth.map { Self.gap + $0 } ?? 0)
         }
-        size = NSSize(width: ceil(leading + 2 * padding + content), height: Self.height)
+        var width = leading + 2 * padding + content
+        if glyph.sourceProblem, glyph.style != .exceeded {
+            // The ring overhangs the pane's trailing edge by 2 points; give it room when nothing follows the pane.
+            width = max(width, leading + padding + Self.pane + 2)
+        }
+        size = NSSize(width: ceil(width), height: Self.height)
     }
 
     func draw(with palette: MenuBarGlyphPalette) {
         guard let context = NSGraphicsContext.current?.cgContext else { return }
         if glyph.isDimmed {
+            context.saveGState()
             context.setAlpha(0.5)
             context.beginTransparencyLayer(auxiliaryInfo: nil)
         }
@@ -63,18 +65,12 @@ private struct Drawing {
         switch glyph.style {
         case .exceeded:
             drawFull(color: color, onRed: palette.color(for: .onRed))
-        case .critical:
-            let capsule = NSRect(origin: .zero, size: size).insetBy(dx: 0.6, dy: 0.6)
-            color.set()
-            let outline = NSBezierPath(roundedRect: capsule, xRadius: capsule.height / 2, yRadius: capsule.height / 2)
-            outline.lineWidth = 1.2
-            outline.stroke()
-            drawPaneAndText(color: color, palette: palette)
-        case .idle, .ok, .warning, .paused, .several:
+        case .idle, .ok, .warning, .critical, .paused, .several:
             drawPaneAndText(color: color, palette: palette)
         }
         if glyph.isDimmed {
             context.endTransparencyLayer()
+            context.restoreGState()
         }
     }
 
