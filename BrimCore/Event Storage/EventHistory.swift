@@ -18,6 +18,14 @@ public actor EventHistory {
         try store.insert([storable])
     }
 
+    /// Switches the policy for later saves and restores. Turning capture off also removes the stored text,
+    /// after any save already made and before any later one, and returns how many events had text.
+    @discardableResult
+    public func setCaptureText(_ captureText: Bool) throws -> Int {
+        policy = StoragePolicy(captureText: captureText)
+        return captureText ? 0 : try store.removeCapturedText()
+    }
+
     /// Deletes the events older than `days`, by exact age; less than a day counts as one.
     public func applyRetention(days: Int) throws {
         try store.deleteEvents(before: timestamp(daysAgo: max(days, 1)))
