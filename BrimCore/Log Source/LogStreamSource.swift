@@ -21,7 +21,7 @@ public actor LogStreamSource: EventSource {
     private let bundleIdentifier: @Sendable (String) -> String?
     private let wait: @Sendable (Duration) async throws -> Void
     private let now: @Sendable () -> ContinuousClock.Instant
-    private let predicate: String
+    private var predicate: String
     private let eventContinuation: AsyncStream<Event>.Continuation
     private let healthContinuation: AsyncStream<SourceHealth>.Continuation
     private var following: Task<Void, Never>?
@@ -198,5 +198,20 @@ public actor LogStreamSource: EventSource {
     private func deliver(_ events: [Event]) {
         guard !Task.isCancelled else { return }
         events.forEach { eventContinuation.yield($0) }
+    }
+
+    /// Restarts every stream with the new predicate in effect, their attempts from the first; a predicate the same
+    /// as the one in effect changes nothing.
+    public func setPredicateOverride(_ override: String?) {
+        let predicate = LogStreamCommand.predicate(override: override)
+        guard predicate != self.predicate else { return }
+        self.predicate = predicate
+        guard following != nil else { return }
+        for (udid, stream) in streams {
+            stream.cancel()
+            streams[udid] = self.stream(udid)
+            states[udid] = StreamState()
+        }
+        updateHealth()
     }
 }

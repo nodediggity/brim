@@ -30,4 +30,10 @@ final class LogStreamCommandTests: XCTestCase {
         XCTAssertNil(LogStreamCommand.override(for: " \(LogStreamCommand.defaultPredicate) "))
         XCTAssertEqual(LogStreamCommand.override(for: " category == \"x\" "), "category == \"x\"")
     }
+
+    func test_checkArguments_showTheLastSecondOfTheSimulatorsLogThroughThePredicate() {
+        XCTAssertEqual(
+            LogStreamCommand.checkArguments(udid: "UDID", predicate: "category == \"x\""),
+            ["spawn", "UDID", "log", "show", "--last", "1s", "--style", "ndjson", "--predicate", "category == \"x\""])
+    }
 }
