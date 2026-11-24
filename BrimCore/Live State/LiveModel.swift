@@ -88,7 +88,9 @@ public final class LiveModel {
         restoreStarted = true
         do {
             let stored = try await history.restore(retentionDays: retentionDays)
-            stored.events.forEach(apply)
+            // The history has already applied the storage policy.
+            stored.events.forEach(fold)
+            refreshMenuBar()
             restored = (stored.events.count, stored.unreadable)
         } catch {
             storeFailed(error)
@@ -123,9 +125,13 @@ public final class LiveModel {
     /// Applies an event that passes the storage policy, moving the time on when the event is later.
     public func apply(_ event: Event) {
         guard let event = policy.storable(event) else { return }
+        fold(event)
+        refreshMenuBar()
+    }
+
+    private func fold(_ event: Event) {
         _ = aggregator.apply(event)
         nowMs = max(nowMs, event.timestamp)
-        refreshMenuBar()
     }
 
     /// Sets the model's time to the clock's, even back from a later event's, so sessions go idle and ended ones stop lingering,

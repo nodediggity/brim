@@ -13,6 +13,7 @@ final class RunningProcess: @unchecked Sendable {
     private let process = Process()
     private let termination: AsyncStream<Exit>
     private let gracePeriod: Duration
+    private let exited = DispatchSemaphore(value: 0)
 
     struct Exit {
         let status: Int32
@@ -46,6 +47,7 @@ final class RunningProcess: @unchecked Sendable {
             if let self {
                 registry.remove(self)
             }
+            self?.exited.signal()
             terminated.yield(Exit(status: process.terminationStatus, bySignal: process.terminationReason == .uncaughtSignal))
             terminated.finish()
             Task {
@@ -72,18 +74,25 @@ final class RunningProcess: @unchecked Sendable {
         return Exit(status: -1, bySignal: false)
     }
 
-    var isRunning: Bool {
-        process.isRunning
-    }
-
     /// Sends SIGTERM, then SIGKILL if the child is still running once the grace period has passed.
     func terminate() {
         guard process.isRunning else { return }
-        process.terminate()
+        sendTerminate()
         Task { [self] in
             try? await Task.sleep(for: gracePeriod)
             kill()
         }
+    }
+
+    func sendTerminate() {
+        if process.isRunning {
+            process.terminate()
+        }
+    }
+
+    /// Blocks until the child has exited or `deadline` has passed, and tells which.
+    func waitForExit(until deadline: DispatchTime) -> Bool {
+        exited.wait(timeout: deadline) == .success
     }
 
     func kill() {

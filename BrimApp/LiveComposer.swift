@@ -13,7 +13,7 @@ enum LiveComposer {
         return LiveDependencies(
             history: makeHistory(at: eventStoreURL(environment: environment), storeFailed: storeFailed),
             storeFailed: storeFailed,
-            makeLogSource: { makeLogSource(runner: runner) },
+            makeLogSource: logSourceFactory(environment: environment, runner: runner),
             readHostContextSize: { await readHostContextSize() })
     }
 
@@ -33,6 +33,12 @@ enum LiveComposer {
             storeFailed(error)
             return nil
         }
+    }
+
+    /// `SIGNAL_LOG_SOURCE=0` leaves the log source off.
+    nonisolated static func logSourceFactory(environment: [String: String], runner: ProcessRunner) -> (@MainActor @Sendable () -> any HostContextSizeReceiving)? {
+        guard environment["SIGNAL_LOG_SOURCE"] != "0" else { return nil }
+        return { makeLogSource(runner: runner) }
     }
 
     private static func makeLogSource(runner: ProcessRunner) -> LogStreamSource {

@@ -34,7 +34,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// Shows the live state, ticking every 5 seconds, restores the history and then starts the log source.
-    /// `SIGNAL_DEMO=1` also starts the demo; `SIGNAL_LOG_SOURCE=0` leaves the log source off.
+    /// `SIGNAL_DEMO=1` also starts the demo.
     func start(environment: [String: String]) {
         model?.start(demo: environment["SIGNAL_DEMO"] == "1")
         guard ticks == nil else { return }
@@ -45,11 +45,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         ticks.tolerance = 1
         RunLoop.main.add(ticks, forMode: .common)
         self.ticks = ticks
-        launch(withLogSource: environment["SIGNAL_LOG_SOURCE"] != "0")
+        launch()
     }
 
-    private func launch(withLogSource: Bool) {
-        let makeLogSource = withLogSource ? dependencies.makeLogSource : nil
+    private func launch() {
+        let makeLogSource = dependencies.makeLogSource
         let readHostContextSize = dependencies.readHostContextSize
         launching = Task { [weak self] in
             await self?.model?.restore()

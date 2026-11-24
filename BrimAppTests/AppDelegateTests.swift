@@ -161,16 +161,24 @@ struct AppDelegateTests {
         #expect(recorder.calls == ["retrieve", "make log source"])
     }
 
-    @Test("SIGNAL_LOG_SOURCE=0 restores the history but never makes the log source")
-    func logSourceOffFromEnvironment() async {
+    @Test("Without a log source, start only restores the history")
+    func startWithoutLogSource() async {
         let recorder = Recorder()
-        let (sut, _, cleanup) = makeSUT(recorder: recorder, hostContextSize: 4096)
+        let (sut, _, cleanup) = makeSUT(recorder: recorder, hostContextSize: 4096, withLogSource: false)
         defer { cleanup() }
 
-        sut.start(environment: ["SIGNAL_LOG_SOURCE": "0"])
+        sut.start(environment: [:])
         await sut.launching?.value
 
         #expect(recorder.calls == ["retrieve"])
+    }
+
+    @Test("SIGNAL_LOG_SOURCE=0 leaves the log source off, and nothing else does")
+    func logSourceOffFromEnvironment() {
+        let cases: [([String: String], Bool)] = [(["SIGNAL_LOG_SOURCE": "0"], false), (["SIGNAL_LOG_SOURCE": "1"], true), ([:], true)]
+        for (environment, makesOne) in cases {
+            #expect((LiveComposer.logSourceFactory(environment: environment, runner: ProcessRunner()) != nil) == makesOne, "For \(environment)")
+        }
     }
 
     @Test("Quitting sends every running child SIGTERM")
@@ -230,10 +238,14 @@ private extension AppDelegateTests {
         return (sut, statusItem, cleanup)
     }
 
-    func makeSUT(recorder: Recorder, hostContextSize: Int?) -> (AppDelegate, NSStatusItem, Cleanup) {
+    func makeSUT(recorder: Recorder, hostContextSize: Int?, withLogSource: Bool = true) -> (AppDelegate, NSStatusItem, Cleanup) {
+        var makeLogSource: (@MainActor () -> any HostContextSizeReceiving)?
+        if withLogSource {
+            makeLogSource = { recorder.record("make log source"); return LogSourceSpy(recorder: recorder) }
+        }
         let dependencies = LiveDependencies(
             history: EventHistory(store: EventStoreStub(recorder: recorder)),
-            makeLogSource: { recorder.record("make log source"); return LogSourceSpy(recorder: recorder) },
+            makeLogSource: makeLogSource,
             readHostContextSize: { hostContextSize })
         let (sut, _, statusItem, cleanup) = makeSUTWithPopoverSpy(dependencies: dependencies)
         return (sut, statusItem, cleanup)
