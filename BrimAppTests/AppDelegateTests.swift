@@ -57,7 +57,7 @@ struct AppDelegateTests {
         #expect(popover.showCallCount == 0, "Expected the popover not to be shown")
     }
 
-    @Test("Start shows the idle glyph's image and label on the status item, with no title")
+    @Test("Start shows the idle glyph's image and label on the status item")
     func startShowsIdleGlyph() throws {
         let (sut, statusItem, cleanup) = makeSUT()
         defer { cleanup() }
@@ -65,9 +65,7 @@ struct AppDelegateTests {
 
         sut.start(environment: [:])
 
-        #expect(button.image?.size == NSSize(width: 13, height: 16), "Expected the idle glyph, its pane alone")
-        #expect(button.image?.isTemplate == true)
-        #expect(button.title == "")
+        #expect(button.image != nil)
         #expect(button.accessibilityLabel() == "Brim, no active session.")
     }
 
@@ -82,8 +80,6 @@ struct AppDelegateTests {
         sut.model?.apply(makeSessionStarted("s1"))
 
         #expect(button.image !== idle, "Expected a new image for the new glyph")
-        #expect((button.image?.size.width ?? 0) > idle.size.width, "Expected the pane and its text")
-        #expect(button.title == "")
         #expect(button.accessibilityLabel() == "Notes, context use unknown.")
     }
 

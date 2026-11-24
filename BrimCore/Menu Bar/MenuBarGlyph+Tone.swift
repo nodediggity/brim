@@ -10,15 +10,14 @@ extension MenuBarGlyph {
 
     /// Neutral everywhere: drawn in black for the menu bar to tint.
     public var isTemplate: Bool {
-        ([tone] + rows.map(tone(for:))).allSatisfy { $0 == .neutral }
+        tone == .neutral && rows.allSatisfy { tone(for: $0) == .neutral }
     }
 
-    /// The pane's, and the capsule's when there is one.
+    /// The pane's, and the capsule's when there is one: the session's level's tone, neutral unless one session is shown.
     public var tone: Tone {
         switch style {
-        case .warning: .amber
-        case .critical, .exceeded: .red
-        case .idle, .ok, .paused, .several: .neutral
+        case .ok, .warning, .critical, .exceeded: rows.first.map { Self.tone(for: $0.level) } ?? .neutral
+        case .idle, .paused, .several: .neutral
         }
     }
 

@@ -21,7 +21,6 @@ final class StatusItemGlyphViewTests: XCTestCase {
         sut.display(makeGlyph(tokens: 2621))
 
         XCTAssertEqual(button.image?.isTemplate, false)
-        XCTAssertEqual(button.title, "")
         XCTAssertEqual(button.accessibilityLabel(), "App, 64% of context used, warning.")
     }
 

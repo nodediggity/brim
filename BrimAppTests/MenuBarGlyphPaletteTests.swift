@@ -5,7 +5,7 @@ import XCTest
 
 final class MenuBarGlyphPaletteTests: XCTestCase {
     func test_colours_forALightMenuBar() {
-        let sut = MenuBarGlyphPalette(isTemplate: false, appearance: light)
+        let sut = MenuBarGlyphPalette(isTemplate: false, appearance: .light)
 
         assertColor(sut.color(for: .neutral), is: (0.12, 0.12, 0.12))
         assertColor(sut.color(for: .amber), is: (0.72, 0.41, 0.04))
@@ -14,7 +14,7 @@ final class MenuBarGlyphPaletteTests: XCTestCase {
     }
 
     func test_colours_forADarkMenuBar() {
-        let sut = MenuBarGlyphPalette(isTemplate: false, appearance: dark)
+        let sut = MenuBarGlyphPalette(isTemplate: false, appearance: .dark)
 
         assertColor(sut.color(for: .neutral), is: (1, 1, 1))
         assertColor(sut.color(for: .amber), is: (1.0, 0.70, 0.24))
@@ -23,7 +23,7 @@ final class MenuBarGlyphPaletteTests: XCTestCase {
     }
 
     func test_colours_forATemplate_areBlackWhateverTheMenuBar() {
-        for appearance in [light, dark] {
+        for appearance in [NSAppearance.light, .dark] {
             let sut = MenuBarGlyphPalette(isTemplate: true, appearance: appearance)
 
             for tone in [MenuBarGlyph.Tone.neutral, .amber, .red, .onRed] {
@@ -33,8 +33,6 @@ final class MenuBarGlyphPaletteTests: XCTestCase {
     }
 
     // MARK: - Helpers
-
-    private let light = NSAppearance(named: .aqua)!, dark = NSAppearance(named: .darkAqua)!
 
     private func assertColor(
         _ color: NSColor, is expected: (red: CGFloat, green: CGFloat, blue: CGFloat), _ message: String = "",
