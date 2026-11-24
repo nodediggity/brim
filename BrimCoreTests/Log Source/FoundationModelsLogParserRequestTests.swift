@@ -35,6 +35,22 @@ final class FoundationModelsLogParserRequestTests: XCTestCase {
             Event.TokenUsage(exactness: .exact))
     }
 
+    func test_responseComplete_readsNegativeCountsAsAbsent() {
+        var sut = makeLogParser()
+
+        XCTAssertEqual(
+            completedUsage(sut.parse(line: instrumentLine("response_complete", data: ["consumedTokenCount": "-1", "cachedTokenCount": -2, "generatedTokenCount": "39"]))),
+            Event.TokenUsage(output: 39, exactness: .exact))
+    }
+
+    func test_responseComplete_readsLargeWholeNumbersExactly() {
+        var sut = makeLogParser()
+
+        XCTAssertEqual(
+            completedUsage(sut.parse(line: instrumentLine("response_complete", data: ["consumedTokenCount": 9_007_199_254_740_993]))),
+            Event.TokenUsage(input: 9_007_199_254_740_993, exactness: .exact))
+    }
+
     func test_responseComplete_leavesTheTotalOutUnlessBothCountsAreThereAndAddUp() {
         var sut = makeLogParser()
 
@@ -80,6 +96,16 @@ final class FoundationModelsLogParserRequestTests: XCTestCase {
         _ = sut.parse(line: instrumentLine("request_start", at: 0))
 
         XCTAssertEqual(completedTiming(sut.parse(line: instrumentLine("response_complete", at: 900))), Event.RequestTiming(durationMs: 900))
+    }
+
+    func test_requestStart_again_startsTheRequestAfresh() {
+        var sut = makeLogParser()
+
+        _ = sut.parse(line: instrumentLine("request_start", at: 0))
+        _ = sut.parse(line: instrumentLine("response_start", at: 100))
+        _ = sut.parse(line: instrumentLine("request_start", at: 500))
+
+        XCTAssertEqual(completedTiming(sut.parse(line: instrumentLine("response_complete", at: 900))), Event.RequestTiming(durationMs: 400))
     }
 
     func test_responseComplete_forgetsTheStartOnceComplete() {

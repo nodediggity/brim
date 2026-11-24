@@ -85,7 +85,7 @@ public struct FoundationModelsLogParser: Sendable {
 
         switch body.event {
         case "request_start":
-            remember(key) { $0.startedAt = timestamp }
+            remember(key) { $0 = Pending(startedAt: timestamp) }
             return [.requestStarted(Event.RequestStarted(session: session, request: request))]
         case "response_start":
             remember(key) { $0.firstResponseAt = $0.firstResponseAt ?? timestamp }
@@ -120,7 +120,7 @@ public struct FoundationModelsLogParser: Sendable {
 
         switch type {
         case "begin":
-            remember(key) { $0.startedAt = timestamp }
+            remember(key) { $0 = Pending(startedAt: timestamp) }
             return [.requestStarted(Event.RequestStarted(session: session, request: request))]
         case "end":
             return [.requestCompleted(Event.RequestCompleted(
@@ -144,14 +144,14 @@ public struct FoundationModelsLogParser: Sendable {
     /// `Fetched context size: <n>` gives no event; the size is kept for the process's later requests.
     private mutating func rememberContextSize(_ message: String, pid: Int) -> [Event.Payload] {
         let prefix = "Fetched context size: "
-        if message.hasPrefix(prefix), let size = Int(message.dropFirst(prefix.count).prefix(while: \.isNumber)) {
+        if message.hasPrefix(prefix), let size = Int(message.dropFirst(prefix.count).prefix(while: \.isNumber)), size > 0 {
             loggedContextSizes[pid] = size
         }
         return []
     }
 
     private func contextSize(for pid: Int) -> Int? {
-        hostContextSize ?? loggedContextSizes[pid]
+        hostContextSize.flatMap { $0 > 0 ? $0 : nil } ?? loggedContextSizes[pid]
     }
 
     private mutating func remember(_ key: PendingKey, _ update: (inout Pending) -> Void) {
@@ -188,27 +188,28 @@ private struct InstrumentBody: Decodable {
 /// A value in an `Instrument` body's data, where the framework logs numbers as strings.
 private enum LooseValue: Decodable {
     case string(String)
-    case number(Double)
+    case number(Int)
     case other
 
     init(from decoder: any Decoder) throws {
         let container = try decoder.singleValueContainer()
         if let string = try? container.decode(String.self) {
             self = .string(string)
-        } else if let number = try? container.decode(Double.self) {
+        } else if let number = try? container.decode(Int.self) {
             self = .number(number)
         } else {
             self = .other
         }
     }
 
-    /// A whole number, written as a string or as a JSON number.
+    /// A whole number of zero or more, written as a string or as a JSON number.
     var count: Int? {
-        switch self {
+        let count: Int? = switch self {
         case let .string(string): Int(string)
-        case let .number(number): Int(exactly: number)
+        case let .number(number): number
         case .other: nil
         }
+        return count.flatMap { $0 >= 0 ? $0 : nil }
     }
 
     var string: String? {

@@ -62,6 +62,19 @@ final class FoundationModelsLogParserErrorTests: XCTestCase {
         XCTAssertEqual(contextSizes(sut.parse(line: instrumentLine("response_complete"))), [4096])
     }
 
+    func test_contextSize_ignoresSizesOfZeroOrLess() {
+        var sut = makeLogParser()
+
+        _ = sut.parse(line: contextSizeLine("Fetched context size: 4096"))
+        _ = sut.parse(line: contextSizeLine("Fetched context size: 0"))
+        XCTAssertEqual(contextSizes(sut.parse(line: instrumentLine("response_complete"))), [4096])
+
+        for hostSize in [0, -1] {
+            sut.hostContextSize = hostSize
+            XCTAssertEqual(contextSizes(sut.parse(line: instrumentLine("response_complete"))), [4096], "host size \(hostSize)")
+        }
+    }
+
     func test_contextSize_prefersTheHostsSizeFromTheNextLineOn() {
         var sut = makeLogParser()
         _ = sut.parse(line: contextSizeLine("Fetched context size: 8192"))

@@ -3,7 +3,7 @@ import Foundation
 /// The timestamps `log stream --style ndjson` writes, such as `2026-10-11 17:44:44.112215+0100`.
 public enum LogTimestamp {
     /// Milliseconds since 1970 with the fraction kept, or nil unless the text is
-    /// `yyyy-MM-dd HH:mm:ss[.fraction]±HHMM` with every field in range.
+    /// `yyyy-MM-dd HH:mm:ss[.fraction]±HHMM` with every field, the offset included, in range.
     public static func milliseconds(_ text: String) -> Double? {
         let bytes = Array(text.utf8)
         guard bytes.count >= 24, bytes[4] == UInt8(ascii: "-"), bytes[7] == UInt8(ascii: "-"), bytes[10] == UInt8(ascii: " "),
@@ -17,15 +17,18 @@ public enum LogTimestamp {
         var fraction = 0.0
         if bytes[index] == UInt8(ascii: ".") {
             index += 1
+            let fractionStart = index
             var scale = 0.1
             while index < bytes.count, let digit = digit(bytes[index]) {
                 fraction += Double(digit) * scale
                 scale /= 10
                 index += 1
             }
+            guard index > fractionStart else { return nil }
         }
         guard bytes.count - index == 5, bytes[index] == UInt8(ascii: "+") || bytes[index] == UInt8(ascii: "-"),
-              let offsetHours = number(bytes, index + 1..<index + 3), let offsetMinutes = number(bytes, index + 3..<index + 5)
+              let offsetHours = number(bytes, index + 1..<index + 3), let offsetMinutes = number(bytes, index + 3..<index + 5),
+              offsetHours < 24, offsetMinutes < 60
         else { return nil }
         let offset = (bytes[index] == UInt8(ascii: "+") ? 1 : -1) * (offsetHours * 3600 + offsetMinutes * 60)
 
