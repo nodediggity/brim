@@ -12,6 +12,8 @@ public final class LiveModel {
     public var retentionDays = 7
     /// When the user paused; none while tracking.
     public private(set) var pausedAt: Date?
+    /// How long live, stored events took from their timestamps to being applied.
+    public private(set) var latency = LatencyStatistics()
 
     private let menuBar: MenuBarGlyphView
     private let history: EventHistory?
@@ -176,9 +178,7 @@ public final class LiveModel {
             Task { [weak self] in
                 for await event in events {
                     guard !Task.isCancelled else { return }
-                    guard self?.isPaused == false else { continue }
-                    self?.apply(event)
-                    self?.unsaved.yield(event)
+                    self?.receive(event, from: kind)
                 }
             },
             Task { [weak self] in
@@ -190,6 +190,16 @@ public final class LiveModel {
             },
         ]
         consumers[ObjectIdentifier(source)] = (source, readers, Task { await source.start() })
+    }
+
+    /// Applies, saves and times a live event, or drops it while paused. The demo's events aren't timed.
+    private func receive(_ event: Event, from kind: Event.SourceKind) {
+        guard !isPaused else { return }
+        apply(event)
+        unsaved.yield(event)
+        if kind != .demo {
+            latency.add(now().millisecondsSince1970 - event.timestamp)
+        }
     }
 
     /// A source other than the demo is reconnecting, degraded or failed.
