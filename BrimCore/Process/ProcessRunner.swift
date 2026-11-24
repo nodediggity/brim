@@ -52,6 +52,40 @@ public final class ProcessRunner: Sendable {
         }
     }
 
+    /// Streams a command's standard output a line at a time while it runs, with standard error discarded. The stream
+    /// finishes when the child exits, throwing `NonZeroExit` after the last line for a non-zero status. When the
+    /// consumer stops or is cancelled, the child is sent SIGTERM and no error is reported. Lines not yet consumed
+    /// are kept without limit.
+    public func lines(_ executable: String, _ arguments: [String]) -> AsyncThrowingStream<String, any Error> {
+        AsyncThrowingStream { continuation in
+            let running: RunningProcess
+            do {
+                running = try RunningProcess(executable, arguments, environment: [:], capturesStandardError: false)
+            } catch {
+                continuation.finish(throwing: error)
+                return
+            }
+            let reader = Task {
+                var splitter = LineSplitter()
+                for await chunk in running.standardOutput {
+                    for line in splitter.append(chunk) {
+                        continuation.yield(line)
+                    }
+                }
+                if let last = splitter.finish() {
+                    continuation.yield(last)
+                }
+                let status = await running.exitStatus()
+                let failed = status != 0 && !Task.isCancelled
+                continuation.finish(throwing: failed ? NonZeroExit(command: [executable] + arguments, status: status, standardError: "") : nil)
+            }
+            continuation.onTermination = { _ in
+                reader.cancel()
+                running.terminate()
+            }
+        }
+    }
+
     private static func result(of running: RunningProcess, command: [String]) async throws -> Data {
         try await withTaskCancellationHandler {
             var output = Data()
