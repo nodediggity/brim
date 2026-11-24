@@ -94,6 +94,53 @@ final class SimulatorMonitorTests: XCTestCase {
         XCTAssertEqual(list.calls, calls)
     }
 
+    func test_updates_pollsOnceForEverySubscriber() async {
+        let list = ListStub([.success([booted("A")])])
+        let monitor = SimulatorMonitor(list: list.list, wait: {})
+        let first = monitor.updates()
+        _ = await collect(1, from: first)
+        _ = await eventually { list.isWaiting }
+
+        let second = await collect(1, from: monitor.updates())
+
+        XCTAssertEqual(second.map(describe), ["A|Booted"], "Expected the latest list at once")
+        XCTAssertEqual(list.calls, 2)
+        withExtendedLifetime(first) {}
+    }
+
+    func test_updates_givesEachSubscriberItsOwnFilter() async {
+        let list = ListStub([
+            .success([booted("A"), shutdown("B")]),
+            .success([booted("A"), device("B", state: "Booting")]),
+            .success([booted("A"), booted("B")]),
+        ])
+        let monitor = SimulatorMonitor(list: list.list, wait: {})
+        let bootedOnly = monitor.updates()
+        let all = monitor.updates(bootedOnly: false)
+
+        async let bootedEmitted = emissions(bootedOnly, until: list)
+        async let allEmitted = emissions(all, until: list)
+
+        let (booted, everything) = await (bootedEmitted, allEmitted)
+        XCTAssertEqual(booted, ["A|Booted", "A|Booted B|Booted"])
+        XCTAssertEqual(everything, ["A|Booted B|Shutdown", "A|Booted B|Booting", "A|Booted B|Booted"])
+    }
+
+    func test_updates_keepsPollingUntilTheLastSubscriberStops() async throws {
+        let list = ListStub([.success([booted("A")])])
+        let monitor = SimulatorMonitor(list: list.list, wait: {})
+        let first = Task { for await _ in monitor.updates() {} }
+        let second = Task { for await _ in monitor.updates() {} }
+        _ = await eventually { list.isWaiting }
+
+        first.cancel()
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertFalse(list.sawCancellation, "Expected polling to go on for the second subscriber")
+        second.cancel()
+
+        await assertEventually { list.sawCancellation }
+    }
+
     // MARK: - Automatic listing
 
     func test_automatic_readsTheDeviceSetWithoutRunningSimctl() async throws {

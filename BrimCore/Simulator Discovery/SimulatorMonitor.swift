@@ -1,12 +1,15 @@
 import Foundation
+import Synchronization
 
-/// Polls for simulators, emitting the list when it changes.
+/// Polls for simulators, emitting the list when it changes. Every subscriber shares one poll.
 public final class SimulatorMonitor: Sendable {
     public typealias List = @Sendable () async throws -> [SimulatorDevice]
     public typealias Wait = @Sendable () async throws -> Void
+    public typealias Update = Result<[SimulatorDevice], any Error>
 
     private let list: List
     private let wait: Wait
+    private let subscribers = Subscribers()
 
     /// `wait` runs after each poll; the default waits 2 seconds.
     public init(list: @escaping List, wait: @escaping Wait = { try await Task.sleep(for: .seconds(2)) }) {
@@ -14,41 +17,109 @@ public final class SimulatorMonitor: Sendable {
         self.wait = wait
     }
 
-    /// The first result at once, then a result whenever the devices or their states change, or after a failure.
+    /// The latest result at once, then a result whenever the devices or their states change, or after a failure.
     /// A run of failed polls emits one failure. With `bootedOnly`, devices that aren't booted are left out first,
-    /// so only boots and shutdowns cause an emission. Polling stops when the consumer does.
-    public func updates(bootedOnly: Bool = true) -> AsyncStream<Result<[SimulatorDevice], any Error>> {
-        AsyncStream { continuation in
-            let task = Task { [list, wait] in
-                var lastKey: Set<String>?
-                var lastFailed = false
-                while !Task.isCancelled {
-                    do {
-                        let listed = try await list()
-                        let devices = bootedOnly ? listed.filter(\.isBooted) : listed
-                        let key = Set(devices.map { "\($0.udid)|\($0.state)" })
-                        if key != lastKey {
-                            continuation.yield(.success(devices))
-                            lastKey = key
-                        }
-                        lastFailed = false
-                    } catch {
-                        guard !Task.isCancelled else { break }
-                        if !lastFailed {
-                            continuation.yield(.failure(error))
-                        }
-                        lastFailed = true
-                        lastKey = nil
-                    }
-                    do {
-                        try await wait()
-                    } catch {
-                        break
-                    }
+    /// so only boots and shutdowns cause an emission. Polling starts with the first subscriber and stops when the
+    /// last one does.
+    public func updates(bootedOnly: Bool = true) -> AsyncStream<Update> {
+        let (stream, continuation) = AsyncStream<Update>.makeStream()
+        let id = subscribers.add(Subscriber(bootedOnly: bootedOnly, continuation: continuation), poll: { [list, wait, subscribers] in
+            Task { await Self.poll(list: list, wait: wait, publishingTo: subscribers) }
+        })
+        continuation.onTermination = { [subscribers] _ in subscribers.remove(id) }
+        return stream
+    }
+
+    private static func poll(list: List, wait: Wait, publishingTo subscribers: Subscribers) async {
+        var lastFailed = false
+        while !Task.isCancelled {
+            do {
+                subscribers.publish(.success(try await list()))
+                lastFailed = false
+            } catch {
+                guard !Task.isCancelled else { break }
+                if !lastFailed {
+                    subscribers.publish(.failure(error))
                 }
-                continuation.finish()
+                lastFailed = true
             }
-            continuation.onTermination = { _ in task.cancel() }
+            do {
+                try await wait()
+            } catch {
+                break
+            }
+        }
+        subscribers.finishAll()
+    }
+
+    /// A subscriber's filter, and the last devices it was given so it hears only of changes.
+    private struct Subscriber {
+        let bootedOnly: Bool
+        let continuation: AsyncStream<Update>.Continuation
+        var lastKey: Set<String>?
+
+        mutating func send(_ update: Update) {
+            switch update {
+            case let .success(listed):
+                let devices = bootedOnly ? listed.filter(\.isBooted) : listed
+                let key = Set(devices.map { "\($0.udid)|\($0.state)" })
+                guard key != lastKey else { return }
+                lastKey = key
+                continuation.yield(.success(devices))
+            case .failure:
+                lastKey = nil
+                continuation.yield(update)
+            }
+        }
+    }
+
+    /// The subscribers, the latest result for new ones, and the poll that runs while there is any subscriber.
+    private final class Subscribers: Sendable {
+        private struct State {
+            var subscribers: [UUID: Subscriber] = [:]
+            var latest: Update?
+            var polling: Task<Void, Never>?
+        }
+
+        private let state = Mutex(State())
+
+        func add(_ subscriber: Subscriber, poll: () -> Task<Void, Never>) -> UUID {
+            let id = UUID()
+            state.withLock { state in
+                var subscriber = subscriber
+                if let latest = state.latest { subscriber.send(latest) }
+                state.subscribers[id] = subscriber
+                if state.polling == nil { state.polling = poll() }
+            }
+            return id
+        }
+
+        func remove(_ id: UUID) {
+            state.withLock { state in
+                state.subscribers[id] = nil
+                guard state.subscribers.isEmpty else { return }
+                state.polling?.cancel()
+                state.polling = nil
+                state.latest = nil
+            }
+        }
+
+        func publish(_ update: Update) {
+            state.withLock { state in
+                state.latest = update
+                for id in state.subscribers.keys {
+                    state.subscribers[id]?.send(update)
+                }
+            }
+        }
+
+        /// Finishing a stream calls its termination handler, which takes the lock, so it is done outside it.
+        func finishAll() {
+            let finished = state.withLock { state in
+                defer { state = State() }
+                return state.subscribers.values.map(\.continuation)
+            }
+            finished.forEach { $0.finish() }
         }
     }
 
