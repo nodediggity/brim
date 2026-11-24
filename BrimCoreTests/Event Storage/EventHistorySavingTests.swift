@@ -56,12 +56,7 @@ final class EventHistorySavingTests: XCTestCase {
         let (sut, store) = makeSUT()
         store.stub { $0.insertError = anyError() }
 
-        do {
-            try await sut.save(makeEvent(makeSessionStarted("4242-1")))
-            XCTFail("Expected the store's error")
-        } catch {
-            XCTAssertEqual(error as? AnyError, anyError())
-        }
+        await assertThrowsAnyError { try await sut.save(makeEvent(makeSessionStarted("4242-1"))) }
     }
 
     // MARK: - Helpers
