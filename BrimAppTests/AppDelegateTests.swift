@@ -173,11 +173,30 @@ struct AppDelegateTests {
         #expect(recorder.calls == ["retrieve"])
     }
 
+    @Test("Start watches the simulators once")
+    func startWatchesTheSimulators() async {
+        let (updates, monitor) = AsyncStream<SimulatorMonitor.Update>.makeStream()
+        let watched = Mutex(0)
+        let dependencies = LiveDependencies(simulatorUpdates: { watched.withLock { $0 += 1 }; return updates })
+        let (sut, _, _, cleanup) = makeSUTWithPopoverSpy(dependencies: dependencies)
+        defer { cleanup() }
+        let devices = [SimulatorDevice(
+            udid: "A", name: "iPhone", state: "Booted", isAvailable: true, deviceTypeIdentifier: nil,
+            runtime: SimulatorRuntime(identifier: "com.apple.CoreSimulator.SimRuntime.iOS-27-1"))]
+
+        sut.start(environment: [:])
+        sut.start(environment: [:])
+        monitor.yield(.success(devices))
+
+        #expect(await eventually { sut.model?.simulators == devices })
+        #expect(watched.withLock { $0 } == 1)
+    }
+
     @Test("SIGNAL_LOG_SOURCE=0 leaves the log source off, and nothing else does")
     func logSourceOffFromEnvironment() {
         let cases: [([String: String], Bool)] = [(["SIGNAL_LOG_SOURCE": "0"], false), (["SIGNAL_LOG_SOURCE": "1"], true), ([:], true)]
         for (environment, makesOne) in cases {
-            #expect((LiveComposer.logSourceFactory(environment: environment, runner: ProcessRunner()) != nil) == makesOne, "For \(environment)")
+            #expect((LiveComposer.logSourceFactory(environment: environment, runner: ProcessRunner(), monitor: SimulatorMonitor(list: { [] })) != nil) == makesOne, "For \(environment)")
         }
     }
 

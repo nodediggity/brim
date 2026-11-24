@@ -33,11 +33,14 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         start(environment: environment)
     }
 
-    /// Shows the live state, ticking every 5 seconds, restores the history and then starts the log source.
-    /// `SIGNAL_DEMO=1` also starts the demo.
+    /// Shows the live state, ticking every 5 seconds, watches the simulators, restores the history and then starts
+    /// the log source. `SIGNAL_DEMO=1` also starts the demo.
     func start(environment: [String: String]) {
         model?.start(demo: environment["SIGNAL_DEMO"] == "1")
         guard ticks == nil else { return }
+        if let simulatorUpdates = dependencies.simulatorUpdates {
+            model?.watchSimulators(simulatorUpdates())
+        }
         let ticks = Timer(timeInterval: 5, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.model?.tick() }
         }

@@ -14,6 +14,8 @@ public final class LiveModel {
     public private(set) var pausedAt: Date?
     /// How long live, stored events took from their timestamps to being applied.
     public private(set) var latency = LatencyStatistics()
+    /// Every simulator, as last listed.
+    public private(set) var simulators: [SimulatorDevice] = []
 
     private let menuBar: MenuBarGlyphView
     private let history: EventHistory?
@@ -32,6 +34,7 @@ public final class LiveModel {
     private var started = false
     private var restoreStarted = false
     private var demo: (any EventSource)?
+    private var simulatorWatch: Task<Void, Never>?
     /// Each consumed source, kept alive here since nothing else need hold it, with its tasks: those reading its
     /// streams, and the one starting it.
     private var consumers: [ObjectIdentifier: (source: any EventSource, readers: [Task<Void, Never>], start: Task<Void, Never>)] = [:]
@@ -71,6 +74,7 @@ public final class LiveModel {
     isolated deinit {
         unsaved.finish()
         saver.cancel()
+        simulatorWatch?.cancel()
         for consumer in consumers.values {
             consumer.readers.forEach { $0.cancel() }
             consumer.start.cancel()
@@ -199,6 +203,19 @@ public final class LiveModel {
         unsaved.yield(event)
         if kind != .demo {
             latency.add(now().millisecondsSince1970 - event.timestamp)
+        }
+    }
+
+    /// Keeps the list each update gives; a failed poll leaves the last one. Replaces any updates watched before.
+    public func watchSimulators(_ updates: AsyncStream<SimulatorMonitor.Update>) {
+        simulatorWatch?.cancel()
+        simulatorWatch = Task { [weak self] in
+            for await update in updates {
+                guard !Task.isCancelled else { return }
+                if case let .success(devices) = update {
+                    self?.simulators = devices
+                }
+            }
         }
     }
 

@@ -10,11 +10,13 @@ enum LiveComposer {
         let storeFailed: @MainActor (any Error) -> Void = { error in
             logger.error("Event store failed: \(String(describing: error), privacy: .public)")
         }
+        let monitor = SimulatorMonitor(list: SimulatorMonitor.automatic(runner: runner))
         return LiveDependencies(
             history: makeHistory(at: eventStoreURL(environment: environment), storeFailed: storeFailed),
             storeFailed: storeFailed,
-            makeLogSource: logSourceFactory(environment: environment, runner: runner),
-            readHostContextSize: { await readHostContextSize() })
+            makeLogSource: logSourceFactory(environment: environment, runner: runner, monitor: monitor),
+            readHostContextSize: { await readHostContextSize() },
+            simulatorUpdates: { monitor.updates(bootedOnly: false) })
     }
 
     /// `SIGNAL_EVENTS_DIR` moves the store for development and test runs. A relative path is taken from the home
@@ -36,13 +38,14 @@ enum LiveComposer {
     }
 
     /// `SIGNAL_LOG_SOURCE=0` leaves the log source off.
-    nonisolated static func logSourceFactory(environment: [String: String], runner: ProcessRunner) -> (@MainActor @Sendable () -> any HostContextSizeReceiving)? {
+    nonisolated static func logSourceFactory(
+        environment: [String: String], runner: ProcessRunner, monitor: SimulatorMonitor
+    ) -> (@MainActor @Sendable () -> any HostContextSizeReceiving)? {
         guard environment["SIGNAL_LOG_SOURCE"] != "0" else { return nil }
-        return { makeLogSource(runner: runner) }
+        return { makeLogSource(runner: runner, monitor: monitor) }
     }
 
-    private static func makeLogSource(runner: ProcessRunner) -> LogStreamSource {
-        let monitor = SimulatorMonitor(list: SimulatorMonitor.automatic(runner: runner))
+    private static func makeLogSource(runner: ProcessRunner, monitor: SimulatorMonitor) -> LogStreamSource {
         let resolver = BundleIdentifierResolver()
         return LogStreamSource(
             deviceUpdates: { monitor.updates() },
