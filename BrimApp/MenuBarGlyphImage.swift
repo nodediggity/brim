@@ -18,16 +18,39 @@ private struct Drawing {
     static let height: CGFloat = 16
     static let pane: CGFloat = 13
     static let gap: CGFloat = 3
+    static let rowFont = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .semibold)
+    static let severalFont = NSFont.monospacedDigitSystemFont(ofSize: 8.5, weight: .bold)
+    static let fullFont = NSFont.systemFont(ofSize: 11.5, weight: .bold)
+    static let symbol = NSImage(systemSymbolName: "exclamationmark.triangle.fill", accessibilityDescription: nil)?
+        .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 9.5, weight: .bold))
 
     let glyph: MenuBarGlyph
     let size: NSSize
-    private let lineWidth: CGFloat = 1.5
-    private static let font = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .semibold)
+    /// Room on the leading side, for a level line that breaks out of the pane.
+    private let leading: CGFloat
+    /// Space between the capsule's edge and what it holds.
+    private let padding: CGFloat
+    private let lineWidth: CGFloat
 
     init(_ glyph: MenuBarGlyph) {
         self.glyph = glyph
-        let textWidth = glyph.rows.first.map { NSAttributedString(string: $0.text, attributes: [.font: Self.font]).size().width }
-        size = NSSize(width: ceil(Self.pane + (textWidth.map { Self.gap + $0 } ?? 0)), height: Self.height)
+        leading = glyph.style == .warning ? 1.5 : 0
+        lineWidth = glyph.style == .critical ? 1.7 : 1.5
+        padding = switch glyph.style {
+        case .exceeded: 5
+        case .critical: 4
+        case .idle, .ok, .warning, .paused, .several: 0
+        }
+        let content: CGFloat
+        switch glyph.style {
+        case .exceeded:
+            content = (Self.symbol?.size.width ?? 0) + 2 + Self.text(glyph.rows.first?.text ?? "", font: Self.fullFont).size().width
+        case .idle, .ok, .warning, .critical, .paused, .several:
+            let font = glyph.style == .several ? Self.severalFont : Self.rowFont
+            let textWidth = glyph.rows.map { Self.text($0.text, font: font).size().width }.max()
+            content = Self.pane + (textWidth.map { Self.gap + $0 } ?? 0)
+        }
+        size = NSSize(width: ceil(leading + 2 * padding + content), height: Self.height)
     }
 
     func draw(with palette: MenuBarGlyphPalette) {
@@ -37,12 +60,51 @@ private struct Drawing {
             context.beginTransparencyLayer(auxiliaryInfo: nil)
         }
         let color = palette.color(for: glyph.tone)
-        drawPane(in: NSRect(x: 0, y: (Self.height - Self.pane) / 2, width: Self.pane, height: Self.pane), color: color)
-        if let row = glyph.rows.first {
-            drawText(row.text, font: Self.font, color: palette.color(for: glyph.tone(for: row)), x: Self.pane + Self.gap)
+        switch glyph.style {
+        case .exceeded:
+            drawFull(color: color, onRed: palette.color(for: .onRed))
+        case .critical:
+            let capsule = NSRect(origin: .zero, size: size).insetBy(dx: 0.6, dy: 0.6)
+            color.set()
+            let outline = NSBezierPath(roundedRect: capsule, xRadius: capsule.height / 2, yRadius: capsule.height / 2)
+            outline.lineWidth = 1.2
+            outline.stroke()
+            drawPaneAndText(color: color, palette: palette)
+        case .idle, .ok, .warning, .paused, .several:
+            drawPaneAndText(color: color, palette: palette)
         }
         if glyph.isDimmed {
             context.endTransparencyLayer()
+        }
+    }
+
+    private func drawFull(color: NSColor, onRed: NSColor) {
+        color.set()
+        NSBezierPath(roundedRect: NSRect(origin: .zero, size: size), xRadius: Self.height / 2, yRadius: Self.height / 2).fill()
+        var x = padding
+        if let symbol = Self.symbol {
+            let rect = NSRect(x: x, y: (Self.height - symbol.size.height) / 2, width: symbol.size.width, height: symbol.size.height)
+            Self.tinted(symbol, onRed).draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+            x += symbol.size.width + 2
+        }
+        if let row = glyph.rows.first {
+            drawText(row.text, font: Self.fullFont, color: onRed, x: x)
+        }
+    }
+
+    private func drawPaneAndText(color: NSColor, palette: MenuBarGlyphPalette) {
+        let x = leading + padding
+        drawPane(in: NSRect(x: x, y: (Self.height - Self.pane) / 2, width: Self.pane, height: Self.pane), color: color)
+        let textX = x + Self.pane + Self.gap
+        if glyph.style == .several {
+            let lineHeight = Self.text("0", font: Self.severalFont).size().height
+            let top = (Self.height - (2 * lineHeight - 2)) / 2
+            for (index, row) in glyph.rows.enumerated() {
+                drawText(row.text, font: Self.severalFont, color: palette.color(for: glyph.tone(for: row)),
+                         x: textX, y: top + CGFloat(index) * (lineHeight - 2))
+            }
+        } else if let row = glyph.rows.first {
+            drawText(row.text, font: Self.rowFont, color: palette.color(for: glyph.tone(for: row)), x: textX)
         }
     }
 
@@ -62,10 +124,12 @@ private struct Drawing {
             drawPauseBars(in: inner)
         } else if glyph.style != .idle, let fill = glyph.fill, fill > 0 {
             let height = max(1.5, inner.height * min(fill, 1))
-            NSBezierPath(
-                roundedRect: NSRect(x: inner.minX, y: inner.maxY - height, width: inner.width, height: height),
-                xRadius: 1.2, yRadius: 1.2
-            ).fill()
+            let top = inner.maxY - height
+            NSBezierPath(roundedRect: NSRect(x: inner.minX, y: top, width: inner.width, height: height), xRadius: 1.2, yRadius: 1.2).fill()
+            if glyph.style == .warning {
+                let line = NSRect(x: rect.minX - 1.5, y: top - 0.8, width: rect.width + 3, height: 1.6)
+                NSBezierPath(roundedRect: line, xRadius: 0.8, yRadius: 0.8).fill()
+            }
         }
     }
 
@@ -78,8 +142,23 @@ private struct Drawing {
         }
     }
 
-    private func drawText(_ text: String, font: NSFont, color: NSColor, x: CGFloat) {
-        let string = NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: color])
-        string.draw(at: NSPoint(x: x, y: (Self.height - string.size().height) / 2))
+    /// At `y` from the top, or centred when `nil`.
+    private func drawText(_ text: String, font: NSFont, color: NSColor, x: CGFloat, y: CGFloat? = nil) {
+        let string = Self.text(text, font: font, color: color)
+        string.draw(at: NSPoint(x: x, y: y ?? (Self.height - string.size().height) / 2))
+    }
+
+    /// A symbol in one colour, keeping the shapes cut out of it.
+    private static func tinted(_ symbol: NSImage, _ color: NSColor) -> NSImage {
+        NSImage(size: symbol.size, flipped: false) { rect in
+            symbol.draw(in: rect)
+            color.set()
+            rect.fill(using: .sourceIn)
+            return true
+        }
+    }
+
+    private static func text(_ text: String, font: NSFont, color: NSColor = .black) -> NSAttributedString {
+        NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: color])
     }
 }

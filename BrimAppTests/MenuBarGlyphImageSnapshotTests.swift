@@ -11,10 +11,18 @@ final class MenuBarGlyphImageSnapshotTests: XCTestCase {
         assert(glyph: makeGlyph([unknown]), named: "9-unknown")
     }
 
+    func test_colourStates() {
+        assert(glyph: makeGlyph([warning]), named: "3-warning")
+        assert(glyph: makeGlyph([critical]), named: "4-critical")
+        assert(glyph: makeGlyph([exceeded]), named: "5-exceeded")
+        assert(glyph: makeGlyph([warning, critical93]), named: "8-several")
+    }
+
     // MARK: - Helpers
 
-    /// Token counts of a 4096-token context under the default budget, filling 38 %, 64 %, 91 % and 93 %.
-    private let unknown: Int? = nil, ok: Int? = 1556, warning: Int? = 2621, critical: Int? = 3727, critical2: Int? = 3809
+    /// Token counts of a 4096-token context under the default budget, filling 38 %, 64 %, 91 %, 93 % and over.
+    private let unknown: Int? = nil, ok: Int? = 1556, warning: Int? = 2621, critical: Int? = 3727, critical93: Int? = 3809
+    private let exceeded: Int? = 5000
     private let light = NSAppearance(named: .aqua)!, dark = NSAppearance(named: .darkAqua)!
 
     private func makeGlyph(_ tokens: [Int?], isPaused: Bool = false, sourceProblem: Bool = false) -> MenuBarGlyph {
