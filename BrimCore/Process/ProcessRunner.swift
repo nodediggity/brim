@@ -29,7 +29,19 @@ public final class ProcessRunner: Sendable {
 
     private static let standardErrorLimit = 4096
 
+    private let registry = ProcessRegistry()
+
     public init() {}
+
+    /// The children started and not yet exited.
+    public var runningCount: Int {
+        registry.count
+    }
+
+    /// Sends SIGTERM to every child still running, without waiting for them or escalating.
+    public func terminateAll() {
+        registry.terminateAll()
+    }
 
     /// Runs a command to the end and gives its standard output. `environment` is merged over Brim's own, the given
     /// values winning. When `timeout` passes, or the calling task is cancelled, the child is sent SIGTERM and the
@@ -38,7 +50,7 @@ public final class ProcessRunner: Sendable {
         _ executable: String, _ arguments: [String], environment: [String: String] = [:], timeout: Duration
     ) async throws -> Data {
         let command = [executable] + arguments
-        let running = try RunningProcess(executable, arguments, environment: environment, capturesStandardError: true)
+        let running = try RunningProcess(executable, arguments, environment: environment, capturesStandardError: true, registry: registry)
         return try await withThrowingTaskGroup(of: Data.self) { group in
             group.addTask {
                 try await Self.result(of: running, command: command)
@@ -60,7 +72,7 @@ public final class ProcessRunner: Sendable {
         AsyncThrowingStream { continuation in
             let running: RunningProcess
             do {
-                running = try RunningProcess(executable, arguments, environment: [:], capturesStandardError: false)
+                running = try RunningProcess(executable, arguments, environment: [:], capturesStandardError: false, registry: registry)
             } catch {
                 continuation.finish(throwing: error)
                 return

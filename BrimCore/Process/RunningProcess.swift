@@ -13,7 +13,10 @@ final class RunningProcess: @unchecked Sendable {
     private let process = Process()
     private let termination: AsyncStream<Int32>
 
-    init(_ executable: String, _ arguments: [String], environment: [String: String], capturesStandardError: Bool) throws {
+    init(
+        _ executable: String, _ arguments: [String], environment: [String: String], capturesStandardError: Bool,
+        registry: ProcessRegistry
+    ) throws {
         let outputPipe = Pipe()
         let errorPipe = capturesStandardError ? Pipe() : nil
         let (standardOutput, stopOutput) = Self.read(outputPipe)
@@ -32,7 +35,10 @@ final class RunningProcess: @unchecked Sendable {
         process.standardInput = FileHandle.nullDevice
         process.standardOutput = outputPipe
         process.standardError = errorPipe ?? FileHandle.nullDevice
-        process.terminationHandler = { process in
+        process.terminationHandler = { [weak self] process in
+            if let self {
+                registry.remove(self)
+            }
             terminated.yield(process.terminationStatus)
             terminated.finish()
             Task {
@@ -40,9 +46,12 @@ final class RunningProcess: @unchecked Sendable {
                 stops.forEach { $0() }
             }
         }
+        // Added before launch, so a child that exits at once is removed after it was added, not before.
+        registry.add(self)
         do {
             try process.run()
         } catch {
+            registry.remove(self)
             stops.forEach { $0() }
             throw error
         }
