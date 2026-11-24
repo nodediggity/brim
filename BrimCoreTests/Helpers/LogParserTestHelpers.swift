@@ -62,3 +62,8 @@ func instrumentLine(
         message: instrumentMessage(prefix: event == "request_start" ? "REQ" : "RSP", session: session, request: request, event: event, data: data),
         pid: pid, timestamp: logTime(milliseconds))
 }
+
+/// The line `com.apple.tokengenerationcore` logs with the context size it fetched.
+func contextSizeLine(_ message: String, pid: Int = 100, category: String = "TokenGenerator") -> String {
+    logLine(subsystem: "com.apple.tokengenerationcore", category: category, message: message, pid: pid)
+}

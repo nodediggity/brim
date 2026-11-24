@@ -10,9 +10,13 @@ public struct FoundationModelsLogParser: Sendable {
     }
 
     public private(set) var diagnostics = Diagnostics()
+    /// The host Mac's context size, which simulator sessions run against. Preferred, from the next line on,
+    /// over the size a process logs, which can be the model's full window rather than a session's.
+    public var hostContextSize: Int?
     private let udid: String
     private let bundleIdentifier: @Sendable (String) -> String?
     private var pending: [PendingKey: Pending] = [:]
+    private var loggedContextSizes: [Int: Int] = [:]
 
     private struct PendingKey: Hashable {
         var pid: Int
@@ -51,6 +55,7 @@ public struct FoundationModelsLogParser: Sendable {
             process: entry.processImagePath.flatMap { $0.split(separator: "/").last.map(String.init) })
         let payloads = switch (entry.subsystem, entry.category) {
         case (Self.foundationModels, "Instrument"): instrumentPayloads(message, at: timestamp, pid: pid)
+        case (Self.tokenGenerationCore, _): rememberContextSize(message, pid: pid)
         default: [Event.Payload]()
         }
         if !payloads.isEmpty { diagnostics.linesUsed += 1 }
@@ -85,10 +90,33 @@ public struct FoundationModelsLogParser: Sendable {
                 output: data["generatedTokenCount"]?.count, exactness: .exact)
             usage.total = usage.effectiveTotal
             return [.requestCompleted(Event.RequestCompleted(
-                session: session, request: request, usage: usage, timing: finish(key, at: timestamp)))]
+                session: session, request: request, usage: usage, timing: finish(key, at: timestamp), contextSize: contextSize(for: pid)))]
+        case "response_error":
+            let completed = Event.Payload.requestCompleted(Event.RequestCompleted(
+                session: session, request: request, timing: finish(key, at: timestamp), contextSize: contextSize(for: pid)))
+            guard let error = data["errorMessage"]?.string, Self.reportsOverflow(error) else { return [completed] }
+            return [.contextExceeded(Event.ContextExceeded(session: session, contextSize: contextSize(for: pid))), completed]
         default:
             return []
         }
+    }
+
+    private static func reportsOverflow(_ error: String) -> Bool {
+        let error = error.lowercased()
+        return error.contains("context size") || error.contains("context window")
+    }
+
+    /// `Fetched context size: <n>` gives no event; the size is kept for the process's later requests.
+    private mutating func rememberContextSize(_ message: String, pid: Int) -> [Event.Payload] {
+        let prefix = "Fetched context size: "
+        if message.hasPrefix(prefix), let size = Int(message.dropFirst(prefix.count).prefix(while: \.isNumber)) {
+            loggedContextSizes[pid] = size
+        }
+        return []
+    }
+
+    private func contextSize(for pid: Int) -> Int? {
+        hostContextSize ?? loggedContextSizes[pid]
     }
 
     private mutating func remember(_ key: PendingKey, _ update: (inout Pending) -> Void) {
@@ -144,5 +172,9 @@ private enum LooseValue: Decodable {
         case let .number(number): Int(exactly: number)
         case .other: nil
         }
+    }
+
+    var string: String? {
+        if case let .string(string) = self { string } else { nil }
     }
 }
