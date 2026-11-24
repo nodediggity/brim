@@ -17,7 +17,9 @@ final class ProcessRunnerOutputTests: XCTestCase {
     func test_output_throwsTheCommandStatusAndStandardErrorOnANonZeroExit() async {
         await assertThrows(
             try await run("printf out; printf 'went wrong\\n' >&2; exit 3"),
-            ProcessRunner.NonZeroExit(command: ["/bin/sh", "-c", "printf out; printf 'went wrong\\n' >&2; exit 3"], status: 3, standardError: "went wrong\n"))
+            ProcessRunner.NonZeroExit(
+                command: ["/bin/sh", "-c", "printf out; printf 'went wrong\\n' >&2; exit 3"], status: 3, endedBySignal: false,
+                standardError: "went wrong\n"))
     }
 
     func test_output_keepsTheLast4KiBOfStandardError() async throws {
@@ -39,7 +41,28 @@ final class ProcessRunnerOutputTests: XCTestCase {
     func test_output_reportsTheSignalThatEndedTheProcess() async {
         await assertThrows(
             try await run("kill -TERM $$"),
-            ProcessRunner.NonZeroExit(command: ["/bin/sh", "-c", "kill -TERM $$"], status: 15, standardError: ""))
+            ProcessRunner.NonZeroExit(command: ["/bin/sh", "-c", "kill -TERM $$"], status: 15, endedBySignal: true, standardError: ""))
+    }
+
+    func test_output_tellsAnExitStatusOf15FromTheSignal() async {
+        await assertThrows(
+            try await run("exit 15"),
+            ProcessRunner.NonZeroExit(command: ["/bin/sh", "-c", "exit 15"], status: 15, endedBySignal: false, standardError: ""))
+    }
+
+    func test_output_doesNotLaunchTheChildWhenAlreadyCancelled() async {
+        let runner = ProcessRunner()
+        let task = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return try await runner.output("/nonexistent/tool", [], timeout: .seconds(10))
+        }
+
+        do {
+            _ = try await task.value
+            XCTFail("Expected cancellation")
+        } catch {
+            XCTAssertTrue(error is CancellationError, "launched anyway: \(error)")
+        }
     }
 
     func test_output_throwsTheSystemErrorWhenTheExecutableCannotBeLaunched() async {

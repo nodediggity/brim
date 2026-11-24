@@ -9,6 +9,8 @@ public final class BundleIdentifierResolver: Sendable {
     public typealias ReadFile = @Sendable (_ path: String) -> Data?
 
     private static let infoPlistLimit = 1 << 20
+    /// The paths come from log content, so the cache starts afresh past this many bundles rather than grow for ever.
+    private static let cacheLimit = 1024
 
     private let readFile: ReadFile
     private let cache = Mutex<[String: String?]>([:])
@@ -25,6 +27,9 @@ public final class BundleIdentifierResolver: Sendable {
                 return cached
             }
             let identifier = readFile(bundle + "/Info.plist").flatMap(Self.bundleIdentifier(fromInfoPlist:))
+            if cache.count >= Self.cacheLimit {
+                cache.removeAll()
+            }
             cache[bundle] = identifier
             return identifier
         }

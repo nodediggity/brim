@@ -97,7 +97,9 @@ final class ProcessRunnerTerminationTests: XCTestCase {
             try await operation()
             XCTFail("Expected an error", file: file, line: line)
         } catch {
-            XCTAssertEqual((error as? ProcessRunner.NonZeroExit)?.status, 15, "\(error)", file: file, line: line)
+            let exit = error as? ProcessRunner.NonZeroExit
+            XCTAssertEqual(exit?.status, 15, "\(error)", file: file, line: line)
+            XCTAssertEqual(exit?.endedBySignal, true, "\(error)", file: file, line: line)
         }
     }
 

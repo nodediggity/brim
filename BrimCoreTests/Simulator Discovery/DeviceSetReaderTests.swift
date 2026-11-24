@@ -41,6 +41,24 @@ final class DeviceSetReaderTests: XCTestCase {
         XCTAssertThrowsError(try DeviceSetReader(directory: missing).devices())
     }
 
+    func test_devices_throwsWhenADevicePlistCannotBeReachedForPermission() throws {
+        let root = try makeTemporaryDirectory()
+        try writeDevice(udid: udidA, name: "Kept", state: 3, runtime: "iOS-27-1", in: root)
+        try writeDevice(udid: udidB, name: "Locked", state: 3, runtime: "iOS-27-1", in: root)
+        try lock(root.appendingPathComponent(udidB))
+
+        XCTAssertThrowsError(try DeviceSetReader(directory: root).devices())
+    }
+
+    func test_devices_throwsWhenADevicePlistCannotBeReadForPermission() throws {
+        let root = try makeTemporaryDirectory()
+        try writeDevice(udid: udidA, name: "Kept", state: 3, runtime: "iOS-27-1", in: root)
+        try writeDevice(udid: udidB, name: "Locked", state: 3, runtime: "iOS-27-1", in: root)
+        try lock(devicePlist(udidB, in: root))
+
+        XCTAssertThrowsError(try DeviceSetReader(directory: root).devices())
+    }
+
     func test_devices_rereadsAFileWhoseModificationTimeChanged() throws {
         let root = try makeTemporaryDirectory()
         let reader = DeviceSetReader(directory: root)
@@ -113,6 +131,14 @@ final class DeviceSetReaderTests: XCTestCase {
         try PropertyListSerialization.data(fromPropertyList: plist, format: .binary, options: 0).write(to: url)
         if let modified {
             try setModified(modified, of: url)
+        }
+    }
+
+    /// Removes every permission until the test ends.
+    private func lock(_ url: URL) throws {
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: url.path)
+        addTeardownBlock {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
         }
     }
 

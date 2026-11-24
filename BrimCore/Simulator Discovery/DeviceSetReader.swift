@@ -17,23 +17,29 @@ public final class DeviceSetReader: Sendable {
         self.directory = directory.path
     }
 
-    /// Throws when the directory can't be listed.
+    /// Throws when the directory can't be listed, or a simulator's `device.plist` can't be reached or read for
+    /// lack of permission, so a caller can list simulators another way rather than see none.
     public func devices() throws -> [SimulatorDevice] {
         let names = try FileManager.default.contentsOfDirectory(atPath: directory)
-        return cache.withLock { cache in
+        return try cache.withLock { cache in
             var seen: Set<String> = []
             var devices: [SimulatorDevice] = []
             for name in names where name.utf8.count == 36 && UUID(uuidString: name) != nil {
                 let path = directory + "/" + name + "/device.plist"
                 var info = stat()
-                guard stat(path, &info) == 0 else { continue }
+                guard stat(path, &info) == 0 else {
+                    if errno == EACCES || errno == EPERM {
+                        throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EACCES)
+                    }
+                    continue
+                }
                 seen.insert(name)
                 let modified = info.st_mtimespec
                 let device: SimulatorDevice?
                 if let entry = cache[name], entry.modified.tv_sec == modified.tv_sec, entry.modified.tv_nsec == modified.tv_nsec {
                     device = entry.device
                 } else {
-                    device = FileManager.default.contents(atPath: path).flatMap(DeviceSetPlist.device(from:))
+                    device = try Self.contents(of: path).flatMap(DeviceSetPlist.device(from:))
                     cache[name] = Entry(modified: modified, device: device)
                 }
                 if let device {
@@ -42,6 +48,17 @@ public final class DeviceSetReader: Sendable {
             }
             cache = cache.filter { seen.contains($0.key) }
             return devices.sortedForListing()
+        }
+    }
+
+    /// The file's contents, none when it can't be read, throwing only when permission is denied.
+    private static func contents(of path: String) throws -> Data? {
+        do {
+            return try Data(contentsOf: URL(fileURLWithPath: path))
+        } catch let error as CocoaError where error.code == .fileReadNoPermission {
+            throw error
+        } catch {
+            return nil
         }
     }
 }

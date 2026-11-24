@@ -27,7 +27,7 @@ public final class SimulatorMonitor: Sendable {
                         let listed = try await list()
                         let devices = bootedOnly ? listed.filter(\.isBooted) : listed
                         let key = Set(devices.map { "\($0.udid)|\($0.state)" })
-                        if key != lastKey || lastFailed {
+                        if key != lastKey {
                             continuation.yield(.success(devices))
                             lastKey = key
                         }

@@ -97,6 +97,21 @@ final class BundleIdentifierResolverTests: XCTestCase {
         XCTAssertEqual(reader.paths, ["/x/Hit.app/Info.plist", "/x/Miss.app/Info.plist"])
     }
 
+    func test_bundleIdentifier_startsAfreshOnceItKeeps1024Bundles() {
+        let reader = ReadCounter()
+        let resolver = BundleIdentifierResolver(readFile: reader.read)
+        for index in 0..<1024 {
+            _ = resolver.bundleIdentifier(forExecutable: "/x/\(index).app/App")
+        }
+
+        _ = resolver.bundleIdentifier(forExecutable: "/x/0.app/App")
+        XCTAssertEqual(reader.paths.count, 1024, "kept up to the limit")
+
+        _ = resolver.bundleIdentifier(forExecutable: "/x/1024.app/App")
+        _ = resolver.bundleIdentifier(forExecutable: "/x/0.app/App")
+        XCTAssertEqual(reader.paths.suffix(2), ["/x/1024.app/Info.plist", "/x/0.app/Info.plist"])
+    }
+
     func test_bundleIdentifier_readsEachBundleOnceFromManyThreads() {
         let reader = ReadCounter(files: ["/x/Hit.app/Info.plist": try! plistData(["CFBundleIdentifier": "com.example.Hit"])])
         let resolver = BundleIdentifierResolver(readFile: reader.read)

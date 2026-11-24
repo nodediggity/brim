@@ -11,7 +11,12 @@ final class RunningProcess: @unchecked Sendable {
     /// Absent when standard error is discarded.
     let standardError: AsyncStream<Data>?
     private let process = Process()
-    private let termination: AsyncStream<Int32>
+    private let termination: AsyncStream<Exit>
+
+    struct Exit {
+        let status: Int32
+        let bySignal: Bool
+    }
 
     init(
         _ executable: String, _ arguments: [String], environment: [String: String], capturesStandardError: Bool,
@@ -22,7 +27,7 @@ final class RunningProcess: @unchecked Sendable {
         let (standardOutput, stopOutput) = Self.read(outputPipe)
         let errorReading = errorPipe.map(Self.read)
         let stops = [stopOutput] + (errorReading.map { [$0.stop] } ?? [])
-        let (termination, terminated) = AsyncStream<Int32>.makeStream(bufferingPolicy: .bufferingNewest(1))
+        let (termination, terminated) = AsyncStream<Exit>.makeStream(bufferingPolicy: .bufferingNewest(1))
         self.standardOutput = standardOutput
         self.standardError = errorReading?.stream
         self.termination = termination
@@ -39,7 +44,7 @@ final class RunningProcess: @unchecked Sendable {
             if let self {
                 registry.remove(self)
             }
-            terminated.yield(process.terminationStatus)
+            terminated.yield(Exit(status: process.terminationStatus, bySignal: process.terminationReason == .uncaughtSignal))
             terminated.finish()
             Task {
                 try? await Task.sleep(for: Self.drainAfterExit)
@@ -57,12 +62,12 @@ final class RunningProcess: @unchecked Sendable {
         }
     }
 
-    /// The exit status; −1 if it can't be had.
-    func exitStatus() async -> Int32 {
-        for await status in termination {
-            return status
+    /// How the child ended; status −1 if that can't be had.
+    func exit() async -> Exit {
+        for await exit in termination {
+            return exit
         }
-        return -1
+        return Exit(status: -1, bySignal: false)
     }
 
     func terminate() {

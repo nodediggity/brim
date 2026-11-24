@@ -5,15 +5,21 @@ import Foundation
 public final class ProcessRunner: Sendable {
     public struct NonZeroExit: Error, Hashable {
         public let command: [String]
-        /// The signal's number when a signal ended the child.
+        /// The exit code, or the signal's number when `endedBySignal`.
         public let status: Int32
+        public let endedBySignal: Bool
         /// The last 4 KiB of what the child wrote to standard error.
         public let standardError: String
 
-        public init(command: [String], status: Int32, standardError: String) {
+        public init(command: [String], status: Int32, endedBySignal: Bool, standardError: String) {
             self.command = command
             self.status = status
+            self.endedBySignal = endedBySignal
             self.standardError = standardError
+        }
+
+        init(running command: [String], exit: RunningProcess.Exit, standardError: String) {
+            self.init(command: command, status: exit.status, endedBySignal: exit.bySignal, standardError: standardError)
         }
     }
 
@@ -49,6 +55,7 @@ public final class ProcessRunner: Sendable {
     public func output(
         _ executable: String, _ arguments: [String], environment: [String: String] = [:], timeout: Duration
     ) async throws -> Data {
+        try Task.checkCancellation()
         let command = [executable] + arguments
         let running = try RunningProcess(executable, arguments, environment: environment, capturesStandardError: true, registry: registry)
         return try await withThrowingTaskGroup(of: Data.self) { group in
@@ -77,7 +84,11 @@ public final class ProcessRunner: Sendable {
                 continuation.finish(throwing: error)
                 return
             }
-            let reader = Task {
+            // Once the consumer has gone, the stream drops whatever the reader still yields, so ending the child is enough.
+            continuation.onTermination = { _ in
+                running.terminate()
+            }
+            Task {
                 var splitter = LineSplitter()
                 for await chunk in running.standardOutput {
                     for line in splitter.append(chunk) {
@@ -87,13 +98,8 @@ public final class ProcessRunner: Sendable {
                 if let last = splitter.finish() {
                     continuation.yield(last)
                 }
-                let status = await running.exitStatus()
-                let failed = status != 0 && !Task.isCancelled
-                continuation.finish(throwing: failed ? NonZeroExit(command: [executable] + arguments, status: status, standardError: "") : nil)
-            }
-            continuation.onTermination = { _ in
-                reader.cancel()
-                running.terminate()
+                let exit = await running.exit()
+                continuation.finish(throwing: exit.status == 0 ? nil : NonZeroExit(running: [executable] + arguments, exit: exit, standardError: ""))
             }
         }
     }
@@ -110,10 +116,10 @@ public final class ProcessRunner: Sendable {
                     errorTail = Data((errorTail + chunk).suffix(standardErrorLimit))
                 }
             }
-            let status = await running.exitStatus()
+            let exit = await running.exit()
             try Task.checkCancellation()
-            guard status == 0 else {
-                throw NonZeroExit(command: command, status: status, standardError: String(decoding: errorTail, as: UTF8.self))
+            guard exit.status == 0 else {
+                throw NonZeroExit(running: command, exit: exit, standardError: String(decoding: errorTail, as: UTF8.self))
             }
             return output
         } onCancel: {

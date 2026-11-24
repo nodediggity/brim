@@ -133,7 +133,7 @@ final class SimulatorMonitorTests: XCTestCase {
         } catch {
             XCTAssertEqual(
                 error as? ProcessRunner.NonZeroExit,
-                ProcessRunner.NonZeroExit(command: [simctl, "list", "devices", "-j"], status: 2, standardError: "no simulators\n"))
+                ProcessRunner.NonZeroExit(command: [simctl, "list", "devices", "-j"], status: 2, endedBySignal: false, standardError: "no simulators\n"))
         }
     }
 

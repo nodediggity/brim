@@ -64,7 +64,7 @@ final class ProcessRunnerLinesTests: XCTestCase {
         } catch {
             XCTAssertEqual(
                 error as? ProcessRunner.NonZeroExit,
-                ProcessRunner.NonZeroExit(command: ["/bin/sh", "-c", "echo one; echo two; echo noise >&2; exit 4"], status: 4, standardError: ""))
+                ProcessRunner.NonZeroExit(command: ["/bin/sh", "-c", "echo one; echo two; echo noise >&2; exit 4"], status: 4, endedBySignal: false, standardError: ""))
         }
         XCTAssertEqual(received, ["one", "two"])
     }
