@@ -19,3 +19,10 @@ public struct SimulatorDevice: Sendable, Hashable {
 
     public var isBooted: Bool { state == "Booted" }
 }
+
+extension [SimulatorDevice] {
+    /// By runtime identifier, then name, then UDID.
+    func sortedForListing() -> [SimulatorDevice] {
+        sorted { ($0.runtime.identifier, $0.name, $0.udid) < ($1.runtime.identifier, $1.name, $1.udid) }
+    }
+}
