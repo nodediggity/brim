@@ -6,8 +6,14 @@ public final class LiveModel {
     public private(set) var aggregator = SessionAggregator()
     /// Each source's latest health; no entry means the source is off.
     public private(set) var sourceHealth: [Event.SourceKind: SourceHealth] = [:]
+    /// The events restored at launch, and the stored records that couldn't be read back.
+    public private(set) var restored: (events: Int, unreadable: Int) = (0, 0)
+    /// How many days stored events are kept.
+    public var retentionDays = 7
 
     private let menuBar: MenuBarGlyphView
+    private let history: EventHistory?
+    private let storeFailed: @MainActor (any Error) -> Void
     private let policy = StoragePolicy()
     private let now: () -> Date
     /// The model's time in milliseconds since 1970.
@@ -22,9 +28,18 @@ public final class LiveModel {
     /// A demo was started and not stopped since. It stays running after its replay ends, until stopping removes its sessions.
     public var isDemoRunning: Bool { demo != nil }
 
-    /// - Parameter makeDemo: makes a demo source each time the demo starts; by default, a replay of the bundled session.
-    public init(menuBar: MenuBarGlyphView, now: @escaping () -> Date = Date.init, makeDemo: @escaping @MainActor () -> any EventSource = { DemoSource.bundled() }) {
+    /// - Parameters:
+    ///   - history: keeps live events between launches; without one, nothing is kept.
+    ///   - makeDemo: makes a demo source each time the demo starts; by default, a replay of the bundled session.
+    ///   - storeFailed: told of every failure to read or write the history. The model carries on without what failed.
+    public init(
+        menuBar: MenuBarGlyphView, history: EventHistory? = nil, now: @escaping () -> Date = Date.init,
+        makeDemo: @escaping @MainActor () -> any EventSource = { DemoSource.bundled() },
+        storeFailed: @escaping @MainActor (any Error) -> Void = { _ in }
+    ) {
         self.menuBar = menuBar
+        self.history = history
+        self.storeFailed = storeFailed
         self.now = now
         self.makeDemo = makeDemo
         nowMs = now().millisecondsSince1970
@@ -43,6 +58,18 @@ public final class LiveModel {
         started = true
         refreshMenuBar()
         if demo { startDemo() }
+    }
+
+    /// Applies retention, then applies the history's last day of events without saving them again. The app calls it once, before starting any live source.
+    public func restore() async {
+        guard let history else { return }
+        do {
+            let stored = try await history.restore(retentionDays: retentionDays)
+            stored.events.forEach(apply)
+            restored = (stored.events.count, stored.unreadable)
+        } catch {
+            storeFailed(error)
+        }
     }
 
     /// Replays the demo from the beginning, replacing a running demo and its sessions.
