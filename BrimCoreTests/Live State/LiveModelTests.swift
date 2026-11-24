@@ -55,6 +55,21 @@ final class LiveModelTests: XCTestCase {
         XCTAssertEqual(source.startCount, 1)
     }
 
+    func test_consume_keepsTheSourceAliveAfterItHasStarted() async throws {
+        let (sut, _, _) = makeSUT()
+        weak var weakSource: EventSourceSpy?
+
+        do {
+            let source = EventSourceSpy()
+            weakSource = source
+            sut.consume(source)
+            await assertEventually { source.startCount == 1 }
+        }
+        try await Task.sleep(for: .milliseconds(50))
+
+        XCTAssertNotNil(weakSource, "Expected the model to keep the source it consumes")
+    }
+
     func test_tick_showsIdleOnceAnEndedSessionHasLingered() {
         let (sut, view, time) = makeSUT()
         sut.apply(makeEvent(makeSessionStarted("s1"), origin: notes, timestamp: nowMs))

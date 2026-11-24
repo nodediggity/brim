@@ -27,8 +27,9 @@ public final class LiveModel {
     private var shownGlyph: MenuBarGlyph?
     private var started = false
     private var demo: (any EventSource)?
-    /// Each consumed source's tasks: those reading its streams, and the one starting it.
-    private var consumers: [ObjectIdentifier: (readers: [Task<Void, Never>], start: Task<Void, Never>)] = [:]
+    /// Each consumed source, kept alive here since nothing else need hold it, with its tasks: those reading its
+    /// streams, and the one starting it.
+    private var consumers: [ObjectIdentifier: (source: any EventSource, readers: [Task<Void, Never>], start: Task<Void, Never>)] = [:]
 
     /// A demo was started and not stopped since. It stays running after its replay ends, until stopping removes its sessions.
     public var isDemoRunning: Bool { demo != nil }
@@ -168,7 +169,7 @@ public final class LiveModel {
                 }
             },
         ]
-        consumers[ObjectIdentifier(source)] = (readers, Task { await source.start() })
+        consumers[ObjectIdentifier(source)] = (source, readers, Task { await source.start() })
     }
 
     /// A source other than the demo is reconnecting, degraded or failed.
