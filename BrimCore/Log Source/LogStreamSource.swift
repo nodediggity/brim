@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 /// Streams the unified log of every booted simulator through the parser: one stream per simulator, opened when it
 /// boots and stopped when it shuts down. A stream that ends, cleanly or not, starts again with a new parser after a
@@ -28,6 +29,12 @@ public actor LogStreamSource: EventSource {
     private var streams: [String: Task<Void, Never>] = [:]
     private var states: [String: StreamState] = [:]
     private var discoveryProblem: SourceHealth.Problem?
+    /// Read by every stream before each line, so a new size applies from the next one.
+    private let hostContextSize = HostContextSize()
+
+    private final class HostContextSize: Sendable {
+        let value = Mutex<Int?>(nil)
+    }
 
     private struct StreamState {
         /// 0 while the stream runs.
@@ -133,7 +140,7 @@ public actor LogStreamSource: EventSource {
     }
 
     private func stream(_ udid: String) -> Task<Void, Never> {
-        Task { [weak self, lines, predicate, bundleIdentifier, wait, now] in
+        Task { [weak self, lines, predicate, bundleIdentifier, wait, now, hostContextSize] in
             var attempt = 0
             while !Task.isCancelled {
                 let started = now()
@@ -141,6 +148,7 @@ public actor LogStreamSource: EventSource {
                 var problem: SourceHealth.Problem?
                 do {
                     for try await line in lines(udid, predicate) {
+                        parser.hostContextSize = hostContextSize.value.withLock { $0 }
                         let unrecognised = parser.diagnostics.unrecognisedLines
                         let events = parser.parse(line: line)
                         let found = Self.problem(after: parser.diagnostics, gaveEvents: !events.isEmpty, unrecognisedBefore: unrecognised, current: problem)
@@ -213,5 +221,10 @@ public actor LogStreamSource: EventSource {
             states[udid] = StreamState()
         }
         updateHealth()
+    }
+
+    /// The context size the host's model reports, used in place of the one the log gives; set before or while streaming.
+    public func setHostContextSize(_ size: Int?) {
+        hostContextSize.value.withLock { $0 = size }
     }
 }
