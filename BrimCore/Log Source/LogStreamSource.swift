@@ -26,26 +26,17 @@ public actor LogStreamSource: EventSource {
     private let eventContinuation: AsyncStream<Event>.Continuation
     private let healthContinuation: AsyncStream<SourceHealth>.Continuation
     private var following: Task<Void, Never>?
-    private var streams: [String: Task<Void, Never>] = [:]
-    private var states: [String: StreamState] = [:]
+    private var streams: [String: Stream] = [:]
     private var discoveryProblem: SourceHealth.Problem?
     /// Read by every stream before each line, so a new size applies from the next one.
-    private let hostContextSize = HostContextSize()
+    private nonisolated let hostContextSize = Mutex<Int?>(nil)
 
-    private final class HostContextSize: Sendable {
-        let value = Mutex<Int?>(nil)
-    }
-
-    private struct StreamState {
+    private struct Stream {
+        let task: Task<Void, Never>
         /// 0 while the stream runs.
         var attempt = 0
         var problem: SourceHealth.Problem?
     }
-
-    /// Model lines a stream reads without any decoding before its log's format counts as not understood.
-    private static let silentLossAfter = 20
-    /// How often a stream reports its unrecognised lines' count as it grows.
-    private static let unrecognisedReportInterval: Duration = .seconds(1)
 
     /// - Parameters:
     ///   - bundleIdentifier: The bundle identifier for an executable's path, when it can be found.
@@ -68,7 +59,7 @@ public actor LogStreamSource: EventSource {
 
     deinit {
         following?.cancel()
-        streams.values.forEach { $0.cancel() }
+        streams.values.forEach { $0.task.cancel() }
         eventContinuation.finish()
         healthContinuation.finish()
     }
@@ -93,9 +84,8 @@ public actor LogStreamSource: EventSource {
     private func tearDown() {
         following?.cancel()
         following = nil
-        streams.values.forEach { $0.cancel() }
+        streams.values.forEach { $0.task.cancel() }
         streams = [:]
-        states = [:]
         discoveryProblem = nil
     }
 
@@ -108,9 +98,9 @@ public actor LogStreamSource: EventSource {
     private func updateHealth() {
         if let discoveryProblem {
             setHealth(.failed(discoveryProblem))
-        } else if let problem = states.sorted(by: { $0.key < $1.key }).lazy.compactMap(\.value.problem).first {
+        } else if let problem = streams.sorted(by: { $0.key < $1.key }).lazy.compactMap(\.value.problem).first {
             setHealth(.degraded(problem))
-        } else if let attempt = states.values.map(\.attempt).max(), attempt > 0 {
+        } else if let attempt = streams.values.map(\.attempt).max(), attempt > 0 {
             setHealth(.reconnecting(attempt: attempt))
         } else {
             setHealth(.running)
@@ -134,25 +124,26 @@ public actor LogStreamSource: EventSource {
         }
         let booted = Set(devices.filter(\.isBooted).map(\.udid))
         for (udid, stream) in streams where !booted.contains(udid) {
-            stream.cancel()
+            stream.task.cancel()
             streams[udid] = nil
-            states[udid] = nil
         }
         for udid in booted where streams[udid] == nil {
-            streams[udid] = stream(udid)
-            states[udid] = StreamState()
+            open(udid)
         }
         updateHealth()
     }
 
-    private func stream(_ udid: String) -> Task<Void, Never> {
-        Task { [weak self, lines, predicate, bundleIdentifier, wait, now, hostContextSize] in
+    private func open(_ udid: String) {
+        streams[udid] = Stream(task: streamTask(udid))
+    }
+
+    private func streamTask(_ udid: String) -> Task<Void, Never> {
+        Task { [weak self, lines, predicate, bundleIdentifier, wait, now] in
             var attempt = 0
             while !Task.isCancelled {
                 let started = now()
                 var parser = FoundationModelsLogParser(udid: udid, bundleIdentifier: bundleIdentifier)
-                var problem: SourceHealth.Problem?
-                var reportedAt = started
+                var problem = LogStreamProblem()
                 // A restarted stream stays reconnecting until it shows it works by giving a line.
                 var awaitingFirstLine = attempt > 0
                 do {
@@ -161,20 +152,13 @@ public actor LogStreamSource: EventSource {
                             awaitingFirstLine = false
                             await self?.record(attempt: 0, for: udid)
                         }
-                        parser.hostContextSize = hostContextSize.value.withLock { $0 }
-                        let unrecognised = parser.diagnostics.unrecognisedLines
+                        parser.hostContextSize = self?.hostContextSize.withLock { $0 }
                         let events = parser.parse(line: line)
-                        let found = Self.problem(after: parser.diagnostics, gaveEvents: !events.isEmpty, unrecognisedBefore: unrecognised, current: problem)
                         if !events.isEmpty {
                             await self?.deliver(events)
                         }
-                        if found != problem {
-                            let isCountGrowing = Self.isUnrecognised(found) && Self.isUnrecognised(problem)
-                            problem = found
-                            if !isCountGrowing || now() - reportedAt >= Self.unrecognisedReportInterval {
-                                reportedAt = now()
-                                await self?.record(problem, for: udid)
-                            }
+                        if problem.update(with: parser.diagnostics, gaveEvents: !events.isEmpty, at: now()) {
+                            await self?.record(problem.current, for: udid)
                         }
                     }
                 } catch {}
@@ -189,37 +173,17 @@ public actor LogStreamSource: EventSource {
         }
     }
 
-    /// A line that gives an event clears the stream's problem, as the log still parses; an unrecognised line, or
-    /// enough model lines without any decoding, sets one.
-    private static func problem(
-        after diagnostics: FoundationModelsLogParser.Diagnostics, gaveEvents: Bool, unrecognisedBefore: Int, current: SourceHealth.Problem?
-    ) -> SourceHealth.Problem? {
-        if gaveEvents {
-            return nil
-        }
-        if diagnostics.unrecognisedLines > unrecognisedBefore {
-            return .unrecognisedLogLines(count: diagnostics.unrecognisedLines, last: diagnostics.lastUnrecognised ?? "")
-        }
-        if current == nil, diagnostics.modelLinesDecoded == 0, diagnostics.modelLinesRead >= silentLossAfter {
-            return .logFormatNotUnderstood
-        }
-        return current
-    }
-
-    private static func isUnrecognised(_ problem: SourceHealth.Problem?) -> Bool {
-        if case .unrecognisedLogLines = problem { true } else { false }
-    }
-
     /// The stream starts again with a new parser, so its problem goes with the old one.
     private func record(attempt: Int, for udid: String) {
-        guard !Task.isCancelled, states[udid] != nil else { return }
-        states[udid] = StreamState(attempt: attempt)
+        guard !Task.isCancelled, streams[udid] != nil else { return }
+        streams[udid]?.attempt = attempt
+        streams[udid]?.problem = nil
         updateHealth()
     }
 
     private func record(_ problem: SourceHealth.Problem?, for udid: String) {
-        guard !Task.isCancelled, states[udid] != nil else { return }
-        states[udid]?.problem = problem
+        guard !Task.isCancelled, streams[udid] != nil else { return }
+        streams[udid]?.problem = problem
         updateHealth()
     }
 
@@ -236,15 +200,14 @@ public actor LogStreamSource: EventSource {
         self.predicate = predicate
         guard following != nil else { return }
         for (udid, stream) in streams {
-            stream.cancel()
-            streams[udid] = self.stream(udid)
-            states[udid] = StreamState()
+            stream.task.cancel()
+            open(udid)
         }
         updateHealth()
     }
 
     /// The context size the host's model reports, used in place of the one the log gives; set before or while streaming.
     public func setHostContextSize(_ size: Int?) {
-        hostContextSize.value.withLock { $0 = size }
+        hostContextSize.withLock { $0 = size }
     }
 }

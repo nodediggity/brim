@@ -50,12 +50,13 @@ public struct FoundationModelsLogParser: Sendable {
 
     public mutating func parse(line: String) -> [Event] {
         diagnostics.linesRead += 1
-        let isModelLine = line.contains(Self.foundationModels) && (line.contains(#""Instrument""#) || line.contains(#""session""#))
+        let namesModels = line.contains(Self.foundationModels)
+        let isModelLine = namesModels && (line.contains(#""Instrument""#) || line.contains(#""session""#))
         if isModelLine {
             diagnostics.modelLinesRead += 1
         }
         // Every line worth decoding names one of the two subsystems, so most lines are skipped without decoding.
-        guard line.contains(Self.foundationModels) || line.contains(Self.tokenGenerationCore),
+        guard namesModels || line.contains(Self.tokenGenerationCore),
               let entry = try? Self.decoder.decode(LogLine.self, from: Data(line.utf8)),
               let pid = entry.processID,
               let timestamp = entry.timestamp.flatMap(LogTimestamp.milliseconds),
