@@ -10,6 +10,8 @@ public final class LiveModel {
     public private(set) var restored: (events: Int, unreadable: Int) = (0, 0)
     /// How many days stored events are kept.
     public var retentionDays = 7
+    /// When the user paused; none while tracking.
+    public private(set) var pausedAt: Date?
 
     private let menuBar: MenuBarGlyphView
     private let history: EventHistory?
@@ -122,6 +124,14 @@ public final class LiveModel {
         refreshMenuBar()
     }
 
+    public var isPaused: Bool { pausedAt != nil }
+
+    /// While paused, every source's events are dropped, neither applied nor saved; health and the time still move on.
+    public func setPaused(_ paused: Bool) {
+        pausedAt = paused ? now() : nil
+        refreshMenuBar()
+    }
+
     /// Applies an event that passes the storage policy, moving the time on when the event is later.
     public func apply(_ event: Event) {
         guard let event = policy.storable(event) else { return }
@@ -166,6 +176,7 @@ public final class LiveModel {
             Task { [weak self] in
                 for await event in events {
                     guard !Task.isCancelled else { return }
+                    guard self?.isPaused == false else { continue }
                     self?.apply(event)
                     self?.unsaved.yield(event)
                 }
@@ -193,7 +204,7 @@ public final class LiveModel {
 
     private func refreshMenuBar() {
         let glyph = MenuBarGlyph(
-            sessions: aggregator.shownSessions(now: nowMs), budget: .default, isPaused: false, sourceProblem: hasSourceProblem)
+            sessions: aggregator.shownSessions(now: nowMs), budget: .default, isPaused: isPaused, sourceProblem: hasSourceProblem)
         guard glyph != shownGlyph else { return }
         shownGlyph = glyph
         menuBar.display(glyph)
