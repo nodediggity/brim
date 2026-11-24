@@ -27,3 +27,15 @@ func assertThrowsAnyError(_ operation: () async throws -> Void, file: StaticStri
         XCTAssertEqual(error as? AnyError, anyError(), file: file, line: line)
     }
 }
+
+/// Fails unless `operation` throws `expected`.
+func assertThrows<T, E: Error & Equatable>(
+    _ operation: @autoclosure () async throws -> T, _ expected: E, file: StaticString = #filePath, line: UInt = #line
+) async {
+    do {
+        _ = try await operation()
+        XCTFail("Expected \(expected)", file: file, line: line)
+    } catch {
+        XCTAssertEqual(error as? E, expected, "\(error)", file: file, line: line)
+    }
+}

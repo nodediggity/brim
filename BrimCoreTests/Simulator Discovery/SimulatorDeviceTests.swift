@@ -11,7 +11,7 @@ final class SimulatorDeviceTests: XCTestCase {
     }
 
     func test_init_keepsWhatItIsGiven() {
-        let runtime = SimulatorRuntime(identifier: "com.apple.CoreSimulator.SimRuntime.iOS-27-1")
+        let runtime = anyRuntime()
         let device = SimulatorDevice(
             udid: "A1B2", name: "iPhone Duo", state: "Shutdown", isAvailable: false,
             deviceTypeIdentifier: "com.apple.CoreSimulator.SimDeviceType.iPhone-Duo", runtime: runtime)
@@ -22,13 +22,5 @@ final class SimulatorDeviceTests: XCTestCase {
         XCTAssertFalse(device.isAvailable)
         XCTAssertEqual(device.deviceTypeIdentifier, "com.apple.CoreSimulator.SimDeviceType.iPhone-Duo")
         XCTAssertEqual(device.runtime, runtime)
-    }
-
-    // MARK: - Helpers
-
-    private func makeDevice(state: String) -> SimulatorDevice {
-        SimulatorDevice(
-            udid: "A1B2", name: "iPhone Duo", state: state, isAvailable: true, deviceTypeIdentifier: nil,
-            runtime: SimulatorRuntime(identifier: "com.apple.CoreSimulator.SimRuntime.iOS-27-1"))
     }
 }

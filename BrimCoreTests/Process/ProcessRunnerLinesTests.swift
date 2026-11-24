@@ -43,7 +43,7 @@ final class ProcessRunnerLinesTests: XCTestCase {
     }
 
     func test_lines_decodesACharacterWrittenInTwoParts() async throws {
-        let received = try await lines(#"printf 'caf\303'; sleep 0.2; printf '\251\n'"#)
+        let received = try await lines(#"printf 'caf\303'; sleep 0.05; printf '\251\n'"#)
 
         XCTAssertEqual(received, ["café"])
     }
@@ -81,7 +81,7 @@ final class ProcessRunnerLinesTests: XCTestCase {
     func test_lines_terminatesTheChildWhenTheConsumerStops() async throws {
         let pidFile = try makeTemporaryDirectory().appendingPathComponent("pid").path
 
-        for try await line in ProcessRunner().lines("/bin/sh", ["-c", "echo $$ > '\(pidFile)'; echo ready; exec sleep 5"]) {
+        for try await line in ProcessRunner().lines("/bin/sh", ["-c", pidWritingScript(pidFile, then: "echo ready; exec sleep 5")]) {
             XCTAssertEqual(line, "ready")
             break
         }
@@ -91,14 +91,8 @@ final class ProcessRunnerLinesTests: XCTestCase {
 
     func test_lines_terminatesTheChildWithoutAnErrorWhenCancelled() async throws {
         let pidFile = try makeTemporaryDirectory().appendingPathComponent("pid").path
-        let stream = ProcessRunner().lines("/bin/sh", ["-c", "echo $$ > '\(pidFile)'; echo ready; exec sleep 5"])
-        let task = Task {
-            var received: [String] = []
-            for try await line in stream {
-                received.append(line)
-            }
-            return received
-        }
+        let stream = ProcessRunner().lines("/bin/sh", ["-c", pidWritingScript(pidFile, then: "echo ready; exec sleep 5")])
+        let task = Task { try await collectLines(stream) }
         try await waitForFile(pidFile)
 
         task.cancel()
@@ -111,10 +105,6 @@ final class ProcessRunnerLinesTests: XCTestCase {
     // MARK: - Helpers
 
     private func lines(_ script: String) async throws -> [String] {
-        var received: [String] = []
-        for try await line in ProcessRunner().lines("/bin/sh", ["-c", script]) {
-            received.append(line)
-        }
-        return received
+        try await collectLines(ProcessRunner().lines("/bin/sh", ["-c", script]))
     }
 }

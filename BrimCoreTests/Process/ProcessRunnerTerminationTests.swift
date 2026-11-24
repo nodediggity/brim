@@ -8,7 +8,7 @@ final class ProcessRunnerTerminationTests: XCTestCase {
         let streamed = try await startStreaming(runner, pidFile: directory.appendingPathComponent("stream").path)
         let outputPid = directory.appendingPathComponent("output").path
         let output = Task {
-            try await runner.output("/bin/sh", ["-c", "echo $$ > '\(outputPid)'; exec sleep 5"], timeout: .seconds(10))
+            try await runner.output("/bin/sh", ["-c", pidWritingScript(outputPid)], timeout: .seconds(10))
         }
         try await waitForFile(outputPid)
 
@@ -28,10 +28,9 @@ final class ProcessRunnerTerminationTests: XCTestCase {
         let streamed = try await startStreaming(other, pidFile: pidFile)
 
         runner.terminateAll()
-        try await Task.sleep(for: .milliseconds(200))
+        try await Task.sleep(for: .milliseconds(50))
 
-        let pid = try XCTUnwrap(pid_t(String(contentsOfFile: pidFile, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)))
-        XCTAssertEqual(kill(pid, 0), 0, "another runner's child was ended")
+        XCTAssertEqual(kill(try pid(in: pidFile), 0), 0, "another runner's child was ended")
         other.terminateAll()
         await assertEndedBySIGTERM { _ = try await streamed.value }
     }
@@ -43,14 +42,14 @@ final class ProcessRunnerTerminationTests: XCTestCase {
 
         let long = try await startStreaming(runner, pidFile: directory.appendingPathComponent("long").path)
         let short = Task { try await runner.output("/bin/sh", ["-c", "sleep 0.3"], timeout: .seconds(10)) }
-        try await waitUntil { runner.runningCount == 2 }
+        await assertEventually { runner.runningCount == 2 }
 
         _ = try await short.value
-        try await waitUntil { runner.runningCount == 1 }
+        await assertEventually { runner.runningCount == 1 }
 
         runner.terminateAll()
         await assertEndedBySIGTERM { _ = try await long.value }
-        try await waitUntil { runner.runningCount == 0 }
+        await assertEventually { runner.runningCount == 0 }
     }
 
     func test_runningCount_doesNotCountAChildThatFailedToLaunch() async {
@@ -78,14 +77,8 @@ final class ProcessRunnerTerminationTests: XCTestCase {
 
     /// Starts a streamed child that writes its pid and then waits, consumed by the returned task.
     private func startStreaming(_ runner: ProcessRunner, pidFile: String) async throws -> Task<[String], any Error> {
-        let stream = runner.lines("/bin/sh", ["-c", "echo $$ > '\(pidFile)'; exec sleep 5"])
-        let task = Task {
-            var lines: [String] = []
-            for try await line in stream {
-                lines.append(line)
-            }
-            return lines
-        }
+        let stream = runner.lines("/bin/sh", ["-c", pidWritingScript(pidFile)])
+        let task = Task { try await collectLines(stream) }
         try await waitForFile(pidFile)
         return task
     }
@@ -103,10 +96,8 @@ final class ProcessRunnerTerminationTests: XCTestCase {
         }
     }
 
-    private func waitUntil(_ condition: () -> Bool, file: StaticString = #filePath, line: UInt = #line) async throws {
-        for _ in 0..<200 where !condition() {
-            try await Task.sleep(for: .milliseconds(10))
-        }
-        XCTAssertTrue(condition(), "condition not met within two seconds", file: file, line: line)
+    private func assertEventually(_ condition: @Sendable () -> Bool, file: StaticString = #filePath, line: UInt = #line) async {
+        let met = await eventually(timeout: .seconds(2), condition)
+        XCTAssertTrue(met, "condition not met within two seconds", file: file, line: line)
     }
 }

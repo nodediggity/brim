@@ -123,12 +123,7 @@ final class DeviceSetReaderTests: XCTestCase {
     private func writeDevice(
         udid: String, name: String, state: Int, runtime: String, in root: URL, modified: TimeInterval? = nil
     ) throws {
-        let plist: [String: Any] = [
-            "UDID": udid, "name": name, "state": state, "runtime": "com.apple.CoreSimulator.SimRuntime.\(runtime)",
-        ]
-        let url = devicePlist(udid, in: root)
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try PropertyListSerialization.data(fromPropertyList: plist, format: .binary, options: 0).write(to: url)
+        let url = try writeDevicePlist(udid: udid, name: name, state: state, runtime: runtime, in: root)
         if let modified {
             try setModified(modified, of: url)
         }

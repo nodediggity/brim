@@ -94,7 +94,7 @@ final class ProcessRunnerOutputTests: XCTestCase {
 
     func test_output_terminatesTheChildAndThrowsWhenTheTimeoutPasses() async throws {
         let pidFile = try makeTemporaryDirectory().appendingPathComponent("pid").path
-        let script = "echo $$ > '\(pidFile)'; exec sleep 5"
+        let script = pidWritingScript(pidFile)
         let start = ContinuousClock.now
 
         await assertThrows(
@@ -110,8 +110,8 @@ final class ProcessRunnerOutputTests: XCTestCase {
         let start = ContinuousClock.now
 
         await assertThrows(
-            try await run(script, timeout: .milliseconds(300)),
-            ProcessRunner.TimedOut(command: ["/bin/sh", "-c", script], timeout: .milliseconds(300)))
+            try await run(script, timeout: .milliseconds(100)),
+            ProcessRunner.TimedOut(command: ["/bin/sh", "-c", script], timeout: .milliseconds(100)))
 
         XCTAssertLessThan(ContinuousClock.now - start, .seconds(2))
     }
@@ -120,7 +120,7 @@ final class ProcessRunnerOutputTests: XCTestCase {
         let pidFile = try makeTemporaryDirectory().appendingPathComponent("pid").path
         let runner = ProcessRunner()
         let task = Task {
-            try await runner.output("/bin/sh", ["-c", "echo $$ > '\(pidFile)'; exec sleep 5"], timeout: .seconds(10))
+            try await runner.output("/bin/sh", ["-c", pidWritingScript(pidFile)], timeout: .seconds(10))
         }
         try await waitForFile(pidFile)
 
@@ -139,16 +139,5 @@ final class ProcessRunnerOutputTests: XCTestCase {
 
     private func run(_ script: String, environment: [String: String] = [:], timeout: Duration = .seconds(10)) async throws -> Data {
         try await ProcessRunner().output("/bin/sh", ["-c", script], environment: environment, timeout: timeout)
-    }
-
-    private func assertThrows<E: Error & Equatable>(
-        _ operation: @autoclosure () async throws -> Data, _ expected: E, file: StaticString = #filePath, line: UInt = #line
-    ) async {
-        do {
-            _ = try await operation()
-            XCTFail("Expected \(expected)", file: file, line: line)
-        } catch {
-            XCTAssertEqual(error as? E, expected, "\(error)", file: file, line: line)
-        }
     }
 }

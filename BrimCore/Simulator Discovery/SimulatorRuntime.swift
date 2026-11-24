@@ -5,6 +5,8 @@ public struct SimulatorRuntime: Sendable, Hashable, CustomStringConvertible {
     public let platform: String?
     /// Dotted, such as `27.1`; absent with the platform.
     public let version: String?
+    /// The version's first component; absent with the version, or when too large for an integer.
+    public let majorVersion: Int?
 
     public init(identifier: String) {
         self.identifier = identifier
@@ -15,14 +17,12 @@ public struct SimulatorRuntime: Sendable, Hashable, CustomStringConvertible {
         guard parts.count >= 2, !parts[0].isEmpty, parts.dropFirst().allSatisfy(Self.isNumber) else {
             platform = nil
             version = nil
+            majorVersion = nil
             return
         }
         platform = String(parts[0])
         version = parts.dropFirst().joined(separator: ".")
-    }
-
-    public var majorVersion: Int? {
-        version?.split(separator: ".").first.flatMap { Int($0) }
+        majorVersion = Int(parts[1])
     }
 
     /// `iOS 27.1`, or the identifier when it couldn't be read.

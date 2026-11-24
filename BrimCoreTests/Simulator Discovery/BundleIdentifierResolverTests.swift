@@ -43,7 +43,7 @@ final class BundleIdentifierResolverTests: XCTestCase {
         let plists: [String: Data] = [
             "Missing.app": try plistData(["CFBundleName": "Missing"]),
             "Number.app": try plistData(["CFBundleIdentifier": 1]),
-            "Array.app": try PropertyListSerialization.data(fromPropertyList: ["com.example.Array"], format: .xml, options: 0),
+            "Array.app": try plistData(["com.example.Array"]),
             "Garbage.app": Data("not a plist".utf8),
         ]
 
@@ -56,8 +56,7 @@ final class BundleIdentifierResolverTests: XCTestCase {
 
     func test_bundleIdentifier_readsAnyPropertyListFormat() throws {
         let root = try makeTemporaryDirectory()
-        let binary = try PropertyListSerialization.data(
-            fromPropertyList: ["CFBundleIdentifier": "com.example.Binary"], format: .binary, options: 0)
+        let binary = try plistData(["CFBundleIdentifier": "com.example.Binary"], format: .binary)
         let executable = try makeApp("Binary.app", in: root, infoPlist: binary)
 
         XCTAssertEqual(BundleIdentifierResolver().bundleIdentifier(forExecutable: executable), "com.example.Binary")
@@ -156,9 +155,6 @@ final class BundleIdentifierResolverTests: XCTestCase {
         return directory.appendingPathComponent(directory.deletingPathExtension().lastPathComponent).path
     }
 
-    private func plistData(_ plist: [String: Any]) throws -> Data {
-        try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
-    }
 
     /// An XML plist grown to exactly `size` bytes with trailing whitespace, which the parser ignores.
     private func padded(_ data: Data, to size: Int) -> Data {

@@ -21,9 +21,9 @@ final class SimulatorMonitorTests: XCTestCase {
         ])
         let monitor = SimulatorMonitor(list: list.list, wait: {})
 
-        let emitted = await collect(4, from: monitor.updates(), timeout: .milliseconds(300))
+        let emitted = await emissions(monitor.updates(), until: list)
 
-        XCTAssertEqual(emitted.map(describe), ["A|Booted", "A|Booted B|Booted", "B|Booted"])
+        XCTAssertEqual(emitted, ["A|Booted", "A|Booted B|Booted", "B|Booted"])
     }
 
     func test_updates_withBootedOnlyIgnoresDevicesThatArentBooted() async {
@@ -35,9 +35,9 @@ final class SimulatorMonitorTests: XCTestCase {
         ])
         let monitor = SimulatorMonitor(list: list.list, wait: {})
 
-        let emitted = await collect(4, from: monitor.updates(), timeout: .milliseconds(300))
+        let emitted = await emissions(monitor.updates(), until: list)
 
-        XCTAssertEqual(emitted.map(describe), ["A|Booted", "A|Booted B|Booted", "B|Booted"])
+        XCTAssertEqual(emitted, ["A|Booted", "A|Booted B|Booted", "B|Booted"])
     }
 
     func test_updates_withAllDevicesEmitsAnyStateChange() async {
@@ -48,9 +48,9 @@ final class SimulatorMonitorTests: XCTestCase {
         ])
         let monitor = SimulatorMonitor(list: list.list, wait: {})
 
-        let emitted = await collect(3, from: monitor.updates(bootedOnly: false), timeout: .milliseconds(300))
+        let emitted = await emissions(monitor.updates(bootedOnly: false), until: list)
 
-        XCTAssertEqual(emitted.map(describe), ["A|Booted B|Shutdown", "A|Booted B|Booting"])
+        XCTAssertEqual(emitted, ["A|Booted B|Shutdown", "A|Booted B|Booting"])
     }
 
     func test_updates_emitsOneFailureForARunOfThemThenTheNextSuccess() async {
@@ -64,9 +64,9 @@ final class SimulatorMonitorTests: XCTestCase {
         ])
         let monitor = SimulatorMonitor(list: list.list, wait: {})
 
-        let emitted = await collect(5, from: monitor.updates(), timeout: .milliseconds(300))
+        let emitted = await emissions(monitor.updates(), until: list)
 
-        XCTAssertEqual(emitted.map(describe), ["A|Booted", "failure", "A|Booted", "failure"])
+        XCTAssertEqual(emitted, ["A|Booted", "failure", "A|Booted", "failure"])
     }
 
     func test_updates_waitsAfterEachPoll() async {
@@ -86,11 +86,11 @@ final class SimulatorMonitorTests: XCTestCase {
         let monitor = SimulatorMonitor(list: list.list, wait: {})
 
         _ = await collect(1, from: monitor.updates())
-        try await Task.sleep(for: .milliseconds(100))
 
-        XCTAssertTrue(list.sawCancellation)
+        let cancelled = await eventually { list.sawCancellation }
+        XCTAssertTrue(cancelled)
         let calls = list.calls
-        try await Task.sleep(for: .milliseconds(100))
+        try await Task.sleep(for: .milliseconds(50))
         XCTAssertEqual(list.calls, calls)
     }
 
@@ -98,12 +98,7 @@ final class SimulatorMonitorTests: XCTestCase {
 
     func test_automatic_readsTheDeviceSetWithoutRunningSimctl() async throws {
         let root = try makeTemporaryDirectory()
-        let udid = "4AB3B4F5-1F00-42D4-A17D-480D089EDA41"
-        try FileManager.default.createDirectory(at: root.appendingPathComponent(udid), withIntermediateDirectories: true)
-        try PropertyListSerialization.data(
-            fromPropertyList: ["UDID": udid, "name": "iPhone Duo", "state": 3, "runtime": "com.apple.CoreSimulator.SimRuntime.iOS-27-1"],
-            format: .binary, options: 0
-        ).write(to: root.appendingPathComponent(udid).appendingPathComponent("device.plist"))
+        try writeDevicePlist(udid: "4AB3B4F5-1F00-42D4-A17D-480D089EDA41", name: "iPhone Duo", state: 3, in: root)
         let list = SimulatorMonitor.automatic(deviceSet: root, simctl: "/nonexistent/simctl", runner: ProcessRunner())
 
         let devices = try await list()
@@ -152,7 +147,7 @@ final class SimulatorMonitorTests: XCTestCase {
     func test_automatic_givesUpOnSimctlAtTheTimeout() async throws {
         let simctl = try makeSimctl("exec sleep 5")
         let list = SimulatorMonitor.automatic(
-            deviceSet: try missingDirectory(), simctl: simctl, runner: ProcessRunner(), timeout: .milliseconds(300))
+            deviceSet: try missingDirectory(), simctl: simctl, runner: ProcessRunner(), timeout: .milliseconds(100))
 
         do {
             _ = try await list()
@@ -160,7 +155,7 @@ final class SimulatorMonitorTests: XCTestCase {
         } catch {
             XCTAssertEqual(
                 error as? ProcessRunner.TimedOut,
-                ProcessRunner.TimedOut(command: [simctl, "list", "devices", "-j"], timeout: .milliseconds(300)))
+                ProcessRunner.TimedOut(command: [simctl, "list", "devices", "-j"], timeout: .milliseconds(100)))
         }
     }
 
@@ -172,52 +167,12 @@ final class SimulatorMonitorTests: XCTestCase {
 
     // MARK: - Helpers
 
-    private final class ListStub: Sendable {
-        private let results: Mutex<[Result<[SimulatorDevice], AnyError>]>
-        private let onCall: @Sendable () -> Void
-        private let state = Mutex((calls: 0, sawCancellation: false))
+    private func device(_ udid: String, state: String) -> SimulatorDevice { makeDevice(udid: udid, state: state) }
 
-        init(_ results: [Result<[SimulatorDevice], AnyError>], onCall: @escaping @Sendable () -> Void = {}) {
-            self.results = Mutex(results)
-            self.onCall = onCall
-        }
+    private func booted(_ udid: String) -> SimulatorDevice { makeDevice(udid: udid, state: "Booted") }
 
-        var calls: Int { state.withLock { $0.calls } }
-        var sawCancellation: Bool { state.withLock { $0.sawCancellation } }
+    private func shutdown(_ udid: String) -> SimulatorDevice { makeDevice(udid: udid, state: "Shutdown") }
 
-        /// Gives the scripted results in turn, then waits until cancelled.
-        func list() async throws -> [SimulatorDevice] {
-            state.withLock { $0.calls += 1 }
-            onCall()
-            if let next = results.withLock({ $0.isEmpty ? nil : $0.removeFirst() }) {
-                return try next.get()
-            }
-            do {
-                try await Task.sleep(for: .seconds(60))
-            } catch {
-                state.withLock { $0.sawCancellation = true }
-                throw error
-            }
-            return []
-        }
-    }
-
-    private func device(_ udid: String, state: String) -> SimulatorDevice {
-        SimulatorDevice(
-            udid: udid, name: "Device \(udid)", state: state, isAvailable: true, deviceTypeIdentifier: nil,
-            runtime: SimulatorRuntime(identifier: "com.apple.CoreSimulator.SimRuntime.iOS-27-1"))
-    }
-
-    private func booted(_ udid: String) -> SimulatorDevice { device(udid, state: "Booted") }
-
-    private func shutdown(_ udid: String) -> SimulatorDevice { device(udid, state: "Shutdown") }
-
-    private func describe(_ result: Result<[SimulatorDevice], any Error>) -> String {
-        switch result {
-        case let .success(devices): devices.map { "\($0.udid)|\($0.state)" }.joined(separator: " ")
-        case .failure: "failure"
-        }
-    }
 
     private func missingDirectory() throws -> URL {
         try makeTemporaryDirectory().appendingPathComponent("missing")
@@ -230,4 +185,58 @@ final class SimulatorMonitorTests: XCTestCase {
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
         return url.path
     }
+}
+
+private final class ListStub: Sendable {
+    private let results: Mutex<[Result<[SimulatorDevice], AnyError>]>
+    private let onCall: @Sendable () -> Void
+    private let state = Mutex((calls: 0, isWaiting: false, sawCancellation: false))
+
+    init(_ results: [Result<[SimulatorDevice], AnyError>], onCall: @escaping @Sendable () -> Void = {}) {
+        self.results = Mutex(results)
+        self.onCall = onCall
+    }
+
+    var calls: Int { state.withLock { $0.calls } }
+    var sawCancellation: Bool { state.withLock { $0.sawCancellation } }
+    /// Whether every scripted result has been given and the list is waiting for more.
+    var isWaiting: Bool { state.withLock { $0.isWaiting } }
+
+    /// Gives the scripted results in turn, then waits until cancelled.
+    func list() async throws -> [SimulatorDevice] {
+        state.withLock { $0.calls += 1 }
+        onCall()
+        if let next = results.withLock({ $0.isEmpty ? nil : $0.removeFirst() }) {
+            return try next.get()
+        }
+        state.withLock { $0.isWaiting = true }
+        do {
+            try await Task.sleep(for: .seconds(60))
+        } catch {
+            state.withLock { $0.sawCancellation = true }
+            throw error
+        }
+        return []
+    }
+}
+
+private func describe(_ result: Result<[SimulatorDevice], any Error>) -> String {
+    switch result {
+    case let .success(devices): devices.map { "\($0.udid)|\($0.state)" }.joined(separator: " ")
+    case .failure: "failure"
+    }
+}
+
+/// What the stream emits until the list has given every scripted result: nothing more can come after that.
+private func emissions(_ stream: AsyncStream<Result<[SimulatorDevice], any Error>>, until list: ListStub) async -> [String] {
+    let emitted = Mutex<[String]>([])
+    let consumer = Task {
+        for await result in stream {
+            emitted.withLock { $0.append(describe(result)) }
+        }
+    }
+    _ = await eventually { list.isWaiting }
+    consumer.cancel()
+    await consumer.value
+    return emitted.withLock { $0 }
 }
