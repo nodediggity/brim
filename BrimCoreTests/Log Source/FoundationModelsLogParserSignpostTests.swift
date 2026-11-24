@@ -26,8 +26,8 @@ final class FoundationModelsLogParserSignpostTests: XCTestCase {
         _ = sut.parse(line: signpostLine("begin", pid: 1, at: 0))
         _ = sut.parse(line: signpostLine("begin", pid: 2, at: 400))
 
-        XCTAssertEqual(durations(sut.parse(line: signpostLine("end", pid: 1, at: 1000))), [1000])
-        XCTAssertEqual(durations(sut.parse(line: signpostLine("end", pid: 2, at: 1000))), [600])
+        XCTAssertEqual(completedRequests(sut.parse(line: signpostLine("end", pid: 1, at: 1000))).map(\.timing?.durationMs), [1000])
+        XCTAssertEqual(completedRequests(sut.parse(line: signpostLine("end", pid: 2, at: 1000))).map(\.timing?.durationMs), [600])
     }
 
     func test_promptCompletion_readsTheIDsInAnyOrderAmongOtherFields() {
@@ -51,14 +51,5 @@ final class FoundationModelsLogParserSignpostTests: XCTestCase {
 
         XCTAssertEqual(sut.parse(line: signpostLine("event")), [])
         XCTAssertEqual(sut.parse(line: signpostLine(nil)), [])
-    }
-
-    // MARK: - Helpers
-
-    private func durations(_ events: [Event]) -> [Double?] {
-        events.map { event in
-            guard case let .requestCompleted(completed) = event.payload else { return -1 }
-            return completed.timing?.durationMs
-        }
     }
 }

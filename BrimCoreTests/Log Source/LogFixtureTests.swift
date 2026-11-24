@@ -13,7 +13,8 @@ final class LogFixtureTests: XCTestCase {
     }
 
     func test_logCaptures_haveTheTokenCountsInstrumentsShowed() throws {
-        let expected = Dictionary(uniqueKeysWithValues: try instrumentsRequests().map { ($0.turnID, $0) })
+        let rows = try instrumentsRequests()
+        let expected = Dictionary(uniqueKeysWithValues: rows.map { ($0.turnID, $0) })
         var compared = 0
 
         for name in Self.ios27Captures.map(\.name) {
@@ -26,7 +27,7 @@ final class LogFixtureTests: XCTestCase {
             }
         }
 
-        XCTAssertEqual(compared, try instrumentsRequests().filter { !$0.failed }.count)
+        XCTAssertEqual(compared, rows.filter { !$0.failed }.count)
     }
 
     func test_overflowCapture_endsWithAResponseErrorWithoutCounts() throws {
@@ -78,9 +79,7 @@ final class LogFixtureTests: XCTestCase {
     func test_parsingTheMultiTurnCapture_takesTheContextSizeTheProcessLogged() throws {
         let (events, _) = try parseLogFixture("log-ios27.1-multi-turn")
         let session = try XCTUnwrap(singleSession(events))
-        let completed = events.compactMap { if case let .requestCompleted(completed) = $0.payload { completed } else { nil } }
-
-        XCTAssertEqual(completed.map(\.contextSize), Array(repeating: 4096, count: 5))
+        XCTAssertEqual(completedRequests(events).map(\.contextSize), Array(repeating: 4096, count: 5))
         XCTAssertEqual(session.contextSize, 4096)
         XCTAssertTrue(session.isImplicit)
         XCTAssertEqual(ContextBudget.default.level(for: session), .ok)
@@ -157,8 +156,12 @@ final class LogFixtureTests: XCTestCase {
         }
     }
 
+    private func fixtureLines(_ name: String) throws -> [Substring] {
+        try String(decoding: fixture(name), as: UTF8.self).split(separator: "\n")
+    }
+
     private func logFixtureLines(_ name: String) throws -> [[String: Any]] {
-        try String(decoding: fixture(name), as: UTF8.self).split(separator: "\n").map {
+        try fixtureLines(name).map {
             try XCTUnwrap(try JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any])
         }
     }
@@ -176,7 +179,7 @@ final class LogFixtureTests: XCTestCase {
 
     private func parseLogFixture(_ name: String) throws -> (events: [Event], diagnostics: FoundationModelsLogParser.Diagnostics) {
         var parser = makeLogParser()
-        let events = try String(decoding: fixture(name), as: UTF8.self).split(separator: "\n").flatMap { parser.parse(line: String($0)) }
+        let events = try fixtureLines(name).flatMap { parser.parse(line: String($0)) }
         return (events, parser.diagnostics)
     }
 

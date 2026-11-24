@@ -47,16 +47,12 @@ public struct FoundationModelsLogParser: Sendable {
         diagnostics.linesRead += 1
         // Every line worth decoding names one of the two subsystems, so most lines are skipped without decoding.
         guard line.contains(Self.foundationModels) || line.contains(Self.tokenGenerationCore),
-              let entry = try? JSONDecoder().decode(LogLine.self, from: Data(line.utf8)),
+              let entry = try? Self.decoder.decode(LogLine.self, from: Data(line.utf8)),
               let pid = entry.processID,
               let timestamp = entry.timestamp.flatMap(LogTimestamp.milliseconds),
               let message = entry.eventMessage
         else { return [] }
 
-        let origin = Event.Origin(
-            udid: udid, pid: pid,
-            bundleID: entry.processImagePath.flatMap(bundleIdentifier),
-            process: entry.processImagePath.flatMap { $0.split(separator: "/").last.map(String.init) })
         let payloads = switch (entry.subsystem, entry.category) {
         case (Self.foundationModels, "Instrument"): instrumentPayloads(message, at: timestamp, pid: pid)
         case (Self.foundationModels, "session") where entry.signpostName == "PromptCompletion":
@@ -64,10 +60,17 @@ public struct FoundationModelsLogParser: Sendable {
         case (Self.tokenGenerationCore, _): rememberContextSize(message, pid: pid)
         default: [Event.Payload]()
         }
-        if !payloads.isEmpty { diagnostics.linesUsed += 1 }
+        guard !payloads.isEmpty else { return [] }
+        diagnostics.linesUsed += 1
+
+        let origin = Event.Origin(
+            udid: udid, pid: pid,
+            bundleID: entry.processImagePath.flatMap(bundleIdentifier),
+            process: entry.processImagePath.flatMap { $0.split(separator: "/").last.map(String.init) })
         return payloads.map { Event(timestamp: timestamp, source: .log, origin: origin, payload: $0) }
     }
 
+    private static let decoder = JSONDecoder()
     private static let foundationModels = "com.apple.FoundationModels"
     private static let tokenGenerationCore = "com.apple.tokengenerationcore"
 
@@ -76,7 +79,7 @@ public struct FoundationModelsLogParser: Sendable {
         guard let separator = message.range(of: "::") else { return unrecognised(message) }
         let ids = message[..<separator.lowerBound].split(separator: ",", omittingEmptySubsequences: false)
         guard ids.count == 5, ids[0] == "REQ" || ids[0] == "RSP", !ids[2...].contains(where: \.isEmpty),
-              let body = try? JSONDecoder().decode(InstrumentBody.self, from: Data(message[separator.upperBound...].utf8))
+              let body = try? Self.decoder.decode(InstrumentBody.self, from: Data(message[separator.upperBound...].utf8))
         else { return unrecognised(message) }
         let session = SessionID(rawValue: String(ids[4]))
         let request = RequestID(rawValue: String(ids[3]))
@@ -85,8 +88,7 @@ public struct FoundationModelsLogParser: Sendable {
 
         switch body.event {
         case "request_start":
-            remember(key) { $0 = Pending(startedAt: timestamp) }
-            return [.requestStarted(Event.RequestStarted(session: session, request: request))]
+            return start(key, session: session, at: timestamp)
         case "response_start":
             remember(key) { $0.firstResponseAt = $0.firstResponseAt ?? timestamp }
             return []
@@ -95,13 +97,11 @@ public struct FoundationModelsLogParser: Sendable {
                 input: data["consumedTokenCount"]?.count, cached: data["cachedTokenCount"]?.count,
                 output: data["generatedTokenCount"]?.count, exactness: .exact)
             usage.total = usage.effectiveTotal
-            return [.requestCompleted(Event.RequestCompleted(
-                session: session, request: request, usage: usage, timing: finish(key, at: timestamp), contextSize: contextSize(for: pid)))]
+            return [.requestCompleted(complete(key, session: session, usage: usage, at: timestamp))]
         case "response_error":
-            let completed = Event.Payload.requestCompleted(Event.RequestCompleted(
-                session: session, request: request, timing: finish(key, at: timestamp), contextSize: contextSize(for: pid)))
-            guard let error = data["errorMessage"]?.string, Self.reportsOverflow(error) else { return [completed] }
-            return [.contextExceeded(Event.ContextExceeded(session: session, contextSize: contextSize(for: pid))), completed]
+            let completed = complete(key, session: session, at: timestamp)
+            guard let error = data["errorMessage"]?.string, Self.reportsOverflow(error) else { return [.requestCompleted(completed)] }
+            return [.contextExceeded(Event.ContextExceeded(session: session, contextSize: completed.contextSize)), .requestCompleted(completed)]
         default:
             return []
         }
@@ -120,14 +120,25 @@ public struct FoundationModelsLogParser: Sendable {
 
         switch type {
         case "begin":
-            remember(key) { $0 = Pending(startedAt: timestamp) }
-            return [.requestStarted(Event.RequestStarted(session: session, request: request))]
+            return start(key, session: session, at: timestamp)
         case "end":
-            return [.requestCompleted(Event.RequestCompleted(
-                session: session, request: request, timing: finish(key, at: timestamp), contextSize: contextSize(for: pid)))]
+            return [.requestCompleted(complete(key, session: session, at: timestamp))]
         default:
             return []
         }
+    }
+
+    /// A start replaces any entry left by an earlier attempt of the same request.
+    private mutating func start(_ key: PendingKey, session: SessionID, at timestamp: Double) -> [Event.Payload] {
+        remember(key) { $0 = Pending(startedAt: timestamp) }
+        return [.requestStarted(Event.RequestStarted(session: session, request: key.request))]
+    }
+
+    private mutating func complete(
+        _ key: PendingKey, session: SessionID, usage: Event.TokenUsage? = nil, at timestamp: Double
+    ) -> Event.RequestCompleted {
+        Event.RequestCompleted(
+            session: session, request: key.request, usage: usage, timing: finish(key, at: timestamp), contextSize: contextSize(for: key.pid))
     }
 
     private mutating func unrecognised(_ message: String) -> [Event.Payload] {

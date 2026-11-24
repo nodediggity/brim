@@ -1,4 +1,5 @@
 import XCTest
+import Synchronization
 import BrimCore
 
 final class FoundationModelsLogParserLineTests: XCTestCase {
@@ -18,6 +19,17 @@ final class FoundationModelsLogParserLineTests: XCTestCase {
 
         XCTAssertEqual(sut.parse(line: logLine()).map(\.origin), [Event.Origin(udid: anyUDID, pid: 100, process: "Sample")])
         XCTAssertEqual(sut.parse(line: logLine(processImagePath: nil)).map(\.origin), [Event.Origin(udid: anyUDID, pid: 100)])
+    }
+
+    func test_parse_looksUpTheBundleIdentifierOnlyForLinesThatGiveEvents() {
+        let lookups = LookupCounter()
+        var sut = makeLogParser(bundleIdentifier: { _ in lookups.record() })
+
+        _ = sut.parse(line: contextSizeLine("Fetched context size: 4096"))
+        _ = sut.parse(line: instrumentLine("response_start"))
+        _ = sut.parse(line: instrumentLine("request_start"))
+
+        XCTAssertEqual(lookups.count, 1)
     }
 
     func test_parse_ignoresLinesItCannotRead() {
@@ -69,5 +81,16 @@ final class FoundationModelsLogParserLineTests: XCTestCase {
 
         XCTAssertEqual(sut.diagnostics.linesRead, 3)
         XCTAssertEqual(sut.diagnostics.linesUsed, 2)
+    }
+}
+
+private final class LookupCounter: Sendable {
+    private let calls = Mutex(0)
+
+    var count: Int { calls.withLock { $0 } }
+
+    func record() -> String? {
+        calls.withLock { $0 += 1 }
+        return nil
     }
 }

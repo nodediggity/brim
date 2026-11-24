@@ -46,12 +46,16 @@ let logBaseTime = 1_791_737_084_000.0
 
 /// A log timestamp `milliseconds` after `logBaseTime`, in UTC.
 func logTime(_ milliseconds: Int) -> String {
+    logTimeFormatter.string(from: Date(timeIntervalSince1970: (logBaseTime + Double(milliseconds)) / 1000))
+}
+
+private let logTimeFormatter: DateFormatter = {
     let formatter = DateFormatter()
     formatter.locale = Locale(identifier: "en_US_POSIX")
     formatter.timeZone = TimeZone(secondsFromGMT: 0)
     formatter.dateFormat = "yyyy-MM-dd HH:mm:ss.SSSZ"
-    return formatter.string(from: Date(timeIntervalSince1970: (logBaseTime + Double(milliseconds)) / 1000))
-}
+    return formatter
+}()
 
 /// An `Instrument` line for one request event, `milliseconds` after `logBaseTime`.
 func instrumentLine(
@@ -75,4 +79,9 @@ func signpostLine(
     logLine(
         category: "session", message: message, pid: pid, timestamp: logTime(milliseconds),
         signpostName: "PromptCompletion", signpostType: type)
+}
+
+/// The completed requests among `events`, in order.
+func completedRequests(_ events: [Event]) -> [Event.RequestCompleted] {
+    events.compactMap { if case let .requestCompleted(completed) = $0.payload { completed } else { nil } }
 }

@@ -158,11 +158,12 @@ final class FoundationModelsLogParserRequestTests: XCTestCase {
     // MARK: - Helpers
 
     private func completed(_ events: [Event], file: StaticString = #filePath, line: UInt = #line) -> Event.RequestCompleted? {
-        guard events.count == 1, case let .requestCompleted(completed) = events[0].payload else {
+        let completed = completedRequests(events)
+        guard events.count == 1, completed.count == 1 else {
             XCTFail("Expected one completed request, got \(events)", file: file, line: line)
             return nil
         }
-        return completed
+        return completed.first
     }
 
     private func completedUsage(_ events: [Event], file: StaticString = #filePath, line: UInt = #line) -> Event.TokenUsage? {
