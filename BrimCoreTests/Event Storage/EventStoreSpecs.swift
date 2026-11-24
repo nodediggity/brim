@@ -1,0 +1,9 @@
+/// What every `EventStore` must do, run against each implementation.
+protocol EventStoreSpecs {
+    func test_retrieve_deliversNothingOnEmptyStore() throws
+    func test_retrieve_hasNoSideEffectsOnEmptyStore() throws
+    func test_retrieve_deliversInsertedEventsIdenticallyInArrivalOrder() throws
+    func test_retrieve_deliversOnlyEventsAtOrAfterTheGivenTime() throws
+    func test_retrieve_hasNoSideEffectsOnNonEmptyStore() throws
+    func test_insert_keepsEventsAfterThoseAlreadyStored() throws
+}

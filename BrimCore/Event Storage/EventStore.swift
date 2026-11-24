@@ -1,0 +1,19 @@
+/// Where events from live sources are kept between launches.
+public protocol EventStore: Sendable {
+    /// Keeps the events after those already stored, in the order given.
+    func insert(_ events: [Event]) throws
+
+    /// The stored events with a timestamp at or after `timestamp`, in the order they were inserted.
+    func retrieve(since timestamp: Double) throws -> StoredEvents
+}
+
+public struct StoredEvents: Sendable, Hashable {
+    public var events: [Event]
+    /// Records in the range that could not be read back as events.
+    public var unreadable: Int
+
+    public init(events: [Event], unreadable: Int = 0) {
+        self.events = events
+        self.unreadable = unreadable
+    }
+}
