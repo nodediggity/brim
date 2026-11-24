@@ -17,6 +17,8 @@ public final class LiveModel {
     /// Events waiting to be saved, in arrival order, and the task saving them one at a time.
     private let unsaved: AsyncStream<Event>.Continuation
     private let saver: Task<Void, Never>
+    /// When retention last ran; the restore at launch runs it first.
+    private var lastRetention: Date
     private let policy = StoragePolicy()
     private let now: () -> Date
     /// The model's time in milliseconds since 1970.
@@ -57,6 +59,7 @@ public final class LiveModel {
         self.now = now
         self.makeDemo = makeDemo
         nowMs = now().millisecondsSince1970
+        lastRetention = now()
     }
 
     isolated deinit {
@@ -121,11 +124,28 @@ public final class LiveModel {
         refreshMenuBar()
     }
 
-    /// Sets the model's time to the clock's, even back from a later event's, so sessions go idle and ended ones stop lingering.
-    /// The app calls it every 5 seconds.
+    /// Sets the model's time to the clock's, even back from a later event's, so sessions go idle and ended ones stop lingering,
+    /// and applies retention once a day. The app calls it every 5 seconds.
     public func tick() {
-        nowMs = now().millisecondsSince1970
+        let date = now()
+        nowMs = date.millisecondsSince1970
         refreshMenuBar()
+        if date.timeIntervalSince(lastRetention) >= 86_400 {
+            lastRetention = date
+            applyRetention()
+        }
+    }
+
+    private func applyRetention() {
+        guard let history else { return }
+        let days = retentionDays
+        Task {
+            do {
+                try await history.applyRetention(days: days)
+            } catch {
+                storeFailed(error)
+            }
+        }
     }
 
     /// Applies and saves the source's events and keeps its health as they arrive, and starts it. The history never keeps the demo's.

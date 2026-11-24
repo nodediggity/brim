@@ -103,6 +103,35 @@ final class LiveModelHistoryTests: XCTestCase {
         XCTAssertEqual(failures.errors.map { $0 as? AnyError }, [anyError()])
     }
 
+    func test_tick_appliesRetentionOnceADayFromLaunch() async {
+        let (sut, store, _, time) = makeSUTWithTime()
+
+        time.advance(by: .seconds(86_399))
+        sut.tick()
+        time.advance(by: .seconds(1))
+        sut.tick()
+        await assertEventually { store.messages.count == 1 }
+        time.advance(by: .seconds(86_399))
+        sut.tick()
+        time.advance(by: .seconds(1))
+        sut.tick()
+
+        let oneDay = nowMs + dayMs - 7 * dayMs
+        await assertEventually { store.messages.count == 2 }
+        XCTAssertEqual(store.messages, [.deleteEvents(before: oneDay), .deleteEvents(before: oneDay + dayMs)])
+    }
+
+    func test_tick_whenRetentionFailsReportsTheFailure() async {
+        let (sut, store, failures, time) = makeSUTWithTime()
+        store.stub { $0.deletion = .failure(anyError()) }
+
+        time.advance(by: .seconds(86_400))
+        sut.tick()
+
+        await assertEventually { failures.errors.count == 1 }
+        XCTAssertEqual(failures.errors.map { $0 as? AnyError }, [anyError()])
+    }
+
     // MARK: - Helpers
 
     @MainActor
@@ -118,14 +147,19 @@ final class LiveModelHistoryTests: XCTestCase {
     private let dayMs: Double = 86_400_000
 
     private func makeSUT(file: StaticString = #filePath, line: UInt = #line) -> (sut: LiveModel, store: EventStoreSpy, failures: StoreFailureSpy) {
+        let (sut, store, failures, _) = makeSUTWithTime(file: file, line: line)
+        return (sut, store, failures)
+    }
+
+    private func makeSUTWithTime(file: StaticString = #filePath, line: UInt = #line) -> (sut: LiveModel, store: EventStoreSpy, failures: StoreFailureSpy, time: TimeSpy) {
         let store = EventStoreSpy()
-        let now = Date(timeIntervalSince1970: nowMs / 1000)
-        let history = EventHistory(store: store, now: { now })
+        let time = TimeSpy(now: Date(timeIntervalSince1970: nowMs / 1000))
+        let history = EventHistory(store: store, now: { time.now() })
         let failures = StoreFailureSpy()
-        let sut = LiveModel(menuBar: MenuBarGlyphViewSpy(), history: history, now: { now }, storeFailed: failures.report)
+        let sut = LiveModel(menuBar: MenuBarGlyphViewSpy(), history: history, now: { time.now() }, storeFailed: failures.report)
         trackForMemoryLeaks(sut, file: file, line: line)
         trackForMemoryLeaks(history, file: file, line: line)
         trackForMemoryLeaks(store, file: file, line: line)
-        return (sut, store, failures)
+        return (sut, store, failures, time)
     }
 }
