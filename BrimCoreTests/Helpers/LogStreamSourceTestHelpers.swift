@@ -1,0 +1,76 @@
+import BrimCore
+import Synchronization
+
+/// Device updates the test sends, to whichever subscription is the latest.
+final class DeviceUpdatesStub: Sendable {
+    typealias Update = Result<[SimulatorDevice], any Error>
+    private let continuations = Mutex<[AsyncStream<Update>.Continuation]>([])
+
+    var subscriptions: Int { continuations.withLock { $0.count } }
+
+    func updates() -> AsyncStream<Update> {
+        let (stream, continuation) = AsyncStream<Update>.makeStream()
+        continuations.withLock { $0.append(continuation) }
+        return stream
+    }
+
+    func send(_ devices: [SimulatorDevice]) {
+        _ = continuations.withLock { $0.last?.yield(.success(devices)) }
+    }
+
+    func fail(_ error: any Error) {
+        _ = continuations.withLock { $0.last?.yield(.failure(error)) }
+    }
+}
+
+/// Each simulator's log as streams the test writes to, numbered in the order the source opened them.
+final class LogLinesStub: Sendable {
+    struct Opened: Sendable {
+        let udid: String
+        let predicate: String
+        let continuation: AsyncThrowingStream<String, any Error>.Continuation
+    }
+
+    private let state = Mutex<(opened: [Opened], ended: Set<Int>)>(([], []))
+
+    var opened: [(udid: String, predicate: String)] {
+        state.withLock { $0.opened.map { ($0.udid, $0.predicate) } }
+    }
+
+    /// The streams that finished or that the source stopped consuming.
+    var ended: Set<Int> { state.withLock { $0.ended } }
+
+    func lines(udid: String, predicate: String) -> AsyncThrowingStream<String, any Error> {
+        let (stream, continuation) = AsyncThrowingStream<String, any Error>.makeStream()
+        let index = state.withLock { state in
+            state.opened.append(Opened(udid: udid, predicate: predicate, continuation: continuation))
+            return state.opened.count - 1
+        }
+        continuation.onTermination = { [weak self] _ in
+            _ = self?.state.withLock { $0.ended.insert(index) }
+        }
+        return stream
+    }
+
+    /// Does nothing for a stream that wasn't opened, so a test fails on its assertions rather than crashing.
+    func send(_ line: String, toStream index: Int) {
+        _ = continuation(index)?.yield(line)
+    }
+
+    func finish(stream index: Int, throwing error: (any Error)? = nil) {
+        continuation(index)?.finish(throwing: error)
+    }
+
+    private func continuation(_ index: Int) -> AsyncThrowingStream<String, any Error>.Continuation? {
+        state.withLock { $0.opened.indices.contains(index) ? $0.opened[index].continuation : nil }
+    }
+}
+
+func makeLogStreamSource(
+    updates: DeviceUpdatesStub, lines: LogLinesStub, predicate: String? = nil,
+    wait: @escaping @Sendable (Duration) async throws -> Void = { _ in try await Task.sleep(for: .seconds(60)) }
+) -> LogStreamSource {
+    LogStreamSource(
+        deviceUpdates: updates.updates, lines: lines.lines, bundleIdentifier: { _ in nil },
+        predicateOverride: predicate, wait: wait)
+}
