@@ -15,11 +15,17 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private(set) var model: LiveModel?
     private var ticks: Timer?
     private var dependencies = LiveDependencies()
-    private let runner = ProcessRunner()
+    private let runner: ProcessRunner
+    private var sigterm: (any DispatchSourceSignal)?
+
+    init(runner: ProcessRunner = ProcessRunner()) {
+        self.runner = runner
+    }
     /// The restore at launch and the start of the log source after it.
     private(set) var launching: Task<Void, Never>?
 
     func applicationDidFinishLaunching(_ aNotification: Notification) {
+        listenForSIGTERM()
         let environment = ProcessInfo.processInfo.environment
         configure(
             statusItem: NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength),
@@ -75,6 +81,28 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         model = LiveModel(
             menuBar: StatusItemGlyphView(statusItem: statusItem), history: dependencies.history, makeDemo: makeDemo,
             storeFailed: dependencies.storeFailed)
+    }
+
+    isolated deinit {
+        sigterm?.cancel()
+    }
+
+    /// Leaves no `log stream` children running after Brim quits.
+    func applicationWillTerminate(_ notification: Notification) {
+        runner.terminateAll()
+    }
+
+    /// SIGTERM, from a logout, `kill` or Activity Monitor, skips `applicationWillTerminate`, so its default action is
+    /// ignored and the children are ended here before exiting.
+    func listenForSIGTERM(exit: @escaping () -> Void = { Foundation.exit(0) }) {
+        signal(SIGTERM, SIG_IGN)
+        let sigterm = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
+        sigterm.setEventHandler { [runner] in
+            runner.terminateAll()
+            exit()
+        }
+        sigterm.resume()
+        self.sigterm = sigterm
     }
 
     func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool {

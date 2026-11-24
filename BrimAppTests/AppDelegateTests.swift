@@ -173,6 +173,34 @@ struct AppDelegateTests {
         #expect(recorder.calls == ["retrieve"])
     }
 
+    @Test("Quitting sends every running child SIGTERM")
+    func quittingTerminatesChildren() async {
+        let runner = ProcessRunner()
+        let sut = AppDelegate(runner: runner)
+        let child = runner.lines("/bin/sleep", ["30"])
+        defer { withExtendedLifetime(child) {} }
+        #expect(runner.runningCount == 1)
+
+        sut.applicationWillTerminate(Notification(name: NSApplication.willTerminateNotification))
+
+        #expect(await eventually { runner.runningCount == 0 }, "Expected the child ended")
+    }
+
+    @Test("SIGTERM to the app sends every running child SIGTERM, then exits")
+    func sigtermTerminatesChildren() async {
+        let runner = ProcessRunner()
+        let sut = AppDelegate(runner: runner)
+        let exits = Mutex(0)
+        let child = runner.lines("/bin/sleep", ["30"])
+        defer { withExtendedLifetime(child) {}; signal(SIGTERM, SIG_DFL) }
+        sut.listenForSIGTERM(exit: { exits.withLock { $0 += 1 } })
+
+        kill(getpid(), SIGTERM)
+
+        #expect(await eventually { exits.withLock { $0 } == 1 }, "Expected the app to exit")
+        #expect(await eventually { runner.runningCount == 0 }, "Expected the child ended")
+    }
+
     @Test("The event store is in Application Support, or in SIGNAL_EVENTS_DIR when set")
     func eventStoreLocation() {
         let applicationSupport = URL(fileURLWithPath: "/Users/someone/Library/Application Support")
@@ -214,6 +242,16 @@ private extension AppDelegateTests {
 
     func makeSessionStarted(_ session: SessionID) -> Event {
         Event(timestamp: Date().timeIntervalSince1970 * 1000, source: .probe, origin: Event.Origin(pid: 4242, process: "Notes"), payload: .sessionStarted(.init(session: session)))
+    }
+
+    /// Whether `condition` holds within a second, checking every few milliseconds.
+    func eventually(_ condition: () -> Bool) async -> Bool {
+        let deadline = ContinuousClock.now + .seconds(1)
+        while !condition() {
+            guard ContinuousClock.now < deadline else { return false }
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        return true
     }
 
     func perform(_ item: NSMenuItem?) throws {
