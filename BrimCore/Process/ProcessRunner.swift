@@ -1,7 +1,7 @@
 import Foundation
 
-/// The one way Brim starts child processes: an absolute executable and an array of arguments, no shell, standard
-/// input from the null device.
+/// The one way Brim starts child processes: an absolute executable and an array of arguments, no shell. A command run
+/// to the end reads standard input from the null device; a stream's standard input stays open until it is ended.
 public final class ProcessRunner: Sendable {
     public struct NonZeroExit: Error, Hashable {
         public let command: [String]
@@ -49,8 +49,9 @@ public final class ProcessRunner: Sendable {
         registry.count
     }
 
-    /// Sends SIGTERM to every child still running and waits for them to exit, for up to the grace period, then sends
-    /// SIGKILL to any still running. Blocks the calling thread meanwhile, so it can be called as the app quits.
+    /// Closes every running child's standard input and sends it SIGTERM, waits for them to exit, for up to the grace
+    /// period, then sends SIGKILL to any still running. Blocks the calling thread meanwhile, so it can be called as the
+    /// app quits.
     public func terminateAll() {
         registry.terminateAll(gracePeriod: gracePeriod)
     }
@@ -79,13 +80,15 @@ public final class ProcessRunner: Sendable {
 
     /// Streams a command's standard output a line at a time while it runs, with standard error discarded. The stream
     /// finishes when the child exits, throwing `NonZeroExit` after the last line for a non-zero status. When the
-    /// consumer stops or is cancelled, the child is sent SIGTERM, and SIGKILL after the grace period if still running,
+    /// consumer stops or is cancelled, the child's standard input is closed and it is sent SIGTERM, and SIGKILL after the grace period if still running,
     /// and no error is reported. Lines not yet consumed are kept without limit.
     public func lines(_ executable: String, _ arguments: [String]) -> AsyncThrowingStream<String, any Error> {
         AsyncThrowingStream { continuation in
             let running: RunningProcess
             do {
-                running = try RunningProcess(executable, arguments, environment: [:], capturesStandardError: false, gracePeriod: gracePeriod, registry: registry)
+                running = try RunningProcess(
+                    executable, arguments, environment: [:], capturesStandardError: false, keepsStandardInputOpen: true,
+                    gracePeriod: gracePeriod, registry: registry)
             } catch {
                 continuation.finish(throwing: error)
                 return
