@@ -32,7 +32,7 @@ public struct LogPredicateChecker: Sendable {
             try await run(LogStreamCommand.checkArguments(udid: booted.udid, predicate: predicate))
             return .accepted
         } catch {
-            // Cancelling ends log show, which may then exit by signal rather than throw a cancellation.
+            // Cancelling ends simctl, which may then exit by signal rather than throw a cancellation.
             if Task.isCancelled {
                 throw CancellationError()
             }

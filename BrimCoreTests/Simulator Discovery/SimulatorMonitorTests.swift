@@ -180,10 +180,7 @@ final class SimulatorMonitorTests: XCTestCase {
 
     /// An executable shell script standing in for `simctl`.
     private func makeSimctl(_ body: String) throws -> String {
-        let url = try makeTemporaryDirectory().appendingPathComponent("simctl")
-        try Data("#!/bin/sh\n\(body)\n".utf8).write(to: url)
-        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
-        return url.path
+        try makeExecutableScript(named: "simctl", body: body, in: makeTemporaryDirectory()).path
     }
 }
 

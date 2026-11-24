@@ -5,6 +5,14 @@ func pidWritingScript(_ path: String, then command: String = "exec sleep 5") -> 
     "echo $$ > '\(path).tmp' && mv '\(path).tmp' '\(path)'; \(command)"
 }
 
+/// An executable shell script named `name` in `directory` that runs `body`.
+func makeExecutableScript(named name: String, body: String, in directory: URL) throws -> URL {
+    let url = directory.appendingPathComponent(name)
+    try Data("#!/bin/sh\n\(body)\n".utf8).write(to: url)
+    try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
+    return url
+}
+
 /// Waits up to two seconds for the file.
 func waitForFile(_ path: String) async throws {
     for _ in 0..<200 where !FileManager.default.fileExists(atPath: path) {

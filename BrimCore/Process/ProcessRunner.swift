@@ -64,7 +64,9 @@ public final class ProcessRunner: Sendable {
     ) async throws -> Data {
         try Task.checkCancellation()
         let command = [executable] + arguments
-        let running = try RunningProcess(executable, arguments, environment: environment, capturesStandardError: true, gracePeriod: gracePeriod, registry: registry)
+        let running = try RunningProcess(
+            executable, arguments, environment: environment, capturesStandardError: true, keepsStandardInputOpen: false,
+            gracePeriod: gracePeriod, registry: registry)
         return try await withThrowingTaskGroup(of: Data.self) { group in
             group.addTask {
                 try await Self.result(of: running, command: command)
@@ -80,8 +82,8 @@ public final class ProcessRunner: Sendable {
 
     /// Streams a command's standard output a line at a time while it runs, with standard error discarded. The stream
     /// finishes when the child exits, throwing `NonZeroExit` after the last line for a non-zero status. When the
-    /// consumer stops or is cancelled, the child's standard input is closed and it is sent SIGTERM, and SIGKILL after the grace period if still running,
-    /// and no error is reported. Lines not yet consumed are kept without limit.
+    /// consumer stops or is cancelled, the child's standard input is closed and it is sent SIGTERM, and SIGKILL after
+    /// the grace period if still running, and no error is reported. Lines not yet consumed are kept without limit.
     public func lines(_ executable: String, _ arguments: [String]) -> AsyncThrowingStream<String, any Error> {
         AsyncThrowingStream { continuation in
             let running: RunningProcess

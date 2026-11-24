@@ -25,7 +25,7 @@ final class RunningProcess: @unchecked Sendable {
 
     init(
         _ executable: String, _ arguments: [String], environment: [String: String], capturesStandardError: Bool,
-        keepsStandardInputOpen: Bool = false, gracePeriod: Duration, registry: ProcessRegistry
+        keepsStandardInputOpen: Bool, gracePeriod: Duration, registry: ProcessRegistry
     ) throws {
         self.gracePeriod = gracePeriod
         let outputPipe = Pipe()
@@ -51,9 +51,9 @@ final class RunningProcess: @unchecked Sendable {
         process.terminationHandler = { [weak self] process in
             if let self {
                 registry.remove(self)
+                closeStandardInput()
+                exited.signal()
             }
-            self?.closeStandardInput()
-            self?.exited.signal()
             terminated.yield(Exit(status: process.terminationStatus, bySignal: process.terminationReason == .uncaughtSignal))
             terminated.finish()
             Task {
@@ -68,7 +68,6 @@ final class RunningProcess: @unchecked Sendable {
         } catch {
             registry.remove(self)
             stops.forEach { $0() }
-            closeStandardInput()
             throw error
         }
     }
@@ -92,8 +91,8 @@ final class RunningProcess: @unchecked Sendable {
         }
     }
 
-    /// Closes standard input first: a child that can't be signalled, such as a sandboxed `simctl spawn`, can still be
-    /// told to end by reading end of file.
+    /// Closes standard input first, so a child that can't be signalled, or doesn't pass a signal on, can still end when
+    /// it reads end of file.
     func sendTerminate() {
         closeStandardInput()
         if process.isRunning {
@@ -107,11 +106,7 @@ final class RunningProcess: @unchecked Sendable {
     }
 
     private func closeStandardInput() {
-        let handle = input.withLock { input in
-            defer { input = nil }
-            return input
-        }
-        try? handle?.close()
+        try? input.withLock { $0.take() }?.close()
     }
 
     func kill() {

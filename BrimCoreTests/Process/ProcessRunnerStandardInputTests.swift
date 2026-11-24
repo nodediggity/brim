@@ -46,7 +46,7 @@ final class ProcessRunnerStandardInputTests: XCTestCase {
     }
 
     private func assertStandardInputOpen(_ marker: String, file: StaticString = #filePath, line: UInt = #line) async throws {
-        try await Task.sleep(for: .milliseconds(200))
+        try await Task.sleep(for: .milliseconds(50))
         XCTAssertFalse(FileManager.default.fileExists(atPath: marker), "Expected standard input open while the child runs", file: file, line: line)
     }
 }

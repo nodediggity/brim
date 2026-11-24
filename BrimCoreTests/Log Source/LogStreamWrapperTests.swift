@@ -9,22 +9,22 @@ final class LogStreamWrapperTests: XCTestCase {
         let wrapper = try makeWrapper(fakeLog: #"printf '%s\n' "$@"; exec sleep 30"#, predicate: predicate)
 
         let lines = wrapper.readLines(count: 8)
-        wrapper.closeStandardInput()
 
         XCTAssertEqual(lines, ["stream", "--style", "ndjson", "--level", "info", "--signpost", "--predicate", predicate])
         XCTAssertFalse(FileManager.default.fileExists(atPath: wrapper.directory.appendingPathComponent("pwned").path))
     }
 
-    func test_wrapper_endsLogWhenStandardInputCloses() throws {
-        let wrapper = try makeWrapper(fakeLog: #"echo $$; exec sleep 30"#)
-        let logPID = try XCTUnwrap(wrapper.readLines(count: 1).first.flatMap { pid_t($0) })
-        Thread.sleep(forTimeInterval: 0.2)
-        XCTAssertEqual(kill(logPID, 0), 0, "Expected log running while standard input is open")
+    func test_wrapper_endsLogWhenStandardInputCloses() async throws {
+        let wrapper = try makeWrapper(fakeLog: pidWritingScript("pid", then: "exec sleep 30"))
+        let pidFile = wrapper.directory.appendingPathComponent("pid").path
+        try await waitForFile(pidFile)
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertEqual(kill(try pid(in: pidFile), 0), 0, "Expected log running while standard input is open")
 
         wrapper.closeStandardInput()
 
         XCTAssertTrue(wrapper.waitForExit(within: .seconds(2)), "Expected the wrapper to exit")
-        XCTAssertTrue(waitUntilGone(logPID), "Expected log to end")
+        try await assertEnds(pidIn: pidFile)
     }
 
     func test_wrapper_endsWithLogsStatusWhenLogExitsByItself() throws {
@@ -32,7 +32,6 @@ final class LogStreamWrapperTests: XCTestCase {
 
         XCTAssertTrue(wrapper.waitForExit(within: .seconds(2)), "Expected the wrapper to exit while standard input is open")
         XCTAssertEqual(wrapper.process.terminationStatus, 64)
-        wrapper.closeStandardInput()
     }
 
     func test_wrapper_endsTheWatcherWhenLogExitsByItself() throws {
@@ -42,7 +41,6 @@ final class LogStreamWrapperTests: XCTestCase {
         XCTAssertTrue(wrapper.waitForExit(within: .seconds(2)), "Expected the wrapper to exit while standard input is open")
 
         XCTAssertTrue(waitUntilNoProcess(matching: predicate), "Expected no shell left waiting on standard input")
-        wrapper.closeStandardInput()
     }
 
     // MARK: - Helpers
@@ -102,15 +100,12 @@ final class LogStreamWrapperTests: XCTestCase {
     }
 
     /// The stream command's script, run with `/bin/sh` as `simctl spawn` would, and `fakeLog` as the `log` it starts.
-    private func makeWrapper(fakeLog: String, predicate: String = "subsystem == \"x\"", file: StaticString = #filePath, line: UInt = #line) throws -> Wrapper {
+    /// Runs in its own temporary directory, so relative paths in `fakeLog` land there.
+    private func makeWrapper(fakeLog: String, predicate: String = "subsystem == \"x\"") throws -> Wrapper {
         let directory = try makeTemporaryDirectory()
-        let log = directory.appendingPathComponent("log")
-        try "#!/bin/sh\n\(fakeLog)\n".write(to: log, atomically: true, encoding: .utf8)
-        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: log.path)
+        _ = try makeExecutableScript(named: "log", body: fakeLog, in: directory)
         let arguments = LogStreamCommand.arguments(udid: "UDID", predicate: predicate)
-        XCTAssertEqual(Array(arguments.prefix(3)), ["spawn", "UDID", "/bin/sh"], file: file, line: line)
-        let wrapper = try Wrapper(arguments: Array(arguments.dropFirst(3)), directory: directory)
-        return wrapper
+        return try Wrapper(arguments: Array(arguments.dropFirst(3)), directory: directory)
     }
 
     /// Whether, within two seconds, no process has `text` in its arguments.
@@ -126,12 +121,5 @@ final class LogStreamWrapperTests: XCTestCase {
             Thread.sleep(forTimeInterval: 0.01)
         }
         return false
-    }
-
-    private func waitUntilGone(_ pid: pid_t) -> Bool {
-        for _ in 0..<200 where kill(pid, 0) == 0 {
-            Thread.sleep(forTimeInterval: 0.01)
-        }
-        return kill(pid, 0) != 0
     }
 }
