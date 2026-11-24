@@ -66,11 +66,44 @@ final class LogLinesStub: Sendable {
     }
 }
 
+/// Records each backoff; the first `returningAtOnce` return at once, later ones wait until cancelled.
+final class BackoffRecorder: Sendable {
+    private let delays = Mutex<[Duration]>([])
+    private let returningAtOnce: Int
+
+    init(returningAtOnce: Int) {
+        self.returningAtOnce = returningAtOnce
+    }
+
+    var recorded: [Duration] { delays.withLock { $0 } }
+
+    func wait(_ delay: Duration) async throws {
+        let count = delays.withLock { delays in
+            delays.append(delay)
+            return delays.count
+        }
+        if count > returningAtOnce {
+            try await Task.sleep(for: .seconds(60))
+        }
+    }
+}
+
+/// A clock the test moves on.
+final class ClockStub: Sendable {
+    private let instant = Mutex(ContinuousClock.now)
+
+    var now: ContinuousClock.Instant { instant.withLock { $0 } }
+
+    func advance(by duration: Duration) {
+        instant.withLock { $0 += duration }
+    }
+}
+
 func makeLogStreamSource(
     updates: DeviceUpdatesStub, lines: LogLinesStub, predicate: String? = nil,
-    wait: @escaping @Sendable (Duration) async throws -> Void = { _ in try await Task.sleep(for: .seconds(60)) }
+    backoff: BackoffRecorder = BackoffRecorder(returningAtOnce: 0), clock: ClockStub = ClockStub()
 ) -> LogStreamSource {
     LogStreamSource(
         deviceUpdates: updates.updates, lines: lines.lines, bundleIdentifier: { _ in nil },
-        predicateOverride: predicate, wait: wait)
+        predicateOverride: predicate, wait: backoff.wait, now: { clock.now })
 }

@@ -1,7 +1,8 @@
 import Foundation
 
 /// Streams the unified log of every booted simulator through the parser: one stream per simulator, opened when it
-/// boots and stopped when it shuts down.
+/// boots and stopped when it shuts down. A stream that ends, cleanly or not, starts again with a new parser after a
+/// backoff, for as long as its simulator stays booted.
 public actor LogStreamSource: EventSource {
     /// Lists of simulators, the first at once and then on each change.
     public typealias DeviceUpdates = @Sendable () -> AsyncStream<Result<[SimulatorDevice], any Error>>
@@ -18,11 +19,14 @@ public actor LogStreamSource: EventSource {
     private let lines: Lines
     private let bundleIdentifier: @Sendable (String) -> String?
     private let wait: @Sendable (Duration) async throws -> Void
+    private let now: @Sendable () -> ContinuousClock.Instant
     private let predicate: String
     private let eventContinuation: AsyncStream<Event>.Continuation
     private let healthContinuation: AsyncStream<SourceHealth>.Continuation
     private var following: Task<Void, Never>?
     private var streams: [String: Task<Void, Never>] = [:]
+    /// Each stream's latest attempt, 0 while it runs.
+    private var attempts: [String: Int] = [:]
 
     /// - Parameters:
     ///   - bundleIdentifier: The bundle identifier for an executable's path, when it can be found.
@@ -30,12 +34,14 @@ public actor LogStreamSource: EventSource {
     ///   - wait: Waits before a stream starts again.
     public init(
         deviceUpdates: @escaping DeviceUpdates, lines: @escaping Lines, bundleIdentifier: @escaping @Sendable (String) -> String?,
-        predicateOverride: String? = nil, wait: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
+        predicateOverride: String? = nil, wait: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
+        now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }
     ) {
         self.deviceUpdates = deviceUpdates
         self.lines = lines
         self.bundleIdentifier = bundleIdentifier
         self.wait = wait
+        self.now = now
         predicate = LogStreamCommand.predicate(override: predicateOverride)
         (events, eventContinuation) = AsyncStream.makeStream(bufferingPolicy: .unbounded)
         (healthUpdates, healthContinuation) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(16))
@@ -65,13 +71,20 @@ public actor LogStreamSource: EventSource {
         following = nil
         streams.values.forEach { $0.cancel() }
         streams = [:]
-        guard health != .idle else { return }
+        attempts = [:]
         setHealth(.idle)
     }
 
     private func setHealth(_ health: SourceHealth) {
+        guard health != self.health else { return }
         self.health = health
         healthContinuation.yield(health)
+    }
+
+    /// Reconnecting with the highest attempt among the streams, else running.
+    private func updateHealth() {
+        let attempt = attempts.values.max() ?? 0
+        setHealth(attempt > 0 ? .reconnecting(attempt: attempt) : .running)
     }
 
     // Updates and events are checked here on the actor, where stop() cancels the tasks sending them, so one
@@ -83,24 +96,45 @@ public actor LogStreamSource: EventSource {
         for (udid, stream) in streams where !booted.contains(udid) {
             stream.cancel()
             streams[udid] = nil
+            attempts[udid] = nil
         }
         for udid in booted where streams[udid] == nil {
             streams[udid] = stream(udid)
+            attempts[udid] = 0
         }
+        updateHealth()
     }
 
     private func stream(_ udid: String) -> Task<Void, Never> {
-        Task { [weak self, lines, predicate, bundleIdentifier] in
-            var parser = FoundationModelsLogParser(udid: udid, bundleIdentifier: bundleIdentifier)
-            do {
-                for try await line in lines(udid, predicate) {
-                    let events = parser.parse(line: line)
-                    if !events.isEmpty {
-                        await self?.deliver(events)
+        Task { [weak self, lines, predicate, bundleIdentifier, wait, now] in
+            var attempt = 0
+            while !Task.isCancelled {
+                let started = now()
+                var parser = FoundationModelsLogParser(udid: udid, bundleIdentifier: bundleIdentifier)
+                do {
+                    for try await line in lines(udid, predicate) {
+                        let events = parser.parse(line: line)
+                        if !events.isEmpty {
+                            await self?.deliver(events)
+                        }
                     }
+                } catch {}
+                attempt = LogStreamBackoff.attempt(after: attempt, ran: now() - started)
+                await self?.record(attempt: attempt, for: udid)
+                do {
+                    try await wait(LogStreamBackoff.delay(attempt: attempt))
+                } catch {
+                    return
                 }
-            } catch {}
+                await self?.record(attempt: 0, for: udid)
+            }
         }
+    }
+
+    private func record(attempt: Int, for udid: String) {
+        guard !Task.isCancelled, attempts[udid] != nil else { return }
+        attempts[udid] = attempt
+        updateHealth()
     }
 
     private func deliver(_ events: [Event]) {
