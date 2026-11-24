@@ -6,5 +6,9 @@
 	<array>
 		<string>/Library/Developer/CoreSimulator/Devices/</string>
 	</array>
+	<key>com.apple.security.temporary-exception.files.absolute-path.read-only</key>
+	<array>
+		<string>/private/var/run/com.apple.security.cryptexd/mnt/</string>
+	</array>
 </dict>
 </plist>
