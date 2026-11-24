@@ -113,7 +113,7 @@ public actor DemoSource: EventSource {
             if wait > 0 {
                 do { try await sleep(.milliseconds(wait)) } catch { return }
             }
-            event.timestamp = start.timeIntervalSince1970 * 1000 + offset
+            event.timestamp = start.millisecondsSince1970 + offset
             await deliver(event)
         }
     }

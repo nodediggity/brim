@@ -36,55 +36,64 @@ public final class CoreDataEventStore: EventStore, @unchecked Sendable {
     }
 
     public func insert(_ events: [Event]) throws {
-        try context.performAndWait {
-            do {
-                // Read from the store each time, so another store on the same file can't hand out the same numbers.
-                var sequence = try ManagedEvent.lastSequence(in: context)
-                for event in events {
-                    sequence += 1
-                    try ManagedEvent.make(event, sequence: sequence, in: context)
-                }
-                try context.save()
-            } catch {
-                context.rollback()
-                throw error
+        try perform { context in
+            // Read from the store each time, so another store on the same file can't hand out the same numbers.
+            var sequence = try ManagedEvent.lastSequence(in: context)
+            for event in events {
+                sequence += 1
+                try ManagedEvent.make(event, sequence: sequence, in: context)
             }
         }
     }
 
     public func retrieve(since timestamp: Double) throws -> StoredEvents {
-        try context.performAndWait {
+        try perform { context in
             let managed = try context.fetch(ManagedEvent.fetchRequest(since: timestamp))
             let events = managed.compactMap(\.event)
-            context.reset()
             return StoredEvents(events: events, unreadable: managed.count - events.count)
         }
     }
 
     public func deleteEvents(before timestamp: Double) throws {
-        try batchDelete(ManagedEvent.entity().name!, before: timestamp)
+        try batchDelete(ManagedEvent.entityName, before: timestamp)
     }
 
     public func deleteAll() throws {
-        try batchDelete(ManagedEvent.entity().name!)
+        try batchDelete(ManagedEvent.entityName)
     }
 
     public func removeCapturedText() throws -> Int {
-        try batchDelete(ManagedText.entity().name!)
+        try batchDelete(ManagedText.entityName)
     }
 
     /// Deletes the entity's objects, only those with a timestamp before `timestamp` when given, in the store
     /// without loading them, and returns how many there were. The cascade from an event to its text still applies.
     @discardableResult
     private func batchDelete(_ entityName: String, before timestamp: Double? = nil) throws -> Int {
-        try context.performAndWait {
+        try perform { context in
             let request = NSFetchRequest<any NSFetchRequestResult>(entityName: entityName)
             request.predicate = timestamp.map { NSPredicate(format: "%K < %lf", #keyPath(ManagedEvent.timestamp), $0) }
             let delete = NSBatchDeleteRequest(fetchRequest: request)
             delete.resultType = .resultTypeCount
-            let result = try context.execute(delete) as? NSBatchDeleteResult
-            context.reset()
-            return result?.result as? Int ?? 0
+            return try (context.execute(delete) as? NSBatchDeleteResult)?.result as? Int ?? 0
+        }
+    }
+
+    /// Runs `work` on the context's queue and saves what it changed, rolling back if anything fails.
+    /// The context is reset afterwards, so it holds no objects between calls.
+    private func perform<T: Sendable>(_ work: @Sendable (NSManagedObjectContext) throws -> T) throws -> T {
+        try context.performAndWait { [context] in
+            defer { context.reset() }
+            do {
+                let result = try work(context)
+                if context.hasChanges {
+                    try context.save()
+                }
+                return result
+            } catch {
+                context.rollback()
+                throw error
+            }
         }
     }
 }

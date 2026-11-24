@@ -27,7 +27,7 @@ public final class LiveModel {
         self.menuBar = menuBar
         self.now = now
         self.makeDemo = makeDemo
-        nowMs = Self.milliseconds(now())
+        nowMs = now().millisecondsSince1970
     }
 
     isolated deinit {
@@ -81,7 +81,7 @@ public final class LiveModel {
     /// Sets the model's time to the clock's, even back from a later event's, so sessions go idle and ended ones stop lingering.
     /// The app calls it every 5 seconds.
     public func tick() {
-        nowMs = Self.milliseconds(now())
+        nowMs = now().millisecondsSince1970
         refreshMenuBar()
     }
 
@@ -123,9 +123,5 @@ public final class LiveModel {
         guard glyph != shownGlyph else { return }
         shownGlyph = glyph
         menuBar.display(glyph)
-    }
-
-    private static func milliseconds(_ date: Date) -> Double {
-        date.timeIntervalSince1970 * 1000
     }
 }

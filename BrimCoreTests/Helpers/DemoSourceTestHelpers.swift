@@ -9,9 +9,8 @@ extension XCTestCase {
 
     /// A temporary file of the bytes, removed when the test ends.
     func makeReplayFile(_ data: Data) throws -> URL {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("demo-\(UUID().uuidString).ndjson")
+        let url = try makeTemporaryDirectory().appendingPathComponent("demo.ndjson")
         try data.write(to: url)
-        addTeardownBlock { try? FileManager.default.removeItem(at: url) }
         return url
     }
 

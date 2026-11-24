@@ -1,15 +1,16 @@
 import XCTest
 import BrimCore
 
+@MainActor
 final class EventHistorySavingTests: XCTestCase {
     func test_init_asksNothingOfTheStore() {
-        let (_, store) = makeSUT()
+        let (_, store) = makeEventHistory()
 
         XCTAssertEqual(store.messages, [])
     }
 
     func test_save_insertsEventsFromLiveSources() async throws {
-        let (sut, store) = makeSUT()
+        let (sut, store) = makeEventHistory()
         let fromLog = makeEvent(makeSessionStarted("4242-1"), source: .log)
         let fromProbe = makeEvent(makeRequestStarted("4242-1", "4242-1-1"), source: .probe)
 
@@ -20,7 +21,7 @@ final class EventHistorySavingTests: XCTestCase {
     }
 
     func test_save_doesNotStoreDemoEvents() async throws {
-        let (sut, store) = makeSUT()
+        let (sut, store) = makeEventHistory()
 
         try await sut.save(makeEvent(makeSessionStarted("4242-1"), source: .demo))
 
@@ -28,7 +29,7 @@ final class EventHistorySavingTests: XCTestCase {
     }
 
     func test_save_doesNotStoreUnknownTypes() async throws {
-        let (sut, store) = makeSUT()
+        let (sut, store) = makeEventHistory()
 
         try await sut.save(makeEvent(.unknown(type: "session.paused")))
 
@@ -36,16 +37,16 @@ final class EventHistorySavingTests: XCTestCase {
     }
 
     func test_save_removesCapturedTextWhenCaptureIsOff() async throws {
-        let (sut, store) = makeSUT(policy: StoragePolicy(captureText: false))
+        let (sut, store) = makeEventHistory(policy: StoragePolicy(captureText: false))
 
-        try await sut.save(makeEvent(makeRequestCompleted("4242-1", "4242-1-1", usage: total(90), text: .init(prompt: "Hi"))))
+        try await sut.save(requestWithText())
 
-        XCTAssertEqual(store.messages, [.insert([makeEvent(makeRequestCompleted("4242-1", "4242-1-1", usage: total(90)))])])
+        XCTAssertEqual(store.messages, [.insert([requestWithoutText()])])
     }
 
     func test_save_keepsCapturedTextWhenCaptureIsOn() async throws {
-        let (sut, store) = makeSUT(policy: StoragePolicy(captureText: true))
-        let event = makeEvent(makeRequestCompleted("4242-1", "4242-1-1", usage: total(90), text: .init(prompt: "Hi")))
+        let (sut, store) = makeEventHistory(policy: StoragePolicy(captureText: true))
+        let event = requestWithText()
 
         try await sut.save(event)
 
@@ -53,21 +54,9 @@ final class EventHistorySavingTests: XCTestCase {
     }
 
     func test_save_deliversTheStoresError() async {
-        let (sut, store) = makeSUT()
-        store.stub { $0.insertError = anyError() }
+        let (sut, store) = makeEventHistory()
+        store.stub { $0.insertion = .failure(anyError()) }
 
         await assertThrowsAnyError { try await sut.save(makeEvent(makeSessionStarted("4242-1"))) }
-    }
-
-    // MARK: - Helpers
-
-    private func makeSUT(policy: StoragePolicy = StoragePolicy(), file: StaticString = #filePath, line: UInt = #line) -> (sut: EventHistory, store: EventStoreSpy) {
-        let store = EventStoreSpy()
-        let sut = EventHistory(store: store, policy: policy)
-        addTeardownBlock { [weak sut, weak store] in
-            XCTAssertNil(sut, "Instance should have been deallocated. Potential memory leak.", file: file, line: line)
-            XCTAssertNil(store, "Instance should have been deallocated. Potential memory leak.", file: file, line: line)
-        }
-        return (sut, store)
     }
 }

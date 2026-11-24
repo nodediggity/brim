@@ -1,4 +1,5 @@
 /// What every `EventStore` must do, run against each implementation.
+@MainActor
 protocol EventStoreSpecs {
     func test_retrieve_deliversNothingOnEmptyStore() throws
     func test_retrieve_hasNoSideEffectsOnEmptyStore() throws

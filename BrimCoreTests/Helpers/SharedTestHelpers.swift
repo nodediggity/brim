@@ -7,7 +7,18 @@ func anyError() -> AnyError {
     AnyError()
 }
 
+extension XCTestCase {
+    /// A new, empty temporary directory, removed when the test ends.
+    func makeTemporaryDirectory() throws -> URL {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("brim-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
+        return directory
+    }
+}
+
 /// Fails unless `operation` throws `AnyError`.
+@MainActor
 func assertThrowsAnyError(_ operation: () async throws -> Void, file: StaticString = #filePath, line: UInt = #line) async {
     do {
         try await operation()

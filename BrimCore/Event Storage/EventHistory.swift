@@ -43,8 +43,8 @@ public actor EventHistory {
         return StoredEvents(events: events, unreadable: stored.unreadable + stored.events.count - events.count)
     }
 
-    /// `days` before now, in milliseconds since the Unix epoch, as event timestamps are.
+    /// `days` before now, as an event timestamp.
     private func timestamp(daysAgo days: Int) -> Double {
-        (now().timeIntervalSince1970 - Double(days) * 86_400) * 1_000
+        now().addingTimeInterval(-Double(days) * 86_400).millisecondsSince1970
     }
 }

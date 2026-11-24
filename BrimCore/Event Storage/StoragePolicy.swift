@@ -11,17 +11,11 @@ public struct StoragePolicy: Sendable, Hashable {
     /// Unknown types are dropped: a newer producer might put app text in a type this build can't vet.
     /// Captured text is removed unless `captureText` is on.
     public func storable(_ event: Event) -> Event? {
-        switch event.payload {
-        case .unknown:
-            return nil
-        case var .requestCompleted(payload):
-            guard !captureText else { return event }
-            payload.text = nil
-            var stripped = event
-            stripped.payload = .requestCompleted(payload)
-            return stripped
-        case .sessionStarted, .sessionEnded, .requestStarted, .transcriptMeasured, .setupMeasured, .contextExceeded, .probeStatus:
-            return event
+        if case .unknown = event.payload { return nil }
+        var kept = event
+        if !captureText {
+            kept.text = nil
         }
+        return kept
     }
 }

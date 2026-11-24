@@ -1,6 +1,7 @@
 import XCTest
 import BrimCore
 
+@MainActor
 final class CoreDataEventStoreTests: XCTestCase, EventStoreSpecs {
     func test_retrieve_deliversNothingOnEmptyStore() throws {
         try assertThatRetrieveDeliversNothingOnEmptyStore(on: makeSUT())
@@ -131,17 +132,13 @@ final class CoreDataEventStoreTests: XCTestCase, EventStoreSpecs {
 
     private func makeSUT(storeURL: URL = URL(fileURLWithPath: "/dev/null"), file: StaticString = #filePath, line: UInt = #line) throws -> CoreDataEventStore {
         let sut = try CoreDataEventStore(storeURL: storeURL)
-        addTeardownBlock { [weak sut] in
-            XCTAssertNil(sut, "Instance should have been deallocated. Potential memory leak.", file: file, line: line)
-        }
+        trackForMemoryLeaks(sut, file: file, line: line)
         return sut
     }
 
-    /// A store file in its own temporary directory, removed when the test ends.
+    /// A store file in a directory not yet created, inside a temporary one removed when the test ends.
     private func makeStoreURL() throws -> URL {
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("event-store-\(UUID().uuidString)")
-        addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
-        return directory.appendingPathComponent("events.sqlite")
+        try makeTemporaryDirectory().appendingPathComponent("store/events.sqlite")
     }
 
     /// Those of `texts` found, as UTF-8, in any file beside the store at `url`, in the order given.

@@ -12,9 +12,9 @@ final class EventStoreSpy: EventStore {
     }
 
     struct Stubs {
-        var insertError: (any Error)?
+        var insertion: Result<Void, any Error> = .success(())
         var retrieval: Result<StoredEvents, any Error> = .success(StoredEvents(events: []))
-        var deletionError: (any Error)?
+        var deletion: Result<Void, any Error> = .success(())
         var removal: Result<Int, any Error> = .success(0)
     }
 
@@ -26,26 +26,13 @@ final class EventStoreSpy: EventStore {
         state.withLock { change(&$0.stubs) }
     }
 
-    func insert(_ events: [Event]) throws {
-        let error = state.withLock { $0.messages.append(.insert(events)); return $0.stubs.insertError }
-        if let error { throw error }
-    }
+    func insert(_ events: [Event]) throws { try record(.insert(events), \.insertion) }
+    func retrieve(since timestamp: Double) throws -> StoredEvents { try record(.retrieve(since: timestamp), \.retrieval) }
+    func deleteEvents(before timestamp: Double) throws { try record(.deleteEvents(before: timestamp), \.deletion) }
+    func deleteAll() throws { try record(.deleteAll, \.deletion) }
+    func removeCapturedText() throws -> Int { try record(.removeCapturedText, \.removal) }
 
-    func retrieve(since timestamp: Double) throws -> StoredEvents {
-        try state.withLock { $0.messages.append(.retrieve(since: timestamp)); return $0.stubs.retrieval }.get()
-    }
-
-    func deleteEvents(before timestamp: Double) throws {
-        let error = state.withLock { $0.messages.append(.deleteEvents(before: timestamp)); return $0.stubs.deletionError }
-        if let error { throw error }
-    }
-
-    func deleteAll() throws {
-        let error = state.withLock { $0.messages.append(.deleteAll); return $0.stubs.deletionError }
-        if let error { throw error }
-    }
-
-    func removeCapturedText() throws -> Int {
-        try state.withLock { $0.messages.append(.removeCapturedText); return $0.stubs.removal }.get()
+    private func record<T: Sendable>(_ message: Message, _ stub: KeyPath<Stubs, Result<T, any Error>>) throws -> T {
+        try state.withLock { $0.messages.append(message); return $0.stubs[keyPath: stub] }.get()
     }
 }

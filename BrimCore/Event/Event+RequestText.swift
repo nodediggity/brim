@@ -32,3 +32,23 @@ extension Event {
         }
     }
 }
+
+extension Event {
+    /// The captured text the payload carries; only `request.completed` can carry any.
+    /// Setting it on any other payload changes nothing.
+    var text: RequestText? {
+        get {
+            switch payload {
+            case let .requestCompleted(completed):
+                completed.text
+            case .sessionStarted, .sessionEnded, .requestStarted, .transcriptMeasured, .setupMeasured, .contextExceeded, .probeStatus, .unknown:
+                nil
+            }
+        }
+        set {
+            guard case var .requestCompleted(completed) = payload else { return }
+            completed.text = newValue
+            payload = .requestCompleted(completed)
+        }
+    }
+}
