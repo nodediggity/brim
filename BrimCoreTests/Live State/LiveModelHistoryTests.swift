@@ -38,6 +38,17 @@ final class LiveModelHistoryTests: XCTestCase {
         XCTAssertEqual(sut.restored.unreadable, 0)
     }
 
+    func test_restore_runsOnlyOnce() async {
+        let (sut, store, _) = makeSUT()
+        store.stub { $0.retrieval = .success(StoredEvents(events: [makeEvent(makeRequestStarted("s1", "r1"), timestamp: nowMs)])) }
+
+        await sut.restore()
+        await sut.restore()
+
+        XCTAssertEqual(sut.aggregator.mostRecentlyActive?.requests.count, 1)
+        XCTAssertEqual(store.messages.filter { if case .retrieve = $0 { true } else { false } }.count, 1)
+    }
+
     func test_restore_withoutAHistoryRestoresNothing() async {
         let view = MenuBarGlyphViewSpy()
         let failures = StoreFailureSpy()

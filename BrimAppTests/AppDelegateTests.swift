@@ -210,6 +210,14 @@ struct AppDelegateTests {
         #expect(LiveComposer.eventStoreURL(environment: ["SIGNAL_EVENTS_DIR": "/tmp/run"], applicationSupport: applicationSupport).path
             == "/tmp/run/events.sqlite")
     }
+
+    @Test("A relative SIGNAL_EVENTS_DIR is taken from the home directory, the app's container in the sandbox")
+    func relativeEventsDirectory() {
+        let home = URL(fileURLWithPath: "/Users/someone/Library/Containers/brim/Data", isDirectory: true)
+
+        #expect(LiveComposer.eventStoreURL(environment: ["SIGNAL_EVENTS_DIR": "tmp/run"], home: home).path
+            == "/Users/someone/Library/Containers/brim/Data/tmp/run/events.sqlite")
+    }
 }
 
 // MARK: - Helpers

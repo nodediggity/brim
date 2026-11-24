@@ -26,6 +26,7 @@ public final class LiveModel {
     private let makeDemo: @MainActor () -> any EventSource
     private var shownGlyph: MenuBarGlyph?
     private var started = false
+    private var restoreStarted = false
     private var demo: (any EventSource)?
     /// Each consumed source, kept alive here since nothing else need hold it, with its tasks: those reading its
     /// streams, and the one starting it.
@@ -80,9 +81,11 @@ public final class LiveModel {
         if demo { startDemo() }
     }
 
-    /// Applies retention, then applies the history's last day of events without saving them again. The app calls it once, before starting any live source.
+    /// Applies retention, then applies the history's last day of events without saving them again. The app calls it
+    /// before starting any live source; only the first call does anything.
     public func restore() async {
-        guard let history else { return }
+        guard !restoreStarted, let history else { return }
+        restoreStarted = true
         do {
             let stored = try await history.restore(retentionDays: retentionDays)
             stored.events.forEach(apply)
