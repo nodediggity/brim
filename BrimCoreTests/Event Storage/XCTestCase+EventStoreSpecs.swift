@@ -51,6 +51,42 @@ extension EventStoreSpecs where Self: XCTestCase {
 
         XCTAssertEqual(try sut.retrieve(since: 0), StoredEvents(events: [first, second, third]), file: file, line: line)
     }
+
+    func assertThatDeleteEventsBeforeHasNoEffectOnEmptyStore(on sut: EventStore, file: StaticString = #filePath, line: UInt = #line) throws {
+        try sut.deleteEvents(before: 1_000)
+
+        XCTAssertEqual(try sut.retrieve(since: 0), StoredEvents(events: []), file: file, line: line)
+    }
+
+    func assertThatDeleteEventsBeforeDeletesOnlyEventsBeforeTheGivenTime(on sut: EventStore, file: StaticString = #filePath, line: UInt = #line) throws {
+        let late = makeEvent(makeSessionStarted("4242-1"), timestamp: 1_000.5)
+        let early = makeEvent(makeRequestCompleted("4242-1", "4242-1-1", text: .init(prompt: "Hi")), timestamp: 999.5)
+        let atTime = makeEvent(makeRequestCompleted("4242-1", "4242-1-2", text: .init(prompt: "Hello")), timestamp: 1_000)
+        try sut.insert([late, early, atTime])
+
+        try sut.deleteEvents(before: 1_000)
+
+        XCTAssertEqual(try sut.retrieve(since: 0), StoredEvents(events: [late, atTime]), file: file, line: line)
+    }
+
+    func assertThatDeleteAllHasNoEffectOnEmptyStore(on sut: EventStore, file: StaticString = #filePath, line: UInt = #line) throws {
+        try sut.deleteAll()
+
+        XCTAssertEqual(try sut.retrieve(since: 0), StoredEvents(events: []), file: file, line: line)
+    }
+
+    func assertThatDeleteAllLeavesTheStoreEmptyAndUsable(on sut: EventStore, file: StaticString = #filePath, line: UInt = #line) throws {
+        try sut.insert(storedEventsOfEveryKind())
+
+        try sut.deleteAll()
+        XCTAssertEqual(try sut.retrieve(since: 0), StoredEvents(events: []), "after deleting", file: file, line: line)
+
+        let first = makeEvent(makeSessionStarted("4242-2"), timestamp: 2_000)
+        let second = makeEvent(makeSessionStarted("4242-3"), timestamp: 1_000)
+        try sut.insert([first])
+        try sut.insert([second])
+        XCTAssertEqual(try sut.retrieve(since: 0), StoredEvents(events: [first, second]), "after inserting again", file: file, line: line)
+    }
 }
 
 /// Events of every known type, out of timestamp order, with and without captured text, from more than one source and process.

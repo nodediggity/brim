@@ -6,4 +6,9 @@ protocol EventStoreSpecs {
     func test_retrieve_deliversOnlyEventsAtOrAfterTheGivenTime() throws
     func test_retrieve_hasNoSideEffectsOnNonEmptyStore() throws
     func test_insert_keepsEventsAfterThoseAlreadyStored() throws
+
+    func test_deleteEventsBefore_hasNoEffectOnEmptyStore() throws
+    func test_deleteEventsBefore_deletesOnlyEventsBeforeTheGivenTime() throws
+    func test_deleteAll_hasNoEffectOnEmptyStore() throws
+    func test_deleteAll_leavesTheStoreEmptyAndUsable() throws
 }

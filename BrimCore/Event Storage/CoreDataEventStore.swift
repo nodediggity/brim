@@ -50,4 +50,26 @@ public final class CoreDataEventStore: EventStore, @unchecked Sendable {
             return StoredEvents(events: events, unreadable: managed.count - events.count)
         }
     }
+
+    public func deleteEvents(before timestamp: Double) throws {
+        try delete(before: timestamp)
+    }
+
+    public func deleteAll() throws {
+        try delete(before: nil)
+    }
+
+    /// Deletes the events before `timestamp`, or every event when it is `nil`, each with its text.
+    private func delete(before timestamp: Double?) throws {
+        try context.performAndWait {
+            do {
+                try context.fetch(ManagedEvent.fetchRequest(before: timestamp)).forEach(context.delete)
+                try context.save()
+            } catch {
+                context.rollback()
+                throw error
+            }
+            context.reset()
+        }
+    }
 }

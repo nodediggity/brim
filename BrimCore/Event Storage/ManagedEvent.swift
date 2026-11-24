@@ -59,6 +59,14 @@ extension ManagedEvent {
         return request
     }
 
+    /// Events with a timestamp before `timestamp`, or every event when it is `nil`.
+    static func fetchRequest(before timestamp: Double?) -> NSFetchRequest<ManagedEvent> {
+        let request = NSFetchRequest<ManagedEvent>(entityName: entity().name!)
+        request.predicate = timestamp.map { NSPredicate(format: "%K < %lf", #keyPath(ManagedEvent.timestamp), $0) }
+        request.includesPropertyValues = false
+        return request
+    }
+
     /// The highest sequence stored, or 0 when there is none.
     static func lastSequence(in context: NSManagedObjectContext) throws -> Int64 {
         let request = NSFetchRequest<ManagedEvent>(entityName: entity().name!)

@@ -26,6 +26,22 @@ final class CoreDataEventStoreTests: XCTestCase, EventStoreSpecs {
         try assertThatInsertKeepsEventsAfterThoseAlreadyStored(on: makeSUT())
     }
 
+    func test_deleteEventsBefore_hasNoEffectOnEmptyStore() throws {
+        try assertThatDeleteEventsBeforeHasNoEffectOnEmptyStore(on: makeSUT())
+    }
+
+    func test_deleteEventsBefore_deletesOnlyEventsBeforeTheGivenTime() throws {
+        try assertThatDeleteEventsBeforeDeletesOnlyEventsBeforeTheGivenTime(on: makeSUT())
+    }
+
+    func test_deleteAll_hasNoEffectOnEmptyStore() throws {
+        try assertThatDeleteAllHasNoEffectOnEmptyStore(on: makeSUT())
+    }
+
+    func test_deleteAll_leavesTheStoreEmptyAndUsable() throws {
+        try assertThatDeleteAllLeavesTheStoreEmptyAndUsable(on: makeSUT())
+    }
+
     func test_retrieve_deliversEventsStoredByAnotherInstanceOnTheSameFile() throws {
         let url = try makeStoreURL()
         let first = makeEvent(makeSessionStarted("4242-1"), timestamp: 2_000)
