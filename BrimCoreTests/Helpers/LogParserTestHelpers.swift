@@ -67,3 +67,12 @@ func instrumentLine(
 func contextSizeLine(_ message: String, pid: Int = 100, category: String = "TokenGenerator") -> String {
     logLine(subsystem: "com.apple.tokengenerationcore", category: category, message: message, pid: pid)
 }
+
+/// An iOS 26 `PromptCompletion` signpost, `milliseconds` after `logBaseTime`.
+func signpostLine(
+    _ type: String?, message: String = "SessionID=SESSION-1 RequestID=REQUEST-1", pid: Int = 100, at milliseconds: Int = 0
+) -> String {
+    logLine(
+        category: "session", message: message, pid: pid, timestamp: logTime(milliseconds),
+        signpostName: "PromptCompletion", signpostType: type)
+}

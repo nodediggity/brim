@@ -55,6 +55,8 @@ public struct FoundationModelsLogParser: Sendable {
             process: entry.processImagePath.flatMap { $0.split(separator: "/").last.map(String.init) })
         let payloads = switch (entry.subsystem, entry.category) {
         case (Self.foundationModels, "Instrument"): instrumentPayloads(message, at: timestamp, pid: pid)
+        case (Self.foundationModels, "session") where entry.signpostName == "PromptCompletion":
+            promptCompletionPayloads(message, type: entry.signpostType, at: timestamp, pid: pid)
         case (Self.tokenGenerationCore, _): rememberContextSize(message, pid: pid)
         default: [Event.Payload]()
         }
@@ -101,6 +103,29 @@ public struct FoundationModelsLogParser: Sendable {
         }
     }
 
+    /// `SessionID=<session> RequestID=<request>`, the only per-request data iOS 26 logs.
+    private mutating func promptCompletionPayloads(_ message: String, type: String?, at timestamp: Double, pid: Int) -> [Event.Payload] {
+        var fields: [Substring: String] = [:]
+        for field in message.split(separator: " ") {
+            let parts = field.split(separator: "=", maxSplits: 1)
+            if parts.count == 2, fields[parts[0]] == nil { fields[parts[0]] = String(parts[1]) }
+        }
+        guard let session = fields["SessionID"].map(SessionID.init(rawValue:)), let request = fields["RequestID"].map(RequestID.init(rawValue:))
+        else { return [] }
+        let key = PendingKey(pid: pid, request: request)
+
+        switch type {
+        case "begin":
+            remember(key) { $0.startedAt = timestamp }
+            return [.requestStarted(Event.RequestStarted(session: session, request: request))]
+        case "end":
+            return [.requestCompleted(Event.RequestCompleted(
+                session: session, request: request, timing: finish(key, at: timestamp), contextSize: contextSize(for: pid)))]
+        default:
+            return []
+        }
+    }
+
     private static func reportsOverflow(_ error: String) -> Bool {
         let error = error.lowercased()
         return error.contains("context size") || error.contains("context window")
@@ -141,6 +166,8 @@ private struct LogLine: Decodable {
     var subsystem: String?
     var category: String?
     var eventMessage: String?
+    var signpostName: String?
+    var signpostType: String?
 }
 
 private struct InstrumentBody: Decodable {
