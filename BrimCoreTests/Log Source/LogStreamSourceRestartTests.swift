@@ -34,8 +34,23 @@ final class LogStreamSourceRestartTests: XCTestCase {
         }
 
         XCTAssertEqual(backoff.recorded, [.seconds(1), .seconds(2), .seconds(4)])
-        let health = await collect(7, from: sut.healthUpdates, timeout: .milliseconds(100))
-        XCTAssertEqual(health, [.running, .reconnecting(attempt: 1), .running, .reconnecting(attempt: 2), .running, .reconnecting(attempt: 3), .running])
+        let health = await collect(4, from: sut.healthUpdates, timeout: .milliseconds(100))
+        XCTAssertEqual(health, [.running, .reconnecting(attempt: 1), .reconnecting(attempt: 2), .reconnecting(attempt: 3)])
+    }
+
+    func test_aRestartedStream_staysReconnectingUntilItsFirstLine() async {
+        let (sut, updates, lines, _, _) = makeSUT()
+        await startStreaming(sut, updates, lines, udids: ["A"])
+
+        lines.finish(stream: 0)
+        await assertEventually { lines.opened.count == 2 }
+        var health = await sut.health
+        XCTAssertEqual(health, .reconnecting(attempt: 1))
+
+        lines.send(logLine(subsystem: "com.example", message: "anything"), toStream: 1)
+        await assertEventually { await sut.health == .running }
+        health = await sut.health
+        XCTAssertEqual(health, .running)
     }
 
     func test_aRunOf10SecondsOrMore_startsTheAttemptsAgain() async {
@@ -133,5 +148,12 @@ final class LogStreamSourceRestartTests: XCTestCase {
     private func assertEventually(_ condition: @Sendable () -> Bool, file: StaticString = #filePath, line: UInt = #line) async {
         let met = await eventually(condition)
         XCTAssertTrue(met, "condition not met within a second", file: file, line: line)
+    }
+
+    private func assertEventually(_ condition: () async -> Bool, file: StaticString = #filePath, line: UInt = #line) async {
+        let deadline = ContinuousClock.now + .seconds(1)
+        while await !condition(), ContinuousClock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
     }
 }

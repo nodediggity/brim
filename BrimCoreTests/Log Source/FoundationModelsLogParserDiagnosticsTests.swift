@@ -104,4 +104,19 @@ final class FoundationModelsLogParserDiagnosticsTests: XCTestCase {
         XCTAssertEqual(sut.diagnostics.modelLinesRead, 0)
         XCTAssertEqual(sut.diagnostics.linesRead, 6)
     }
+
+    func test_modelLinesDecoded_countsTheModelLinesThatDecodeWhetherOrNotTheyGiveEvents() {
+        var sut = makeLogParser()
+
+        _ = sut.parse(line: instrumentLine("request_start"))
+        _ = sut.parse(line: logLine(message: "no separator"))
+        _ = sut.parse(line: logLine(category: "session", message: "SessionID=S", signpostName: "ToolCalling", signpostType: "begin"))
+        _ = sut.parse(line: logLine(pid: nil))
+        _ = sut.parse(line: logLine(timestamp: "2026-10-11T17:44:44Z"))
+        _ = sut.parse(line: contextSizeLine("Fetched context size: 4096"))
+        _ = sut.parse(line: "Filtering the log data using \"subsystem == \"com.apple.FoundationModels\" AND category IN {\"Instrument\", \"session\"}\"")
+
+        XCTAssertEqual(sut.diagnostics.modelLinesDecoded, 3)
+        XCTAssertEqual(sut.diagnostics.modelLinesRead, 6)
+    }
 }

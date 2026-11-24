@@ -14,6 +14,8 @@ public struct FoundationModelsLogParser: Sendable {
         /// Lines naming the Foundation Models subsystem with its `Instrument` or `session` category, read from the
         /// raw text, so they are counted even when a change to the log's format stops them decoding.
         public var modelLinesRead = 0
+        /// The model lines that decoded, whether or not they gave events.
+        public var modelLinesDecoded = 0
     }
 
     public private(set) var diagnostics = Diagnostics()
@@ -48,7 +50,8 @@ public struct FoundationModelsLogParser: Sendable {
 
     public mutating func parse(line: String) -> [Event] {
         diagnostics.linesRead += 1
-        if line.contains(Self.foundationModels), line.contains(#""Instrument""#) || line.contains(#""session""#) {
+        let isModelLine = line.contains(Self.foundationModels) && (line.contains(#""Instrument""#) || line.contains(#""session""#))
+        if isModelLine {
             diagnostics.modelLinesRead += 1
         }
         // Every line worth decoding names one of the two subsystems, so most lines are skipped without decoding.
@@ -58,6 +61,9 @@ public struct FoundationModelsLogParser: Sendable {
               let timestamp = entry.timestamp.flatMap(LogTimestamp.milliseconds),
               let message = entry.eventMessage
         else { return [] }
+        if isModelLine {
+            diagnostics.modelLinesDecoded += 1
+        }
 
         let payloads = switch (entry.subsystem, entry.category) {
         case (Self.foundationModels, "Instrument"): instrumentPayloads(message, at: timestamp, pid: pid)

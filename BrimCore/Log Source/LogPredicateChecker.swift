@@ -24,16 +24,21 @@ public struct LogPredicateChecker: Sendable {
         self.run = run
     }
 
-    /// No predicate, or the default, needs no check.
-    public func check(_ text: String) async -> Outcome {
+    /// No predicate, or the default, needs no check. Throws only when cancelled.
+    public func check(_ text: String) async throws(CancellationError) -> Outcome {
         guard let predicate = LogStreamCommand.override(for: text) else { return .accepted }
         do {
             guard let booted = try await devices().sortedForListing().first(where: \.isBooted) else { return .noSimulatorBooted }
             try await run(LogStreamCommand.checkArguments(udid: booted.udid, predicate: predicate))
             return .accepted
-        } catch let exit as ProcessRunner.NonZeroExit {
-            return .rejected(reason: exit.standardError.trimmingCharacters(in: .whitespacesAndNewlines))
         } catch {
+            // Cancelling ends log show, which may then exit by signal rather than throw a cancellation.
+            if Task.isCancelled {
+                throw CancellationError()
+            }
+            if let exit = error as? ProcessRunner.NonZeroExit {
+                return .rejected(reason: exit.standardError.trimmingCharacters(in: .whitespacesAndNewlines))
+            }
             return .notChecked(reason: error.localizedDescription)
         }
     }

@@ -29,11 +29,32 @@ final class LogStreamSourceHealthTests: XCTestCase {
         let (sut, updates, lines) = makeSUT()
         await startStreaming(sut, updates, lines, udids: ["A"])
 
+        lines.send(logLine(message: "odd"), toStream: 0)
+
+        await assertHealth(sut, .degraded(.unrecognisedLogLines(count: 1, last: "odd")))
+    }
+
+    func test_unrecognisedLines_updateTheCountAtMostOnceASecond() async throws {
+        let (sut, updates, lines, clock) = makeSUTWithClock()
+        await startStreaming(sut, updates, lines, udids: ["A"])
         lines.send(logLine(message: "first odd"), toStream: 0)
         await assertHealth(sut, .degraded(.unrecognisedLogLines(count: 1, last: "first odd")))
-        lines.send(logLine(message: "second odd"), toStream: 0)
 
-        await assertHealth(sut, .degraded(.unrecognisedLogLines(count: 2, last: "second odd")))
+        clock.advance(by: .milliseconds(999))
+        lines.send(logLine(message: "second odd"), toStream: 0)
+        try await Task.sleep(for: .milliseconds(50))
+        var health = await sut.health
+        XCTAssertEqual(health, .degraded(.unrecognisedLogLines(count: 1, last: "first odd")))
+
+        clock.advance(by: .milliseconds(1))
+        lines.send(logLine(message: "third odd"), toStream: 0)
+        await assertHealth(sut, .degraded(.unrecognisedLogLines(count: 3, last: "third odd")))
+        lines.send(instrumentLine("request_start"), toStream: 0)
+        await assertHealth(sut, .running)
+        lines.send(logLine(message: "fourth odd"), toStream: 0)
+        await assertHealth(sut, .degraded(.unrecognisedLogLines(count: 4, last: "fourth odd")))
+        health = await sut.health
+        XCTAssertEqual(health, .degraded(.unrecognisedLogLines(count: 4, last: "fourth odd")))
     }
 
     func test_aDegradedStream_recoversWhenItNextGivesAnEvent() async {
@@ -87,6 +108,19 @@ final class LogStreamSourceHealthTests: XCTestCase {
         XCTAssertEqual(health, .running, "the stream has given an event, so its format is understood")
     }
 
+    func test_modelLinesThatDecodeWithoutAnEvent_doNotCountTowardsAFormatNotUnderstood() async throws {
+        let (sut, updates, lines) = makeSUT()
+        await startStreaming(sut, updates, lines, udids: ["A"])
+
+        for _ in 0..<25 {
+            lines.send(logLine(category: "session", message: "SessionID=S", signpostName: "ToolCalling", signpostType: "begin"), toStream: 0)
+        }
+        try await Task.sleep(for: .milliseconds(50))
+
+        let health = await sut.health
+        XCTAssertEqual(health, .running)
+    }
+
     func test_contextSizeLines_doNotCountTowardsAFormatNotUnderstood() async throws {
         let (sut, updates, lines) = makeSUT()
         await startStreaming(sut, updates, lines, udids: ["A"])
@@ -108,7 +142,7 @@ final class LogStreamSourceHealthTests: XCTestCase {
 
         lines.finish(stream: 0)
 
-        await assertHealth(sut, .running)
+        await assertHealth(sut, .reconnecting(attempt: 1))
         XCTAssertEqual(lines.opened.count, 2)
     }
 
@@ -146,6 +180,15 @@ final class LogStreamSourceHealthTests: XCTestCase {
         let sut = makeLogStreamSource(updates: updates, lines: lines, backoff: BackoffRecorder(returningAtOnce: backoffsReturningAtOnce))
         trackForMemoryLeaks(sut)
         return (sut, updates, lines)
+    }
+
+    private func makeSUTWithClock() -> (LogStreamSource, DeviceUpdatesStub, LogLinesStub, ClockStub) {
+        let updates = DeviceUpdatesStub()
+        let lines = LogLinesStub()
+        let clock = ClockStub()
+        let sut = makeLogStreamSource(updates: updates, lines: lines, clock: clock)
+        trackForMemoryLeaks(sut)
+        return (sut, updates, lines, clock)
     }
 
     private func startStreaming(_ sut: LogStreamSource, _ updates: DeviceUpdatesStub, _ lines: LogLinesStub, udids: [String]) async {

@@ -129,6 +129,16 @@ final class LogStreamSourceTests: XCTestCase {
         XCTAssertEqual(lines.opened.count, 1)
     }
 
+    func test_start_whileRunning_reportsNoIdleInBetween() async {
+        let (sut, _, _) = makeSUT()
+
+        await sut.start()
+        await sut.start()
+
+        let health = await collect(3, from: sut.healthUpdates, timeout: .milliseconds(50))
+        XCTAssertEqual(health, [.running])
+    }
+
     func test_start_whileRunningStartsAfresh() async {
         let (sut, updates, lines) = makeSUT()
         await sut.start()

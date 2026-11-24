@@ -42,8 +42,10 @@ public actor LogStreamSource: EventSource {
         var problem: SourceHealth.Problem?
     }
 
-    /// Model lines a stream reads without any giving an event before its log's format counts as not understood.
+    /// Model lines a stream reads without any decoding before its log's format counts as not understood.
     private static let silentLossAfter = 20
+    /// How often a stream reports its unrecognised lines' count as it grows.
+    private static let unrecognisedReportInterval: Duration = .seconds(1)
 
     /// - Parameters:
     ///   - bundleIdentifier: The bundle identifier for an executable's path, when it can be found.
@@ -71,9 +73,9 @@ public actor LogStreamSource: EventSource {
         healthContinuation.finish()
     }
 
-    /// Follows the simulators afresh, stopping what was running first.
+    /// Follows the simulators afresh, stopping what was running first without reporting idle in between.
     public func start() {
-        stop()
+        tearDown()
         setHealth(.running)
         let updates = deviceUpdates()
         following = Task { [weak self] in
@@ -84,13 +86,17 @@ public actor LogStreamSource: EventSource {
     }
 
     public func stop() {
+        tearDown()
+        setHealth(.idle)
+    }
+
+    private func tearDown() {
         following?.cancel()
         following = nil
         streams.values.forEach { $0.cancel() }
         streams = [:]
         states = [:]
         discoveryProblem = nil
-        setHealth(.idle)
     }
 
     private func setHealth(_ health: SourceHealth) {
@@ -146,8 +152,15 @@ public actor LogStreamSource: EventSource {
                 let started = now()
                 var parser = FoundationModelsLogParser(udid: udid, bundleIdentifier: bundleIdentifier)
                 var problem: SourceHealth.Problem?
+                var reportedAt = started
+                // A restarted stream stays reconnecting until it shows it works by giving a line.
+                var awaitingFirstLine = attempt > 0
                 do {
                     for try await line in lines(udid, predicate) {
+                        if awaitingFirstLine {
+                            awaitingFirstLine = false
+                            await self?.record(attempt: 0, for: udid)
+                        }
                         parser.hostContextSize = hostContextSize.value.withLock { $0 }
                         let unrecognised = parser.diagnostics.unrecognisedLines
                         let events = parser.parse(line: line)
@@ -156,8 +169,12 @@ public actor LogStreamSource: EventSource {
                             await self?.deliver(events)
                         }
                         if found != problem {
+                            let isCountGrowing = Self.isUnrecognised(found) && Self.isUnrecognised(problem)
                             problem = found
-                            await self?.record(problem, for: udid)
+                            if !isCountGrowing || now() - reportedAt >= Self.unrecognisedReportInterval {
+                                reportedAt = now()
+                                await self?.record(problem, for: udid)
+                            }
                         }
                     }
                 } catch {}
@@ -168,13 +185,12 @@ public actor LogStreamSource: EventSource {
                 } catch {
                     return
                 }
-                await self?.record(attempt: 0, for: udid)
             }
         }
     }
 
     /// A line that gives an event clears the stream's problem, as the log still parses; an unrecognised line, or
-    /// enough model lines without any event, sets one.
+    /// enough model lines without any decoding, sets one.
     private static func problem(
         after diagnostics: FoundationModelsLogParser.Diagnostics, gaveEvents: Bool, unrecognisedBefore: Int, current: SourceHealth.Problem?
     ) -> SourceHealth.Problem? {
@@ -184,10 +200,14 @@ public actor LogStreamSource: EventSource {
         if diagnostics.unrecognisedLines > unrecognisedBefore {
             return .unrecognisedLogLines(count: diagnostics.unrecognisedLines, last: diagnostics.lastUnrecognised ?? "")
         }
-        if current == nil, diagnostics.linesUsed == 0, diagnostics.modelLinesRead >= silentLossAfter {
+        if current == nil, diagnostics.modelLinesDecoded == 0, diagnostics.modelLinesRead >= silentLossAfter {
             return .logFormatNotUnderstood
         }
         return current
+    }
+
+    private static func isUnrecognised(_ problem: SourceHealth.Problem?) -> Bool {
+        if case .unrecognisedLogLines = problem { true } else { false }
     }
 
     /// The stream starts again with a new parser, so its problem goes with the old one.
