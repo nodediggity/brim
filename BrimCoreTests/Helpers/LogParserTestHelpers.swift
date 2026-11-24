@@ -40,3 +40,25 @@ func makeLogParser(
 ) -> FoundationModelsLogParser {
     FoundationModelsLogParser(udid: udid, bundleIdentifier: bundleIdentifier)
 }
+
+/// The time `logTime(0)` stands for, in event milliseconds.
+let logBaseTime = 1_791_737_084_000.0
+
+/// A log timestamp `milliseconds` after `logBaseTime`, in UTC.
+func logTime(_ milliseconds: Int) -> String {
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: "en_US_POSIX")
+    formatter.timeZone = TimeZone(secondsFromGMT: 0)
+    formatter.dateFormat = "yyyy-MM-dd HH:mm:ss.SSSZ"
+    return formatter.string(from: Date(timeIntervalSince1970: (logBaseTime + Double(milliseconds)) / 1000))
+}
+
+/// An `Instrument` line for one request event, `milliseconds` after `logBaseTime`.
+func instrumentLine(
+    _ event: String, data: [String: Any]? = nil, session: String = "SESSION-1", request: String = "TURN-1",
+    pid: Int = 100, at milliseconds: Int = 0
+) -> String {
+    logLine(
+        message: instrumentMessage(prefix: event == "request_start" ? "REQ" : "RSP", session: session, request: request, event: event, data: data),
+        pid: pid, timestamp: logTime(milliseconds))
+}

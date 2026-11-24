@@ -12,6 +12,20 @@ public struct FoundationModelsLogParser: Sendable {
     public private(set) var diagnostics = Diagnostics()
     private let udid: String
     private let bundleIdentifier: @Sendable (String) -> String?
+    private var pending: [PendingKey: Pending] = [:]
+
+    private struct PendingKey: Hashable {
+        var pid: Int
+        var request: RequestID
+    }
+
+    private struct Pending {
+        var startedAt: Double?
+        var firstResponseAt: Double?
+    }
+
+    /// Bounds the requests remembered when their processes end before they complete.
+    private static let maxPending = 512
 
     /// - Parameters:
     ///   - udid: The simulator the lines come from, stamped on every event.
@@ -36,7 +50,7 @@ public struct FoundationModelsLogParser: Sendable {
             bundleID: entry.processImagePath.flatMap(bundleIdentifier),
             process: entry.processImagePath.flatMap { $0.split(separator: "/").last.map(String.init) })
         let payloads = switch (entry.subsystem, entry.category) {
-        case (Self.foundationModels, "Instrument"): instrumentPayloads(message)
+        case (Self.foundationModels, "Instrument"): instrumentPayloads(message, at: timestamp, pid: pid)
         default: [Event.Payload]()
         }
         if !payloads.isEmpty { diagnostics.linesUsed += 1 }
@@ -47,7 +61,7 @@ public struct FoundationModelsLogParser: Sendable {
     private static let tokenGenerationCore = "com.apple.tokengenerationcore"
 
     /// `REQ|RSP,<event id>,<request id>,<turn id>,<session id>::{"event":…,"data":{…}}`; the turn id is the request.
-    private func instrumentPayloads(_ message: String) -> [Event.Payload] {
+    private mutating func instrumentPayloads(_ message: String, at timestamp: Double, pid: Int) -> [Event.Payload] {
         guard let separator = message.range(of: "::") else { return [] }
         let ids = message[..<separator.lowerBound].split(separator: ",", omittingEmptySubsequences: false)
         guard ids.count == 5,
@@ -55,13 +69,40 @@ public struct FoundationModelsLogParser: Sendable {
         else { return [] }
         let session = SessionID(rawValue: String(ids[4]))
         let request = RequestID(rawValue: String(ids[3]))
+        let key = PendingKey(pid: pid, request: request)
+        let data = body.data ?? [:]
 
         switch body.event {
         case "request_start":
+            remember(key) { $0.startedAt = timestamp }
             return [.requestStarted(Event.RequestStarted(session: session, request: request))]
+        case "response_start":
+            remember(key) { $0.firstResponseAt = $0.firstResponseAt ?? timestamp }
+            return []
+        case "response_complete":
+            var usage = Event.TokenUsage(
+                input: data["consumedTokenCount"]?.count, cached: data["cachedTokenCount"]?.count,
+                output: data["generatedTokenCount"]?.count, exactness: .exact)
+            usage.total = usage.effectiveTotal
+            return [.requestCompleted(Event.RequestCompleted(
+                session: session, request: request, usage: usage, timing: finish(key, at: timestamp)))]
         default:
             return []
         }
+    }
+
+    private mutating func remember(_ key: PendingKey, _ update: (inout Pending) -> Void) {
+        if pending[key] == nil, pending.count >= Self.maxPending,
+           let earliest = pending.min(by: { ($0.value.startedAt ?? 0) < ($1.value.startedAt ?? 0) })?.key {
+            pending[earliest] = nil
+        }
+        update(&pending[key, default: Pending()])
+    }
+
+    /// The request's timing, or nil when its start wasn't seen.
+    private mutating func finish(_ key: PendingKey, at timestamp: Double) -> Event.RequestTiming? {
+        guard let entry = pending.removeValue(forKey: key), let start = entry.startedAt else { return nil }
+        return Event.RequestTiming(durationMs: timestamp - start, ttftMs: entry.firstResponseAt.map { $0 - start })
     }
 }
 
@@ -76,4 +117,32 @@ private struct LogLine: Decodable {
 
 private struct InstrumentBody: Decodable {
     var event: String
+    var data: [String: LooseValue]?
+}
+
+/// A value in an `Instrument` body's data, where the framework logs numbers as strings.
+private enum LooseValue: Decodable {
+    case string(String)
+    case number(Double)
+    case other
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        if let string = try? container.decode(String.self) {
+            self = .string(string)
+        } else if let number = try? container.decode(Double.self) {
+            self = .number(number)
+        } else {
+            self = .other
+        }
+    }
+
+    /// A whole number, written as a string or as a JSON number.
+    var count: Int? {
+        switch self {
+        case let .string(string): Int(string)
+        case let .number(number): Int(exactly: number)
+        case .other: nil
+        }
+    }
 }
