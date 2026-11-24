@@ -37,27 +37,33 @@ public final class ProcessRunner: Sendable {
 
     private let registry = ProcessRegistry()
 
-    public init() {}
+    private let gracePeriod: Duration
+
+    /// - Parameter gracePeriod: How long a child sent SIGTERM has to exit before it is sent SIGKILL.
+    public init(gracePeriod: Duration = .seconds(1)) {
+        self.gracePeriod = gracePeriod
+    }
 
     /// The children started and not yet exited.
     public var runningCount: Int {
         registry.count
     }
 
-    /// Sends SIGTERM to every child still running, without waiting for them or escalating.
+    /// Sends SIGTERM to every child still running and waits for them to exit, for up to the grace period, then sends
+    /// SIGKILL to any still running. Blocks the calling thread meanwhile, so it can be called as the app quits.
     public func terminateAll() {
-        registry.terminateAll()
+        registry.terminateAll(gracePeriod: gracePeriod)
     }
 
     /// Runs a command to the end and gives its standard output. `environment` is merged over Brim's own, the given
-    /// values winning. When `timeout` passes, or the calling task is cancelled, the child is sent SIGTERM and the
-    /// call throws at once, without waiting for the child to end.
+    /// values winning. When `timeout` passes, or the calling task is cancelled, the child is sent SIGTERM, and SIGKILL
+    /// after the grace period if still running; the call throws at once, without waiting for the child to end.
     public func output(
         _ executable: String, _ arguments: [String], environment: [String: String] = [:], timeout: Duration
     ) async throws -> Data {
         try Task.checkCancellation()
         let command = [executable] + arguments
-        let running = try RunningProcess(executable, arguments, environment: environment, capturesStandardError: true, registry: registry)
+        let running = try RunningProcess(executable, arguments, environment: environment, capturesStandardError: true, gracePeriod: gracePeriod, registry: registry)
         return try await withThrowingTaskGroup(of: Data.self) { group in
             group.addTask {
                 try await Self.result(of: running, command: command)
@@ -73,13 +79,13 @@ public final class ProcessRunner: Sendable {
 
     /// Streams a command's standard output a line at a time while it runs, with standard error discarded. The stream
     /// finishes when the child exits, throwing `NonZeroExit` after the last line for a non-zero status. When the
-    /// consumer stops or is cancelled, the child is sent SIGTERM and no error is reported. Lines not yet consumed
-    /// are kept without limit.
+    /// consumer stops or is cancelled, the child is sent SIGTERM, and SIGKILL after the grace period if still running,
+    /// and no error is reported. Lines not yet consumed are kept without limit.
     public func lines(_ executable: String, _ arguments: [String]) -> AsyncThrowingStream<String, any Error> {
         AsyncThrowingStream { continuation in
             let running: RunningProcess
             do {
-                running = try RunningProcess(executable, arguments, environment: [:], capturesStandardError: false, registry: registry)
+                running = try RunningProcess(executable, arguments, environment: [:], capturesStandardError: false, gracePeriod: gracePeriod, registry: registry)
             } catch {
                 continuation.finish(throwing: error)
                 return

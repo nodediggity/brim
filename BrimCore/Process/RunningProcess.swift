@@ -12,6 +12,7 @@ final class RunningProcess: @unchecked Sendable {
     let standardError: AsyncStream<Data>?
     private let process = Process()
     private let termination: AsyncStream<Exit>
+    private let gracePeriod: Duration
 
     struct Exit {
         let status: Int32
@@ -20,8 +21,9 @@ final class RunningProcess: @unchecked Sendable {
 
     init(
         _ executable: String, _ arguments: [String], environment: [String: String], capturesStandardError: Bool,
-        registry: ProcessRegistry
+        gracePeriod: Duration, registry: ProcessRegistry
     ) throws {
+        self.gracePeriod = gracePeriod
         let outputPipe = Pipe()
         let errorPipe = capturesStandardError ? Pipe() : nil
         let (standardOutput, stopOutput) = Self.read(outputPipe)
@@ -70,9 +72,23 @@ final class RunningProcess: @unchecked Sendable {
         return Exit(status: -1, bySignal: false)
     }
 
+    var isRunning: Bool {
+        process.isRunning
+    }
+
+    /// Sends SIGTERM, then SIGKILL if the child is still running once the grace period has passed.
     func terminate() {
+        guard process.isRunning else { return }
+        process.terminate()
+        Task { [self] in
+            try? await Task.sleep(for: gracePeriod)
+            kill()
+        }
+    }
+
+    func kill() {
         if process.isRunning {
-            process.terminate()
+            Darwin.kill(process.processIdentifier, SIGKILL)
         }
     }
 
