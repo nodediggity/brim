@@ -2,10 +2,14 @@ import XCTest
 import BrimCore
 
 final class LogStreamCommandTests: XCTestCase {
-    func test_arguments_streamTheSimulatorsLogThroughThePredicate() {
+    func test_arguments_streamTheSimulatorsLogThroughAShellThatEndsItWhenStandardInputCloses() {
         XCTAssertEqual(
             LogStreamCommand.arguments(udid: "A1B2", predicate: "subsystem == \"x\""),
-            ["spawn", "A1B2", "log", "stream", "--style", "ndjson", "--level", "info", "--signpost", "--predicate", "subsystem == \"x\""])
+            [
+                "spawn", "A1B2", "/bin/sh", "-c",
+                #"exec 3<&0; DYLD_ROOT_PATH="$SIMULATOR_ROOT" log stream --style ndjson --level info --signpost --predicate "$1" & L=$!; (read _ <&3; kill $L) >/dev/null 2>&1 & wait $L"#,
+                "sh", "subsystem == \"x\"",
+            ])
     }
 
     func test_defaultPredicate_selectsTheFoundationModelsLinesAndTheContextSize() {
