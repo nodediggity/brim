@@ -4,7 +4,7 @@ import BrimCore
 @MainActor
 final class LogStreamSourcePredicateTests: XCTestCase {
     func test_setPredicateOverride_whileRunning_restartsEveryStreamWithTheNewPredicate() async {
-        let (sut, updates, lines, _) = makeSUT()
+        let (sut, updates, lines, _, _) = makeLogStreamSource(backoffsReturningAtOnce: .max)
         await startStreaming(sut, updates, lines, udids: ["A", "B"])
 
         await sut.setPredicateOverride("category == \"x\"")
@@ -15,7 +15,7 @@ final class LogStreamSourcePredicateTests: XCTestCase {
     }
 
     func test_setPredicateOverride_startsAWaitingStreamAtOnceWithItsAttemptsFromOne() async {
-        let (sut, updates, lines, backoff) = makeSUT(backoffsReturningAtOnce: 0)
+        let (sut, updates, lines, backoff, _) = makeLogStreamSource()
         await startStreaming(sut, updates, lines, udids: ["A"])
         lines.finish(stream: 0)
         await assertEventually { backoff.recorded.count == 1 }
@@ -31,7 +31,7 @@ final class LogStreamSourcePredicateTests: XCTestCase {
     }
 
     func test_setPredicateOverride_withThePredicateInEffect_changesNothing() async throws {
-        let (sut, updates, lines, _) = makeSUT()
+        let (sut, updates, lines, _, _) = makeLogStreamSource(backoffsReturningAtOnce: .max)
         await startStreaming(sut, updates, lines, udids: ["A"])
 
         await sut.setPredicateOverride(nil)
@@ -44,7 +44,7 @@ final class LogStreamSourcePredicateTests: XCTestCase {
     }
 
     func test_setPredicateOverride_whileIdle_isUsedOnStart() async {
-        let (sut, updates, lines, _) = makeSUT()
+        let (sut, updates, lines, _, _) = makeLogStreamSource(backoffsReturningAtOnce: .max)
 
         await sut.setPredicateOverride(" category == \"x\" ")
         let health = await sut.health
@@ -55,7 +55,7 @@ final class LogStreamSourcePredicateTests: XCTestCase {
     }
 
     func test_setPredicateOverride_backToNone_usesTheDefault() async {
-        let (sut, updates, lines, _) = makeSUT()
+        let (sut, updates, lines, _, _) = makeLogStreamSource(backoffsReturningAtOnce: .max)
         await sut.setPredicateOverride("category == \"x\"")
         await startStreaming(sut, updates, lines, udids: ["A"])
 
@@ -65,25 +65,4 @@ final class LogStreamSourcePredicateTests: XCTestCase {
         XCTAssertEqual(lines.opened.last?.predicate, LogStreamCommand.defaultPredicate)
     }
 
-    // MARK: - Helpers
-
-    private func makeSUT(backoffsReturningAtOnce: Int = .max) -> (LogStreamSource, DeviceUpdatesStub, LogLinesStub, BackoffRecorder) {
-        let updates = DeviceUpdatesStub()
-        let lines = LogLinesStub()
-        let backoff = BackoffRecorder(returningAtOnce: backoffsReturningAtOnce)
-        let sut = makeLogStreamSource(updates: updates, lines: lines, backoff: backoff)
-        trackForMemoryLeaks(sut)
-        return (sut, updates, lines, backoff)
     }
-
-    private func startStreaming(_ sut: LogStreamSource, _ updates: DeviceUpdatesStub, _ lines: LogLinesStub, udids: [String]) async {
-        await sut.start()
-        updates.send(udids.map { makeDevice(udid: $0, state: "Booted") })
-        await assertEventually { lines.opened.count == udids.count }
-    }
-
-    private func assertEventually(_ condition: @Sendable () -> Bool, file: StaticString = #filePath, line: UInt = #line) async {
-        let met = await eventually(condition)
-        XCTAssertTrue(met, "condition not met within a second", file: file, line: line)
-    }
-}

@@ -16,7 +16,7 @@ final class LogPredicateCheckerTests: XCTestCase {
     }
 
     func test_check_acceptsNoPredicateOrTheDefaultWithoutRunningAnything() async throws {
-        let sut = makeSUT(devices: { XCTFail("listed simulators"); return [] }, run: { _ in XCTFail("ran a check") })
+        let sut = LogPredicateChecker(devices: { XCTFail("listed simulators"); return [] }, run: { _ in XCTFail("ran a check") })
 
         for text in ["", "  ", LogStreamCommand.defaultPredicate] {
             let outcome = try await sut.check(text)
@@ -43,7 +43,7 @@ final class LogPredicateCheckerTests: XCTestCase {
     }
 
     func test_check_isNotCheckedWhenTheSimulatorsCannotBeListed() async throws {
-        let sut = makeSUT(devices: { throw NSError(domain: "test", code: 1, userInfo: [NSLocalizedDescriptionKey: "simctl hung"]) }, run: { _ in XCTFail("ran a check") })
+        let sut = LogPredicateChecker(devices: { throw NSError(domain: "test", code: 1, userInfo: [NSLocalizedDescriptionKey: "simctl hung"]) }, run: { _ in XCTFail("ran a check") })
 
         let outcome = try await sut.check("category == \"x\"")
 
@@ -88,12 +88,6 @@ final class LogPredicateCheckerTests: XCTestCase {
     }
 
     private func makeSUT(devices: [SimulatorDevice], run: @escaping @Sendable ([String]) async throws -> Void) -> LogPredicateChecker {
-        makeSUT(devices: { devices }, run: run)
-    }
-
-    private func makeSUT(
-        devices: @escaping @Sendable () async throws -> [SimulatorDevice], run: @escaping @Sendable ([String]) async throws -> Void
-    ) -> LogPredicateChecker {
-        LogPredicateChecker(devices: devices, run: run)
+        LogPredicateChecker(devices: { devices }, run: run)
     }
 }

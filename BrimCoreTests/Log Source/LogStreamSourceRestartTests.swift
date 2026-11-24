@@ -4,7 +4,7 @@ import BrimCore
 @MainActor
 final class LogStreamSourceRestartTests: XCTestCase {
     func test_anEndedStream_startsAgainAfterTheFirstBackoff() async {
-        let (sut, updates, lines, backoff, _) = makeSUT()
+        let (sut, updates, lines, backoff, _) = makeLogStreamSource(backoffsReturningAtOnce: .max)
         await startStreaming(sut, updates, lines, udids: ["A"])
 
         lines.finish(stream: 0)
@@ -15,7 +15,7 @@ final class LogStreamSourceRestartTests: XCTestCase {
     }
 
     func test_aFailedStream_startsAgainTheSameWay() async {
-        let (sut, updates, lines, backoff, _) = makeSUT()
+        let (sut, updates, lines, backoff, _) = makeLogStreamSource(backoffsReturningAtOnce: .max)
         await startStreaming(sut, updates, lines, udids: ["A"])
 
         lines.finish(stream: 0, throwing: anyError())
@@ -25,7 +25,7 @@ final class LogStreamSourceRestartTests: XCTestCase {
     }
 
     func test_shortRuns_backOffLongerEachTimeAndReportTheirAttempt() async {
-        let (sut, updates, lines, backoff, _) = makeSUT()
+        let (sut, updates, lines, backoff, _) = makeLogStreamSource(backoffsReturningAtOnce: .max)
         await startStreaming(sut, updates, lines, udids: ["A"])
 
         for index in 0..<3 {
@@ -39,7 +39,7 @@ final class LogStreamSourceRestartTests: XCTestCase {
     }
 
     func test_aRestartedStream_staysReconnectingUntilItsFirstLine() async {
-        let (sut, updates, lines, _, _) = makeSUT()
+        let (sut, updates, lines, _, _) = makeLogStreamSource(backoffsReturningAtOnce: .max)
         await startStreaming(sut, updates, lines, udids: ["A"])
 
         lines.finish(stream: 0)
@@ -54,7 +54,7 @@ final class LogStreamSourceRestartTests: XCTestCase {
     }
 
     func test_aRunOf10SecondsOrMore_startsTheAttemptsAgain() async {
-        let (sut, updates, lines, backoff, clock) = makeSUT()
+        let (sut, updates, lines, backoff, clock) = makeLogStreamSource(backoffsReturningAtOnce: .max)
         await startStreaming(sut, updates, lines, udids: ["A"])
         lines.finish(stream: 0)
         await assertEventually { lines.opened.count == 2 }
@@ -67,7 +67,7 @@ final class LogStreamSourceRestartTests: XCTestCase {
     }
 
     func test_eachAttempt_parsesWithANewParser() async {
-        let (sut, updates, lines, _, _) = makeSUT()
+        let (sut, updates, lines, _, _) = makeLogStreamSource(backoffsReturningAtOnce: .max)
         await startStreaming(sut, updates, lines, udids: ["A"])
         lines.send(instrumentLine("request_start", at: 0), toStream: 0)
         _ = await collect(1, from: sut.events)
@@ -82,7 +82,7 @@ final class LogStreamSourceRestartTests: XCTestCase {
     }
 
     func test_aSimulatorShutDownWhileItsStreamWaits_isNotStreamedAgain() async throws {
-        let (sut, updates, lines, backoff, _) = makeSUT(backoffsReturningAtOnce: 0)
+        let (sut, updates, lines, backoff, _) = makeLogStreamSource()
         await startStreaming(sut, updates, lines, udids: ["A"])
         lines.finish(stream: 0)
         await assertEventually { backoff.recorded.count == 1 }
@@ -96,7 +96,7 @@ final class LogStreamSourceRestartTests: XCTestCase {
     }
 
     func test_health_isTheHighestAttemptAmongTheStreams() async {
-        let (sut, updates, lines, backoff, _) = makeSUT(backoffsReturningAtOnce: 1)
+        let (sut, updates, lines, backoff, _) = makeLogStreamSource(backoffsReturningAtOnce: 1)
         await startStreaming(sut, updates, lines, udids: ["A", "B"])
         let a = lines.opened.firstIndex { $0.udid == "A" }!
         let b = lines.opened.firstIndex { $0.udid == "B" }!
@@ -114,7 +114,7 @@ final class LogStreamSourceRestartTests: XCTestCase {
     }
 
     func test_stop_whileAStreamWaits_reportsIdleAndOpensNothingMore() async throws {
-        let (sut, updates, lines, backoff, _) = makeSUT(backoffsReturningAtOnce: 0)
+        let (sut, updates, lines, backoff, _) = makeLogStreamSource()
         await startStreaming(sut, updates, lines, udids: ["A"])
         lines.finish(stream: 0)
         await assertEventually { backoff.recorded.count == 1 }
@@ -127,33 +127,4 @@ final class LogStreamSourceRestartTests: XCTestCase {
         XCTAssertEqual(health, .idle)
     }
 
-    // MARK: - Helpers
-
-    private func makeSUT(backoffsReturningAtOnce: Int = .max) -> (LogStreamSource, DeviceUpdatesStub, LogLinesStub, BackoffRecorder, ClockStub) {
-        let updates = DeviceUpdatesStub()
-        let lines = LogLinesStub()
-        let backoff = BackoffRecorder(returningAtOnce: backoffsReturningAtOnce)
-        let clock = ClockStub()
-        let sut = makeLogStreamSource(updates: updates, lines: lines, backoff: backoff, clock: clock)
-        trackForMemoryLeaks(sut)
-        return (sut, updates, lines, backoff, clock)
     }
-
-    private func startStreaming(_ sut: LogStreamSource, _ updates: DeviceUpdatesStub, _ lines: LogLinesStub, udids: [String]) async {
-        await sut.start()
-        updates.send(udids.map { makeDevice(udid: $0, state: "Booted") })
-        await assertEventually { lines.opened.count == udids.count }
-    }
-
-    private func assertEventually(_ condition: @Sendable () -> Bool, file: StaticString = #filePath, line: UInt = #line) async {
-        let met = await eventually(condition)
-        XCTAssertTrue(met, "condition not met within a second", file: file, line: line)
-    }
-
-    private func assertEventually(_ condition: () async -> Bool, file: StaticString = #filePath, line: UInt = #line) async {
-        let deadline = ContinuousClock.now + .seconds(1)
-        while await !condition(), ContinuousClock.now < deadline {
-            try? await Task.sleep(for: .milliseconds(5))
-        }
-    }
-}

@@ -4,7 +4,7 @@ import BrimCore
 @MainActor
 final class LogStreamSourceTests: XCTestCase {
     func test_init_isIdleAndOpensNothing() async {
-        let (sut, updates, lines) = makeSUT()
+        let (sut, updates, lines, _, _) = makeLogStreamSource()
 
         let health = await sut.health
         XCTAssertEqual(health, .idle)
@@ -14,7 +14,7 @@ final class LogStreamSourceTests: XCTestCase {
     }
 
     func test_start_reportsRunningAndFollowsTheDeviceUpdates() async {
-        let (sut, updates, _) = makeSUT()
+        let (sut, updates, _, _, _) = makeLogStreamSource()
 
         await sut.start()
 
@@ -24,7 +24,7 @@ final class LogStreamSourceTests: XCTestCase {
     }
 
     func test_start_streamsEachBootedSimulatorsLogThroughThePredicate() async {
-        let (sut, updates, lines) = makeSUT()
+        let (sut, updates, lines, _, _) = makeLogStreamSource()
         await sut.start()
 
         updates.send([makeDevice(udid: "A", state: "Booted"), makeDevice(udid: "B", state: "Shutdown"), makeDevice(udid: "C", state: "Booted")])
@@ -35,7 +35,7 @@ final class LogStreamSourceTests: XCTestCase {
     }
 
     func test_start_usesThePredicateInEffect() async {
-        let (sut, updates, lines) = makeSUT(predicate: " category == \"x\" ")
+        let (sut, updates, lines, _, _) = makeLogStreamSource(predicate: " category == \"x\" ")
         await sut.start()
 
         updates.send([makeDevice(udid: "A", state: "Booted")])
@@ -45,7 +45,7 @@ final class LogStreamSourceTests: XCTestCase {
     }
 
     func test_deviceUpdates_openOneStreamPerSimulatorWhileItStaysBooted() async throws {
-        let (sut, updates, lines) = makeSUT()
+        let (sut, updates, lines, _, _) = makeLogStreamSource()
         await sut.start()
 
         updates.send([makeDevice(udid: "A", state: "Booted"), makeDevice(udid: "A", state: "Booted")])
@@ -59,7 +59,7 @@ final class LogStreamSourceTests: XCTestCase {
     }
 
     func test_deviceUpdates_stopTheStreamOfASimulatorNoLongerBooted() async throws {
-        let (sut, updates, lines) = makeSUT()
+        let (sut, updates, lines, _, _) = makeLogStreamSource()
         await sut.start()
         updates.send([makeDevice(udid: "A", state: "Booted"), makeDevice(udid: "B", state: "Booted")])
         await assertEventually { lines.opened.count == 2 }
@@ -71,7 +71,7 @@ final class LogStreamSourceTests: XCTestCase {
     }
 
     func test_deviceUpdates_openAStreamAgainForASimulatorBootedAgain() async {
-        let (sut, updates, lines) = makeSUT()
+        let (sut, updates, lines, _, _) = makeLogStreamSource()
         await sut.start()
         updates.send([makeDevice(udid: "A", state: "Booted")])
         await assertEventually { lines.opened.count == 1 }
@@ -85,7 +85,7 @@ final class LogStreamSourceTests: XCTestCase {
     }
 
     func test_events_areTheParsedLinesOfEachSimulatorInOrder() async {
-        let (sut, updates, lines) = makeSUT()
+        let (sut, updates, lines, _, _) = makeLogStreamSource()
         await sut.start()
         updates.send([makeDevice(udid: "A", state: "Booted")])
         await assertEventually { lines.opened.count == 1 }
@@ -101,7 +101,7 @@ final class LogStreamSourceTests: XCTestCase {
     }
 
     func test_stop_endsEveryStreamAndReportsIdle() async {
-        let (sut, updates, lines) = makeSUT()
+        let (sut, updates, lines, _, _) = makeLogStreamSource()
         await sut.start()
         updates.send([makeDevice(udid: "A", state: "Booted"), makeDevice(udid: "B", state: "Booted")])
         await assertEventually { lines.opened.count == 2 }
@@ -114,7 +114,7 @@ final class LogStreamSourceTests: XCTestCase {
     }
 
     func test_stop_deliversNothingMore() async throws {
-        let (sut, updates, lines) = makeSUT()
+        let (sut, updates, lines, _, _) = makeLogStreamSource()
         await sut.start()
         updates.send([makeDevice(udid: "A", state: "Booted")])
         await assertEventually { lines.opened.count == 1 }
@@ -130,7 +130,7 @@ final class LogStreamSourceTests: XCTestCase {
     }
 
     func test_start_whileRunning_reportsNoIdleInBetween() async {
-        let (sut, _, _) = makeSUT()
+        let (sut, _, _, _, _) = makeLogStreamSource()
 
         await sut.start()
         await sut.start()
@@ -140,7 +140,7 @@ final class LogStreamSourceTests: XCTestCase {
     }
 
     func test_start_whileRunningStartsAfresh() async {
-        let (sut, updates, lines) = makeSUT()
+        let (sut, updates, lines, _, _) = makeLogStreamSource()
         await sut.start()
         updates.send([makeDevice(udid: "A", state: "Booted")])
         await assertEventually { lines.opened.count == 1 }
@@ -153,18 +153,4 @@ final class LogStreamSourceTests: XCTestCase {
         await assertEventually { lines.opened.count == 2 }
     }
 
-    // MARK: - Helpers
-
-    private func makeSUT(predicate: String? = nil) -> (LogStreamSource, DeviceUpdatesStub, LogLinesStub) {
-        let updates = DeviceUpdatesStub()
-        let lines = LogLinesStub()
-        let sut = makeLogStreamSource(updates: updates, lines: lines, predicate: predicate)
-        trackForMemoryLeaks(sut)
-        return (sut, updates, lines)
     }
-
-    private func assertEventually(_ condition: @Sendable () -> Bool, file: StaticString = #filePath, line: UInt = #line) async {
-        let met = await eventually(condition)
-        XCTAssertTrue(met, "condition not met within a second", file: file, line: line)
-    }
-}

@@ -4,7 +4,7 @@ import BrimCore
 @MainActor
 final class LogStreamSourceHealthTests: XCTestCase {
     func test_aDiscoveryFailure_failsTheSourceAndKeepsItsStreams() async {
-        let (sut, updates, lines) = makeSUT()
+        let (sut, updates, lines, _, _) = makeLogStreamSource()
         await startStreaming(sut, updates, lines, udids: ["A"])
 
         updates.fail(NSError(domain: "test", code: 1, userInfo: [NSLocalizedDescriptionKey: "simctl hung"]))
@@ -14,7 +14,7 @@ final class LogStreamSourceHealthTests: XCTestCase {
     }
 
     func test_theNextListAfterAFailure_clearsIt() async {
-        let (sut, updates, lines) = makeSUT()
+        let (sut, updates, lines, _, _) = makeLogStreamSource()
         await startStreaming(sut, updates, lines, udids: ["A"])
         updates.fail(anyError())
         await assertHealth(sut, .failed(.simulatorsNotListed(reason: anyError().localizedDescription)))
@@ -26,7 +26,7 @@ final class LogStreamSourceHealthTests: XCTestCase {
     }
 
     func test_anUnrecognisedLine_degradesTheSourceWithTheCountAndTheLastLine() async {
-        let (sut, updates, lines) = makeSUT()
+        let (sut, updates, lines, _, _) = makeLogStreamSource()
         await startStreaming(sut, updates, lines, udids: ["A"])
 
         lines.send(logLine(message: "odd"), toStream: 0)
@@ -35,7 +35,7 @@ final class LogStreamSourceHealthTests: XCTestCase {
     }
 
     func test_unrecognisedLines_updateTheCountAtMostOnceASecond() async throws {
-        let (sut, updates, lines, clock) = makeSUTWithClock()
+        let (sut, updates, lines, _, clock) = makeLogStreamSource()
         await startStreaming(sut, updates, lines, udids: ["A"])
         lines.send(logLine(message: "first odd"), toStream: 0)
         await assertHealth(sut, .degraded(.unrecognisedLogLines(count: 1, last: "first odd")))
@@ -58,7 +58,7 @@ final class LogStreamSourceHealthTests: XCTestCase {
     }
 
     func test_aDegradedStream_recoversWhenItNextGivesAnEvent() async {
-        let (sut, updates, lines) = makeSUT()
+        let (sut, updates, lines, _, _) = makeLogStreamSource()
         await startStreaming(sut, updates, lines, udids: ["A"])
         lines.send(logLine(message: "odd"), toStream: 0)
         await assertHealth(sut, .degraded(.unrecognisedLogLines(count: 1, last: "odd")))
@@ -71,7 +71,7 @@ final class LogStreamSourceHealthTests: XCTestCase {
     }
 
     func test_linesTheParserIgnores_doNotDegradeTheSource() async throws {
-        let (sut, updates, lines) = makeSUT()
+        let (sut, updates, lines, _, _) = makeLogStreamSource()
         await startStreaming(sut, updates, lines, udids: ["A"])
 
         lines.send("Filtering the log data using \"subsystem == \\\"x\\\"\"", toStream: 0)
@@ -84,7 +84,7 @@ final class LogStreamSourceHealthTests: XCTestCase {
     }
 
     func test_20ModelLinesWithoutAnEvent_degradeTheSourceAsAFormatNotUnderstood() async throws {
-        let (sut, updates, lines) = makeSUT()
+        let (sut, updates, lines, _, _) = makeLogStreamSource()
         await startStreaming(sut, updates, lines, udids: ["A"])
         let undecodable = instrumentLine("request_start").replacingOccurrences(of: "\"processID\"", with: "\"pid\"")
 
@@ -109,7 +109,7 @@ final class LogStreamSourceHealthTests: XCTestCase {
     }
 
     func test_modelLinesThatDecodeWithoutAnEvent_doNotCountTowardsAFormatNotUnderstood() async throws {
-        let (sut, updates, lines) = makeSUT()
+        let (sut, updates, lines, _, _) = makeLogStreamSource()
         await startStreaming(sut, updates, lines, udids: ["A"])
 
         for _ in 0..<25 {
@@ -122,7 +122,7 @@ final class LogStreamSourceHealthTests: XCTestCase {
     }
 
     func test_contextSizeLines_doNotCountTowardsAFormatNotUnderstood() async throws {
-        let (sut, updates, lines) = makeSUT()
+        let (sut, updates, lines, _, _) = makeLogStreamSource()
         await startStreaming(sut, updates, lines, udids: ["A"])
 
         for _ in 0..<25 {
@@ -135,7 +135,7 @@ final class LogStreamSourceHealthTests: XCTestCase {
     }
 
     func test_aRestart_clearsTheStreamsProblem() async {
-        let (sut, updates, lines) = makeSUT(backoffsReturningAtOnce: .max)
+        let (sut, updates, lines, _, _) = makeLogStreamSource(backoffsReturningAtOnce: .max)
         await startStreaming(sut, updates, lines, udids: ["A"])
         lines.send(logLine(message: "odd"), toStream: 0)
         await assertHealth(sut, .degraded(.unrecognisedLogLines(count: 1, last: "odd")))
@@ -147,7 +147,7 @@ final class LogStreamSourceHealthTests: XCTestCase {
     }
 
     func test_health_putsDiscoveryFirstThenDegradedThenReconnecting() async {
-        let (sut, updates, lines) = makeSUT()
+        let (sut, updates, lines, _, _) = makeLogStreamSource()
         await startStreaming(sut, updates, lines, udids: ["A", "B"])
         let a = lines.opened.firstIndex { $0.udid == "A" }!
         let b = lines.opened.firstIndex { $0.udid == "B" }!
@@ -161,7 +161,7 @@ final class LogStreamSourceHealthTests: XCTestCase {
     }
 
     func test_aStreamNoLongerBooted_takesItsProblemWithIt() async {
-        let (sut, updates, lines) = makeSUT()
+        let (sut, updates, lines, _, _) = makeLogStreamSource()
         await startStreaming(sut, updates, lines, udids: ["A", "B"])
         let a = lines.opened.firstIndex { $0.udid == "A" }!
         lines.send(logLine(message: "odd"), toStream: a)
@@ -174,37 +174,9 @@ final class LogStreamSourceHealthTests: XCTestCase {
 
     // MARK: - Helpers
 
-    private func makeSUT(backoffsReturningAtOnce: Int = 0) -> (LogStreamSource, DeviceUpdatesStub, LogLinesStub) {
-        let updates = DeviceUpdatesStub()
-        let lines = LogLinesStub()
-        let sut = makeLogStreamSource(updates: updates, lines: lines, backoff: BackoffRecorder(returningAtOnce: backoffsReturningAtOnce))
-        trackForMemoryLeaks(sut)
-        return (sut, updates, lines)
-    }
-
-    private func makeSUTWithClock() -> (LogStreamSource, DeviceUpdatesStub, LogLinesStub, ClockStub) {
-        let updates = DeviceUpdatesStub()
-        let lines = LogLinesStub()
-        let clock = ClockStub()
-        let sut = makeLogStreamSource(updates: updates, lines: lines, clock: clock)
-        trackForMemoryLeaks(sut)
-        return (sut, updates, lines, clock)
-    }
-
-    private func startStreaming(_ sut: LogStreamSource, _ updates: DeviceUpdatesStub, _ lines: LogLinesStub, udids: [String]) async {
-        await sut.start()
-        updates.send(udids.map { makeDevice(udid: $0, state: "Booted") })
-        let opened = await eventually { lines.opened.count == udids.count }
-        XCTAssertTrue(opened)
-    }
-
     private func assertHealth(_ sut: LogStreamSource, _ expected: SourceHealth, file: StaticString = #filePath, line: UInt = #line) async {
-        let deadline = ContinuousClock.now + .seconds(1)
-        var health = await sut.health
-        while health != expected, ContinuousClock.now < deadline {
-            try? await Task.sleep(for: .milliseconds(5))
-            health = await sut.health
-        }
+        _ = await eventually { await sut.health == expected }
+        let health = await sut.health
         XCTAssertEqual(health, expected, file: file, line: line)
     }
 }

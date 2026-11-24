@@ -1,5 +1,6 @@
 import BrimCore
 import Synchronization
+import XCTest
 
 @MainActor
 final class MenuBarGlyphViewSpy: MenuBarGlyphView {
@@ -20,13 +21,20 @@ final class MenuBarGlyphViewSpy: MenuBarGlyphView {
 
 /// Whether `condition` holds within `timeout`, checking every few milliseconds.
 @MainActor
-func eventually(timeout: Duration = .seconds(1), _ condition: () -> Bool) async -> Bool {
+func eventually(timeout: Duration = .seconds(1), _ condition: () async -> Bool) async -> Bool {
     let deadline = ContinuousClock.now + timeout
-    while !condition() {
+    while await !condition() {
         guard ContinuousClock.now < deadline else { return false }
         try? await Task.sleep(for: .milliseconds(5))
     }
     return true
+}
+
+/// Fails unless `condition` holds within `timeout`.
+@MainActor
+func assertEventually(timeout: Duration = .seconds(1), _ condition: () async -> Bool, file: StaticString = #filePath, line: UInt = #line) async {
+    let met = await eventually(timeout: timeout, condition)
+    XCTAssertTrue(met, "condition not met within \(timeout)", file: file, line: line)
 }
 
 /// A source whose events and health the test sends, recording calls to `start()` and `stop()` in order.

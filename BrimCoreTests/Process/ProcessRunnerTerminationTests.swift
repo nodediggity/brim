@@ -42,14 +42,14 @@ final class ProcessRunnerTerminationTests: XCTestCase {
 
         let long = try await startStreaming(runner, pidFile: directory.appendingPathComponent("long").path)
         let short = Task { try await runner.output("/bin/sh", ["-c", "sleep 0.3"], timeout: .seconds(10)) }
-        await assertEventually { runner.runningCount == 2 }
+        await assertEventually(timeout: .seconds(2)) { runner.runningCount == 2 }
 
         _ = try await short.value
-        await assertEventually { runner.runningCount == 1 }
+        await assertEventually(timeout: .seconds(2)) { runner.runningCount == 1 }
 
         runner.terminateAll()
         await assertEndedBySIGTERM { _ = try await long.value }
-        await assertEventually { runner.runningCount == 0 }
+        await assertEventually(timeout: .seconds(2)) { runner.runningCount == 0 }
     }
 
     func test_runningCount_doesNotCountAChildThatFailedToLaunch() async {
@@ -96,8 +96,4 @@ final class ProcessRunnerTerminationTests: XCTestCase {
         }
     }
 
-    private func assertEventually(_ condition: @Sendable () -> Bool, file: StaticString = #filePath, line: UInt = #line) async {
-        let met = await eventually(timeout: .seconds(2), condition)
-        XCTAssertTrue(met, "condition not met within two seconds", file: file, line: line)
-    }
 }

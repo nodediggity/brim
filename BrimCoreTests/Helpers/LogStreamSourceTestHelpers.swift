@@ -1,5 +1,6 @@
 import BrimCore
 import Synchronization
+import XCTest
 
 /// Device updates the test sends, to whichever subscription is the latest.
 final class DeviceUpdatesStub: Sendable {
@@ -99,11 +100,29 @@ final class ClockStub: Sendable {
     }
 }
 
-func makeLogStreamSource(
-    updates: DeviceUpdatesStub, lines: LogLinesStub, predicate: String? = nil,
-    backoff: BackoffRecorder = BackoffRecorder(returningAtOnce: 0), clock: ClockStub = ClockStub()
-) -> LogStreamSource {
-    LogStreamSource(
-        deviceUpdates: updates.updates, lines: lines.lines, bundleIdentifier: { _ in nil },
-        predicateOverride: predicate, wait: backoff.wait, now: { clock.now })
+extension XCTestCase {
+    /// A log source on test doubles, tracked for leaks. Its first `backoffsReturningAtOnce` backoffs return at once,
+    /// later ones wait until cancelled.
+    @MainActor
+    func makeLogStreamSource(
+        predicate: String? = nil, backoffsReturningAtOnce: Int = 0, file: StaticString = #filePath, line: UInt = #line
+    ) -> (source: LogStreamSource, updates: DeviceUpdatesStub, lines: LogLinesStub, backoff: BackoffRecorder, clock: ClockStub) {
+        let updates = DeviceUpdatesStub()
+        let lines = LogLinesStub()
+        let backoff = BackoffRecorder(returningAtOnce: backoffsReturningAtOnce)
+        let clock = ClockStub()
+        let source = LogStreamSource(
+            deviceUpdates: updates.updates, lines: lines.lines, bundleIdentifier: { _ in nil },
+            predicateOverride: predicate, wait: backoff.wait, now: { clock.now })
+        trackForMemoryLeaks(source, file: file, line: line)
+        return (source, updates, lines, backoff, clock)
+    }
+}
+
+/// Starts the source, boots the simulators and waits until each one's stream is open.
+@MainActor
+func startStreaming(_ source: LogStreamSource, _ updates: DeviceUpdatesStub, _ lines: LogLinesStub, udids: [String], file: StaticString = #filePath, line: UInt = #line) async {
+    await source.start()
+    updates.send(udids.map { makeDevice(udid: $0, state: "Booted") })
+    await assertEventually({ lines.opened.count == udids.count }, file: file, line: line)
 }

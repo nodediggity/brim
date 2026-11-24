@@ -4,7 +4,7 @@ import BrimCore
 @MainActor
 final class LogStreamSourceContextSizeTests: XCTestCase {
     func test_aSizeSetBeforeStarting_reachesEveryStreamsParser() async {
-        let (sut, updates, lines) = makeSUT()
+        let (sut, updates, lines, _, _) = makeLogStreamSource(backoffsReturningAtOnce: .max)
         await sut.setHostContextSize(4096)
         await startStreaming(sut, updates, lines, udids: ["A", "B"])
 
@@ -16,7 +16,7 @@ final class LogStreamSourceContextSizeTests: XCTestCase {
     }
 
     func test_aSizeSetWhileStreaming_isUsedFromTheNextLine() async {
-        let (sut, updates, lines) = makeSUT()
+        let (sut, updates, lines, _, _) = makeLogStreamSource(backoffsReturningAtOnce: .max)
         await startStreaming(sut, updates, lines, udids: ["A"])
         lines.send(instrumentLine("response_complete"), toStream: 0)
         let before = completedRequests(await collect(1, from: sut.events))
@@ -33,7 +33,7 @@ final class LogStreamSourceContextSizeTests: XCTestCase {
     }
 
     func test_aSize_reachesTheNextAttemptsParser() async {
-        let (sut, updates, lines) = makeSUT()
+        let (sut, updates, lines, _, _) = makeLogStreamSource(backoffsReturningAtOnce: .max)
         await startStreaming(sut, updates, lines, udids: ["A"])
         await sut.setHostContextSize(4096)
 
@@ -45,24 +45,4 @@ final class LogStreamSourceContextSizeTests: XCTestCase {
         XCTAssertEqual(completed.map(\.contextSize), [4096])
     }
 
-    // MARK: - Helpers
-
-    private func makeSUT() -> (LogStreamSource, DeviceUpdatesStub, LogLinesStub) {
-        let updates = DeviceUpdatesStub()
-        let lines = LogLinesStub()
-        let sut = makeLogStreamSource(updates: updates, lines: lines, backoff: BackoffRecorder(returningAtOnce: .max))
-        trackForMemoryLeaks(sut)
-        return (sut, updates, lines)
     }
-
-    private func startStreaming(_ sut: LogStreamSource, _ updates: DeviceUpdatesStub, _ lines: LogLinesStub, udids: [String]) async {
-        await sut.start()
-        updates.send(udids.map { makeDevice(udid: $0, state: "Booted") })
-        await assertEventually { lines.opened.count == udids.count }
-    }
-
-    private func assertEventually(_ condition: @Sendable () -> Bool, file: StaticString = #filePath, line: UInt = #line) async {
-        let met = await eventually(condition)
-        XCTAssertTrue(met, "condition not met within a second", file: file, line: line)
-    }
-}
