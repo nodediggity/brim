@@ -16,6 +16,10 @@ public final class LiveModel {
     public private(set) var latency = LatencyStatistics()
     /// Every simulator, as last listed.
     public private(set) var simulators: [SimulatorDevice] = []
+    /// The session the popover shows on its own, kept while the popover is closed.
+    public private(set) var selectedSession: Session.Key?
+    /// Whether the popover lists today's ended sessions.
+    public private(set) var isShowingEndedSessions = false
 
     private let menuBar: MenuBarGlyphView
     private let history: EventHistory?
@@ -27,6 +31,8 @@ public final class LiveModel {
     private var lastRetention: Date
     private let policy = StoragePolicy()
     private let now: () -> Date
+    /// Decides where today starts, for the sessions that ended today.
+    private let calendar: Calendar
     /// The model's time in milliseconds since 1970.
     private var nowMs: Double
     private let makeDemo: @MainActor () -> any EventSource
@@ -47,7 +53,7 @@ public final class LiveModel {
     ///   - makeDemo: makes a demo source each time the demo starts; by default, a replay of the bundled session.
     ///   - storeFailed: told of every failure to read or write the history. The model carries on without what failed.
     public init(
-        menuBar: MenuBarGlyphView, history: EventHistory? = nil, now: @escaping () -> Date = Date.init,
+        menuBar: MenuBarGlyphView, history: EventHistory? = nil, now: @escaping () -> Date = Date.init, calendar: Calendar = .current,
         makeDemo: @escaping @MainActor () -> any EventSource = { DemoSource.bundled() },
         storeFailed: @escaping @MainActor (any Error) -> Void = { _ in }
     ) {
@@ -66,6 +72,7 @@ public final class LiveModel {
             }
         }
         self.now = now
+        self.calendar = calendar
         self.makeDemo = makeDemo
         nowMs = now().millisecondsSince1970
         lastRetention = now()
@@ -127,6 +134,9 @@ public final class LiveModel {
         }
         sourceHealth[.demo] = nil
         aggregator.removeSessions { $0.sources == [.demo] }
+        if let selectedSession, aggregator.session(selectedSession) == nil {
+            self.selectedSession = nil
+        }
         refreshMenuBar()
     }
 
@@ -216,6 +226,31 @@ public final class LiveModel {
                     self?.simulators = devices
                 }
             }
+        }
+    }
+
+    /// What the popover shows at the model's time; only the user changes screens.
+    public var screen: PopoverScreen {
+        let startOfDay = calendar.startOfDay(for: Date(timeIntervalSince1970: nowMs / 1000)).millisecondsSince1970
+        return PopoverScreen(
+            aggregator: aggregator, selected: selectedSession, showingEnded: isShowingEndedSessions, now: nowMs, startOfDay: startOfDay)
+    }
+
+    public func select(_ key: Session.Key) {
+        selectedSession = key
+    }
+
+    public func showEndedSessions() {
+        isShowingEndedSessions = true
+    }
+
+    /// Leaves a shown session for the screen it was opened from, or the ended sessions for the live screen.
+    public func goBack() {
+        if case .session = screen {
+            selectedSession = nil
+        } else {
+            selectedSession = nil
+            isShowingEndedSessions = false
         }
     }
 

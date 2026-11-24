@@ -1,0 +1,42 @@
+/// What the popover's content shows: a selected session, today's ended sessions, or what is live.
+public enum PopoverScreen: Equatable, Sendable {
+    case live(Live, endedToday: Int)
+    case ended([Session])
+    case session(Session, back: Back)
+
+    /// The live screen's form, from the sessions shown now.
+    public enum Live: Equatable, Sendable {
+        case empty
+        case focus(Session)
+        case overview([Session])
+    }
+
+    /// Where the session screen's back button returns to.
+    public enum Back: Equatable, Sendable {
+        case live
+        case ended
+    }
+
+    /// A selected session while it exists, else today's ended sessions while they're asked for, else what is live.
+    /// Ended today means not active, with a last activity at or after `startOfDay`; a session lingering after it
+    /// ended is both in focus and counted.
+    public init(aggregator: SessionAggregator, selected: Session.Key?, showingEnded: Bool, now: Double, startOfDay: Double) {
+        if let selected, let session = aggregator.session(selected) {
+            self = .session(session, back: showingEnded ? .ended : .live)
+            return
+        }
+        let active = Set(aggregator.activeSessions(now: now).map(\.key))
+        let endedToday = aggregator.sessionsByRecentActivity.filter { !active.contains($0.key) && $0.lastActivity >= startOfDay }
+        if showingEnded {
+            self = .ended(endedToday)
+            return
+        }
+        let shown = aggregator.shownSessions(now: now)
+        let live: Live = switch shown.count {
+        case 0: .empty
+        case 1: .focus(shown[0])
+        default: .overview(shown)
+        }
+        self = .live(live, endedToday: endedToday.count)
+    }
+}
