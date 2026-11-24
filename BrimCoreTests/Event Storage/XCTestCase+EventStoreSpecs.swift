@@ -87,6 +87,31 @@ extension EventStoreSpecs where Self: XCTestCase {
         try sut.insert([second])
         XCTAssertEqual(try sut.retrieve(since: 0), StoredEvents(events: [first, second]), "after inserting again", file: file, line: line)
     }
+
+    func assertThatRemoveCapturedTextHasNoEffectOnEmptyStore(on sut: EventStore, file: StaticString = #filePath, line: UInt = #line) throws {
+        XCTAssertEqual(try sut.removeCapturedText(), 0, file: file, line: line)
+
+        XCTAssertEqual(try sut.retrieve(since: 0), StoredEvents(events: []), file: file, line: line)
+    }
+
+    func assertThatRemoveCapturedTextRemovesOnlyTheTextAndCountsTheEventsThatHadIt(on sut: EventStore, file: StaticString = #filePath, line: UInt = #line) throws {
+        let events = storedEventsOfEveryKind()
+        try sut.insert(events)
+
+        XCTAssertEqual(try sut.removeCapturedText(), 2, file: file, line: line)
+
+        XCTAssertEqual(try sut.retrieve(since: 0), StoredEvents(events: events.compactMap(StoragePolicy(captureText: false).storable)), file: file, line: line)
+    }
+
+    func assertThatRemoveCapturedTextChangesNothingTheSecondTime(on sut: EventStore, file: StaticString = #filePath, line: UInt = #line) throws {
+        let events = storedEventsOfEveryKind()
+        try sut.insert(events)
+        _ = try sut.removeCapturedText()
+
+        XCTAssertEqual(try sut.removeCapturedText(), 0, file: file, line: line)
+
+        XCTAssertEqual(try sut.retrieve(since: 0), StoredEvents(events: events.compactMap(StoragePolicy(captureText: false).storable)), file: file, line: line)
+    }
 }
 
 /// Events of every known type, out of timestamp order, with and without captured text, from more than one source and process.

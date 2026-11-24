@@ -11,4 +11,8 @@ protocol EventStoreSpecs {
     func test_deleteEventsBefore_deletesOnlyEventsBeforeTheGivenTime() throws
     func test_deleteAll_hasNoEffectOnEmptyStore() throws
     func test_deleteAll_leavesTheStoreEmptyAndUsable() throws
+
+    func test_removeCapturedText_hasNoEffectOnEmptyStore() throws
+    func test_removeCapturedText_removesOnlyTheTextAndCountsTheEventsThatHadIt() throws
+    func test_removeCapturedText_changesNothingTheSecondTime() throws
 }

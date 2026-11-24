@@ -19,7 +19,16 @@ public final class CoreDataEventStore: EventStore, @unchecked Sendable {
     public init(storeURL: URL) throws {
         guard let model = Self.model else { throw LoadingError.modelNotFound }
         container = NSPersistentContainer(name: "EventStore", managedObjectModel: model)
-        container.persistentStoreDescriptions = [NSPersistentStoreDescription(url: storeURL)]
+        if storeURL != URL(fileURLWithPath: "/dev/null") {
+            try FileManager.default.createDirectory(
+                at: storeURL.deletingLastPathComponent(), withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        }
+        let description = NSPersistentStoreDescription(url: storeURL)
+        // Removed text must not survive on disk: deleted content is zeroed, even in freed pages (the
+        // system's default zeroes it only where that costs no extra writes), and a rollback journal,
+        // deleted at each commit, keeps no old pages around as a write-ahead log does.
+        description.setOption(["secure_delete": "1", "journal_mode": "DELETE"] as NSDictionary, forKey: NSSQLitePragmasOption)
+        container.persistentStoreDescriptions = [description]
         var loadError: (any Error)?
         container.loadPersistentStores { _, error in loadError = error }
         if let loadError { throw LoadingError.storeNotLoaded(loadError) }
@@ -57,6 +66,21 @@ public final class CoreDataEventStore: EventStore, @unchecked Sendable {
 
     public func deleteAll() throws {
         try delete(before: nil)
+    }
+
+    public func removeCapturedText() throws -> Int {
+        try context.performAndWait {
+            do {
+                let texts = try context.fetch(NSFetchRequest<ManagedText>(entityName: ManagedText.entity().name!))
+                texts.forEach(context.delete)
+                try context.save()
+                context.reset()
+                return texts.count
+            } catch {
+                context.rollback()
+                throw error
+            }
+        }
     }
 
     /// Deletes the events before `timestamp`, or every event when it is `nil`, each with its text.

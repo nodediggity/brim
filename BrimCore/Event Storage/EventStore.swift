@@ -11,6 +11,9 @@ public protocol EventStore: Sendable {
 
     /// Deletes every stored event. The store stays usable.
     func deleteAll() throws
+
+    /// Removes the captured text of every stored event, so none is left behind, and returns how many events had text.
+    func removeCapturedText() throws -> Int
 }
 
 public struct StoredEvents: Sendable, Hashable {

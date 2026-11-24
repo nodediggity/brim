@@ -42,6 +42,44 @@ final class CoreDataEventStoreTests: XCTestCase, EventStoreSpecs {
         try assertThatDeleteAllLeavesTheStoreEmptyAndUsable(on: makeSUT())
     }
 
+    func test_removeCapturedText_hasNoEffectOnEmptyStore() throws {
+        try assertThatRemoveCapturedTextHasNoEffectOnEmptyStore(on: makeSUT())
+    }
+
+    func test_removeCapturedText_removesOnlyTheTextAndCountsTheEventsThatHadIt() throws {
+        try assertThatRemoveCapturedTextRemovesOnlyTheTextAndCountsTheEventsThatHadIt(on: makeSUT())
+    }
+
+    func test_removeCapturedText_changesNothingTheSecondTime() throws {
+        try assertThatRemoveCapturedTextChangesNothingTheSecondTime(on: makeSUT())
+    }
+
+    func test_removeCapturedText_leavesNoTextInTheStoresFiles() throws {
+        let url = try makeStoreURL()
+        let sut = try makeSUT(storeURL: url)
+        let deleted = "deleted-\(UUID().uuidString)"
+        let removed = "removed-\(UUID().uuidString)"
+        try sut.insert([
+            makeEvent(makeRequestCompleted("4242-1", "4242-1-1", text: .init(prompt: deleted)), timestamp: 500),
+            makeEvent(makeRequestCompleted("4242-1", "4242-1-2", text: .init(response: removed)), timestamp: 2_000),
+        ])
+        XCTAssertEqual(try textsInFiles(of: url, among: [deleted, removed]), [deleted, removed], "before removing")
+
+        try sut.deleteEvents(before: 1_000)
+        XCTAssertEqual(try sut.removeCapturedText(), 1, "the deleted event's text went with it")
+
+        XCTAssertEqual(try textsInFiles(of: url, among: [deleted, removed]), [], "after removing")
+    }
+
+    func test_init_createsTheStoresDirectoryPrivateToTheUser() throws {
+        let url = try makeStoreURL()
+
+        _ = try makeSUT(storeURL: url)
+
+        let attributes = try FileManager.default.attributesOfItem(atPath: url.deletingLastPathComponent().path)
+        XCTAssertEqual(attributes[.posixPermissions] as? Int, 0o700)
+    }
+
     func test_retrieve_deliversEventsStoredByAnotherInstanceOnTheSameFile() throws {
         let url = try makeStoreURL()
         let first = makeEvent(makeSessionStarted("4242-1"), timestamp: 2_000)
@@ -81,5 +119,13 @@ final class CoreDataEventStoreTests: XCTestCase, EventStoreSpecs {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("event-store-\(UUID().uuidString)")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         return directory.appendingPathComponent("events.sqlite")
+    }
+
+    /// Those of `texts` found, as UTF-8, in any file beside the store at `url`, in the order given.
+    private func textsInFiles(of url: URL, among texts: [String]) throws -> [String] {
+        let directory = url.deletingLastPathComponent()
+        let files = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+        let contents = try files.map { try Data(contentsOf: $0) }
+        return texts.filter { text in contents.contains { $0.range(of: Data(text.utf8)) != nil } }
     }
 }
