@@ -13,16 +13,6 @@ import Testing
 @MainActor
 struct AppDelegateTests {
 
-    @Test("Configure status item sets an image on the button")
-    func configuresStatusItemImage() throws {
-        let (_, statusItem, cleanup) = makeSUT()
-        defer { cleanup() }
-
-        let button = try #require(statusItem.button, "Expected a status item button")
-
-        #expect(button.image != nil, "Expected the status item button to have an image")
-    }
-
     @Test("Configure status item wires the button action to the delegate")
     func configuresStatusItemAction() throws {
         let (sut, statusItem, cleanup) = makeSUT()
@@ -67,7 +57,7 @@ struct AppDelegateTests {
         #expect(popover.showCallCount == 0, "Expected the popover not to be shown")
     }
 
-    @Test("Start shows the idle glyph's label on the status item")
+    @Test("Start shows the idle glyph's image and label on the status item, with no title")
     func startShowsIdleGlyph() throws {
         let (sut, statusItem, cleanup) = makeSUT()
         defer { cleanup() }
@@ -75,23 +65,26 @@ struct AppDelegateTests {
 
         sut.start(environment: [:])
 
+        #expect(button.image?.size == NSSize(width: 13, height: 16), "Expected the idle glyph, its pane alone")
+        #expect(button.image?.isTemplate == true)
         #expect(button.title == "")
         #expect(button.accessibilityLabel() == "Brim, no active session.")
     }
 
-    @Test("The status item shows the glyph's text and label as sessions arrive")
-    func showsGlyphTextAndLabel() throws {
+    @Test("The status item shows the glyph's image and label as sessions arrive")
+    func showsGlyphImageAndLabel() throws {
         let (sut, statusItem, cleanup) = makeSUT()
         defer { cleanup() }
         let button = try #require(statusItem.button)
         sut.start(environment: [:])
+        let idle = try #require(button.image)
 
         sut.model?.apply(makeSessionStarted("s1"))
-        #expect(button.title == "—")
-        #expect(button.accessibilityLabel() == "Notes, context use unknown.")
 
-        sut.model?.apply(makeSessionStarted("s2"))
-        #expect(button.title == "— —")
+        #expect(button.image !== idle, "Expected a new image for the new glyph")
+        #expect((button.image?.size.width ?? 0) > idle.size.width, "Expected the pane and its text")
+        #expect(button.title == "")
+        #expect(button.accessibilityLabel() == "Notes, context use unknown.")
     }
 
     @Test("SIGNAL_DEMO=1 starts the demo, and nothing else does")

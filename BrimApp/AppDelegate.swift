@@ -39,8 +39,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         popover.contentSize = NSSize(width: 320, height: 240)
 
         if let button = statusItem.button {
-            button.image = NSImage(systemSymbolName: "circle.dashed", accessibilityDescription: "Brim")
-            button.imagePosition = .imageLeading
             button.target = self
             button.action = #selector(statusItemClicked(_:))
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])

@@ -1,7 +1,7 @@
 import BrimCore
 import Cocoa
 
-/// Shows the glyph's text beside the status item's symbol, and its accessibility label.
+/// Shows the glyph as the status item's image, with its accessibility label.
 final class StatusItemGlyphView: MenuBarGlyphView {
     private let statusItem: NSStatusItem
 
@@ -11,7 +11,7 @@ final class StatusItemGlyphView: MenuBarGlyphView {
 
     func display(_ glyph: MenuBarGlyph) {
         guard let button = statusItem.button else { return }
-        button.title = glyph.rows.map(\.text).joined(separator: " ")
+        button.image = MenuBarGlyphImage.make(glyph)
         button.setAccessibilityLabel(glyph.accessibilityLabel)
     }
 }
