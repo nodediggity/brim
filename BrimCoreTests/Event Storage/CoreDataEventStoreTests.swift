@@ -80,6 +80,29 @@ final class CoreDataEventStoreTests: XCTestCase, EventStoreSpecs {
         XCTAssertEqual(attributes[.posixPermissions] as? Int, 0o700)
     }
 
+    func test_init_makesAnExistingDirectoryPrivateToTheUser() throws {
+        let url = try makeStoreURL()
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true, attributes: [.posixPermissions: 0o755])
+
+        _ = try makeSUT(storeURL: url)
+
+        let attributes = try FileManager.default.attributesOfItem(atPath: url.deletingLastPathComponent().path)
+        XCTAssertEqual(attributes[.posixPermissions] as? Int, 0o700)
+    }
+
+    func test_insert_keepsArrivalOrderAcrossTwoStoresOpenOnTheSameFile() throws {
+        let url = try makeStoreURL()
+        let first = try makeSUT(storeURL: url)
+        let second = try makeSUT(storeURL: url)
+        let events = (1...4).map { makeEvent(makeSessionStarted(SessionID(rawValue: "4242-\($0)")), timestamp: Double(1_000 - $0)) }
+
+        try first.insert([events[0], events[1]])
+        try second.insert([events[2]])
+        try first.insert([events[3]])
+
+        XCTAssertEqual(try first.retrieve(since: 0), StoredEvents(events: events))
+    }
+
     func test_retrieve_deliversEventsStoredByAnotherInstanceOnTheSameFile() throws {
         let url = try makeStoreURL()
         let first = makeEvent(makeSessionStarted("4242-1"), timestamp: 2_000)

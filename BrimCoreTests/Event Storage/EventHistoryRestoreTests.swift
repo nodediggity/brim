@@ -30,14 +30,31 @@ final class EventHistoryRestoreTests: XCTestCase {
 
     func test_restore_appliesRetentionThenRetrievesTheLast24Hours() async throws {
         let now = Date(timeIntervalSince1970: 1_760_178_000)
-        let (sut, store) = makeSUT(now: now)
+        let (sut, store) = makeSUT(policy: StoragePolicy(captureText: true), now: now)
 
         _ = try await sut.restore(retentionDays: 7)
 
         XCTAssertEqual(store.messages, [.deleteEvents(before: milliseconds(now, minusDays: 7)), .retrieve(since: milliseconds(now, minusDays: 1))])
     }
 
-    func test_restore_deliversStoredEventsThroughThePolicyWithTheUnreadableCount() async throws {
+    func test_restore_removesStoredTextBeforeRetrievingWhenCaptureIsOff() async throws {
+        let now = Date(timeIntervalSince1970: 1_760_178_000)
+        let (sut, store) = makeSUT(policy: StoragePolicy(captureText: false), now: now)
+
+        _ = try await sut.restore(retentionDays: 7)
+
+        XCTAssertEqual(store.messages, [.deleteEvents(before: milliseconds(now, minusDays: 7)), .removeCapturedText, .retrieve(since: milliseconds(now, minusDays: 1))])
+    }
+
+    func test_restore_deliversTheRemovalErrorWithoutRetrieving() async {
+        let (sut, store) = makeSUT(policy: StoragePolicy(captureText: false))
+        store.stub { $0.removal = .failure(anyError()) }
+
+        await assertThrowsAnyError { _ = try await sut.restore(retentionDays: 7) }
+        XCTAssertFalse(store.messages.contains { if case .retrieve = $0 { true } else { false } })
+    }
+
+    func test_restore_deliversStoredEventsThroughThePolicyCountingWhatItDropsAsUnreadable() async throws {
         let (sut, store) = makeSUT(policy: StoragePolicy(captureText: false))
         let plain = makeEvent(makeSessionStarted("4242-1"))
         let withText = makeEvent(makeRequestCompleted("4242-1", "4242-1-1", usage: total(90), text: .init(prompt: "Hi")))
@@ -45,7 +62,7 @@ final class EventHistoryRestoreTests: XCTestCase {
 
         let restored = try await sut.restore(retentionDays: 7)
 
-        XCTAssertEqual(restored, StoredEvents(events: [plain, makeEvent(makeRequestCompleted("4242-1", "4242-1-1", usage: total(90)))], unreadable: 3))
+        XCTAssertEqual(restored, StoredEvents(events: [plain, makeEvent(makeRequestCompleted("4242-1", "4242-1-1", usage: total(90)))], unreadable: 4))
     }
 
     func test_restore_keepsCapturedTextWhenCaptureIsOn() async throws {

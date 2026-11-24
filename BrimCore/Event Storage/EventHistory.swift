@@ -31,11 +31,16 @@ public actor EventHistory {
         try store.deleteEvents(before: timestamp(daysAgo: max(days, 1)))
     }
 
-    /// Applies retention, then gives back the last day's events as the policy allows them now.
+    /// Applies retention, removes stored text while capture is off (in case an earlier removal failed),
+    /// then gives back the last day's events as the policy allows them now. Events the policy drops count as unreadable.
     public func restore(retentionDays: Int) throws -> StoredEvents {
         try applyRetention(days: retentionDays)
+        if !policy.captureText {
+            _ = try store.removeCapturedText()
+        }
         let stored = try store.retrieve(since: timestamp(daysAgo: 1))
-        return StoredEvents(events: stored.events.compactMap(policy.storable), unreadable: stored.unreadable)
+        let events = stored.events.compactMap(policy.storable)
+        return StoredEvents(events: events, unreadable: stored.unreadable + stored.events.count - events.count)
     }
 
     /// `days` before now, in milliseconds since the Unix epoch, as event timestamps are.

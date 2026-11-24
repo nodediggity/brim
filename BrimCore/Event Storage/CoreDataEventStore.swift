@@ -2,10 +2,9 @@ import CoreData
 
 /// Keeps events in a Core Data SQLite store at `storeURL`; `/dev/null` keeps them in memory.
 public final class CoreDataEventStore: EventStore, @unchecked Sendable {
-    // Safe to share: every use of the context and `lastSequence` runs on the context's queue.
+    // Safe to share: both are set once, and every use of the context runs on its queue.
     private let container: NSPersistentContainer
     private let context: NSManagedObjectContext
-    private var lastSequence: Int64 = 0
 
     public enum LoadingError: Error {
         case modelNotFound
@@ -20,8 +19,9 @@ public final class CoreDataEventStore: EventStore, @unchecked Sendable {
         guard let model = Self.model else { throw LoadingError.modelNotFound }
         container = NSPersistentContainer(name: "EventStore", managedObjectModel: model)
         if storeURL != URL(fileURLWithPath: "/dev/null") {
-            try FileManager.default.createDirectory(
-                at: storeURL.deletingLastPathComponent(), withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+            let directory = storeURL.deletingLastPathComponent()
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: directory.path)
         }
         let description = NSPersistentStoreDescription(url: storeURL)
         // Removed text must not survive on disk: deleted content is zeroed, even in freed pages (the
@@ -33,15 +33,16 @@ public final class CoreDataEventStore: EventStore, @unchecked Sendable {
         container.loadPersistentStores { _, error in loadError = error }
         if let loadError { throw LoadingError.storeNotLoaded(loadError) }
         context = container.newBackgroundContext()
-        lastSequence = try context.performAndWait { [context] in try ManagedEvent.lastSequence(in: context) }
     }
 
     public func insert(_ events: [Event]) throws {
         try context.performAndWait {
             do {
+                // Read from the store each time, so another store on the same file can't hand out the same numbers.
+                var sequence = try ManagedEvent.lastSequence(in: context)
                 for event in events {
-                    lastSequence += 1
-                    try ManagedEvent.make(event, sequence: lastSequence, in: context)
+                    sequence += 1
+                    try ManagedEvent.make(event, sequence: sequence, in: context)
                 }
                 try context.save()
             } catch {
@@ -61,39 +62,29 @@ public final class CoreDataEventStore: EventStore, @unchecked Sendable {
     }
 
     public func deleteEvents(before timestamp: Double) throws {
-        try delete(before: timestamp)
+        try batchDelete(ManagedEvent.entity().name!, before: timestamp)
     }
 
     public func deleteAll() throws {
-        try delete(before: nil)
+        try batchDelete(ManagedEvent.entity().name!)
     }
 
     public func removeCapturedText() throws -> Int {
-        try context.performAndWait {
-            do {
-                let texts = try context.fetch(NSFetchRequest<ManagedText>(entityName: ManagedText.entity().name!))
-                texts.forEach(context.delete)
-                try context.save()
-                context.reset()
-                return texts.count
-            } catch {
-                context.rollback()
-                throw error
-            }
-        }
+        try batchDelete(ManagedText.entity().name!)
     }
 
-    /// Deletes the events before `timestamp`, or every event when it is `nil`, each with its text.
-    private func delete(before timestamp: Double?) throws {
+    /// Deletes the entity's objects, only those with a timestamp before `timestamp` when given, in the store
+    /// without loading them, and returns how many there were. The cascade from an event to its text still applies.
+    @discardableResult
+    private func batchDelete(_ entityName: String, before timestamp: Double? = nil) throws -> Int {
         try context.performAndWait {
-            do {
-                try context.fetch(ManagedEvent.fetchRequest(before: timestamp)).forEach(context.delete)
-                try context.save()
-            } catch {
-                context.rollback()
-                throw error
-            }
+            let request = NSFetchRequest<any NSFetchRequestResult>(entityName: entityName)
+            request.predicate = timestamp.map { NSPredicate(format: "%K < %lf", #keyPath(ManagedEvent.timestamp), $0) }
+            let delete = NSBatchDeleteRequest(fetchRequest: request)
+            delete.resultType = .resultTypeCount
+            let result = try context.execute(delete) as? NSBatchDeleteResult
             context.reset()
+            return result?.result as? Int ?? 0
         }
     }
 }
