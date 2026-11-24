@@ -7,6 +7,10 @@ public struct FoundationModelsLogParser: Sendable {
         public var linesRead = 0
         /// Lines that gave at least one event.
         public var linesUsed = 0
+        /// `Instrument` messages outside their format, and `PromptCompletion` signposts without both ids.
+        public var unrecognisedLines = 0
+        /// The start of the latest unrecognised message, at most 200 characters.
+        public var lastUnrecognised: String?
     }
 
     public private(set) var diagnostics = Diagnostics()
@@ -69,11 +73,11 @@ public struct FoundationModelsLogParser: Sendable {
 
     /// `REQ|RSP,<event id>,<request id>,<turn id>,<session id>::{"event":…,"data":{…}}`; the turn id is the request.
     private mutating func instrumentPayloads(_ message: String, at timestamp: Double, pid: Int) -> [Event.Payload] {
-        guard let separator = message.range(of: "::") else { return [] }
+        guard let separator = message.range(of: "::") else { return unrecognised(message) }
         let ids = message[..<separator.lowerBound].split(separator: ",", omittingEmptySubsequences: false)
-        guard ids.count == 5,
+        guard ids.count == 5, ids[0] == "REQ" || ids[0] == "RSP", !ids[2...].contains(where: \.isEmpty),
               let body = try? JSONDecoder().decode(InstrumentBody.self, from: Data(message[separator.upperBound...].utf8))
-        else { return [] }
+        else { return unrecognised(message) }
         let session = SessionID(rawValue: String(ids[4]))
         let request = RequestID(rawValue: String(ids[3]))
         let key = PendingKey(pid: pid, request: request)
@@ -111,7 +115,7 @@ public struct FoundationModelsLogParser: Sendable {
             if parts.count == 2, fields[parts[0]] == nil { fields[parts[0]] = String(parts[1]) }
         }
         guard let session = fields["SessionID"].map(SessionID.init(rawValue:)), let request = fields["RequestID"].map(RequestID.init(rawValue:))
-        else { return [] }
+        else { return unrecognised(message) }
         let key = PendingKey(pid: pid, request: request)
 
         switch type {
@@ -124,6 +128,12 @@ public struct FoundationModelsLogParser: Sendable {
         default:
             return []
         }
+    }
+
+    private mutating func unrecognised(_ message: String) -> [Event.Payload] {
+        diagnostics.unrecognisedLines += 1
+        diagnostics.lastUnrecognised = String(message.prefix(200))
+        return []
     }
 
     private static func reportsOverflow(_ error: String) -> Bool {
