@@ -1,0 +1,44 @@
+import Cocoa
+import XCTest
+
+/// The app runs sandboxed, so its tests can't read or write the source tree: stored snapshots are read from the test
+/// bundle, which carries `BrimAppTests/snapshots`, and new ones are attached to the test's result, to be saved there.
+extension XCTestCase {
+    func assert(snapshot: Data, named name: String, file: StaticString = #filePath, line: UInt = #line) {
+        guard let url = Bundle(for: type(of: self)).url(forResource: name, withExtension: "png"),
+              let stored = try? Data(contentsOf: url)
+        else {
+            return XCTFail("No snapshot \(name).png in the test bundle. Record it with record(snapshot:named:).", file: file, line: line)
+        }
+        if snapshot != stored {
+            attach(snapshot, named: name)
+            XCTFail("New snapshot doesn't match \(name).png; the new one is attached to the test's result.", file: file, line: line)
+        }
+    }
+
+    func record(snapshot: Data, named name: String, file: StaticString = #filePath, line: UInt = #line) {
+        attach(snapshot, named: name)
+        XCTFail("Recorded \(name).png in the test's result. Save it to BrimAppTests/snapshots and switch to assert(snapshot:named:).", file: file, line: line)
+    }
+
+    /// PNG of `draw` at 2× in a context of `size` points, drawn in `appearance`.
+    func snapshot(size: NSSize, appearance: NSAppearance, _ draw: (NSRect) -> Void) -> Data {
+        let rep = NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: Int(size.width * 2), pixelsHigh: Int(size.height * 2),
+            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+        rep.size = size
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+        appearance.performAsCurrentDrawingAppearance { draw(NSRect(origin: .zero, size: size)) }
+        NSGraphicsContext.restoreGraphicsState()
+        return rep.representation(using: .png, properties: [:])!
+    }
+
+    private func attach(_ snapshot: Data, named name: String) {
+        let attachment = XCTAttachment(data: snapshot, uniformTypeIdentifier: "public.png")
+        attachment.name = "\(name).png"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}

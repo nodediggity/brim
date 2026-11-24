@@ -1,0 +1,66 @@
+@testable import BrimApp
+import BrimCore
+import Cocoa
+import XCTest
+
+final class MenuBarGlyphImageSnapshotTests: XCTestCase {
+    func test_templateStates() {
+        assert(glyph: makeGlyph([]), named: "1-idle")
+        assert(glyph: makeGlyph([ok]), named: "2-ok")
+        assert(glyph: makeGlyph([warning], isPaused: true), named: "6-paused")
+        assert(glyph: makeGlyph([unknown]), named: "9-unknown")
+    }
+
+    // MARK: - Helpers
+
+    /// Token counts of a 4096-token context under the default budget, filling 38 %, 64 %, 91 % and 93 %.
+    private let unknown: Int? = nil, ok: Int? = 1556, warning: Int? = 2621, critical: Int? = 3727, critical2: Int? = 3809
+    private let light = NSAppearance(named: .aqua)!, dark = NSAppearance(named: .darkAqua)!
+
+    private func makeGlyph(_ tokens: [Int?], isPaused: Bool = false, sourceProblem: Bool = false) -> MenuBarGlyph {
+        MenuBarGlyph(sessions: tokens.map(makeSession), budget: .default, isPaused: isPaused, sourceProblem: sourceProblem)
+    }
+
+    private func makeSession(tokens: Int?) -> Session {
+        Session(
+            key: Session.Key(pid: 100, session: "100-1"), process: "App", contextSize: 4096, toolCount: nil,
+            instructionsTokens: nil, toolDefinitionsTokens: nil, outputFormatTokens: nil, setupMeasured: false,
+            isImplicit: false, startedAt: 0, lastActivity: 0, requests: [],
+            context: tokens.map { Session.Context(tokens: $0, exactness: .counted, basis: .transcript, timestamp: 0) },
+            overflow: nil)
+    }
+
+    private func record(glyph: MenuBarGlyph, named name: String, file: StaticString = #filePath, line: UInt = #line) {
+        for (scheme, appearance) in [("light", light), ("dark", dark)] {
+            record(snapshot: menuBarSnapshot(of: glyph, in: appearance), named: "menu-bar-glyph-\(scheme)-\(name)", file: file, line: line)
+        }
+    }
+
+    private func assert(glyph: MenuBarGlyph, named name: String, file: StaticString = #filePath, line: UInt = #line) {
+        for (scheme, appearance) in [("light", light), ("dark", dark)] {
+            assert(snapshot: menuBarSnapshot(of: glyph, in: appearance), named: "menu-bar-glyph-\(scheme)-\(name)", file: file, line: line)
+        }
+    }
+
+    /// The glyph on a menu-bar-like background, a template tinted in the scheme's neutral tone as the menu bar would.
+    private func menuBarSnapshot(of glyph: MenuBarGlyph, in appearance: NSAppearance) -> Data {
+        let image = MenuBarGlyphImage.make(glyph)
+        let isDark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+        let size = NSSize(width: ceil(image.size.width) + 16, height: 24)
+        return snapshot(size: size, appearance: appearance) { bounds in
+            NSColor(white: isDark ? 0.11 : 0.89, alpha: 1).setFill()
+            bounds.fill()
+            let shown = image.isTemplate ? tinted(image, MenuBarGlyphPalette(isTemplate: false, appearance: appearance).color(for: .neutral)) : image
+            shown.draw(in: NSRect(x: 8, y: (bounds.height - image.size.height) / 2, width: image.size.width, height: image.size.height))
+        }
+    }
+
+    private func tinted(_ image: NSImage, _ color: NSColor) -> NSImage {
+        NSImage(size: image.size, flipped: false) { rect in
+            image.draw(in: rect)
+            color.setFill()
+            rect.fill(using: .sourceIn)
+            return true
+        }
+    }
+}
