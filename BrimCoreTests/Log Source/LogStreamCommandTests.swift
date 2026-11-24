@@ -7,7 +7,7 @@ final class LogStreamCommandTests: XCTestCase {
             LogStreamCommand.arguments(udid: "A1B2", predicate: "subsystem == \"x\""),
             [
                 "spawn", "A1B2", "/bin/sh", "-c",
-                #"exec 3<&0; DYLD_ROOT_PATH="$SIMULATOR_ROOT" log stream --style ndjson --level info --signpost --predicate "$1" & L=$!; (read _ <&3; kill $L) >/dev/null 2>&1 & wait $L"#,
+                #"exec 3<&0; DYLD_ROOT_PATH="$SIMULATOR_ROOT" log stream --style ndjson --level info --signpost --predicate "$1" & L=$!; (read _ <&3; kill $L) >/dev/null 2>&1 & W=$!; wait $L; S=$?; kill $W 2>/dev/null; exit $S"#,
                 "sh", "subsystem == \"x\"",
             ])
     }

@@ -1,5 +1,6 @@
-import XCTest
 import BrimCore
+import Synchronization
+import XCTest
 
 /// Runs the shell script the stream command spawns in the simulator on the host, with a fake `log` first on the path.
 final class LogStreamWrapperTests: XCTestCase {
@@ -7,7 +8,7 @@ final class LogStreamWrapperTests: XCTestCase {
         let predicate = ##"subsystem == "x" AND eventMessage CONTAINS "$(touch pwned); 'q' \ `touch pwned`"##
         let wrapper = try makeWrapper(fakeLog: #"printf '%s\n' "$@"; exec sleep 30"#, predicate: predicate)
 
-        let lines = try wrapper.readLines(count: 8)
+        let lines = wrapper.readLines(count: 8)
         wrapper.closeStandardInput()
 
         XCTAssertEqual(lines, ["stream", "--style", "ndjson", "--level", "info", "--signpost", "--predicate", predicate])
@@ -16,7 +17,7 @@ final class LogStreamWrapperTests: XCTestCase {
 
     func test_wrapper_endsLogWhenStandardInputCloses() throws {
         let wrapper = try makeWrapper(fakeLog: #"echo $$; exec sleep 30"#)
-        let logPID = try XCTUnwrap(pid_t(try wrapper.readLines(count: 1)[0]))
+        let logPID = try XCTUnwrap(wrapper.readLines(count: 1).first.flatMap { pid_t($0) })
         Thread.sleep(forTimeInterval: 0.2)
         XCTAssertEqual(kill(logPID, 0), 0, "Expected log running while standard input is open")
 
@@ -34,6 +35,16 @@ final class LogStreamWrapperTests: XCTestCase {
         wrapper.closeStandardInput()
     }
 
+    func test_wrapper_endsTheWatcherWhenLogExitsByItself() throws {
+        let predicate = "subsystem == \"\(UUID().uuidString)\""
+        let wrapper = try makeWrapper(fakeLog: "exit 64", predicate: predicate)
+
+        XCTAssertTrue(wrapper.waitForExit(within: .seconds(2)), "Expected the wrapper to exit while standard input is open")
+
+        XCTAssertTrue(waitUntilNoProcess(matching: predicate), "Expected no shell left waiting on standard input")
+        wrapper.closeStandardInput()
+    }
+
     // MARK: - Helpers
 
     private final class Wrapper {
@@ -41,7 +52,6 @@ final class LogStreamWrapperTests: XCTestCase {
         let directory: URL
         private let input = Pipe()
         private let output = Pipe()
-        private var buffer = ""
 
         init(arguments: [String], directory: URL) throws {
             self.directory = directory
@@ -54,13 +64,23 @@ final class LogStreamWrapperTests: XCTestCase {
             try process.run()
         }
 
-        func readLines(count: Int) throws -> [String] {
-            while buffer.filter({ $0 == "\n" }).count < count {
-                let data = output.fileHandleForReading.availableData
-                if data.isEmpty { break }
-                buffer += String(decoding: data, as: UTF8.self)
+        /// The first `count` lines, or fewer if they haven't all arrived within two seconds.
+        func readLines(count: Int) -> [String] {
+            let text = Mutex((received: "", ended: false))
+            output.fileHandleForReading.readabilityHandler = { handle in
+                let data = handle.availableData
+                text.withLock {
+                    $0.received += String(decoding: data, as: UTF8.self)
+                    $0.ended = data.isEmpty
+                }
+                if data.isEmpty { handle.readabilityHandler = nil }
             }
-            return Array(buffer.split(separator: "\n", omittingEmptySubsequences: false).prefix(count).map(String.init))
+            let deadline = ContinuousClock.now + .seconds(2)
+            while ContinuousClock.now < deadline, text.withLock({ !$0.ended && $0.received.filter { $0 == "\n" }.count < count }) {
+                Thread.sleep(forTimeInterval: 0.01)
+            }
+            output.fileHandleForReading.readabilityHandler = nil
+            return Array(text.withLock { $0.received }.split(separator: "\n", omittingEmptySubsequences: false).prefix(count).map(String.init))
         }
 
         func closeStandardInput() {
@@ -91,6 +111,21 @@ final class LogStreamWrapperTests: XCTestCase {
         XCTAssertEqual(Array(arguments.prefix(3)), ["spawn", "UDID", "/bin/sh"], file: file, line: line)
         let wrapper = try Wrapper(arguments: Array(arguments.dropFirst(3)), directory: directory)
         return wrapper
+    }
+
+    /// Whether, within two seconds, no process has `text` in its arguments.
+    private func waitUntilNoProcess(matching text: String) -> Bool {
+        for _ in 0..<200 {
+            let pgrep = Process()
+            pgrep.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep")
+            pgrep.arguments = ["-f", text]
+            pgrep.standardOutput = FileHandle.nullDevice
+            guard (try? pgrep.run()) != nil else { return false }
+            pgrep.waitUntilExit()
+            if pgrep.terminationStatus == 1 { return true }
+            Thread.sleep(forTimeInterval: 0.01)
+        }
+        return false
     }
 
     private func waitUntilGone(_ pid: pid_t) -> Bool {
