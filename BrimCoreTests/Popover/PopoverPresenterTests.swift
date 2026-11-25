@@ -1,0 +1,97 @@
+import BrimCore
+import Foundation
+import XCTest
+
+@MainActor
+final class PopoverPresenterTests: XCTestCase {
+    func test_present_showsEveryPart() {
+        let (sut, views, model) = makeSUT()
+
+        sut.present(model)
+
+        XCTAssertEqual(views.headers.count, 1)
+        XCTAssertEqual(views.banners, [nil])
+        XCTAssertEqual(views.contents.count, 1)
+        XCTAssertEqual(views.menus.count, 1)
+    }
+
+    func test_present_showsNothingAgainWhenNothingChanged() {
+        let (sut, views, model) = makeSUT()
+
+        sut.present(model)
+        sut.present(model)
+
+        XCTAssertEqual([views.headers.count, views.banners.count, views.contents.count, views.menus.count], [1, 1, 1, 1])
+    }
+
+    func test_present_showsOnlyThePartsThatChanged() {
+        let (sut, views, model) = makeSUT()
+        sut.present(model)
+
+        model.setPaused(true)
+        sut.present(model)
+
+        XCTAssertEqual([views.headers.count, views.banners.count, views.contents.count, views.menus.count], [2, 2, 1, 1])
+        XCTAssertEqual(views.headers.last?.pauseButton.symbol, "play.fill")
+        XCTAssertNotNil(views.banners.last ?? nil)
+    }
+
+    func test_present_showsTheModelsScreenWithItsSessionNumbers() {
+        let (sut, views, model) = makeSUT()
+        model.apply(makeEvent(makeSessionStarted("s1"), origin: Event.Origin(pid: 4242, process: "Notes"), timestamp: nowMs))
+
+        sut.present(model)
+
+        guard case let .live(.focus(row), _) = views.contents.last else { return XCTFail("Got \(String(describing: views.contents.last))") }
+        XCTAssertEqual(row.title, "Notes · session 1")
+    }
+
+    func test_present_readsTheHostModelEachTime() {
+        let host = HostStub()
+        let (sut, views, model) = makeSUT(host: { host.model })
+        sut.present(model)
+
+        host.model = HostModel(majorVersion: 27, minorVersion: 1, availability: .unavailable(.modelNotReady))
+        sut.present(model)
+
+        XCTAssertEqual(views.headers.count, 2)
+        guard case let .live(.empty(cards), _) = views.contents.last, case .modelUnavailable = cards.first else {
+            return XCTFail("Got \(String(describing: views.contents.last))")
+        }
+    }
+
+    // MARK: - Helpers
+
+    private let nowMs: Double = 1_800_000_000_000
+
+    @MainActor
+    private final class HostStub {
+        var model = HostModel(majorVersion: 27, minorVersion: 1, availability: .available)
+    }
+
+    @MainActor
+    private final class ViewSpy: PopoverHeaderView, PausedBannerView, PopoverContentView, PopoverMenuView {
+        private(set) var headers: [PopoverHeaderViewModel] = []
+        private(set) var banners: [PausedBannerViewModel?] = []
+        private(set) var contents: [PopoverContentViewModel] = []
+        private(set) var menus: [PopoverMenuViewModel] = []
+
+        func display(_ viewModel: PopoverHeaderViewModel) { headers.append(viewModel) }
+        func display(_ viewModel: PausedBannerViewModel?) { banners.append(viewModel) }
+        func display(_ viewModel: PopoverContentViewModel) { contents.append(viewModel) }
+        func display(_ viewModel: PopoverMenuViewModel) { menus.append(viewModel) }
+    }
+
+    private func makeSUT(
+        host: @escaping @MainActor () -> HostModel = { HostModel(majorVersion: 27, minorVersion: 1, availability: .available) },
+        file: StaticString = #filePath, line: UInt = #line
+    ) -> (PopoverPresenter, ViewSpy, LiveModel) {
+        let views = ViewSpy()
+        let time = TimeSpy(now: Date(timeIntervalSince1970: nowMs / 1000))
+        let model = LiveModel(menuBar: MenuBarGlyphViewSpy(), now: { time.now() })
+        let sut = PopoverPresenter(header: views, banner: views, content: views, menu: views, host: host, locale: Locale(identifier: "en_US"))
+        trackForMemoryLeaks(sut, file: file, line: line)
+        trackForMemoryLeaks(model, file: file, line: line)
+        return (sut, views, model)
+    }
+}
