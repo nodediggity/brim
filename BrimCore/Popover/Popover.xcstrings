@@ -1980,6 +1980,28 @@
           }
         }
       }
+    },
+    "%@ failed: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ failed: %2$@"
+          }
+        }
+      }
+    },
+    "%@ degraded: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ degraded: %2$@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

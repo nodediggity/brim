@@ -3,7 +3,27 @@ public struct PopoverHeaderViewModel: Equatable, Sendable {
     public let hostModel: String
     public let hostModelToolTip: String
     public let sources: [SourceStatusViewModel]
+    /// Shown under the header, one line each.
+    public let problems: [SourceProblemViewModel]
     public let pauseButton: PauseButtonViewModel
+}
+
+/// Why a source failed or is degraded.
+public struct SourceProblemViewModel: Equatable, Sendable {
+    public enum Severity: Equatable, Sendable {
+        /// Shown in red.
+        case failed
+        /// Shown in amber.
+        case degraded
+    }
+
+    public let severity: Severity
+    public let text: String
+
+    public init(severity: Severity, text: String) {
+        self.severity = severity
+        self.text = text
+    }
 }
 
 /// A source's status; its accessibility label is also its tooltip.

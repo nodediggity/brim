@@ -47,6 +47,26 @@ final class PopoverHeaderPresenterTests: XCTestCase {
         }
     }
 
+    func test_map_givesALineForEachSourceThatFailedOrIsDegradedInTheHeadersOrder() {
+        let unreadable = SourceHealth.Problem.unreadableFile(name: "events.ndjson", reason: "No such file")
+        let unknownFormat = SourceHealth.Problem.logFormatNotUnderstood
+
+        let sut = map(health: [.demo: .failed(unreadable), .probe: .running, .log: .degraded(unknownFormat)])
+
+        XCTAssertEqual(sut.problems, [
+            SourceProblemViewModel(severity: .degraded, text: "Log degraded: \(unknownFormat.description(locale: locale))"),
+            SourceProblemViewModel(severity: .failed, text: "Demo failed: \(unreadable.description(locale: locale))"),
+        ])
+    }
+
+    func test_map_givesNoLineForAHealthWithoutAReason() {
+        let healths: [SourceHealth] = [.idle, .running, .reconnecting(attempt: 2), .finished]
+
+        for health in healths {
+            XCTAssertEqual(map(health: [.log: health, .probe: health]).problems, [], "For \(health)")
+        }
+    }
+
     func test_map_namesEachSourceInFullInItsStatus() {
         let sut = map(health: [.log: .running, .probe: .running, .demo: .running])
 
