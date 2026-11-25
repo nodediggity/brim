@@ -81,7 +81,7 @@ enum EmptyStateCardViews {
 
     private static func card(_ content: NSView, insets: NSEdgeInsets) -> NSView {
         let card = RoundedBackgroundView()
-        card.fillColor = .quaternarySystemFill.withAlphaComponent(NSColor.quaternarySystemFill.alphaComponent * 0.5)
+        card.fillColor = .quaternaryFill(0.5)
         card.cornerRadius = 12
         content.translatesAutoresizingMaskIntoConstraints = false
         card.addSubview(content)

@@ -10,7 +10,7 @@ final class PausedBannerBar: RoundedBackgroundView, PausedBannerView {
 
     init() {
         super.init(frame: .zero)
-        fillColor = NSColor.quaternarySystemFill.withAlphaComponent(NSColor.quaternarySystemFill.alphaComponent * 0.6)
+        fillColor = .quaternaryFill(0.6)
         cornerRadius = 10
         let icon = NSImageView(image: .symbol("pause.circle", pointSize: 13, weight: .regular) ?? NSImage())
         icon.contentTintColor = .secondaryLabelColor
