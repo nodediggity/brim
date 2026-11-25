@@ -191,8 +191,8 @@ final class LiveModelTests: XCTestCase {
         sut.startDemo()
         demos.made.last?.send(makeEvent(makeSessionStarted("s1"), origin: notes, source: .demo, timestamp: nowMs))
 
-        let glyphs = await collect(1, from: view.displays)
-        XCTAssertEqual(glyphs.map(\.style), [.ok])
+        let glyphs = await collect(2, from: view.displays)
+        XCTAssertEqual(glyphs.map(\.style), [.idle, .ok], "Expected the glyph shown when the demo starts, then its session")
         XCTAssertTrue(sut.isDemoRunning)
     }
 

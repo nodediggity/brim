@@ -10,6 +10,8 @@ public final class LiveModel {
     public private(set) var restored: (events: Int, unreadable: Int) = (0, 0)
     /// How many days stored events are kept.
     public var retentionDays = 7
+    /// Told after every change to the model's state.
+    public var onChange: (@MainActor () -> Void)?
     /// When the user paused; none while tracking.
     public private(set) var pausedAt: Date?
     /// How long live, stored events took from their timestamps to being applied.
@@ -92,7 +94,7 @@ public final class LiveModel {
     public func start(demo: Bool = false) {
         guard !started else { return }
         started = true
-        refreshMenuBar()
+        refresh()
         if demo { startDemo() }
     }
 
@@ -105,8 +107,8 @@ public final class LiveModel {
             let stored = try await history.restore(retentionDays: retentionDays)
             // The history has already applied the storage policy.
             stored.events.forEach(fold)
-            refreshMenuBar()
             restored = (stored.events.count, stored.unreadable)
+            refresh()
         } catch {
             storeFailed(error)
         }
@@ -118,6 +120,7 @@ public final class LiveModel {
         let demo = makeDemo()
         self.demo = demo
         consume(demo)
+        refresh()
     }
 
     /// Stops the demo, forgets its health and removes the sessions only it reported.
@@ -137,7 +140,7 @@ public final class LiveModel {
         if let selectedSession, aggregator.session(selectedSession) == nil {
             self.selectedSession = nil
         }
-        refreshMenuBar()
+        refresh()
     }
 
     public var isPaused: Bool { pausedAt != nil }
@@ -145,14 +148,14 @@ public final class LiveModel {
     /// While paused, every source's events are dropped, neither applied nor saved; health and the time still move on.
     public func setPaused(_ paused: Bool) {
         pausedAt = paused ? now() : nil
-        refreshMenuBar()
+        refresh()
     }
 
     /// Applies an event that passes the storage policy, moving the time on when the event is later.
     public func apply(_ event: Event) {
         guard let event = policy.storable(event) else { return }
         fold(event)
-        refreshMenuBar()
+        refresh()
     }
 
     private func fold(_ event: Event) {
@@ -165,7 +168,7 @@ public final class LiveModel {
     public func tick() {
         let date = now()
         nowMs = date.millisecondsSince1970
-        refreshMenuBar()
+        refresh()
         if date.timeIntervalSince(lastRetention) >= 86_400 {
             lastRetention = date
             applyRetention()
@@ -199,7 +202,7 @@ public final class LiveModel {
                 for await health in healthUpdates {
                     guard !Task.isCancelled else { return }
                     self?.sourceHealth[kind] = health
-                    self?.refreshMenuBar()
+                    self?.refresh()
                 }
             },
         ]
@@ -209,11 +212,14 @@ public final class LiveModel {
     /// Applies, saves and times a live event, or drops it while paused. The demo's events aren't timed.
     private func receive(_ event: Event, from kind: Event.SourceKind) {
         guard !isPaused else { return }
-        apply(event)
+        if let storable = policy.storable(event) {
+            fold(storable)
+        }
         unsaved.yield(event)
         if kind != .demo {
             latency.add(now().millisecondsSince1970 - event.timestamp)
         }
+        refresh()
     }
 
     /// Keeps the list each update gives; a failed poll leaves the last one. Replaces any updates watched before.
@@ -224,6 +230,7 @@ public final class LiveModel {
                 guard !Task.isCancelled else { return }
                 if case let .success(devices) = update {
                     self?.simulators = devices
+                    self?.refresh()
                 }
             }
         }
@@ -238,10 +245,12 @@ public final class LiveModel {
 
     public func select(_ key: Session.Key) {
         selectedSession = key
+        refresh()
     }
 
     public func showEndedSessions() {
         isShowingEndedSessions = true
+        refresh()
     }
 
     /// Leaves a shown session for the screen it was opened from, or the ended sessions for the live screen.
@@ -252,6 +261,7 @@ public final class LiveModel {
             selectedSession = nil
             isShowingEndedSessions = false
         }
+        refresh()
     }
 
     /// A source other than the demo is reconnecting, degraded or failed.
@@ -264,11 +274,14 @@ public final class LiveModel {
         }
     }
 
-    private func refreshMenuBar() {
+    /// Shows the glyph when it changed, and tells the observer.
+    private func refresh() {
         let glyph = MenuBarGlyph(
             sessions: aggregator.shownSessions(now: nowMs), budget: .default, isPaused: isPaused, sourceProblem: hasSourceProblem)
-        guard glyph != shownGlyph else { return }
-        shownGlyph = glyph
-        menuBar.display(glyph)
+        if glyph != shownGlyph {
+            shownGlyph = glyph
+            menuBar.display(glyph)
+        }
+        onChange?()
     }
 }
