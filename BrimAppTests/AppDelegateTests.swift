@@ -25,37 +25,49 @@ struct AppDelegateTests {
         #expect(button.action != nil, "Expected the button to have an action")
     }
 
-    @Test("Configure sets the view controller as popover content")
-    func configuresPopoverContent() {
+    @Test("Configure puts the view controller in the panel")
+    func configuresPanelContent() {
         let (sut, _, cleanup) = makeSUT()
         defer { cleanup() }
 
-        #expect(sut.popover.contentViewController is ViewController, "Expected a 'view controller' as popover content, got \(String(describing: sut.popover.contentViewController)) instead")
+        #expect(sut.panel.panel.contentViewController?.children.first is ViewController)
     }
 
-    @Test("Toggle popover shows the popover when it is hidden")
-    func togglePopoverShowsWhenHidden() throws {
-        let (sut, popover, statusItem, cleanup) = makeSUTWithPopoverSpy()
+    @Test("Toggling the panel shows it when hidden and closes it when shown")
+    func togglesPanel() throws {
+        let (sut, statusItem, cleanup) = makeSUT()
         defer { cleanup() }
         let button = try #require(statusItem.button)
 
-        sut.togglePopover(button)
+        sut.togglePanel(button)
+        #expect(sut.panel.isShown)
+        sut.togglePanel(button)
 
-        #expect(popover.showCallCount == 1, "Expected the popover to be shown")
-        #expect(popover.performCloseCallCount == 0, "Expected the popover not to be closed")
+        #expect(!sut.panel.isShown)
     }
 
-    @Test("Toggle popover closes the popover when it is shown")
-    func togglePopoverClosesWhenShown() throws {
-        let (sut, popover, statusItem, cleanup) = makeSUTWithPopoverSpy()
+    @Test("Escape closes the panel on the live screen")
+    func escapeOnLiveCloses() throws {
+        let (sut, statusItem, cleanup) = makeSUT()
         defer { cleanup() }
-        let button = try #require(statusItem.button)
-        popover.stubbedIsShown = true
+        sut.togglePanel(try #require(statusItem.button))
 
-        sut.togglePopover(button)
+        sut.panel.panel.cancelOperation(nil)
 
-        #expect(popover.performCloseCallCount == 1, "Expected the popover to be closed")
-        #expect(popover.showCallCount == 0, "Expected the popover not to be shown")
+        #expect(!sut.panel.isShown)
+    }
+
+    @Test("Escape goes back from the ended sessions and leaves the panel open")
+    func escapeOnEndedGoesBack() throws {
+        let (sut, statusItem, cleanup) = makeSUT()
+        defer { cleanup() }
+        sut.togglePanel(try #require(statusItem.button))
+        sut.model?.showEndedSessions()
+
+        sut.panel.panel.cancelOperation(nil)
+
+        #expect(sut.model?.isShowingEndedSessions == false)
+        #expect(sut.panel.isShown)
     }
 
     @Test("Start shows the idle glyph's image and label on the status item")
@@ -178,7 +190,7 @@ struct AppDelegateTests {
         let (updates, monitor) = AsyncStream<SimulatorMonitor.Update>.makeStream()
         let watched = Mutex(0)
         let dependencies = LiveDependencies(simulatorUpdates: { watched.withLock { $0 += 1 }; return updates })
-        let (sut, _, _, cleanup) = makeSUTWithPopoverSpy(dependencies: dependencies)
+        let (sut, _, cleanup) = makeSUT(dependencies: dependencies)
         defer { cleanup() }
         let devices = [SimulatorDevice(
             udid: "A", name: "iPhone", state: "Booted", isAvailable: true, deviceTypeIdentifier: nil,
@@ -252,9 +264,14 @@ struct AppDelegateTests {
 private extension AppDelegateTests {
     typealias Cleanup = () -> Void
 
-    func makeSUT() -> (AppDelegate, NSStatusItem, Cleanup) {
-        let (sut, _, statusItem, cleanup) = makeSUTWithPopoverSpy()
-        return (sut, statusItem, cleanup)
+    func makeSUT(dependencies: LiveDependencies = LiveDependencies()) -> (AppDelegate, NSStatusItem, Cleanup) {
+        let sut = AppDelegate()
+        let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        sut.configure(statusItem: statusItem, makeDemo: { EventSourceStub() }, dependencies: dependencies)
+        return (sut, statusItem, {
+            sut.panel.close()
+            NSStatusBar.system.removeStatusItem(statusItem)
+        })
     }
 
     func makeSUT(recorder: Recorder, hostContextSize: Int?, withLogSource: Bool = true) -> (AppDelegate, NSStatusItem, Cleanup) {
@@ -266,17 +283,7 @@ private extension AppDelegateTests {
             history: EventHistory(store: EventStoreStub(recorder: recorder)),
             makeLogSource: makeLogSource,
             readHostContextSize: { hostContextSize })
-        let (sut, _, statusItem, cleanup) = makeSUTWithPopoverSpy(dependencies: dependencies)
-        return (sut, statusItem, cleanup)
-    }
-
-    func makeSUTWithPopoverSpy(dependencies: LiveDependencies = LiveDependencies()) -> (AppDelegate, NSPopoverSpy, NSStatusItem, Cleanup) {
-        let sut = AppDelegate()
-        let popover = NSPopoverSpy()
-        let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        sut.configure(statusItem: statusItem, popover: popover, makeDemo: { EventSourceStub() }, dependencies: dependencies)
-
-        return (sut, popover, statusItem, { NSStatusBar.system.removeStatusItem(statusItem) })
+        return makeSUT(dependencies: dependencies)
     }
 
     func makeSessionStarted(_ session: SessionID) -> Event {
@@ -355,21 +362,5 @@ private extension AppDelegateTests {
 
         func start() async {}
         func stop() async {}
-    }
-
-    class NSPopoverSpy: NSPopover {
-        var showCallCount = 0
-        var performCloseCallCount = 0
-        var stubbedIsShown = false
-
-        override var isShown: Bool { stubbedIsShown }
-
-        override func show(relativeTo positioningRect: NSRect, of positioningView: NSView, preferredEdge: NSRectEdge) {
-            showCallCount += 1
-        }
-
-        override func performClose(_ sender: Any?) {
-            performCloseCallCount += 1
-        }
     }
 }

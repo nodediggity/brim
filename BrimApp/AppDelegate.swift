@@ -11,7 +11,7 @@ import Cocoa
 class AppDelegate: NSObject, NSApplicationDelegate {
 
     private(set) var statusItem: NSStatusItem?
-    private(set) var popover = NSPopover()
+    private(set) var panel = MenuBarPanelController(content: ViewController())
     private(set) var model: LiveModel?
     private var ticks: Timer?
     private var dependencies = LiveDependencies()
@@ -65,12 +65,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func configure(
-        statusItem: NSStatusItem, popover: NSPopover = NSPopover(), makeDemo: @escaping @MainActor () -> any EventSource = { DemoSource.bundled() },
+        statusItem: NSStatusItem, makeDemo: @escaping @MainActor () -> any EventSource = { DemoSource.bundled() },
         dependencies: LiveDependencies = LiveDependencies()
     ) {
-        popover.contentViewController = ViewController()
-        popover.behavior = .transient
-        popover.contentSize = NSSize(width: 320, height: 240)
+        panel.onEscape = { [weak self] in self?.escape() }
 
         if let button = statusItem.button {
             button.target = self
@@ -79,7 +77,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         self.statusItem = statusItem
-        self.popover = popover
         self.dependencies = dependencies
         model = LiveModel(
             menuBar: StatusItemGlyphView(statusItem: statusItem), history: dependencies.history, makeDemo: makeDemo,
@@ -116,16 +113,21 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         if NSApp.currentEvent?.type == .rightMouseUp {
             showMenu()
         } else {
-            togglePopover(sender)
+            togglePanel(sender)
         }
     }
 
-    func togglePopover(_ sender: NSStatusBarButton) {
-        if popover.isShown {
-            popover.performClose(sender)
+    func togglePanel(_ sender: NSStatusBarButton) {
+        panel.toggle(under: sender)
+    }
+
+    /// Escape goes back from a session or the ended sessions, and closes the panel on the live screen.
+    private func escape() {
+        guard let model else { return }
+        if case .live = model.screen {
+            panel.close()
         } else {
-            popover.show(relativeTo: sender.bounds, of: sender, preferredEdge: .minY)
-            NSApp.activate()
+            model.goBack()
         }
     }
 
