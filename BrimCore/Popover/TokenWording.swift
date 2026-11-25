@@ -33,13 +33,17 @@ enum TokenWording {
 
     /// A number shown without a badge: its exactness follows `description` when spoken, and is its tooltip.
     static func number(_ text: String, describing description: String, exactness: Event.Exactness, locale: Locale) -> NumberViewModel {
-        let toolTip = switch exactness {
+        NumberViewModel(
+            text: text, toolTip: toolTip(for: exactness, locale: locale),
+            accessibilityLabel: popoverLocalized("\(description), \(Self.text(for: exactness, locale: locale))", locale: locale))
+    }
+
+    /// The tooltip of a number shown without a badge.
+    static func toolTip(for exactness: Event.Exactness, locale: Locale) -> String {
+        switch exactness {
         case .exact: popoverLocalized("Exact: reported by the Foundation Models framework.", locale: locale)
         case .counted: popoverLocalized("Counted: measured with tokenCount(for:). May omit framework overhead.", locale: locale)
         case .estimated: popoverLocalized("Estimated: a heuristic estimate.", locale: locale)
         }
-        return NumberViewModel(
-            text: text, toolTip: toolTip,
-            accessibilityLabel: popoverLocalized("\(description), \(Self.text(for: exactness, locale: locale))", locale: locale))
     }
 }
