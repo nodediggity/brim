@@ -1,127 +1,127 @@
 {
-  "sourceLanguage": "en",
-  "strings": {
-    "Copy": {
-      "comment": "Edit menu.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copy"
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Copy" : {
+      "comment" : "Edit menu.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy"
           }
         }
       }
     },
-    "Cut": {
-      "comment": "Edit menu.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cut"
+    "Cut" : {
+      "comment" : "Edit menu.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cut"
           }
         }
       }
     },
-    "Edit": {
-      "comment": "The main menu's Edit menu.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Edit"
+    "Edit" : {
+      "comment" : "The main menu's Edit menu.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit"
           }
         }
       }
     },
-    "Paste": {
-      "comment": "Edit menu.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Paste"
+    "Paste" : {
+      "comment" : "Edit menu.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste"
           }
         }
       }
     },
-    "Quit Brim": {
-      "comment": "Status item menu: quits the app.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quit Brim"
+    "Quit Brim" : {
+      "comment" : "Quits the app.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quit Brim"
           }
         }
       }
     },
-    "Redo": {
-      "comment": "Edit menu.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Redo"
+    "Redo" : {
+      "comment" : "Edit menu.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redo"
           }
         }
       }
     },
-    "Restart Demo": {
-      "comment": "Status item menu: replays the demo from the beginning while one is running.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restart Demo"
+    "Restart Demo" : {
+      "comment" : "Status item menu: replays the demo from the beginning while one is running.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restart Demo"
           }
         }
       }
     },
-    "Select All": {
-      "comment": "Edit menu.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Select All"
+    "Select All" : {
+      "comment" : "Edit menu.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select All"
           }
         }
       }
     },
-    "Start Demo": {
-      "comment": "Status item menu: starts replaying the bundled demo session.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Start Demo"
+    "Start Demo" : {
+      "comment" : "Status item menu: starts replaying the bundled demo session.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start Demo"
           }
         }
       }
     },
-    "Stop Demo": {
-      "comment": "Status item menu: stops the demo and removes its sessions.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stop Demo"
+    "Stop Demo" : {
+      "comment" : "Status item menu: stops the demo and removes its sessions.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop Demo"
           }
         }
       }
     },
-    "Undo": {
-      "comment": "Edit menu.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Undo"
+    "Undo" : {
+      "comment" : "Edit menu.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undo"
           }
         }
       }
     }
   },
-  "version": "1.0"
+  "version" : "1.0"
 }
