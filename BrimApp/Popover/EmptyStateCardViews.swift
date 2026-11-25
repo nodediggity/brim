@@ -27,7 +27,7 @@ enum EmptyStateCardViews {
         link.isBordered = false
         link.contentTintColor = .linkColor
         link.font = .preferredFont(forTextStyle: .callout)
-        let text = stack([label(viewModel.title, .headline), wrapping(viewModel.detail, .callout, color: .secondaryLabelColor), link], spacing: 4)
+        let text = stack([label(viewModel.title, .headline), wrapping(viewModel.detail, .callout, color: .secondaryLabelColor), link], spacing: 6)
         let row = NSStackView(views: [icon, text])
         row.alignment = .top
         row.spacing = 10
@@ -54,12 +54,11 @@ enum EmptyStateCardViews {
     }
 
     private static func listening(_ viewModel: ListeningViewModel) -> NSView {
-        let lines = viewModel.simulators.map { wrapping($0, .caption1, color: .secondaryLabelColor, centred: true) }
         return card(centred([
             ListeningMark(),
             label(viewModel.title, .headline),
             wrapping(viewModel.detail, .callout, color: .secondaryLabelColor, centred: true),
-            stack(lines, spacing: 2),
+            wrapping(viewModel.simulators.joined(separator: "\n"), .caption1, color: .secondaryLabelColor, centred: true),
         ]), insets: centredInsets)
     }
 
@@ -77,7 +76,8 @@ enum EmptyStateCardViews {
 
     // MARK: - Parts
 
-    private static let centredInsets = NSEdgeInsets(top: 22, left: 18, bottom: 22, right: 18)
+    /// 18 to the text, as a text field lays its text out 2 inside its edges; the text is centred, so nothing else moves.
+    private static let centredInsets = NSEdgeInsets(top: 22, left: 16, bottom: 22, right: 16)
 
     private static func card(_ content: NSView, insets: NSEdgeInsets) -> NSView {
         let card = RoundedBackgroundView()
@@ -108,7 +108,7 @@ enum EmptyStateCardViews {
         let stack = NSStackView(views: views)
         stack.orientation = .vertical
         stack.alignment = .centerX
-        stack.spacing = 8
+        stack.spacing = 10
         fillWidth(of: stack)
         return stack
     }

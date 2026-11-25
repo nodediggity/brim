@@ -12,6 +12,7 @@ final class PopoverHeaderBar: NSView, PopoverHeaderView {
     init() {
         super.init(frame: .zero)
         let icon = NSImageView(image: .symbol("rectangle.bottomhalf.filled", pointSize: 15, weight: .semibold) ?? NSImage())
+        icon.contentTintColor = .labelColor
         icon.setAccessibilityElement(false)
         let name = NSTextField(labelWithString: String(localized: "Brim", comment: "The app's name in the popover's header."))
         name.font = .preferredFont(forTextStyle: .headline)
@@ -41,6 +42,8 @@ final class PopoverHeaderBar: NSView, PopoverHeaderView {
         NSLayoutConstraint.activate([
             row.leadingAnchor.constraint(equalTo: leadingAnchor), row.trailingAnchor.constraint(equalTo: trailingAnchor),
             row.topAnchor.constraint(equalTo: topAnchor), row.bottomAnchor.constraint(equalTo: bottomAnchor),
+            // A row stack doesn't grow to its tallest view, so the pause button's height and padding are kept here.
+            row.heightAnchor.constraint(greaterThanOrEqualTo: pauseButton.heightAnchor, constant: 20),
         ])
     }
 
@@ -150,15 +153,16 @@ private final class PauseButton: NSButton {
         isBordered = false
         imagePosition = .imageOnly
         contentTintColor = .labelColor
-        widthAnchor.constraint(equalToConstant: 24).isActive = true
-        heightAnchor.constraint(equalToConstant: 24).isActive = true
     }
+
+    /// The symbol alone would size the button to itself.
+    override var intrinsicContentSize: NSSize { NSSize(width: 24, height: 24) }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     override func draw(_ dirtyRect: NSRect) {
-        NSColor.quaternarySystemFill.setFill()
+        NSColor.quaternaryFill(1).setFill()
         NSBezierPath(roundedRect: bounds, xRadius: 6, yRadius: 6).fill()
         super.draw(dirtyRect)
     }

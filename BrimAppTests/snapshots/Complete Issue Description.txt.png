@@ -1,0 +1,7 @@
+Conflicting constraints detected: (
+    "<NSLayoutConstraint:0x79384a3980 NSTextField:0x7939446a00.width == NSStackView:0x79392aef80.width + 4   (active)>",
+    "<NSLayoutConstraint:0x79385627b0 'NSStackView.Edge.Trailing' H:[NSTextField:0x7939446a00]-(>=0)-|(LTR)   (active, names: '|':NSStackView:0x79392aef80 )>",
+    "<NSLayoutConstraint:0x7938562710 'NSStackView.Edge.Leading' H:|-(>=0)-[NSTextField:0x7939446a00](LTR)   (active, names: '|':NSStackView:0x79392aef80 )>"
+).
+
+Will attempt to recover by breaking <NSLayoutConstraint:0x79385627b0 'NSStackView.Edge.Trailing' H:[NSTextField:0x7939446a00]-(>=0)-|(LTR)   (active, names: '|':NSStackView:0x79392aef80 )>.

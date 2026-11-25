@@ -75,8 +75,15 @@ extension NSTextField {
 }
 
 extension NSColor {
-    /// The system fill the design uses for cards, at `opacity` of its own.
+    /// The quaternary tone the design fills cards with, at `opacity` of its own: the quaternary label colour, as
+    /// SwiftUI's quaternary style is.
     static func quaternaryFill(_ opacity: CGFloat) -> NSColor {
-        quaternarySystemFill.withAlphaComponent(quaternarySystemFill.alphaComponent * opacity)
+        NSColor(name: nil) { appearance in
+            var quaternary = NSColor.clear
+            appearance.performAsCurrentDrawingAppearance {
+                quaternary = NSColor.quaternaryLabelColor.usingColorSpace(.sRGB) ?? .clear
+            }
+            return quaternary.withAlphaComponent(quaternary.alphaComponent * opacity)
+        }
     }
 }
