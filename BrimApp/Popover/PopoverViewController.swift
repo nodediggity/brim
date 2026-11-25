@@ -55,9 +55,11 @@ final class PopoverViewController: NSViewController {
         heightConstraint.constant = height.value
     }
 
-    /// Lets the content take its natural height again, as when the popover reopens.
-    func releaseHeldHeight() {
-        height.release(measured: measuredHeight())
+    /// Lets the content take its natural height again, as when the popover reopens, keeping the whole popover within
+    /// `room`.
+    func releaseHeldHeight(within room: CGFloat = .greatestFiniteMagnitude) {
+        let aroundTheContent = view.fittingSize.height - heightConstraint.constant
+        height.release(measured: measuredHeight(), limit: room - aroundTheContent)
         heightConstraint.constant = height.value
     }
 

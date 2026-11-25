@@ -147,6 +147,7 @@ public final class LiveModel {
 
     /// While paused, every source's events are dropped, neither applied nor saved; health and the time still move on.
     public func setPaused(_ paused: Bool) {
+        guard paused != isPaused else { return }
         pausedAt = paused ? now() : nil
         refresh()
     }
@@ -214,11 +215,11 @@ public final class LiveModel {
         guard !isPaused else { return }
         if let storable = policy.storable(event) {
             fold(storable)
+            if kind != .demo {
+                latency.add(now().millisecondsSince1970 - event.timestamp)
+            }
         }
         unsaved.yield(event)
-        if kind != .demo {
-            latency.add(now().millisecondsSince1970 - event.timestamp)
-        }
         refresh()
     }
 

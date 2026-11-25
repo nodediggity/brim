@@ -3,7 +3,7 @@ import BrimCore
 import Cocoa
 import XCTest
 
-/// The whole popover in the states the POC renders, to compare with its `5-empty`, `5-listening` and `5-paused`.
+/// The whole popover with nothing to watch, listening on a simulator, and paused, so its parts are seen together.
 @MainActor
 final class PopoverSnapshotTests: XCTestCase {
     func test_nothingToWatch() {

@@ -33,14 +33,19 @@ enum MenuBarPanelPlacement {
         let x = max(min(item.minX, visible.maxX - margin - size.width), visible.minX + margin)
         return CGPoint(x: x, y: item.minY - size.height)
     }
+
+    /// The height the panel can take below the item, 8 short of the screen's bottom.
+    static func room(under item: CGRect, in visible: CGRect) -> CGFloat {
+        item.minY - visible.minY - margin
+    }
 }
 
 /// Shows and closes the panel under the status item. A click outside takes key from the panel, which closes it.
 final class MenuBarPanelController: NSObject, NSWindowDelegate {
     let panel = MenuBarPanel()
     var onEscape: () -> Void = {}
-    /// Told before the panel is shown and sized.
-    var onWillShow: () -> Void = {}
+    /// Told before the panel is shown and sized, with the height it has room for.
+    var onWillShow: (CGFloat) -> Void = { _ in }
     private weak var button: NSStatusBarButton?
     private let content: NSViewController
 
@@ -75,7 +80,7 @@ final class MenuBarPanelController: NSObject, NSWindowDelegate {
         guard let window = button.window else { return }
         let item = window.convertToScreen(button.convert(button.bounds, to: nil))
         let visible = (window.screen ?? NSScreen.main)?.visibleFrame ?? item
-        onWillShow()
+        onWillShow(MenuBarPanelPlacement.room(under: item, in: visible))
         content.view.layoutSubtreeIfNeeded()
         panel.setContentSize(content.view.fittingSize)
         let size = panel.frame.size

@@ -109,7 +109,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             guard let model else { return }
             self?.present(model, with: presenter)
         }
-        panel.onWillShow = { popover.releaseHeldHeight() }
+        panel.onWillShow = { popover.releaseHeldHeight(within: $0) }
         present(model, with: presenter)
     }
 

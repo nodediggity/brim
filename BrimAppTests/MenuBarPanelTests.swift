@@ -29,6 +29,16 @@ struct MenuBarPanelTests {
         #expect(origin.x == 8)
     }
 
+    @Test("The room for the panel runs from the item's bottom to 8 above the screen's")
+    func room() {
+        let aboveTheDock = CGRect(x: 0, y: 80, width: 1_920, height: 990)
+
+        let room = MenuBarPanelPlacement.room(under: item(x: 900), in: aboveTheDock)
+
+        let expected: CGFloat = 1_070 - 80 - 8
+        #expect(room == expected)
+    }
+
     @Test("Toggling shows the panel, and toggling again closes it")
     func toggles() throws {
         let (sut, button, cleanup) = makeSUT()
@@ -57,13 +67,28 @@ struct MenuBarPanelTests {
         let (sut, button, cleanup) = makeSUT()
         defer { cleanup() }
         var shownWhenTold: [Bool] = []
-        sut.onWillShow = { shownWhenTold.append(sut.isShown) }
+        sut.onWillShow = { _ in shownWhenTold.append(sut.isShown) }
 
         sut.toggle(under: button)
         sut.toggle(under: button)
         sut.toggle(under: button)
 
         #expect(shownWhenTold == [false, false])
+    }
+
+    @Test("An opening is told the room below the item")
+    func toldTheRoom() throws {
+        let (sut, button, cleanup) = makeSUT()
+        defer { cleanup() }
+        let window = try #require(button.window)
+        let item = window.convertToScreen(button.convert(button.bounds, to: nil))
+        let visible = try #require((window.screen ?? NSScreen.main)?.visibleFrame)
+        var told: [CGFloat] = []
+        sut.onWillShow = { told.append($0) }
+
+        sut.toggle(under: button)
+
+        #expect(told == [MenuBarPanelPlacement.room(under: item, in: visible)])
     }
 
     @Test("Escape is handed to the controller's handler")

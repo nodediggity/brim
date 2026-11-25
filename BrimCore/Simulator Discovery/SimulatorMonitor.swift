@@ -23,23 +23,24 @@ public final class SimulatorMonitor: Sendable {
     /// last one does.
     public func updates(bootedOnly: Bool = true) -> AsyncStream<Update> {
         let (stream, continuation) = AsyncStream<Update>.makeStream()
-        let id = subscribers.add(Subscriber(bootedOnly: bootedOnly, continuation: continuation), poll: { [list, wait, subscribers] in
-            Task { await Self.poll(list: list, wait: wait, publishingTo: subscribers) }
+        let id = subscribers.add(Subscriber(bootedOnly: bootedOnly, continuation: continuation), poll: { [list, wait, subscribers] run in
+            Task { await Self.poll(list: list, wait: wait, run: run, publishingTo: subscribers) }
         })
         continuation.onTermination = { [subscribers] _ in subscribers.remove(id) }
         return stream
     }
 
-    private static func poll(list: List, wait: Wait, publishingTo subscribers: Subscribers) async {
+    /// `run` numbers this poll among those started, so a stopped one that finishes late reaches no newer subscriber.
+    private static func poll(list: List, wait: Wait, run: Int, publishingTo subscribers: Subscribers) async {
         var lastFailed = false
         while !Task.isCancelled {
             do {
-                subscribers.publish(.success(try await list()))
+                subscribers.publish(.success(try await list()), from: run)
                 lastFailed = false
             } catch {
                 guard !Task.isCancelled else { break }
                 if !lastFailed {
-                    subscribers.publish(.failure(error))
+                    subscribers.publish(.failure(error), from: run)
                 }
                 lastFailed = true
             }
@@ -49,7 +50,7 @@ public final class SimulatorMonitor: Sendable {
                 break
             }
         }
-        subscribers.finishAll()
+        subscribers.finishAll(from: run)
     }
 
     /// A subscriber's filter, and the last devices it was given so it hears only of changes.
@@ -79,17 +80,21 @@ public final class SimulatorMonitor: Sendable {
             var subscribers: [UUID: Subscriber] = [:]
             var latest: Update?
             var polling: Task<Void, Never>?
+            var run = 0
         }
 
         private let state = Mutex(State())
 
-        func add(_ subscriber: Subscriber, poll: () -> Task<Void, Never>) -> UUID {
+        func add(_ subscriber: Subscriber, poll: (Int) -> Task<Void, Never>) -> UUID {
             let id = UUID()
             state.withLock { state in
                 var subscriber = subscriber
                 if let latest = state.latest { subscriber.send(latest) }
                 state.subscribers[id] = subscriber
-                if state.polling == nil { state.polling = poll() }
+                if state.polling == nil {
+                    state.run += 1
+                    state.polling = poll(state.run)
+                }
             }
             return id
         }
@@ -104,8 +109,9 @@ public final class SimulatorMonitor: Sendable {
             }
         }
 
-        func publish(_ update: Update) {
+        func publish(_ update: Update, from run: Int) {
             state.withLock { state in
+                guard run == state.run, state.polling != nil else { return }
                 state.latest = update
                 for id in state.subscribers.keys {
                     state.subscribers[id]?.send(update)
@@ -114,9 +120,10 @@ public final class SimulatorMonitor: Sendable {
         }
 
         /// Finishing a stream calls its termination handler, which takes the lock, so it is done outside it.
-        func finishAll() {
-            let finished = state.withLock { state in
-                defer { state = State() }
+        func finishAll(from run: Int) {
+            let finished = state.withLock { state -> [AsyncStream<Update>.Continuation] in
+                guard run == state.run, state.polling != nil else { return [] }
+                defer { state = State(run: state.run) }
                 return state.subscribers.values.map(\.continuation)
             }
             finished.forEach { $0.finish() }

@@ -141,6 +141,30 @@ final class SimulatorMonitorTests: XCTestCase {
         await assertEventually { list.sawCancellation }
     }
 
+    func test_updates_aStoppedPollFinishingLateLeavesANewSubscriberAndItsPollAlone() async throws {
+        let gate = GatedList(first: [booted("A")], held: [booted("C")], then: [booted("B")])
+        let monitor = SimulatorMonitor(list: gate.list, wait: {})
+        let first = Task { for await _ in monitor.updates() {} }
+        _ = await eventually { gate.isHeld }
+        first.cancel()
+        try await Task.sleep(for: .milliseconds(50))
+
+        let finished = Mutex(false)
+        let received = Mutex<[String]>([])
+        let second = Task {
+            for await update in monitor.updates() { received.withLock { $0.append(describe(update)) } }
+            finished.withLock { $0 = true }
+        }
+        _ = await eventually { gate.calls == 3 }
+        gate.open()
+        try await Task.sleep(for: .milliseconds(100))
+
+        XCTAssertFalse(finished.withLock { $0 }, "Expected the new subscriber's stream to go on")
+        XCTAssertEqual(received.withLock { $0 }, ["B|Booted"], "Expected nothing from the stopped poll")
+        second.cancel()
+        await second.value
+    }
+
     // MARK: - Automatic listing
 
     func test_automatic_readsTheDeviceSetWithoutRunningSimctl() async throws {
@@ -261,6 +285,56 @@ private final class ListStub: Sendable {
             throw error
         }
         return []
+    }
+}
+
+/// Gives `first`, then holds the second call until opened, cancelled or not, and gives `held`; the third call gives
+/// `then`, and later ones wait until cancelled.
+private final class GatedList: Sendable {
+    private let first: [SimulatorDevice]
+    private let held: [SimulatorDevice]
+    private let then: [SimulatorDevice]
+    private let state = Mutex((calls: 0, isHeld: false, gate: CheckedContinuation<Void, Never>?.none, isOpen: false))
+
+    init(first: [SimulatorDevice], held: [SimulatorDevice], then: [SimulatorDevice]) {
+        self.first = first
+        self.held = held
+        self.then = then
+    }
+
+    var calls: Int { state.withLock { $0.calls } }
+    var isHeld: Bool { state.withLock { $0.isHeld } }
+
+    func open() {
+        let gate = state.withLock { state in
+            state.isOpen = true
+            defer { state.gate = nil }
+            return state.gate
+        }
+        gate?.resume()
+    }
+
+    func list() async throws -> [SimulatorDevice] {
+        let call = state.withLock { $0.calls += 1; return $0.calls }
+        switch call {
+        case 1:
+            return first
+        case 2:
+            await withCheckedContinuation { continuation in
+                let isOpen = state.withLock { state in
+                    state.isHeld = true
+                    if !state.isOpen { state.gate = continuation }
+                    return state.isOpen
+                }
+                if isOpen { continuation.resume() }
+            }
+            return held
+        case 3:
+            return then
+        default:
+            try await Task.sleep(for: .seconds(60))
+            return []
+        }
     }
 }
 

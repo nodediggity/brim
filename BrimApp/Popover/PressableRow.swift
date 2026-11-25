@@ -27,6 +27,19 @@ class PressableRow: RoundedBackgroundView {
     override func mouseEntered(with event: NSEvent) { isHovered = true }
     override func mouseExited(with event: NSEvent) { isHovered = false }
 
+    /// A window that closes or loses key under the pointer doesn't tell the row the pointer left, so the hover would
+    /// still show when it next opens.
+    override func viewWillMove(toWindow newWindow: NSWindow?) {
+        super.viewWillMove(toWindow: newWindow)
+        let center = NotificationCenter.default
+        center.removeObserver(self, name: NSWindow.didResignKeyNotification, object: window)
+        if let newWindow {
+            center.addObserver(self, selector: #selector(clearHover), name: NSWindow.didResignKeyNotification, object: newWindow)
+        }
+    }
+
+    @objc private func clearHover() { isHovered = false }
+
     override func mouseUp(with event: NSEvent) {
         if bounds.contains(convert(event.locationInWindow, from: nil)) {
             press()

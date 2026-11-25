@@ -16,6 +16,19 @@ final class LiveModelPauseTests: XCTestCase {
         XCTAssertEqual(view.glyphs.last?.style, .paused)
     }
 
+    func test_setPaused_whenAlreadyPausedKeepsWhenItPaused() {
+        let (sut, view, _, time) = makeSUT()
+        sut.start()
+        sut.setPaused(true)
+        let pausedAt = sut.pausedAt
+
+        time.advance(by: .seconds(30))
+        sut.setPaused(true)
+
+        XCTAssertEqual(sut.pausedAt, pausedAt)
+        XCTAssertEqual(view.glyphs.map(\.style), [.idle, .paused])
+    }
+
     func test_setPaused_falseClearsThePauseAndItsTime() {
         let (sut, view, _, _) = makeSUT()
         sut.start()

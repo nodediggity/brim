@@ -331,9 +331,16 @@ struct AppDelegateTests {
 private extension AppDelegateTests {
     typealias Cleanup = () -> Void
 
+    /// A test host lays no status item out in the menu bar, leaving it at the screen's bottom with no room below.
+    func placeUnderTheMenuBar(_ statusItem: NSStatusItem) {
+        guard let window = statusItem.button?.window, let visible = NSScreen.main?.visibleFrame else { return }
+        window.setFrame(CGRect(x: visible.midX, y: visible.maxY, width: 40, height: 24), display: false)
+    }
+
     func makeSUT(dependencies: LiveDependencies = LiveDependencies()) -> (AppDelegate, NSStatusItem, Cleanup) {
         let sut = AppDelegate()
         let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        placeUnderTheMenuBar(statusItem)
         sut.configure(statusItem: statusItem, makeDemo: { EventSourceStub() }, dependencies: dependencies)
         return (sut, statusItem, {
             sut.panel.close()

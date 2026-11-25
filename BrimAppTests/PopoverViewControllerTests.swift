@@ -37,6 +37,16 @@ struct PopoverViewControllerTests {
         #expect(sut.scrollView.frame.height == documentHeight(of: sut))
     }
 
+    @Test("With less room the content scrolls so the whole popover fits it") func fitsTheRoom() {
+        let sut = makeSUT()
+        show(rows: 30, in: sut)
+
+        sut.releaseHeldHeight(within: 400)
+        sut.view.layoutSubtreeIfNeeded()
+
+        #expect(sut.view.fittingSize.height == 400)
+    }
+
     private func makeSUT() -> PopoverViewController {
         let sut = PopoverViewController()
         sut.view.layoutSubtreeIfNeeded()

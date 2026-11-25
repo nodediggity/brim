@@ -50,4 +50,24 @@ struct ContentHeightTests {
         sut.fit(measured: 150, layout: .overview)
         #expect(sut.value == 200, "Expected the released height held again")
     }
+
+    @Test("Released with less room than 560, the content stops there until released again") func releaseWithLessRoom() {
+        var sut = ContentHeight()
+
+        sut.release(measured: 500, limit: 300)
+        #expect(sut.value == 300)
+        sut.fit(measured: 450, layout: .focus)
+        #expect(sut.value == 300)
+
+        sut.release(measured: 500)
+        #expect(sut.value == 500)
+    }
+
+    @Test("With no room at all, the content is 0 high rather than less") func noRoom() {
+        var sut = ContentHeight()
+
+        sut.release(measured: 500, limit: -40)
+
+        #expect(sut.value == 0)
+    }
 }
