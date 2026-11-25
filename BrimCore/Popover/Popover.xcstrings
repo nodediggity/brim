@@ -275,6 +275,39 @@
           }
         }
       }
+    },
+    "Tracking paused · numbers frozen at %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tracking paused · numbers frozen at %@"
+          }
+        }
+      }
+    },
+    "Tracking paused": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tracking paused"
+          }
+        }
+      }
+    },
+    "Resume": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resume"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
