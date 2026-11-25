@@ -9,12 +9,16 @@ final class PopoverContentSnapshotTests: XCTestCase {
         assert(content(.live(.empty(cards()), endedToday: endedToday)), width: 340, named: "content-empty-live")
     }
 
-    func test_overviewRows() {
-        assert(content(.live(.overview([row("Notes · session 2"), row("Mail · session 1")]), endedToday: endedToday)), width: 340, named: "content-overview")
+    func test_overview() {
+        assert(content(.live(.overview(PopoverSamples.overview()), endedToday: endedToday)), width: 340, named: "content-overview")
+    }
+
+    func test_endedScreen() {
+        assert(content(.ended(back: "Active sessions", groups: PopoverSamples.ended(), emptyText: nil)), width: 340, named: "content-ended")
     }
 
     func test_endedScreenWithNoSessions() {
-        assert(content(.ended(back: "Active sessions", sessions: [], emptyText: "No sessions")), width: 340, named: "content-ended-empty")
+        assert(content(.ended(back: "Active sessions", groups: [], emptyText: "No sessions")), width: 340, named: "content-ended-empty")
     }
 
     func test_menuRows() {
@@ -27,10 +31,6 @@ final class PopoverContentSnapshotTests: XCTestCase {
 
     private let endedToday = EndedTodayRowViewModel(
         title: "Ended today", count: "3 sessions", accessibilityLabel: "Ended today, 3 sessions", accessibilityHint: "Lists today's ended sessions")
-
-    private func row(_ title: String) -> SessionRowViewModel {
-        SessionRowViewModel(key: Session.Key(processID: ProcessID(pid: 1), session: SessionID(rawValue: title)), title: title)
-    }
 
     private func content(_ viewModel: PopoverContentViewModel) -> NSView {
         let content = PopoverContentStack()

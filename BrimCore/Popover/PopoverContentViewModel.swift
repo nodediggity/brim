@@ -1,25 +1,13 @@
-/// What the popover's content shows; the session rows stand in for the overview's and the Ended screen's lists until
-/// they exist.
+/// What the popover's content shows.
 public enum PopoverContentViewModel: Equatable, Sendable {
     case live(Live, endedToday: EndedTodayRowViewModel?)
-    case ended(back: String, sessions: [SessionRowViewModel], emptyText: String?)
+    case ended(back: String, groups: [SimulatorGroupViewModel], emptyText: String?)
     case session(back: String, session: FocusViewModel)
 
     public enum Live: Equatable, Sendable {
         case empty([EmptyStateCard])
         case focus(FocusViewModel)
-        case overview([SessionRowViewModel])
-    }
-}
-
-public struct SessionRowViewModel: Equatable, Sendable {
-    /// Selects the session when its row is clicked.
-    public let key: Session.Key
-    public let title: String
-
-    public init(key: Session.Key, title: String) {
-        self.key = key
-        self.title = title
+        case overview(OverviewViewModel)
     }
 }
 

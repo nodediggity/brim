@@ -46,7 +46,7 @@ public final class PopoverPresenter {
                 PopoverHeaderPresenter.map(host: host, sourceHealth: model.sourceHealth, isPaused: model.isPaused, locale: locale),
                 last: &shownHeader, in: header.display),
             show(PausedBannerPresenter.map(pausedAt: model.pausedAt, locale: locale, calendar: calendar), last: &shownBanner, in: banner.display),
-            show(PopoverContentPresenter.map(screen: screen, context: context), last: &shownContent, in: content.display),
+            show(PopoverContentPresenter.map(screen: screen, groups: model.aggregator.groupedBySimulator, context: context), last: &shownContent, in: content.display),
             show(
                 PopoverMenuPresenter.map(isDemoRunning: model.isDemoRunning, latency: model.latency, locale: locale),
                 last: &shownMenu, in: menu.display),

@@ -6,7 +6,7 @@ import Testing
 @MainActor
 struct FocusViewTests {
     @Test("VoiceOver reads the fill, the bar, each legend entry, the badges and each request as one element") func accessibility() {
-        let focus = FocusSamples.focus(FocusSamples.tripPlanner, name: "Trip planner chat")
+        let focus = PopoverSamples.focus(.tripPlanner, name: "Trip planner chat")
 
         let labels = elements(in: FocusView(focus)).map { $0.accessibilityLabel() ?? "" }
 
@@ -27,7 +27,7 @@ struct FocusViewTests {
     }
 
     @Test("The table's cells aren't read one by one, as their row reads them") func tableCells() {
-        let focus = FocusSamples.focus(FocusSamples.tripPlanner)
+        let focus = PopoverSamples.focus(.tripPlanner)
 
         let labels = elements(in: FocusView(focus)).compactMap { ($0 as? NSTextField)?.stringValue }
 
@@ -36,7 +36,7 @@ struct FocusViewTests {
     }
 
     @Test("The title, the counts' exactness and the tokens left explain themselves in tooltips") func toolTips() {
-        let focus = FocusSamples.focus(FocusSamples.tripPlanner, name: "Trip planner chat")
+        let focus = PopoverSamples.focus(.tripPlanner, name: "Trip planner chat")
 
         let toolTips = Set(descendants(of: FocusView(focus)).compactMap(\.toolTip))
 
@@ -47,7 +47,7 @@ struct FocusViewTests {
     }
 
     @Test("The overflow card says what was needed, over by how much, and what to do") func overflow() throws {
-        let focus = FocusSamples.focus(FocusSamples.overflowed)
+        let focus = PopoverSamples.focus(.overflowed)
         guard case let .overflow(overflow) = focus.outlook else { throw Expectation.failed("Got \(String(describing: focus.outlook))") }
 
         let texts = descendants(of: FocusView(focus)).compactMap { ($0 as? NSTextField)?.stringValue }
@@ -58,7 +58,7 @@ struct FocusViewTests {
     }
 
     @Test("The actions menu lists the session's actions and runs the chosen one") func actionsMenu() throws {
-        let focus = FocusSamples.focus(FocusSamples.tripPlanner, name: "Trip planner chat")
+        let focus = PopoverSamples.focus(.tripPlanner, name: "Trip planner chat")
         let view = FocusView(focus)
         var chosen: [SessionMenuItem.Action] = []
         view.onAction = { chosen.append($0) }

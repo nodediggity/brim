@@ -7,11 +7,11 @@ import XCTest
 @MainActor
 final class FocusSnapshotTests: XCTestCase {
     func test_respondingChatWithItsParts() {
-        assert(FocusSamples.focus(FocusSamples.tripPlanner, name: "Trip planner chat"), named: "focus-responding")
+        assert(PopoverSamples.focus(.tripPlanner, name: "Trip planner chat"), named: "focus-responding")
     }
 
     func test_overflowedSession() {
-        assert(FocusSamples.focus(FocusSamples.overflowed), named: "focus-overflow")
+        assert(PopoverSamples.focus(.overflowed), named: "focus-overflow")
     }
 
     // MARK: - Helpers

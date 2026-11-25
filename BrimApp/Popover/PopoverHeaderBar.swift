@@ -1,7 +1,8 @@
 import BrimCore
 import Cocoa
 
-/// The popover's header: Brim's name, the host model, each source's status and the pause button.
+/// The popover's header: Brim's name, the host model, each source's status and the pause button, then a line for each
+/// source with a problem.
 final class PopoverHeaderBar: NSView, PopoverHeaderView {
     var onTogglePause: () -> Void {
         get { pauseButton.onPress }
@@ -11,6 +12,7 @@ final class PopoverHeaderBar: NSView, PopoverHeaderView {
     let hostModel = NSTextField.label("", .callout, color: .secondaryLabelColor)
     let sources = NSStackView()
     let pauseButton: ActionButton = PauseButton()
+    let problems = NSStackView()
 
     init() {
         super.init(frame: .zero)
@@ -34,9 +36,18 @@ final class PopoverHeaderBar: NSView, PopoverHeaderView {
         // Hiding the host model when it's too narrow keeps its place, so hiding it doesn't change the layout.
         row.detachesHiddenViews = false
         row.edgeInsets = NSEdgeInsets(top: 10, left: 14, bottom: 10, right: 14)
-        addPinned(row)
+        problems.orientation = .vertical
+        problems.alignment = .leading
+        problems.spacing = 2
+        problems.edgeInsets = NSEdgeInsets(top: 0, left: 14, bottom: 8, right: 14)
+        let column = NSStackView(views: [row, problems])
+        column.orientation = .vertical
+        column.alignment = .leading
+        column.spacing = 0
+        for view in [row, problems] { view.widthAnchor.constraint(equalTo: column.widthAnchor).isActive = true }
+        addPinned(column)
         // A row stack doesn't grow to its tallest view, so the pause button's height and padding are kept here.
-        heightAnchor.constraint(greaterThanOrEqualTo: pauseButton.heightAnchor, constant: 20).isActive = true
+        row.heightAnchor.constraint(greaterThanOrEqualTo: pauseButton.heightAnchor, constant: 20).isActive = true
     }
 
     @available(*, unavailable)
@@ -52,6 +63,12 @@ final class PopoverHeaderBar: NSView, PopoverHeaderView {
         hostModel.stringValue = viewModel.hostModel
         hostModel.toolTip = viewModel.hostModelToolTip
         sources.setViews(viewModel.sources.map { SourceStatusView($0) }, in: .leading)
+        let lines = viewModel.problems.map { problem in
+            FocusLayout.wrapping(problem.text, .caption1, color: problem.severity == .failed ? .brimRed : .brimAmber)
+        }
+        problems.setViews(lines, in: .top)
+        for line in lines { line.widthAnchor.constraint(equalTo: problems.widthAnchor, constant: -28).isActive = true }
+        problems.isHidden = lines.isEmpty
         let symbol = switch viewModel.pauseButton.action {
         case .pause: "pause.fill"
         case .resume: "play.fill"

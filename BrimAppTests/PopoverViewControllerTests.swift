@@ -54,10 +54,7 @@ struct PopoverViewControllerTests {
     }
 
     private func show(rows: Int, in sut: PopoverViewController) {
-        let sessions = (0..<rows).map {
-            SessionRowViewModel(key: Session.Key(processID: ProcessID(pid: $0), session: "s"), title: "App \($0) · session 1")
-        }
-        sut.content.display(.live(.overview(sessions), endedToday: nil))
+        sut.content.display(.live(.overview(PopoverSamples.overview(sessions: rows)), endedToday: nil))
         sut.fitContent()
         sut.view.layoutSubtreeIfNeeded()
     }

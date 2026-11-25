@@ -2,10 +2,10 @@ import BrimCore
 import Cocoa
 
 /// Shows one screen: the live content with the Ended today row, today's ended sessions, or a selected session, the
-/// last two under a back button. Session rows stand in for the overview's and the Ended screen's lists.
+/// last two under a back button.
 final class PopoverContentStack: NSStackView, PopoverContentView {
     var onSelect: (Session.Key) -> Void = { _ in }
-    /// An item of a focused session's actions menu was chosen.
+    /// An item of a session's actions menu, or of a row's context menu, was chosen.
     var onSessionAction: (SessionMenuItem.Action, Session.Key) -> Void = { _, _ in }
     var onShowEnded: () -> Void = {}
     var onBack: () -> Void = {}
@@ -27,8 +27,9 @@ final class PopoverContentStack: NSStackView, PopoverContentView {
         let views: [NSView] = switch viewModel {
         case let .live(live, endedToday):
             liveViews(live) + (endedToday.map { [endedTodayRow($0)] } ?? [])
-        case let .ended(back, sessions, emptyText):
-            [backButton(back)] + sessions.map { sessionRow($0) } + (emptyText.map { [NSTextField.label($0, .callout, color: .secondaryLabelColor)] } ?? [])
+        case let .ended(back, groups, emptyText):
+            [backButton(back)] + (groups.isEmpty ? [] : [list(tiles: [], groups: groups)])
+                + (emptyText.map { [NSTextField.label($0, .callout, color: .secondaryLabelColor)] } ?? [])
         case let .session(back, focus):
             [backButton(back), focusView(focus)]
         }
@@ -42,7 +43,7 @@ final class PopoverContentStack: NSStackView, PopoverContentView {
         switch live {
         case let .empty(cards): cards.map { EmptyStateCardViews.make($0, actions: emptyStateActions) }
         case let .focus(focus): [focusView(focus)]
-        case let .overview(sessions): sessions.map { sessionRow($0) }
+        case let .overview(overview): [list(tiles: overview.tiles, groups: overview.groups)]
         }
     }
 
@@ -63,16 +64,11 @@ final class PopoverContentStack: NSStackView, PopoverContentView {
         return view
     }
 
-    private func sessionRow(_ session: SessionRowViewModel) -> NSView {
-        let row = PressableRow()
-        row.restingColor = .quaternaryFill(0.5)
-        row.cornerRadius = 9
-        row.hoverColor = NSColor.secondaryLabelColor.withAlphaComponent(0.18)
-        row.setRow([NSTextField.label(session.title, .body)], trailing: [], padding: NSSize(width: 10, height: 8))
-        row.setAccessibilityLabel(session.title)
-        row.setAccessibilityHelp(String(localized: "Shows this session", comment: "The accessibility hint of a session row."))
-        row.onPress = { [weak self] in self?.onSelect(session.key) }
-        return row
+    private func list(tiles: [SummaryTileViewModel], groups: [SimulatorGroupViewModel]) -> NSView {
+        let list = SessionListView(tiles: tiles, groups: groups)
+        list.onSelect = { [weak self] in self?.onSelect($0) }
+        list.onAction = { [weak self] in self?.onSessionAction($0, $1) }
+        return list
     }
 
     private func endedTodayRow(_ viewModel: EndedTodayRowViewModel) -> NSView {

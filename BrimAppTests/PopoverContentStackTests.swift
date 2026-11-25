@@ -29,16 +29,26 @@ struct PopoverContentStackTests {
         #expect(sut.arrangedSubviews.count == 1)
     }
 
-    @Test("An overview row selects its session") func overviewRow() throws {
+    @Test("An overview row selects its session, and its context menu's items name it") func overviewRow() throws {
         let sut = PopoverContentStack()
         var selected: [Session.Key] = []
+        var actions: [SessionMenuItem.Action] = []
+        var keys: [Session.Key] = []
         sut.onSelect = { selected.append($0) }
+        sut.onSessionAction = { actions.append($0); keys.append($1) }
+        let overview = PopoverSamples.overview()
 
-        sut.display(.live(.overview([notes, mail]), endedToday: nil))
-        try #require(sut.arrangedSubviews.last as? PressableRow).press()
+        sut.display(.live(.overview(overview), endedToday: nil))
+        let rows = descendants(of: sut).compactMap { $0 as? SessionListRowView }
+        let row = try #require(rows.last)
+        row.press()
+        try #require(row.menu).performActionForItem(at: 0)
 
-        #expect(selected == [mail.key])
-        #expect(sut.arrangedSubviews.map { $0.accessibilityLabel() } == ["Notes · session 1", "Mail · session 1"])
+        let expected = overview.groups.flatMap(\.apps).flatMap(\.sessions)
+        #expect(rows.map(\.key) == expected.map(\.key))
+        #expect(selected == [row.key])
+        #expect(actions == [.rename])
+        #expect(keys == [row.key])
     }
 
     @Test("The session in focus shows its layout, whose actions menu names the session") func focus() throws {
@@ -46,7 +56,7 @@ struct PopoverContentStackTests {
         var actions: [SessionMenuItem.Action] = []
         var keys: [Session.Key] = []
         sut.onSessionAction = { actions.append($0); keys.append($1) }
-        let focus = FocusSamples.focus(FocusSamples.tripPlanner, name: "Trip planner chat")
+        let focus = PopoverSamples.focus(.tripPlanner, name: "Trip planner chat")
 
         sut.display(.live(.focus(focus), endedToday: nil))
         let view = try #require(sut.arrangedSubviews.first as? FocusView)
@@ -61,10 +71,11 @@ struct PopoverContentStackTests {
         var backs = 0
         sut.onBack = { backs += 1 }
 
-        sut.display(.ended(back: "Active sessions", sessions: [], emptyText: "No sessions"))
+        sut.display(.ended(back: "Active sessions", groups: [], emptyText: "No sessions"))
         let back = try #require(sut.arrangedSubviews.first as? NSButton)
         back.performClick(nil)
 
+        #expect(sut.arrangedSubviews.count == 2)
         #expect(back.title == "Active sessions")
         #expect((sut.arrangedSubviews.last as? NSTextField)?.stringValue == "No sessions")
         #expect(backs == 1)
@@ -72,17 +83,15 @@ struct PopoverContentStackTests {
 
     @Test("A selected session shows under its way back, replacing the screen before") func sessionScreen() {
         let sut = PopoverContentStack()
-        sut.display(.live(.overview([notes, mail]), endedToday: endedToday))
+        sut.display(.live(.overview(PopoverSamples.overview()), endedToday: endedToday))
 
-        sut.display(.session(back: "All sessions", session: FocusSamples.focus(FocusSamples.overflowed)))
+        sut.display(.session(back: "All sessions", session: PopoverSamples.focus(.overflowed)))
 
         #expect(sut.arrangedSubviews.count == 2)
         #expect((sut.arrangedSubviews.first as? NSButton)?.title == "All sessions")
         #expect(sut.arrangedSubviews.last is FocusView)
     }
 
-    private let notes = SessionRowViewModel(key: Session.Key(processID: ProcessID(pid: 1), session: "s1"), title: "Notes · session 1")
-    private let mail = SessionRowViewModel(key: Session.Key(processID: ProcessID(pid: 2), session: "s1"), title: "Mail · session 1")
     private let endedToday = EndedTodayRowViewModel(
         title: "Ended today", count: "3 sessions", accessibilityLabel: "Ended today, 3 sessions", accessibilityHint: "Lists today's ended sessions")
 }

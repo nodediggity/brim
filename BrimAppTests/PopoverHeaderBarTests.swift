@@ -33,6 +33,22 @@ struct PopoverHeaderBarTests {
         #expect(sut.sources.arrangedSubviews.count == header().sources.count)
     }
 
+    @Test("Each source with a problem gets a line with its reason, in red when it failed; none hides the lines") func problems() {
+        let sut = PopoverHeaderBar()
+        let failing = header(sourceHealth: [.log: .degraded(.logFormatNotUnderstood), .probe: .failed(.unreadableFile(name: "a.jsonl", reason: "Gone."))])
+
+        sut.display(failing)
+        let lines = sut.problems.arrangedSubviews.compactMap { $0 as? NSTextField }
+
+        #expect(lines.map(\.stringValue) == failing.problems.map(\.text))
+        #expect(lines.map { $0.attributedStringValue.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor } == [.brimAmber, .brimRed])
+        #expect(!sut.problems.isHidden)
+
+        sut.display(header())
+        #expect(sut.problems.arrangedSubviews.isEmpty)
+        #expect(sut.problems.isHidden)
+    }
+
     @Test("The pause button says what it does and asks to toggle") func pauseButton() {
         let sut = PopoverHeaderBar()
         var toggles = 0

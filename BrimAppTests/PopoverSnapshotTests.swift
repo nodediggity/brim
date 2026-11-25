@@ -18,17 +18,26 @@ final class PopoverSnapshotTests: XCTestCase {
     func test_paused() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC")!
-        let sut = popover(content: .live(.focus(FocusSamples.focus(FocusSamples.tripPlanner, name: "Trip planner chat")), endedToday: nil), isPaused: true)
+        let sut = popover(content: .live(.focus(PopoverSamples.focus(.tripPlanner, name: "Trip planner chat")), endedToday: nil), isPaused: true)
         sut.banner.display(PausedBannerPresenter.map(pausedAt: Date(timeIntervalSince1970: 29_940), locale: locale, calendar: calendar))
         assert(sut, named: "popover-paused")
     }
 
     func test_focus() {
-        assert(popover(content: .live(.focus(FocusSamples.focus(FocusSamples.tripPlanner, name: "Trip planner chat")), endedToday: nil), isPaused: false), named: "popover-focus")
+        assert(popover(content: .live(.focus(PopoverSamples.focus(.tripPlanner, name: "Trip planner chat")), endedToday: nil), isPaused: false), named: "popover-focus")
+    }
+
+    func test_overviewWithAFailingSource() {
+        let sut = popover(content: .live(.overview(PopoverSamples.overview()), endedToday: nil), isPaused: false)
+        sut.header.display(PopoverHeaderPresenter.map(
+            host: HostModel(majorVersion: 27, minorVersion: 0, availability: .available),
+            sourceHealth: [.log: .running, .probe: .failed(.unreadableFile(name: "counts.jsonl", reason: "The file doesn't exist."))],
+            isPaused: false, locale: locale))
+        assert(sut, named: "popover-overview")
     }
 
     func test_overflow() {
-        assert(popover(content: .live(.focus(FocusSamples.focus(FocusSamples.overflowed)), endedToday: nil), isPaused: false), named: "popover-overflow")
+        assert(popover(content: .live(.focus(PopoverSamples.focus(.overflowed)), endedToday: nil), isPaused: false), named: "popover-overflow")
     }
 
     // MARK: - Helpers

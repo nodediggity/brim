@@ -101,7 +101,7 @@ struct PopoverUIIntegrationTests {
         model.apply(makeSessionStarted("s2"))
         try open()
 
-        try #require(popover.content.arrangedSubviews.first as? PressableRow).press()
+        try #require(descendants(of: popover.content).compactMap { $0 as? SessionListRowView }.first).press()
         #expect(model.selectedSession != nil)
 
         try #require(popover.content.arrangedSubviews.first as? NSButton).performClick(nil)

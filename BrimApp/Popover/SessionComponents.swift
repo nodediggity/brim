@@ -6,7 +6,7 @@ extension NSColor {
     static func bar(_ level: ContextBudget.Level) -> NSColor {
         switch level {
         case .unknown: .secondaryLabelColor
-        case .ok: .labelColor.withAlphaComponent(0.55)
+        case .ok: .scaled(.labelColor, 0.55)
         case .warning: .brimAmber
         case .critical, .exceeded: .brimRed
         }

@@ -45,12 +45,23 @@ extension NSColor {
     /// The quaternary tone the design fills cards with, at `opacity` of its own: the quaternary label colour, as
     /// SwiftUI's quaternary style is.
     static func quaternaryFill(_ opacity: CGFloat) -> NSColor {
+        scaled(.quaternaryLabelColor, opacity)
+    }
+
+    /// The secondary tone the design highlights with, at `opacity` of its own, as SwiftUI's secondary style is.
+    static func secondaryFill(_ opacity: CGFloat) -> NSColor {
+        scaled(.secondaryLabelColor, opacity)
+    }
+
+    /// `color` as the appearance resolves it, its own alpha scaled by `opacity`; setting the alpha of a system colour
+    /// directly replaces it instead.
+    static func scaled(_ color: NSColor, _ opacity: CGFloat) -> NSColor {
         NSColor(name: nil) { appearance in
-            var quaternary = NSColor.clear
+            var resolved = NSColor.clear
             appearance.performAsCurrentDrawingAppearance {
-                quaternary = NSColor.quaternaryLabelColor.usingColorSpace(.sRGB) ?? .clear
+                resolved = color.usingColorSpace(.sRGB) ?? .clear
             }
-            return quaternary.withAlphaComponent(quaternary.alphaComponent * opacity)
+            return resolved.withAlphaComponent(resolved.alphaComponent * opacity)
         }
     }
 }
