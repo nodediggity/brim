@@ -1,6 +1,17 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Brim" : {
+      "comment" : "The app's name in the popover's header.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brim"
+          }
+        }
+      }
+    },
     "Copy" : {
       "comment" : "Edit menu.",
       "localizations" : {

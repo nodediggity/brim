@@ -42,3 +42,23 @@ extension XCTestCase {
         add(attachment)
     }
 }
+
+extension XCTestCase {
+    /// PNG of `view` laid out at `width` and its fitting height, on the window background of `appearance`.
+    func snapshot(of view: NSView, width: CGFloat, appearance: NSAppearance) -> Data {
+        view.appearance = appearance
+        view.translatesAutoresizingMaskIntoConstraints = false
+        let fit = view.widthAnchor.constraint(equalToConstant: width)
+        fit.isActive = true
+        defer { fit.isActive = false }
+        view.layoutSubtreeIfNeeded()
+        let size = NSSize(width: width, height: ceil(view.fittingSize.height))
+        view.frame = NSRect(origin: .zero, size: size)
+        view.layoutSubtreeIfNeeded()
+        return snapshot(size: size, appearance: appearance) { rect in
+            NSColor.windowBackgroundColor.setFill()
+            rect.fill()
+            view.displayIgnoringOpacity(rect, in: NSGraphicsContext.current!)
+        }
+    }
+}
