@@ -3,11 +3,14 @@ import Cocoa
 
 /// The popover's header: Brim's name, the host model, each source's status and the pause button.
 final class PopoverHeaderBar: NSView, PopoverHeaderView {
-    var onTogglePause: () -> Void = {}
+    var onTogglePause: () -> Void {
+        get { pauseButton.onPress }
+        set { pauseButton.onPress = newValue }
+    }
 
-    let hostModel = NSTextField(labelWithString: "")
+    let hostModel = NSTextField.label("", .callout, color: .secondaryLabelColor)
     let sources = NSStackView()
-    let pauseButton: NSButton = PauseButton()
+    let pauseButton: ActionButton = PauseButton()
 
     init() {
         super.init(frame: .zero)
@@ -16,10 +19,6 @@ final class PopoverHeaderBar: NSView, PopoverHeaderView {
         icon.setAccessibilityElement(false)
         let name = NSTextField(labelWithString: String(localized: "Brim", comment: "The app's name in the popover's header."))
         name.font = .preferredFont(forTextStyle: .headline)
-        hostModel.font = .preferredFont(forTextStyle: .callout)
-        hostModel.textColor = .secondaryLabelColor
-        hostModel.lineBreakMode = .byTruncatingTail
-        hostModel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         let space = NSView()
         space.setContentHuggingPriority(.init(1), for: .horizontal)
         space.widthAnchor.constraint(greaterThanOrEqualToConstant: 4).isActive = true
@@ -28,23 +27,16 @@ final class PopoverHeaderBar: NSView, PopoverHeaderView {
         for view in [icon, name] {
             view.setContentCompressionResistancePriority(.required, for: .horizontal)
         }
-        pauseButton.target = self
-        pauseButton.action = #selector(togglePause)
+        pauseButton.setContentCompressionResistancePriority(.required, for: .horizontal)
 
         let row = NSStackView(views: [icon, name, hostModel, space, sources, pauseButton])
-        row.orientation = .horizontal
         row.spacing = 8
         // Hiding the host model when it's too narrow keeps its place, so hiding it doesn't change the layout.
         row.detachesHiddenViews = false
         row.edgeInsets = NSEdgeInsets(top: 10, left: 14, bottom: 10, right: 14)
-        row.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(row)
-        NSLayoutConstraint.activate([
-            row.leadingAnchor.constraint(equalTo: leadingAnchor), row.trailingAnchor.constraint(equalTo: trailingAnchor),
-            row.topAnchor.constraint(equalTo: topAnchor), row.bottomAnchor.constraint(equalTo: bottomAnchor),
-            // A row stack doesn't grow to its tallest view, so the pause button's height and padding are kept here.
-            row.heightAnchor.constraint(greaterThanOrEqualTo: pauseButton.heightAnchor, constant: 20),
-        ])
+        addPinned(row)
+        // A row stack doesn't grow to its tallest view, so the pause button's height and padding are kept here.
+        heightAnchor.constraint(greaterThanOrEqualTo: pauseButton.heightAnchor, constant: 20).isActive = true
     }
 
     @available(*, unavailable)
@@ -60,32 +52,29 @@ final class PopoverHeaderBar: NSView, PopoverHeaderView {
         hostModel.stringValue = viewModel.hostModel
         hostModel.toolTip = viewModel.hostModelToolTip
         sources.setViews(viewModel.sources.map { SourceStatusView($0) }, in: .leading)
-        pauseButton.image = .symbol(viewModel.pauseButton.symbol, pointSize: 11, weight: .bold)
+        let symbol = switch viewModel.pauseButton.action {
+        case .pause: "pause.fill"
+        case .resume: "play.fill"
+        }
+        pauseButton.image = .symbol(symbol, pointSize: 11, weight: .bold)
         pauseButton.toolTip = viewModel.pauseButton.toolTip
         pauseButton.setAccessibilityLabel(viewModel.pauseButton.accessibilityLabel)
-    }
-
-    @objc private func togglePause() {
-        onTogglePause()
     }
 }
 
 /// A source's mark and short label, read as one element with its full status.
 private final class SourceStatusView: NSStackView {
     convenience init(_ viewModel: SourceStatusViewModel) {
-        let (markColor, textColor): (NSColor, NSColor) = switch viewModel.tone {
+        let (markColor, textColor): (NSColor, NSColor) = switch viewModel.state {
         case .running: (.brimBlue, .secondaryLabelColor)
         case .reconnecting: (.brimAmber, .brimAmber)
         case .problem: (.brimRed, .brimRed)
         case .off: (.tertiaryLabelColor, .tertiaryLabelColor)
         }
-        let text = NSTextField(labelWithString: viewModel.text)
-        text.font = .preferredFont(forTextStyle: .caption1)
-        text.textColor = textColor
-        text.lineBreakMode = .byTruncatingTail
+        let text = NSTextField.label(viewModel.text, .caption1, color: textColor)
         // Gives way only once the host model has.
         text.setContentCompressionResistancePriority(.init(760), for: .horizontal)
-        self.init(views: [SourceMarkView(mark: viewModel.mark, color: markColor), text])
+        self.init(views: [SourceMarkView(state: viewModel.state, color: markColor), text])
         orientation = .horizontal
         spacing = 3
         toolTip = viewModel.accessibilityLabel
@@ -96,11 +85,11 @@ private final class SourceStatusView: NSStackView {
 }
 
 private final class SourceMarkView: NSView {
-    private let mark: SourceStatusViewModel.Mark
+    private let state: SourceStatusViewModel.State
     private let color: NSColor
 
-    init(mark: SourceStatusViewModel.Mark, color: NSColor) {
-        self.mark = mark
+    init(state: SourceStatusViewModel.State, color: NSColor) {
+        self.state = state
         self.color = color
         super.init(frame: .zero)
         setAccessibilityElement(false)
@@ -114,11 +103,11 @@ private final class SourceMarkView: NSView {
 
     override func draw(_ dirtyRect: NSRect) {
         let circle = NSRect(x: 1.5, y: 1.5, width: 7, height: 7)
-        switch mark {
-        case .dot:
+        switch state {
+        case .running:
             color.setFill()
             NSBezierPath(ovalIn: circle).fill()
-        case .ring:
+        case .off:
             color.setStroke()
             let ring = NSBezierPath(ovalIn: circle.insetBy(dx: 0.5, dy: 0.5))
             ring.lineWidth = 1
@@ -147,9 +136,9 @@ private final class SourceMarkView: NSView {
 }
 
 /// 24 by 24 on a quaternary rounded square.
-private final class PauseButton: NSButton {
-    init() {
-        super.init(frame: .zero)
+private final class PauseButton: ActionButton {
+    convenience init() {
+        self.init(frame: .zero)
         isBordered = false
         imagePosition = .imageOnly
         contentTintColor = .labelColor
@@ -157,9 +146,6 @@ private final class PauseButton: NSButton {
 
     /// The symbol alone would size the button to itself.
     override var intrinsicContentSize: NSSize { NSSize(width: 24, height: 24) }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     override func draw(_ dirtyRect: NSRect) {
         NSColor.quaternaryFill(1).setFill()

@@ -16,7 +16,7 @@ public final class LiveModel {
     public private(set) var pausedAt: Date?
     /// How long live, stored events took from their timestamps to being applied.
     public private(set) var latency = LatencyStatistics()
-    /// Every simulator, as last listed.
+    /// The simulators, as last listed.
     public private(set) var simulators: [SimulatorDevice] = []
     /// The session the popover shows on its own, kept while the popover is closed.
     public private(set) var selectedSession: Session.Key?
@@ -213,14 +213,11 @@ public final class LiveModel {
     /// Applies, saves and times a live event, or drops it while paused. The demo's events aren't timed.
     private func receive(_ event: Event, from kind: Event.SourceKind) {
         guard !isPaused else { return }
-        if let storable = policy.storable(event) {
-            fold(storable)
-            if kind != .demo {
-                latency.add(now().millisecondsSince1970 - event.timestamp)
-            }
+        if kind != .demo, policy.storable(event) != nil {
+            latency.add(now().millisecondsSince1970 - event.timestamp)
         }
+        apply(event)
         unsaved.yield(event)
-        refresh()
     }
 
     /// Keeps the list each update gives; a failed poll leaves the last one. Replaces any updates watched before.
@@ -254,15 +251,20 @@ public final class LiveModel {
         refresh()
     }
 
-    /// Leaves a shown session for the screen it was opened from, or the ended sessions for the live screen.
-    public func goBack() {
-        if case .session = screen {
-            selectedSession = nil
-        } else {
-            selectedSession = nil
-            isShowingEndedSessions = false
+    /// Leaves a shown session for the screen it was opened from, or the ended sessions for the live screen; on the
+    /// live screen there is nowhere to go back to.
+    /// - Returns: whether it went back.
+    @discardableResult
+    public func goBack() -> Bool {
+        let screen = screen
+        selectedSession = nil
+        switch screen {
+        case .session: break
+        case .ended: isShowingEndedSessions = false
+        case .live: return false
         }
         refresh()
+        return true
     }
 
     /// A source other than the demo is reconnecting, degraded or failed.

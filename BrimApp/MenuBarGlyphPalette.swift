@@ -13,7 +13,7 @@ struct MenuBarGlyphPalette {
         tones?.color(for: tone) ?? .black
     }
 
-    private struct Tones {
+    struct Tones {
         static let light = Tones(
             neutral: NSColor(srgbRed: 0.12, green: 0.12, blue: 0.12, alpha: 1),
             amber: NSColor(srgbRed: 0.72, green: 0.41, blue: 0.04, alpha: 1),

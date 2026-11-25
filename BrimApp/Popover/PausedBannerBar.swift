@@ -3,10 +3,13 @@ import Cocoa
 
 /// The banner over the content while tracking is paused; hidden while tracking.
 final class PausedBannerBar: RoundedBackgroundView, PausedBannerView {
-    var onResume: () -> Void = {}
+    var onResume: () -> Void {
+        get { resume.onPress }
+        set { resume.onPress = newValue }
+    }
 
     let text = NSTextField(wrappingLabelWithString: "")
-    let resume = NSButton(title: "", target: nil, action: nil)
+    let resume = ActionButton(title: "")
 
     init() {
         super.init(frame: .zero)
@@ -19,19 +22,10 @@ final class PausedBannerBar: RoundedBackgroundView, PausedBannerView {
         text.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         resume.controlSize = .small
         resume.bezelColor = .controlAccentColor
-        resume.keyEquivalent = ""
-        resume.target = self
-        resume.action = #selector(resumeTracking)
         let row = NSStackView(views: [icon, text, resume])
-        row.orientation = .horizontal
         row.spacing = 8
         row.edgeInsets = NSEdgeInsets(top: 10, left: 10, bottom: 10, right: 10)
-        row.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(row)
-        NSLayoutConstraint.activate([
-            row.leadingAnchor.constraint(equalTo: leadingAnchor), row.trailingAnchor.constraint(equalTo: trailingAnchor),
-            row.topAnchor.constraint(equalTo: topAnchor), row.bottomAnchor.constraint(equalTo: bottomAnchor),
-        ])
+        addPinned(row)
         isHidden = true
     }
 
@@ -42,9 +36,5 @@ final class PausedBannerBar: RoundedBackgroundView, PausedBannerView {
         isHidden = viewModel == nil
         text.stringValue = viewModel?.text ?? ""
         resume.title = viewModel?.resumeTitle ?? ""
-    }
-
-    @objc private func resumeTracking() {
-        onResume()
     }
 }

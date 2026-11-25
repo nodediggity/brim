@@ -1,0 +1,70 @@
+import Cocoa
+
+/// The design's colours, each switching with the appearance it is drawn in. Amber and red are the glyph's.
+extension NSColor {
+    static let brimAmber = designColor(light: MenuBarGlyphPalette.Tones.light.amber, dark: MenuBarGlyphPalette.Tones.dark.amber)
+    static let brimRed = designColor(light: MenuBarGlyphPalette.Tones.light.red, dark: MenuBarGlyphPalette.Tones.dark.red)
+    static let brimBlue = designColor(
+        light: NSColor(srgbRed: 0.23, green: 0.36, blue: 0.86, alpha: 1), dark: NSColor(srgbRed: 0.48, green: 0.64, blue: 1.0, alpha: 1))
+
+    private static func designColor(light: NSColor, dark: NSColor) -> NSColor {
+        NSColor(name: nil) { $0.isDark ? dark : light }
+    }
+}
+
+/// A rounded rectangle filled in `draw(_:)`, so snapshots, which draw views without their layers, show it.
+class RoundedBackgroundView: NSView {
+    var fillColor: NSColor = .clear { didSet { needsDisplay = true } }
+    var cornerRadius: CGFloat = 0 { didSet { needsDisplay = true } }
+
+    override func draw(_ dirtyRect: NSRect) {
+        fillColor.setFill()
+        NSBezierPath(roundedRect: bounds, xRadius: cornerRadius, yRadius: cornerRadius).fill()
+    }
+}
+
+extension NSImage {
+    static func symbol(_ name: String, pointSize: CGFloat, weight: NSFont.Weight) -> NSImage? {
+        NSImage(systemSymbolName: name, accessibilityDescription: nil)?
+            .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: pointSize, weight: weight))
+    }
+}
+
+extension NSTextField {
+    static func label(_ text: String, _ style: NSFont.TextStyle, color: NSColor = .labelColor) -> NSTextField {
+        let label = NSTextField(labelWithString: text)
+        label.font = .preferredFont(forTextStyle: style)
+        label.textColor = color
+        label.lineBreakMode = .byTruncatingTail
+        label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        return label
+    }
+}
+
+extension NSColor {
+    /// The quaternary tone the design fills cards with, at `opacity` of its own: the quaternary label colour, as
+    /// SwiftUI's quaternary style is.
+    static func quaternaryFill(_ opacity: CGFloat) -> NSColor {
+        NSColor(name: nil) { appearance in
+            var quaternary = NSColor.clear
+            appearance.performAsCurrentDrawingAppearance {
+                quaternary = NSColor.quaternaryLabelColor.usingColorSpace(.sRGB) ?? .clear
+            }
+            return quaternary.withAlphaComponent(quaternary.alphaComponent * opacity)
+        }
+    }
+}
+
+extension NSView {
+    /// Adds `subview` with its edges `insets` inside this view's.
+    func addPinned(_ subview: NSView, insets: NSEdgeInsets = NSEdgeInsets()) {
+        subview.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(subview)
+        NSLayoutConstraint.activate([
+            subview.leadingAnchor.constraint(equalTo: leadingAnchor, constant: insets.left),
+            subview.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -insets.right),
+            subview.topAnchor.constraint(equalTo: topAnchor, constant: insets.top),
+            subview.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -insets.bottom),
+        ])
+    }
+}

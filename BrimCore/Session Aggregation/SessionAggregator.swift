@@ -82,8 +82,12 @@ public struct SessionAggregator: Sendable {
     /// The active sessions, else the most recently active session for under `linger` after it ended,
     /// so a run of sessions carries on from one to the next instead of flashing idle between them.
     public func shownSessions(now: Double, idleTimeout: Double = idleTimeoutMs, linger: Double = endedLingerMs) -> [Session] {
-        let sessions = sessionsByRecentActivity
-        let active = sessions.filter { Self.isActive($0, now: now, idleTimeout: idleTimeout) }
+        Self.shown(sessionsByRecentActivity, now: now, idleTimeout: idleTimeout, linger: linger)
+    }
+
+    /// `shownSessions` from sessions already sorted by recent activity.
+    static func shown(_ sessions: [Session], now: Double, idleTimeout: Double = idleTimeoutMs, linger: Double = endedLingerMs) -> [Session] {
+        let active = sessions.filter { isActive($0, now: now, idleTimeout: idleTimeout) }
         guard active.isEmpty, let recent = sessions.first, let endedAt = recent.endedAt, now - endedAt < linger else {
             return active
         }
@@ -198,7 +202,7 @@ public struct SessionAggregator: Sendable {
         entries.values.filter(predicate).max { $0.recency < $1.recency }
     }
 
-    private static func isActive(_ session: Session, now: Double, idleTimeout: Double) -> Bool {
+    static func isActive(_ session: Session, now: Double, idleTimeout: Double = idleTimeoutMs) -> Bool {
         !session.hasEnded && now - session.lastActivity <= idleTimeout
     }
 }

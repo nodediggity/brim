@@ -16,28 +16,28 @@ public enum PopoverContentPresenter {
             return .live(content, endedToday: endedToday > 0 ? endedTodayRow(count: endedToday, locale: locale) : nil)
         case let .ended(sessions):
             return .ended(
-                back: localized("Active sessions", table: "Popover", locale: locale),
+                back: popoverLocalized("Active sessions", locale: locale),
                 sessions: sessions.map(row),
-                emptyText: sessions.isEmpty ? localized("No sessions", table: "Popover", locale: locale) : nil)
+                emptyText: sessions.isEmpty ? popoverLocalized("No sessions", locale: locale) : nil)
         case let .session(session, back):
             let title = switch back {
-            case .live: localized("All sessions", table: "Popover", locale: locale)
-            case .ended: localized("Ended today", table: "Popover", locale: locale)
+            case .live: popoverLocalized("All sessions", locale: locale)
+            case .ended: popoverLocalized("Ended today", locale: locale)
             }
             return .session(back: title, session: row(session))
         }
     }
 
     private static func row(for session: Session, number: Int?, locale: Locale) -> SessionRowViewModel {
-        let title = number.map { localized("\(session.appName) · session \($0)", table: "Popover", locale: locale) } ?? session.appName
+        let title = number.map { popoverLocalized("\(session.appName) · session \($0)", locale: locale) } ?? session.appName
         return SessionRowViewModel(key: session.key, title: title)
     }
 
     private static func endedTodayRow(count: Int, locale: Locale) -> EndedTodayRowViewModel {
         EndedTodayRowViewModel(
-            title: localized("Ended today", table: "Popover", locale: locale),
-            count: localized("\(count) sessions", table: "Popover", locale: locale),
-            accessibilityLabel: localized("Ended today, \(count) sessions", table: "Popover", locale: locale),
-            accessibilityHint: localized("Lists today's ended sessions", table: "Popover", locale: locale))
+            title: popoverLocalized("Ended today", locale: locale),
+            count: popoverLocalized("\(count) sessions", locale: locale),
+            accessibilityLabel: popoverLocalized("Ended today, \(count) sessions", locale: locale),
+            accessibilityHint: popoverLocalized("Lists today's ended sessions", locale: locale))
     }
 }

@@ -32,13 +32,13 @@ final class PopoverHeaderPresenterTests: XCTestCase {
         let problem = SourceHealth.Problem.logFormatNotUnderstood
         let detail = problem.description(locale: locale)
         let cases: [(SourceHealth?, SourceStatusViewModel)] = [
-            (.running, status(.dot, .running, "Log", "running")),
-            (.reconnecting(attempt: 3), status(.reconnecting, .reconnecting, "Log reconnecting", "reconnecting (attempt 3)")),
-            (.degraded(problem), status(.problem, .problem, "Log", "degraded: \(detail)")),
-            (.failed(problem), status(.problem, .problem, "Log", "failed: \(detail)")),
-            (.finished, status(.ring, .off, "Log", "finished")),
-            (.idle, status(.ring, .off, "Log", "off")),
-            (nil, status(.ring, .off, "Log", "off")),
+            (.running, status(.running, "Log", "running")),
+            (.reconnecting(attempt: 3), status(.reconnecting, "Log reconnecting", "reconnecting (attempt 3)")),
+            (.degraded(problem), status(.problem, "Log", "degraded: \(detail)")),
+            (.failed(problem), status(.problem, "Log", "failed: \(detail)")),
+            (.finished, status(.off, "Log", "finished")),
+            (.idle, status(.off, "Log", "off")),
+            (nil, status(.off, "Log", "off")),
         ]
         for (health, expected) in cases {
             let sut = map(health: health.map { [.log: $0] } ?? [:])
@@ -54,8 +54,8 @@ final class PopoverHeaderPresenterTests: XCTestCase {
     }
 
     func test_map_offersToPauseWhileTrackingAndToResumeWhilePaused() {
-        XCTAssertEqual(map(isPaused: false).pauseButton, PauseButtonViewModel(symbol: "pause.fill", toolTip: "Pause tracking: numbers freeze until you resume", accessibilityLabel: "Pause tracking"))
-        XCTAssertEqual(map(isPaused: true).pauseButton, PauseButtonViewModel(symbol: "play.fill", toolTip: "Resume tracking", accessibilityLabel: "Resume tracking"))
+        XCTAssertEqual(map(isPaused: false).pauseButton, PauseButtonViewModel(action: .pause, toolTip: "Pause tracking: numbers freeze until you resume", accessibilityLabel: "Pause tracking"))
+        XCTAssertEqual(map(isPaused: true).pauseButton, PauseButtonViewModel(action: .resume, toolTip: "Resume tracking", accessibilityLabel: "Resume tracking"))
     }
 
     // MARK: - Helpers
@@ -69,7 +69,7 @@ final class PopoverHeaderPresenterTests: XCTestCase {
         PopoverHeaderPresenter.map(host: host, sourceHealth: health, isPaused: isPaused, locale: locale)
     }
 
-    private func status(_ mark: SourceStatusViewModel.Mark, _ tone: SourceStatusViewModel.Tone, _ text: String, _ word: String) -> SourceStatusViewModel {
-        SourceStatusViewModel(mark: mark, tone: tone, text: text, accessibilityLabel: "Unified log (tier A): \(word)")
+    private func status(_ state: SourceStatusViewModel.State, _ text: String, _ word: String) -> SourceStatusViewModel {
+        SourceStatusViewModel(state: state, text: text, accessibilityLabel: "Unified log (tier A): \(word)")
     }
 }

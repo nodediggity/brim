@@ -74,8 +74,6 @@ final class EmptyStatePresenterTests: XCTestCase {
     }
 
     private func device(_ name: String, state: String = "Booted", runtime: String = "iOS-27-1") -> SimulatorDevice {
-        SimulatorDevice(
-            udid: name, name: name, state: state, isAvailable: true, deviceTypeIdentifier: nil,
-            runtime: SimulatorRuntime(identifier: "com.apple.CoreSimulator.SimRuntime.\(runtime)"))
+        makeDevice(udid: name, name: name, state: state, runtime: SimulatorRuntime(identifier: "com.apple.CoreSimulator.SimRuntime.\(runtime)"))
     }
 }

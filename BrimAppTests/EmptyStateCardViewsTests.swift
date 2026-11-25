@@ -29,24 +29,4 @@ struct EmptyStateCardViewsTests {
         let labels = descendants(of: card).filter { $0.isAccessibilityElement() }.compactMap { $0.accessibilityLabel() }
         #expect(labels == ["This Mac, macOS 27.1", "doesn't match", "iPhone 17, iOS 26.5"])
     }
-
-    private func button(titled title: String, in view: NSView) -> NSButton? {
-        descendants(of: view).compactMap { $0 as? NSButton }.first { $0.title == title }
-    }
-
-    private func descendants(of view: NSView) -> [NSView] {
-        view.subviews.flatMap { [$0] + descendants(of: $0) }
-    }
-}
-
-@MainActor
-func cards(host availability: HostModel.Availability = .available, simulators: [SimulatorDevice] = []) -> [EmptyStateCard] {
-    EmptyStatePresenter.map(
-        host: HostModel(majorVersion: 27, minorVersion: 1, availability: availability), simulators: simulators, locale: Locale(identifier: "en_US"))
-}
-
-func device(_ name: String, runtime: String = "iOS-27-1", booted: Bool = true) -> SimulatorDevice {
-    SimulatorDevice(
-        udid: name, name: name, state: booted ? "Booted" : "Shutdown", isAvailable: true, deviceTypeIdentifier: nil,
-        runtime: SimulatorRuntime(identifier: "com.apple.CoreSimulator.SimRuntime.\(runtime)"))
 }

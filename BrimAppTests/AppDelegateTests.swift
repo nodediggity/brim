@@ -30,7 +30,7 @@ struct AppDelegateTests {
         let (sut, _, cleanup) = makeSUT()
         defer { cleanup() }
 
-        #expect(sut.panel.panel.contentViewController?.children.first === sut.popover)
+        #expect(sut.panel?.panel.contentViewController?.children.first is PopoverViewController)
     }
 
     @Test("Toggling the panel shows it when hidden and closes it when shown")
@@ -40,10 +40,10 @@ struct AppDelegateTests {
         let button = try #require(statusItem.button)
 
         sut.togglePanel(button)
-        #expect(sut.panel.isShown)
+        #expect(sut.panel?.isShown == true)
         sut.togglePanel(button)
 
-        #expect(!sut.panel.isShown)
+        #expect(sut.panel?.isShown == false)
     }
 
     @Test("The panel opens at the popover's size, 360 wide")
@@ -54,48 +54,9 @@ struct AppDelegateTests {
 
         sut.togglePanel(try #require(statusItem.button))
 
-        #expect(sut.panel.panel.frame.width == 360)
-        #expect(sut.panel.panel.frame.height == sut.popover.view.fittingSize.height)
-    }
-
-    @Test("An open panel grows with its content, its top edge staying under the status item")
-    func panelGrowsFromItsTop() throws {
-        let (sut, statusItem, cleanup) = makeSUT()
-        defer { cleanup() }
-        sut.start(environment: [:])
-        sut.model?.apply(makeSessionStarted("s1"))
-        sut.model?.apply(makeSessionStarted("s2"))
-        sut.togglePanel(try #require(statusItem.button))
-        let before = sut.panel.panel.frame
-
-        sut.model?.apply(makeSessionStarted("s3"))
-
-        #expect(sut.panel.panel.frame.height > before.height)
-        #expect(sut.panel.panel.frame.maxY == before.maxY)
-    }
-
-    @Test("Escape closes the panel on the live screen")
-    func escapeOnLiveCloses() throws {
-        let (sut, statusItem, cleanup) = makeSUT()
-        defer { cleanup() }
-        sut.togglePanel(try #require(statusItem.button))
-
-        sut.panel.panel.cancelOperation(nil)
-
-        #expect(!sut.panel.isShown)
-    }
-
-    @Test("Escape goes back from the ended sessions and leaves the panel open")
-    func escapeOnEndedGoesBack() throws {
-        let (sut, statusItem, cleanup) = makeSUT()
-        defer { cleanup() }
-        sut.togglePanel(try #require(statusItem.button))
-        sut.model?.showEndedSessions()
-
-        sut.panel.panel.cancelOperation(nil)
-
-        #expect(sut.model?.isShowingEndedSessions == false)
-        #expect(sut.panel.isShown)
+        let panel = try #require(sut.panel)
+        #expect(panel.panel.frame.width == 360)
+        #expect(panel.panel.frame.height == panel.content.view.fittingSize.height)
     }
 
     @Test("Start shows the idle glyph's image and label on the status item")
@@ -135,84 +96,6 @@ struct AppDelegateTests {
 
             #expect(sut.model?.isDemoRunning == starts, "For \(environment)")
         }
-    }
-
-    @Test("The popover shows the model as it changes")
-    func popoverFollowsTheModel() {
-        let (sut, _, cleanup) = makeSUT()
-        defer { cleanup() }
-        sut.start(environment: [:])
-        #expect(sut.popover.content.arrangedSubviews.count == 1, "Expected the nothing to watch card")
-
-        sut.model?.apply(makeSessionStarted("s1"))
-
-        #expect(sut.popover.content.arrangedSubviews.map { $0.accessibilityLabel() } == ["Notes · session 1"])
-    }
-
-    @Test("The pause button pauses and resumes, and the banner's Resume resumes")
-    func pauseAndResume() {
-        let (sut, _, cleanup) = makeSUT()
-        defer { cleanup() }
-        sut.start(environment: [:])
-
-        sut.popover.header.pauseButton.performClick(nil)
-        #expect(sut.model?.isPaused == true)
-        sut.popover.header.pauseButton.performClick(nil)
-        #expect(sut.model?.isPaused == false)
-
-        sut.popover.header.pauseButton.performClick(nil)
-        #expect(!sut.popover.banner.isHidden)
-
-        sut.popover.banner.resume.performClick(nil)
-        #expect(sut.model?.isPaused == false)
-        #expect(sut.popover.banner.isHidden)
-    }
-
-    @Test("A session row selects its session, and the back button goes back")
-    func selectAndGoBack() throws {
-        let (sut, _, cleanup) = makeSUT()
-        defer { cleanup() }
-        sut.start(environment: [:])
-        sut.model?.apply(makeSessionStarted("s1"))
-        sut.model?.apply(makeSessionStarted("s2"))
-
-        try #require(sut.popover.content.arrangedSubviews.first as? PressableRow).press()
-        #expect(sut.model?.selectedSession != nil)
-
-        try #require(sut.popover.content.arrangedSubviews.first as? NSButton).performClick(nil)
-        #expect(sut.model?.selectedSession == nil)
-    }
-
-    @Test("Debug's demo items start and stop the demo")
-    func debugStartsAndStopsTheDemo() {
-        let (sut, _, cleanup) = makeSUT()
-        defer { cleanup() }
-        sut.start(environment: [:])
-
-        sut.popover.menuRows.debugMenu.performActionForItem(at: 0)
-        #expect(sut.model?.isDemoRunning == true)
-        #expect(sut.popover.menuRows.debugMenu.items.first?.title == "Restart Demo")
-
-        sut.popover.menuRows.debugMenu.performActionForItem(at: 1)
-        #expect(sut.model?.isDemoRunning == false)
-    }
-
-    @Test("The empty state's cards read the host model and hand their links to the system")
-    func emptyStateActions() throws {
-        let opened = Mutex<[String]>([])
-        let dependencies = LiveDependencies(
-            hostModel: { HostModel(majorVersion: 27, minorVersion: 1, availability: .unavailable(.modelNotReady)) },
-            openSettings: { opened.withLock { $0.append("settings") } },
-            openSimulator: { opened.withLock { $0.append("simulator") } })
-        let (sut, _, cleanup) = makeSUT(dependencies: dependencies)
-        defer { cleanup() }
-        sut.start(environment: [:])
-
-        try #require(button(titled: "Open Apple Intelligence & Siri Settings", in: sut.popover.content)).performClick(nil)
-        try #require(button(titled: "Open Simulator", in: sut.popover.content)).performClick(nil)
-
-        #expect(opened.withLock { $0 } == ["settings", "simulator"])
-        #expect(sut.popover.header.hostModel.stringValue == "macOS 27.1 model")
     }
 
     @Test("Start restores the history, then starts the log source once and hands it the host's context size")
@@ -259,9 +142,7 @@ struct AppDelegateTests {
         let dependencies = LiveDependencies(simulatorUpdates: { watched.withLock { $0 += 1 }; return updates })
         let (sut, _, cleanup) = makeSUT(dependencies: dependencies)
         defer { cleanup() }
-        let devices = [SimulatorDevice(
-            udid: "A", name: "iPhone", state: "Booted", isAvailable: true, deviceTypeIdentifier: nil,
-            runtime: SimulatorRuntime(identifier: "com.apple.CoreSimulator.SimRuntime.iOS-27-1"))]
+        let devices = [device("iPhone")]
 
         sut.start(environment: [:])
         sut.start(environment: [:])
@@ -331,19 +212,13 @@ struct AppDelegateTests {
 private extension AppDelegateTests {
     typealias Cleanup = () -> Void
 
-    /// A test host lays no status item out in the menu bar, leaving it at the screen's bottom with no room below.
-    func placeUnderTheMenuBar(_ statusItem: NSStatusItem) {
-        guard let window = statusItem.button?.window, let visible = NSScreen.main?.visibleFrame else { return }
-        window.setFrame(CGRect(x: visible.midX, y: visible.maxY, width: 40, height: 24), display: false)
-    }
-
     func makeSUT(dependencies: LiveDependencies = LiveDependencies()) -> (AppDelegate, NSStatusItem, Cleanup) {
         let sut = AppDelegate()
         let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         placeUnderTheMenuBar(statusItem)
         sut.configure(statusItem: statusItem, makeDemo: { EventSourceStub() }, dependencies: dependencies)
         return (sut, statusItem, {
-            sut.panel.close()
+            sut.panel?.close()
             NSStatusBar.system.removeStatusItem(statusItem)
         })
     }
@@ -360,10 +235,6 @@ private extension AppDelegateTests {
         return makeSUT(dependencies: dependencies)
     }
 
-    func makeSessionStarted(_ session: SessionID) -> Event {
-        Event(timestamp: Date().timeIntervalSince1970 * 1000, source: .probe, origin: Event.Origin(pid: 4242, process: "Notes"), payload: .sessionStarted(.init(session: session)))
-    }
-
     /// Whether `condition` holds within a second, checking every few milliseconds.
     func eventually(_ condition: () -> Bool) async -> Bool {
         let deadline = ContinuousClock.now + .seconds(1)
@@ -372,14 +243,6 @@ private extension AppDelegateTests {
             try? await Task.sleep(for: .milliseconds(5))
         }
         return true
-    }
-
-    func button(titled title: String, in view: NSView) -> NSButton? {
-        for subview in view.subviews {
-            if let button = subview as? NSButton, button.title == title { return button }
-            if let button = button(titled: title, in: subview) { return button }
-        }
-        return nil
     }
 
     /// What the store and the log source were asked to do, in order.
@@ -428,15 +291,5 @@ private extension AppDelegateTests {
         func setHostContextSize(_ size: Int?) async {
             recorder.record("host context size \(size.map(String.init) ?? "nil")")
         }
-    }
-
-    /// A source that sends nothing.
-    final class EventSourceStub: EventSource {
-        let kind = Event.SourceKind.demo
-        let events = AsyncStream<Event> { _ in }
-        let healthUpdates = AsyncStream<SourceHealth> { _ in }
-
-        func start() async {}
-        func stop() async {}
     }
 }

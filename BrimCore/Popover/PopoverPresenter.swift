@@ -12,7 +12,6 @@ public final class PopoverPresenter {
     private let calendar: Calendar
 
     private var shownHeader: PopoverHeaderViewModel?
-    /// `nil` until the banner is first shown, which may be as no banner.
     private var shownBanner: PausedBannerViewModel??
     private var shownContent: PopoverContentViewModel?
     private var shownMenu: PopoverMenuViewModel?
@@ -33,28 +32,31 @@ public final class PopoverPresenter {
         self.calendar = calendar
     }
 
-    public func present(_ model: LiveModel) {
+    /// - Returns: whether any part was shown anew.
+    @discardableResult
+    public func present(_ model: LiveModel) -> Bool {
         let host = host()
-        let header = PopoverHeaderPresenter.map(host: host, sourceHealth: model.sourceHealth, isPaused: model.isPaused, locale: locale)
-        if header != shownHeader {
-            shownHeader = header
-            self.header.display(header)
-        }
-        let banner = PausedBannerPresenter.map(isPaused: model.isPaused, pausedAt: model.pausedAt, locale: locale, calendar: calendar)
-        if shownBanner != .some(banner) {
-            shownBanner = .some(banner)
-            self.banner.display(banner)
-        }
-        let content = PopoverContentPresenter.map(
-            screen: model.screen, numbers: model.aggregator.sessionNumbers, host: host, simulators: model.simulators, locale: locale)
-        if content != shownContent {
-            shownContent = content
-            self.content.display(content)
-        }
-        let menu = PopoverMenuPresenter.map(isDemoRunning: model.isDemoRunning, latency: model.latency, locale: locale)
-        if menu != shownMenu {
-            shownMenu = menu
-            self.menu.display(menu)
-        }
+        let shown = [
+            show(
+                PopoverHeaderPresenter.map(host: host, sourceHealth: model.sourceHealth, isPaused: model.isPaused, locale: locale),
+                last: &shownHeader, in: header.display),
+            show(PausedBannerPresenter.map(pausedAt: model.pausedAt, locale: locale, calendar: calendar), last: &shownBanner, in: banner.display),
+            show(
+                PopoverContentPresenter.map(
+                    screen: model.screen, numbers: model.aggregator.sessionNumbers, host: host, simulators: model.simulators, locale: locale),
+                last: &shownContent, in: content.display),
+            show(
+                PopoverMenuPresenter.map(isDemoRunning: model.isDemoRunning, latency: model.latency, locale: locale),
+                last: &shownMenu, in: menu.display),
+        ]
+        return shown.contains(true)
+    }
+
+    /// Displays `value` unless it is what was last displayed; `last` is `nil` until the first display.
+    private func show<Value: Equatable>(_ value: Value, last: inout Value?, in display: (Value) -> Void) -> Bool {
+        guard last != .some(value) else { return false }
+        last = value
+        display(value)
+        return true
     }
 }

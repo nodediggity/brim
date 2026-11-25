@@ -7,7 +7,7 @@ nonisolated struct LiveDependencies {
     /// Makes the log source once, after the restore; `nil` when there is none.
     var makeLogSource: (@MainActor () -> any HostContextSizeReceiving)?
     var readHostContextSize: @Sendable () async -> Int? = { nil }
-    /// Every simulator, from the monitor the log source also polls with; `nil` when nothing is watched.
+    /// The booted simulators, from the monitor the log source also polls with; `nil` when nothing is watched.
     var simulatorUpdates: (@MainActor () -> AsyncStream<SimulatorMonitor.Update>)?
     /// The Mac's model, read at each presentation of the popover; a usable macOS 27.0 model unless given.
     var hostModel: @MainActor () -> HostModel = { HostModel(majorVersion: 27, minorVersion: 0, availability: .available) }

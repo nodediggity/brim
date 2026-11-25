@@ -16,7 +16,7 @@ enum LiveComposer {
             storeFailed: storeFailed,
             makeLogSource: logSourceFactory(environment: environment, runner: runner, monitor: monitor),
             readHostContextSize: { await readHostContextSize() },
-            simulatorUpdates: { monitor.updates(bootedOnly: false) },
+            simulatorUpdates: { monitor.updates() },
             hostModel: { HostModelReader.current() },
             openSettings: { openAppleIntelligenceSettings() },
             openSimulator: { openSimulatorApp() })

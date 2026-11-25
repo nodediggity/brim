@@ -21,13 +21,21 @@ final class LatencyStatisticsTests: XCTestCase {
     }
 
     func test_add_keepsOnlyTheLatestSamples() {
-        var sut = LatencyStatistics(capacity: 500)
+        var sut = LatencyStatistics()
 
         (1...600).forEach { sut.add(Double($0)) }
 
         XCTAssertEqual(sut.count, 500)
         XCTAssertEqual(sut.percentile(0), 101)
         XCTAssertEqual(sut.percentile(100), 600)
+    }
+
+    func test_percentiles_giveEachAsPercentileDoes() {
+        var sut = LatencyStatistics()
+        [7, 3, 10, 1, 5].forEach { sut.add(Double($0)) }
+
+        XCTAssertEqual(sut.percentiles([50, 95]), [5, 10])
+        XCTAssertNil(LatencyStatistics().percentiles([50, 95]))
     }
 
     func test_add_ignoresSamplesThatAreNotFinite() {

@@ -287,17 +287,6 @@
         }
       }
     },
-    "Tracking paused": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tracking paused"
-          }
-        }
-      }
-    },
     "Resume": {
       "extractionState": "manual",
       "localizations": {

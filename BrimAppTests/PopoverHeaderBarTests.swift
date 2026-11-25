@@ -48,6 +48,36 @@ struct PopoverHeaderBarTests {
         #expect(toggles == 1)
     }
 
+    @Test("At 360 wide the host model shows beside two sources") func hostModelFits() {
+        let sut = laidOut(header(), width: 360)
+
+        #expect(isShown(sut.hostModel))
+    }
+
+    @Test("With too many sources the host model gives way whole, and the sources keep their text") func hostModelGivesWay() {
+        let crowded = header(sourceHealth: [.log: .reconnecting(attempt: 1), .probe: .reconnecting(attempt: 1), .demo: .running])
+
+        let sut = laidOut(crowded, width: 360)
+
+        #expect(sut.hostModel.superview == nil || sut.hostModel.isHidden, "Expected it gone, not clipped")
+        for case let text as NSTextField in sut.sources.arrangedSubviews.flatMap(\.subviews) {
+            #expect(text.frame.width >= text.intrinsicContentSize.width, "Expected \(text.stringValue) whole")
+        }
+    }
+
+    private func laidOut(_ viewModel: PopoverHeaderViewModel, width: CGFloat) -> PopoverHeaderBar {
+        let sut = PopoverHeaderBar()
+        sut.display(viewModel)
+        sut.frame = CGRect(x: 0, y: 0, width: width, height: sut.fittingSize.height)
+        sut.layoutSubtreeIfNeeded()
+        return sut
+    }
+
+    /// In the header, not hidden, and wider than a letter or two.
+    private func isShown(_ view: NSView) -> Bool {
+        view.superview != nil && !view.isHidden && view.frame.width >= 40
+    }
+
     private func header(
         host: HostModel = HostModel(majorVersion: 27, minorVersion: 1, availability: .available),
         sourceHealth: [Event.SourceKind: SourceHealth] = [:], isPaused: Bool = false

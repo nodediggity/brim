@@ -11,9 +11,7 @@ import Cocoa
 class AppDelegate: NSObject, NSApplicationDelegate {
 
     private(set) var statusItem: NSStatusItem?
-    let popover = PopoverViewController()
-    private(set) lazy var panel = MenuBarPanelController(content: popover)
-    private var popoverPresenter: PopoverPresenter?
+    private(set) var panel: MenuBarPanelController?
     private(set) var model: LiveModel?
     private var ticks: Timer?
     private var dependencies = LiveDependencies()
@@ -71,11 +69,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         dependencies: LiveDependencies = LiveDependencies()
     ) {
         NSApp.mainMenu = MainMenu.make()
-        panel.onEscape = { [weak self] in self?.escape() }
 
         if let button = statusItem.button {
             button.target = self
-            button.action = #selector(statusItemClicked(_:))
+            button.action = #selector(togglePanel(_:))
         }
 
         self.statusItem = statusItem
@@ -84,39 +81,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             menuBar: StatusItemGlyphView(statusItem: statusItem), history: dependencies.history, makeDemo: makeDemo,
             storeFailed: dependencies.storeFailed)
         self.model = model
-        configurePopover(model: model, dependencies: dependencies)
-    }
-
-    /// Presents the model in the popover at every change, and hands the popover's actions to the model or the system.
-    private func configurePopover(model: LiveModel, dependencies: LiveDependencies) {
-        let popover = popover
-        _ = popover.view
-        let presenter = PopoverPresenter(
-            header: popover.header, banner: popover.banner, content: popover.content, menu: popover.menuRows, host: dependencies.hostModel)
-        popoverPresenter = presenter
-        popover.header.onTogglePause = { [weak model] in model.map { $0.setPaused(!$0.isPaused) } }
-        popover.banner.onResume = { [weak model] in model?.setPaused(false) }
-        popover.content.onSelect = { [weak model] in model?.select($0) }
-        popover.content.onShowEnded = { [weak model] in model?.showEndedSessions() }
-        popover.content.onBack = { [weak model] in model?.goBack() }
-        popover.content.emptyStateActions = EmptyStateActions(openSettings: dependencies.openSettings, openSimulator: dependencies.openSimulator)
-        popover.menuRows.onStartDemo = { [weak model] in model?.startDemo() }
-        popover.menuRows.onStopDemo = { [weak model] in model?.stopDemo() }
-        popover.menuRows.onQuit = { NSApp.terminate(nil) }
-
-        // The actions are in place before the first presentation builds the views that use them.
-        model.onChange = { [weak self, weak model] in
-            guard let model else { return }
-            self?.present(model, with: presenter)
-        }
-        panel.onWillShow = { popover.releaseHeldHeight(within: $0) }
-        present(model, with: presenter)
-    }
-
-    private func present(_ model: LiveModel, with presenter: PopoverPresenter) {
-        presenter.present(model)
-        popover.fitContent()
-        panel.fitToContent()
+        panel = PopoverComposer.panel(model: model, dependencies: dependencies)
     }
 
     isolated deinit {
@@ -145,21 +110,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         return true
     }
 
-    @objc private func statusItemClicked(_ sender: NSStatusBarButton) {
-        togglePanel(sender)
-    }
-
-    func togglePanel(_ sender: NSStatusBarButton) {
-        panel.toggle(under: sender)
-    }
-
-    /// Escape goes back from a session or the ended sessions, and closes the panel on the live screen.
-    private func escape() {
-        guard let model else { return }
-        if case .live = model.screen {
-            panel.close()
-        } else {
-            model.goBack()
-        }
+    @objc func togglePanel(_ sender: NSStatusBarButton) {
+        panel?.toggle(under: sender)
     }
 }

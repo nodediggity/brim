@@ -28,7 +28,7 @@ final class PopoverBarsSnapshotTests: XCTestCase {
         let banner = PausedBannerBar()
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC")!
-        banner.display(PausedBannerPresenter.map(isPaused: true, pausedAt: Date(timeIntervalSince1970: 70_320), locale: locale, calendar: calendar))
+        banner.display(PausedBannerPresenter.map(pausedAt: Date(timeIntervalSince1970: 70_320), locale: locale, calendar: calendar))
 
         assert(banner, width: 340, named: "popover-paused-banner")
     }
@@ -40,13 +40,6 @@ final class PopoverBarsSnapshotTests: XCTestCase {
     /// Compares the view's light and dark snapshots with the stored ones, or records them when `record` is set. The header
     /// spans the popover's 360; the banner sits in the content's 10 padding.
     private func assert(_ view: NSView, width: CGFloat = 360, named name: String, record: Bool = false, file: StaticString = #filePath, line: UInt = #line) {
-        for (scheme, appearance) in [("light", NSAppearance.light), ("dark", .dark)] {
-            let snapshot = snapshot(of: view, width: width, appearance: appearance), name = "\(name)-\(scheme)"
-            if record {
-                self.record(snapshot: snapshot, named: name, file: file, line: line)
-            } else {
-                assert(snapshot: snapshot, named: name, file: file, line: line)
-            }
-        }
+        assertSnapshots(of: { view }, width: width, named: name, record: record, file: file, line: line)
     }
 }

@@ -8,41 +8,37 @@ public struct PopoverHeaderViewModel: Equatable, Sendable {
 
 /// A source's status; its accessibility label is also its tooltip.
 public struct SourceStatusViewModel: Equatable, Sendable {
-    public enum Mark: Equatable, Sendable {
-        case dot
-        case reconnecting
-        case problem
-        case ring
-    }
-
-    public enum Tone: Equatable, Sendable {
+    public enum State: Equatable, Sendable {
         case running
         case reconnecting
         case problem
         case off
     }
 
-    public let mark: Mark
-    public let tone: Tone
+    public let state: State
     public let text: String
     public let accessibilityLabel: String
 
-    public init(mark: Mark, tone: Tone, text: String, accessibilityLabel: String) {
-        self.mark = mark
-        self.tone = tone
+    public init(state: State, text: String, accessibilityLabel: String) {
+        self.state = state
         self.text = text
         self.accessibilityLabel = accessibilityLabel
     }
 }
 
 public struct PauseButtonViewModel: Equatable, Sendable {
-    /// An SF Symbol name.
-    public let symbol: String
+    /// What pressing the button does.
+    public enum Action: Equatable, Sendable {
+        case pause
+        case resume
+    }
+
+    public let action: Action
     public let toolTip: String
     public let accessibilityLabel: String
 
-    public init(symbol: String, toolTip: String, accessibilityLabel: String) {
-        self.symbol = symbol
+    public init(action: Action, toolTip: String, accessibilityLabel: String) {
+        self.action = action
         self.toolTip = toolTip
         self.accessibilityLabel = accessibilityLabel
     }

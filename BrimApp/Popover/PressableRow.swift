@@ -62,41 +62,11 @@ class PressableRow: RoundedBackgroundView {
         let row = NSStackView(views: leading + [space] + trailing)
         row.spacing = 6
         row.edgeInsets = NSEdgeInsets(top: padding.height, left: padding.width, bottom: padding.height, right: padding.width)
-        row.translatesAutoresizingMaskIntoConstraints = false
         subviews.forEach { $0.removeFromSuperview() }
-        addSubview(row)
-        NSLayoutConstraint.activate([
-            row.leadingAnchor.constraint(equalTo: leadingAnchor), row.trailingAnchor.constraint(equalTo: trailingAnchor),
-            row.topAnchor.constraint(equalTo: topAnchor), row.bottomAnchor.constraint(equalTo: bottomAnchor),
-        ])
+        addPinned(row)
     }
 
     private func updateFill() {
         fillColor = isHovered ? hoverColor ?? restingColor : restingColor
-    }
-}
-
-extension NSTextField {
-    static func label(_ text: String, _ style: NSFont.TextStyle, color: NSColor = .labelColor) -> NSTextField {
-        let label = NSTextField(labelWithString: text)
-        label.font = .preferredFont(forTextStyle: style)
-        label.textColor = color
-        label.lineBreakMode = .byTruncatingTail
-        label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        return label
-    }
-}
-
-extension NSColor {
-    /// The quaternary tone the design fills cards with, at `opacity` of its own: the quaternary label colour, as
-    /// SwiftUI's quaternary style is.
-    static func quaternaryFill(_ opacity: CGFloat) -> NSColor {
-        NSColor(name: nil) { appearance in
-            var quaternary = NSColor.clear
-            appearance.performAsCurrentDrawingAppearance {
-                quaternary = NSColor.quaternaryLabelColor.usingColorSpace(.sRGB) ?? .clear
-            }
-            return quaternary.withAlphaComponent(quaternary.alphaComponent * opacity)
-        }
     }
 }

@@ -5,8 +5,8 @@ func anyRuntime() -> SimulatorRuntime {
     SimulatorRuntime(identifier: "com.apple.CoreSimulator.SimRuntime.iOS-27-1")
 }
 
-func makeDevice(udid: String = "A1B2", state: String) -> SimulatorDevice {
-    SimulatorDevice(udid: udid, name: "Device \(udid)", state: state, isAvailable: true, deviceTypeIdentifier: nil, runtime: anyRuntime())
+func makeDevice(udid: String = "A1B2", name: String? = nil, state: String, runtime: SimulatorRuntime = anyRuntime()) -> SimulatorDevice {
+    SimulatorDevice(udid: udid, name: name ?? "Device \(udid)", state: state, isAvailable: true, deviceTypeIdentifier: nil, runtime: runtime)
 }
 
 func plistData(_ plist: Any, format: PropertyListSerialization.PropertyListFormat = .xml) throws -> Data {

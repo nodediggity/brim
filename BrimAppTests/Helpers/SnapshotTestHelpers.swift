@@ -44,6 +44,21 @@ extension XCTestCase {
 }
 
 extension XCTestCase {
+    /// Compares the light and dark snapshots of `view`, made for each, with the stored `<name>-light` and
+    /// `<name>-dark`, or records them when `record` is set.
+    func assertSnapshots(
+        of view: () -> NSView, width: CGFloat, named name: String, record: Bool, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        for (scheme, appearance) in [("light", NSAppearance.light), ("dark", .dark)] {
+            let snapshot = snapshot(of: view(), width: width, appearance: appearance), name = "\(name)-\(scheme)"
+            if record {
+                self.record(snapshot: snapshot, named: name, file: file, line: line)
+            } else {
+                assert(snapshot: snapshot, named: name, file: file, line: line)
+            }
+        }
+    }
+
     /// PNG of `view` laid out at `width` and its fitting height, on the window background of `appearance`.
     func snapshot(of view: NSView, width: CGFloat, appearance: NSAppearance) -> Data {
         view.appearance = appearance

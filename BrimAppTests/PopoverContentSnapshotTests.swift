@@ -39,13 +39,6 @@ final class PopoverContentSnapshotTests: XCTestCase {
     }
 
     private func assert(_ view: @autoclosure () -> NSView, width: CGFloat, named name: String, record: Bool = false, file: StaticString = #filePath, line: UInt = #line) {
-        for (scheme, appearance) in [("light", NSAppearance.light), ("dark", .dark)] {
-            let snapshot = snapshot(of: view(), width: width, appearance: appearance), name = "\(name)-\(scheme)"
-            if record {
-                self.record(snapshot: snapshot, named: name, file: file, line: line)
-            } else {
-                assert(snapshot: snapshot, named: name, file: file, line: line)
-            }
-        }
+        assertSnapshots(of: view, width: width, named: name, record: record, file: file, line: line)
     }
 }

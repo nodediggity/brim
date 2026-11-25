@@ -4,23 +4,23 @@ import Foundation
 public enum PopoverMenuPresenter {
     public static func map(isDemoRunning: Bool, latency: LatencyStatistics, locale: Locale) -> PopoverMenuViewModel {
         PopoverMenuViewModel(
-            debugTitle: localized("Debug", table: "Popover", locale: locale),
+            debugTitle: popoverLocalized("Debug", locale: locale),
             startDemoTitle: isDemoRunning
-                ? localized("Restart Demo", table: "Popover", locale: locale)
-                : localized("Start Demo", table: "Popover", locale: locale),
-            stopDemoTitle: localized("Stop Demo", table: "Popover", locale: locale),
+                ? popoverLocalized("Restart Demo", locale: locale)
+                : popoverLocalized("Start Demo", locale: locale),
+            stopDemoTitle: popoverLocalized("Stop Demo", locale: locale),
             canStopDemo: isDemoRunning,
             latency: latencyLine(latency, locale: locale),
-            quitTitle: localized("Quit Brim", table: "Popover", locale: locale))
+            quitTitle: popoverLocalized("Quit Brim", locale: locale))
     }
 
     private static func latencyLine(_ latency: LatencyStatistics, locale: Locale) -> String {
-        guard let p50 = latency.percentile(50), let p95 = latency.percentile(95) else {
-            return localized("Event latency: no live events yet", table: "Popover", locale: locale)
+        guard let percentiles = latency.percentiles([50, 95]) else {
+            return popoverLocalized("Event latency: no live events yet", locale: locale)
         }
-        return localized(
-            "Event latency p50 \(milliseconds(p50, locale: locale)) ms · p95 \(milliseconds(p95, locale: locale)) ms (n=\(latency.count))",
-            table: "Popover", locale: locale)
+        let (p50, p95) = (percentiles[0], percentiles[1])
+        return popoverLocalized(
+            "Event latency p50 \(milliseconds(p50, locale: locale)) ms · p95 \(milliseconds(p95, locale: locale)) ms (n=\(latency.count))", locale: locale)
     }
 
     /// Whole milliseconds, cut toward zero. Formatted rather than made an `Int`, since a timestamp from the wire can

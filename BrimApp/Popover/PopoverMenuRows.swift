@@ -68,21 +68,3 @@ private final class MenuRow: PressableRow {
         setAccessibilityLabel(title)
     }
 }
-
-/// A menu item that runs a closure.
-final class ClosureMenuItem: NSMenuItem {
-    private let run: () -> Void
-
-    init(title: String, run: @escaping () -> Void) {
-        self.run = run
-        super.init(title: title, action: #selector(runAction), keyEquivalent: "")
-        target = self
-    }
-
-    @available(*, unavailable)
-    required init(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
-
-    @objc private func runAction() {
-        run()
-    }
-}

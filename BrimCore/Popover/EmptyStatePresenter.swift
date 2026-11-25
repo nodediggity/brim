@@ -24,48 +24,48 @@ public enum EmptyStatePresenter {
     private static func modelUnavailable(_ reason: HostModel.UnavailableReason, locale: Locale) -> ModelUnavailableViewModel {
         let (title, detail) = switch reason {
         case .modelNotReady: (
-            localized("Apple Intelligence is still downloading", table: "Popover", locale: locale),
-            localized("The on-device model isn't ready on this Mac, so the Simulator can't use it yet.", table: "Popover", locale: locale))
+            popoverLocalized("Apple Intelligence is still downloading", locale: locale),
+            popoverLocalized("The on-device model isn't ready on this Mac, so the Simulator can't use it yet.", locale: locale))
         case .appleIntelligenceNotEnabled: (
-            localized("Apple Intelligence is off", table: "Popover", locale: locale),
-            localized("Turn it on in System Settings: the Simulator uses this Mac's model.", table: "Popover", locale: locale))
+            popoverLocalized("Apple Intelligence is off", locale: locale),
+            popoverLocalized("Turn it on in System Settings: the Simulator uses this Mac's model.", locale: locale))
         case .deviceNotEligible: (
-            localized("This Mac can't run Apple Intelligence", table: "Popover", locale: locale),
-            localized("The Simulator uses this Mac's model, so model requests will fail here.", table: "Popover", locale: locale))
+            popoverLocalized("This Mac can't run Apple Intelligence", locale: locale),
+            popoverLocalized("The Simulator uses this Mac's model, so model requests will fail here.", locale: locale))
         case .other: (
-            localized("The on-device model is unavailable", table: "Popover", locale: locale),
-            localized("The Simulator uses this Mac's model, so model requests will fail until it's available.", table: "Popover", locale: locale))
+            popoverLocalized("The on-device model is unavailable", locale: locale),
+            popoverLocalized("The Simulator uses this Mac's model, so model requests will fail until it's available.", locale: locale))
         }
         return ModelUnavailableViewModel(
-            title: title, detail: detail, settingsLinkTitle: localized("Open Apple Intelligence & Siri Settings", table: "Popover", locale: locale))
+            title: title, detail: detail, settingsLinkTitle: popoverLocalized("Open Apple Intelligence & Siri Settings", locale: locale))
     }
 
     private static func versionMismatch(_ device: SimulatorDevice, host: HostModel, locale: Locale) -> VersionMismatchViewModel {
         VersionMismatchViewModel(
-            title: localized("The Simulator may not reach the model", table: "Popover", locale: locale),
-            subtitle: localized("Mac and simulator major versions should match.", table: "Popover", locale: locale),
-            hostCaption: localized("This Mac", table: "Popover", locale: locale),
-            hostValue: localized("macOS \(host.majorVersion).\(host.minorVersion)", table: "Popover", locale: locale),
+            title: popoverLocalized("The Simulator may not reach the model", locale: locale),
+            subtitle: popoverLocalized("Mac and simulator major versions should match.", locale: locale),
+            hostCaption: popoverLocalized("This Mac", locale: locale),
+            hostValue: popoverLocalized("macOS \(host.majorVersion).\(host.minorVersion)", locale: locale),
             simulatorCaption: device.name,
             simulatorValue: device.runtime.description,
-            mismatchAccessibilityLabel: localized("doesn't match", table: "Popover", locale: locale),
-            advice: localized("Install an iOS \(host.majorVersion) simulator runtime in Xcode, then boot a simulator that uses it.", table: "Popover", locale: locale))
+            mismatchAccessibilityLabel: popoverLocalized("doesn't match", locale: locale),
+            advice: popoverLocalized("Install an iOS \(host.majorVersion) simulator runtime in Xcode, then boot a simulator that uses it.", locale: locale))
     }
 
     private static func listening(on booted: [SimulatorDevice], locale: Locale) -> ListeningViewModel {
         ListeningViewModel(
             title: booted.count == 1
-                ? localized("Listening on \(booted[0].name)", table: "Popover", locale: locale)
-                : localized("Listening on \(booted.count) simulators", table: "Popover", locale: locale),
-            detail: localized("Sessions appear as soon as your app calls the model.", table: "Popover", locale: locale),
-            simulators: booted.map { localized("\($0.name) · \($0.runtime.description)", table: "Popover", locale: locale) })
+                ? popoverLocalized("Listening on \(booted[0].name)", locale: locale)
+                : popoverLocalized("Listening on \(booted.count) simulators", locale: locale),
+            detail: popoverLocalized("Sessions appear as soon as your app calls the model.", locale: locale),
+            simulators: booted.map { popoverLocalized("\($0.name) · \($0.runtime.description)", locale: locale) })
     }
 
     private static func nothingToWatch(locale: Locale) -> NothingToWatchViewModel {
         NothingToWatchViewModel(
-            title: localized("Ready, nothing to watch yet", table: "Popover", locale: locale),
-            detail: localized("Boot a simulator and run your app. Brim picks up model sessions automatically.", table: "Popover", locale: locale),
-            openSimulatorTitle: localized("Open Simulator", table: "Popover", locale: locale),
-            demoHint: localized("Or start the demo from Debug below.", table: "Popover", locale: locale))
+            title: popoverLocalized("Ready, nothing to watch yet", locale: locale),
+            detail: popoverLocalized("Boot a simulator and run your app. Brim picks up model sessions automatically.", locale: locale),
+            openSimulatorTitle: popoverLocalized("Open Simulator", locale: locale),
+            demoHint: popoverLocalized("Or start the demo from Debug below.", locale: locale))
     }
 }

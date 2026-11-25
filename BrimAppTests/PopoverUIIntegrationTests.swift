@@ -1,0 +1,166 @@
+@testable import BrimApp
+import AppKit
+import BrimCore
+import Synchronization
+import Testing
+
+@MainActor
+struct PopoverUIIntegrationTests {
+    @Test("Opening shows the model as it is, and while open the popover follows it")
+    func followsTheModelWhileOpen() throws {
+        let (_, popover, model, open, cleanup) = makeSUT()
+        defer { cleanup() }
+
+        try open()
+        #expect(popover.content.arrangedSubviews.count == 1, "Expected the nothing to watch card")
+        model.apply(makeSessionStarted("s1"))
+
+        #expect(popover.content.arrangedSubviews.map { $0.accessibilityLabel() } == ["Notes · session 1"])
+    }
+
+    @Test("While closed the popover isn't presented; opening catches it up")
+    func presentsOnlyWhileOpen() throws {
+        let (sut, popover, model, open, cleanup) = makeSUT()
+        defer { cleanup() }
+        try open()
+        sut.close()
+
+        model.apply(makeSessionStarted("s1"))
+        guard case .live(.empty, _) = popover.content.shown else {
+            Issue.record("Expected the empty state still, as when it closed, got \(String(describing: popover.content.shown))")
+            return
+        }
+
+        try open()
+        #expect(popover.content.arrangedSubviews.map { $0.accessibilityLabel() } == ["Notes · session 1"])
+    }
+
+    @Test("An open panel grows with its content, its top edge staying under the status item")
+    func growsFromItsTop() throws {
+        let (sut, _, model, open, cleanup) = makeSUT()
+        defer { cleanup() }
+        model.apply(makeSessionStarted("s1"))
+        model.apply(makeSessionStarted("s2"))
+        try open()
+        let before = sut.panel.frame
+
+        model.apply(makeSessionStarted("s3"))
+
+        #expect(sut.panel.frame.height > before.height)
+        #expect(sut.panel.frame.maxY == before.maxY)
+    }
+
+    @Test("Escape closes the panel on the live screen")
+    func escapeOnLiveCloses() throws {
+        let (sut, _, _, open, cleanup) = makeSUT()
+        defer { cleanup() }
+        try open()
+
+        sut.panel.cancelOperation(nil)
+
+        #expect(!sut.isShown)
+    }
+
+    @Test("Escape goes back from the ended sessions and leaves the panel open")
+    func escapeOnEndedGoesBack() throws {
+        let (sut, _, model, open, cleanup) = makeSUT()
+        defer { cleanup() }
+        try open()
+        model.showEndedSessions()
+
+        sut.panel.cancelOperation(nil)
+
+        #expect(!model.isShowingEndedSessions)
+        #expect(sut.isShown)
+    }
+
+    @Test("The pause button pauses and resumes, and the banner's Resume resumes")
+    func pauseAndResume() throws {
+        let (_, popover, model, open, cleanup) = makeSUT()
+        defer { cleanup() }
+        try open()
+
+        popover.header.pauseButton.performClick(nil)
+        #expect(model.isPaused)
+        popover.header.pauseButton.performClick(nil)
+        #expect(!model.isPaused)
+
+        popover.header.pauseButton.performClick(nil)
+        #expect(!popover.banner.isHidden)
+
+        popover.banner.resume.performClick(nil)
+        #expect(!model.isPaused)
+        #expect(popover.banner.isHidden)
+    }
+
+    @Test("A session row selects its session, and the back button goes back")
+    func selectAndGoBack() throws {
+        let (_, popover, model, open, cleanup) = makeSUT()
+        defer { cleanup() }
+        model.apply(makeSessionStarted("s1"))
+        model.apply(makeSessionStarted("s2"))
+        try open()
+
+        try #require(popover.content.arrangedSubviews.first as? PressableRow).press()
+        #expect(model.selectedSession != nil)
+
+        try #require(popover.content.arrangedSubviews.first as? NSButton).performClick(nil)
+        #expect(model.selectedSession == nil)
+    }
+
+    @Test("Debug's demo items start and stop the demo")
+    func debugStartsAndStopsTheDemo() throws {
+        let (_, popover, model, open, cleanup) = makeSUT()
+        defer { cleanup() }
+        try open()
+
+        popover.menuRows.debugMenu.performActionForItem(at: 0)
+        #expect(model.isDemoRunning)
+        #expect(popover.menuRows.debugMenu.items.first?.title == "Restart Demo")
+
+        popover.menuRows.debugMenu.performActionForItem(at: 1)
+        #expect(!model.isDemoRunning)
+    }
+
+    @Test("The empty state's cards read the host model and hand their links to the system")
+    func emptyStateActions() throws {
+        let opened = Mutex<[String]>([])
+        let dependencies = LiveDependencies(
+            hostModel: { HostModel(majorVersion: 27, minorVersion: 1, availability: .unavailable(.modelNotReady)) },
+            openSettings: { opened.withLock { $0.append("settings") } },
+            openSimulator: { opened.withLock { $0.append("simulator") } })
+        let (_, popover, _, open, cleanup) = makeSUT(dependencies: dependencies)
+        defer { cleanup() }
+        try open()
+
+        try #require(button(titled: "Open Apple Intelligence & Siri Settings", in: popover.content)).performClick(nil)
+        try #require(button(titled: "Open Simulator", in: popover.content)).performClick(nil)
+
+        #expect(opened.withLock { $0 } == ["settings", "simulator"])
+        #expect(popover.header.hostModel.stringValue == "macOS 27.1 model")
+    }
+
+    // MARK: - Helpers
+
+    private func makeSUT(dependencies: LiveDependencies = LiveDependencies()) -> (
+        sut: MenuBarPanelController, popover: PopoverViewController, model: LiveModel, open: () throws -> Void, cleanup: () -> Void
+    ) {
+        let model = LiveModel(menuBar: GlyphViewStub(), makeDemo: { EventSourceStub() })
+        let sut = PopoverComposer.panel(model: model, dependencies: dependencies)
+        let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        placeUnderTheMenuBar(statusItem)
+        let open = {
+            let button = try #require(statusItem.button)
+            if !sut.isShown { sut.toggle(under: button) }
+        }
+        return (sut, sut.content as! PopoverViewController, model, open, {
+            // The panel holds the model weakly, as the app delegate owns it.
+            withExtendedLifetime(model) { sut.close() }
+            NSStatusBar.system.removeStatusItem(statusItem)
+        })
+    }
+}
+
+private final class GlyphViewStub: MenuBarGlyphView {
+    func display(_ glyph: MenuBarGlyph) {}
+}

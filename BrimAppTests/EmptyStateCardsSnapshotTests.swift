@@ -27,14 +27,7 @@ final class EmptyStateCardsSnapshotTests: XCTestCase {
     /// Compares the card's light and dark snapshots, at the content's 340, with the stored ones, or records them when
     /// `record` is set.
     private func assert(_ card: EmptyStateCard, named name: String, record: Bool = false, file: StaticString = #filePath, line: UInt = #line) {
-        for (scheme, appearance) in [("light", NSAppearance.light), ("dark", .dark)] {
-            let view = EmptyStateCardViews.make(card, actions: EmptyStateActions())
-            let snapshot = snapshot(of: view, width: 340, appearance: appearance), name = "\(name)-\(scheme)"
-            if record {
-                self.record(snapshot: snapshot, named: name, file: file, line: line)
-            } else {
-                assert(snapshot: snapshot, named: name, file: file, line: line)
-            }
-        }
+        assertSnapshots(
+            of: { EmptyStateCardViews.make(card, actions: EmptyStateActions()) }, width: 340, named: name, record: record, file: file, line: line)
     }
 }

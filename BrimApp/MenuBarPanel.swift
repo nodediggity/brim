@@ -47,7 +47,7 @@ final class MenuBarPanelController: NSObject, NSWindowDelegate {
     /// Told before the panel is shown and sized, with the height it has room for.
     var onWillShow: (CGFloat) -> Void = { _ in }
     private weak var button: NSStatusBarButton?
-    private let content: NSViewController
+    let content: NSViewController
 
     init(content: NSViewController) {
         self.content = content

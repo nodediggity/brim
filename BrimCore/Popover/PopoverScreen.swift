@@ -25,13 +25,13 @@ public enum PopoverScreen: Equatable, Sendable {
             self = .session(session, back: showingEnded ? .ended : .live)
             return
         }
-        let active = Set(aggregator.activeSessions(now: now).map(\.key))
-        let endedToday = aggregator.sessionsByRecentActivity.filter { !active.contains($0.key) && $0.lastActivity >= startOfDay }
+        let sessions = aggregator.sessionsByRecentActivity
+        let endedToday = sessions.filter { !SessionAggregator.isActive($0, now: now) && $0.lastActivity >= startOfDay }
         if showingEnded {
             self = .ended(endedToday)
             return
         }
-        let shown = aggregator.shownSessions(now: now)
+        let shown = SessionAggregator.shown(sessions, now: now)
         let live: Live = switch shown.count {
         case 0: .empty
         case 1: .focus(shown[0])

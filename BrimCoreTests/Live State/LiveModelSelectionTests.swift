@@ -35,6 +35,22 @@ final class LiveModelSelectionTests: XCTestCase {
         XCTAssertEqual(sut.screen, .live(.empty, endedToday: 1))
     }
 
+    func test_goBack_saysWhetherItMovedAndOnLiveDoesNothing() {
+        let sut = makeSUT()
+        sut.apply(makeEvent(makeSessionStarted("s1"), timestamp: nowMs))
+        var changes = 0
+        sut.onChange = { changes += 1 }
+
+        XCTAssertFalse(sut.goBack())
+        XCTAssertEqual(changes, 0)
+
+        sut.select(sut.aggregator.sessionsByRecentActivity[0].key)
+        XCTAssertTrue(sut.goBack())
+        sut.showEndedSessions()
+        XCTAssertTrue(sut.goBack())
+        XCTAssertFalse(sut.goBack())
+    }
+
     func test_goBack_withASelectionWhoseSessionHasGoneLeavesTheEndedScreen() {
         let sut = makeSUT()
         sut.showEndedSessions()

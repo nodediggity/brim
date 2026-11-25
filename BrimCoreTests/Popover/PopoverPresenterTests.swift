@@ -24,6 +24,15 @@ final class PopoverPresenterTests: XCTestCase {
         XCTAssertEqual([views.headers.count, views.banners.count, views.contents.count, views.menus.count], [1, 1, 1, 1])
     }
 
+    func test_present_saysWhetherItShowedAnything() {
+        let (sut, _, model) = makeSUT()
+
+        XCTAssertTrue(sut.present(model))
+        XCTAssertFalse(sut.present(model))
+        model.setPaused(true)
+        XCTAssertTrue(sut.present(model))
+    }
+
     func test_present_showsOnlyThePartsThatChanged() {
         let (sut, views, model) = makeSUT()
         sut.present(model)
@@ -32,7 +41,7 @@ final class PopoverPresenterTests: XCTestCase {
         sut.present(model)
 
         XCTAssertEqual([views.headers.count, views.banners.count, views.contents.count, views.menus.count], [2, 2, 1, 1])
-        XCTAssertEqual(views.headers.last?.pauseButton.symbol, "play.fill")
+        XCTAssertEqual(views.headers.last?.pauseButton.action, .resume)
         XCTAssertNotNil(views.banners.last ?? nil)
     }
 
