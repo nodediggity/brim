@@ -205,4 +205,10 @@ public struct SessionAggregator: Sendable {
     static func isActive(_ session: Session, now: Double, idleTimeout: Double = idleTimeoutMs) -> Bool {
         !session.hasEnded && now - session.lastActivity <= idleTimeout
     }
+
+    /// Activity within the idle timeout, exclusive, so a request that never completed stops showing as in flight once its
+    /// session is that old. At exactly the timeout, a session is still active but no longer live.
+    static func isLive(_ session: Session, now: Double, idleTimeout: Double = idleTimeoutMs) -> Bool {
+        now - session.lastActivity < idleTimeout
+    }
 }

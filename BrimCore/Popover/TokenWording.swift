@@ -1,0 +1,45 @@
+import Foundation
+
+/// How token numbers and their exactness are worded in the popover.
+enum TokenWording {
+    static let missing = "—"
+
+    /// Grouped for the locale, or `—` when unknown.
+    static func count(_ count: Int?, locale: Locale) -> String {
+        count.map { $0.formatted(.number.locale(locale)) } ?? missing
+    }
+
+    /// `exact`, `counted` or `~ est.`, and `no data` without a number.
+    static func text(for exactness: Event.Exactness?, locale: Locale) -> String {
+        switch exactness {
+        case .exact: popoverLocalized("exact", locale: locale)
+        case .counted: popoverLocalized("counted", locale: locale)
+        case .estimated: popoverLocalized("~ est.", locale: locale)
+        case nil: popoverLocalized("no data", locale: locale)
+        }
+    }
+
+    static func badge(for exactness: Event.Exactness?, locale: Locale) -> ExactnessBadgeViewModel {
+        let text = text(for: exactness, locale: locale)
+        let toolTip = switch exactness {
+        case .exact: popoverLocalized("Reported by the Foundation Models framework.", locale: locale)
+        case .counted: popoverLocalized("Measured with tokenCount(for:). May omit framework overhead.", locale: locale)
+        case .estimated: popoverLocalized("Heuristic estimate.", locale: locale)
+        case nil: popoverLocalized("No token count for this item.", locale: locale)
+        }
+        return ExactnessBadgeViewModel(
+            exactness: exactness, text: text, toolTip: toolTip, accessibilityLabel: popoverLocalized("Exactness: \(text)", locale: locale))
+    }
+
+    /// A number shown without a badge: its exactness follows `description` when spoken, and is its tooltip.
+    static func number(_ text: String, describing description: String, exactness: Event.Exactness, locale: Locale) -> NumberViewModel {
+        let toolTip = switch exactness {
+        case .exact: popoverLocalized("Exact: reported by the Foundation Models framework.", locale: locale)
+        case .counted: popoverLocalized("Counted: measured with tokenCount(for:). May omit framework overhead.", locale: locale)
+        case .estimated: popoverLocalized("Estimated: a heuristic estimate.", locale: locale)
+        }
+        return NumberViewModel(
+            text: text, toolTip: toolTip,
+            accessibilityLabel: popoverLocalized("\(description), \(Self.text(for: exactness, locale: locale))", locale: locale))
+    }
+}

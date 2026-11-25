@@ -1,0 +1,236 @@
+import BrimCore
+import Foundation
+import XCTest
+
+final class SessionCardPresenterTests: XCTestCase {
+    func test_header_namesTheAppTheSessionAndItsDevice() {
+        let session = makeSession(udid: "SIM-A", bundleID: "com.example.RecipeRemix", process: "RecipeRemix")
+        let simulators = [makeDevice(udid: "SIM-A", name: "iPhone 17 Pro", state: "Booted")]
+
+        let header = map(session, number: 2, simulators: simulators).header
+
+        XCTAssertEqual(header.key, session.key)
+        XCTAssertEqual(header.appName, "RecipeRemix")
+        XCTAssertEqual(header.avatar, AvatarViewModel(initials: "RR", colorIndex: 4))
+        XCTAssertEqual(header.title, "Session 2 · 10:40")
+        XCTAssertEqual(header.titleToolTip, "Double-click to rename")
+        XCTAssertEqual(header.name, "")
+        XCTAssertEqual(header.namePlaceholder, "Session name")
+        XCTAssertEqual(header.deviceLine, "iPhone 17 Pro · iOS 27.1")
+        XCTAssertEqual(header.actionsAccessibilityLabel, "Session actions")
+        XCTAssertEqual(header.actions, [SessionHeaderViewModel.MenuItem(action: .rename, title: "Rename Session…")])
+    }
+
+    func test_header_ofANamedSessionShowsTheNameAndOffersToClearIt() {
+        let header = map(makeSession(), number: 2, name: "Checkout").header
+
+        XCTAssertEqual(header.title, "Checkout")
+        XCTAssertEqual(header.name, "Checkout")
+        XCTAssertEqual(header.actions, [
+            SessionHeaderViewModel.MenuItem(action: .rename, title: "Rename Session…"),
+            SessionHeaderViewModel.MenuItem(action: .clearName, title: "Clear Name"),
+        ])
+    }
+
+    func test_status_isRespondingWhileALiveSessionWaitsForAResponse() {
+        let session = makeSession(lastActivity: nowMs - 599_999, requests: [Session.Request(id: "r1", startedAt: nowMs - 599_999)])
+
+        XCTAssertEqual(map(session).header.status, .responding("Responding"))
+    }
+
+    func test_status_ofAnIdleSessionStillWaitingIsTheTimeSinceItsActivity() {
+        let session = makeSession(lastActivity: nowMs - 600_000, requests: [Session.Request(id: "r1", startedAt: nowMs - 600_000)])
+
+        XCTAssertEqual(map(session).header.status, .text("10m ago"))
+    }
+
+    func test_status_ofAnEndedSessionIsEnded() {
+        let session = makeSession(lastActivity: nowMs, endedAt: nowMs, requests: [Session.Request(id: "r1", startedAt: nowMs)])
+
+        XCTAssertEqual(map(session).header.status, .text("Ended"))
+    }
+
+    func test_status_otherwiseIsTheTimeSinceTheSessionsActivity() {
+        XCTAssertEqual(map(makeSession(lastActivity: nowMs - 12_000)).header.status, .text("12s ago"))
+    }
+
+    func test_fill_showsTheWholePercentTheCountsAndTheRoomLeft() {
+        let fill = map(makeMeasuredSession()).fill
+
+        XCTAssertEqual(fill.amount, .percent("64"))
+        XCTAssertEqual(fill.level, .warning)
+        XCTAssertEqual(fill.counts, "2,618 / 4,096 tokens")
+        XCTAssertEqual(fill.countsEmphasis, "2,618")
+        XCTAssertEqual(fill.badge, ExactnessBadgeViewModel(
+            exactness: .exact, text: "exact", toolTip: "Reported by the Foundation Models framework.", accessibilityLabel: "Exactness: exact"))
+        XCTAssertEqual(fill.tokensLeft, NumberViewModel(
+            text: "1,478 tokens left", toolTip: "Exact: reported by the Foundation Models framework.", accessibilityLabel: "1,478 tokens left, exact"))
+        XCTAssertEqual(fill.accessibilityLabel, "64% of context used, 2,618 of 4,096 tokens, exact, 1,478 tokens left")
+    }
+
+    func test_fill_groupsTheCountsForTheLocale() {
+        let fill = map(makeMeasuredSession(), locale: Locale(identifier: "de_DE")).fill
+
+        XCTAssertEqual(fill.counts, "2.618 / 4.096 tokens")
+        XCTAssertEqual(fill.countsEmphasis, "2.618")
+    }
+
+    func test_fill_badgesEachExactness() {
+        let counted = map(makeMeasuredSession(exactness: .counted)).fill
+        let estimated = map(makeMeasuredSession(exactness: .estimated)).fill
+
+        XCTAssertEqual(counted.badge, ExactnessBadgeViewModel(
+            exactness: .counted, text: "counted", toolTip: "Measured with tokenCount(for:). May omit framework overhead.",
+            accessibilityLabel: "Exactness: counted"))
+        XCTAssertEqual(counted.tokensLeft?.toolTip, "Counted: measured with tokenCount(for:). May omit framework overhead.")
+        XCTAssertEqual(estimated.badge, ExactnessBadgeViewModel(
+            exactness: .estimated, text: "~ est.", toolTip: "Heuristic estimate.", accessibilityLabel: "Exactness: ~ est."))
+        XCTAssertEqual(estimated.tokensLeft?.toolTip, "Estimated: a heuristic estimate.")
+        XCTAssertEqual(estimated.tokensLeft?.accessibilityLabel, "1,478 tokens left, ~ est.")
+    }
+
+    func test_fill_withoutAMeasurementIsUnknownWithNoData() {
+        let fill = map(makeSession(contextSize: 4096)).fill
+
+        XCTAssertEqual(fill.amount, .unknown("—"))
+        XCTAssertEqual(fill.level, .unknown)
+        XCTAssertEqual(fill.counts, "— / 4,096 tokens")
+        XCTAssertEqual(fill.countsEmphasis, "—")
+        XCTAssertEqual(fill.badge, ExactnessBadgeViewModel(
+            exactness: nil, text: "no data", toolTip: "No token count for this item.", accessibilityLabel: "Exactness: no data"))
+        XCTAssertNil(fill.tokensLeft)
+        XCTAssertEqual(fill.accessibilityLabel, "Context use unknown, unknown of 4,096 tokens, no data")
+    }
+
+    func test_fill_ofAnOverflowedSessionIsFull() {
+        let fill = map(makeMeasuredSession(overflow: Session.Overflow(tokenCount: 4500, timestamp: nowMs))).fill
+
+        XCTAssertEqual(fill.amount, .full("Full"))
+        XCTAssertEqual(fill.level, .exceeded)
+        XCTAssertEqual(fill.tokensLeft?.text, "0 tokens left")
+        XCTAssertEqual(fill.accessibilityLabel, "Context full, 2,618 of 4,096 tokens, exact, 0 tokens left")
+    }
+
+    func test_fill_followsTheBudgetsThresholds() {
+        let budget = ContextBudget(warning: 0.5, critical: 0.6)!
+
+        let fill = map(makeMeasuredSession(), budget: budget).fill
+
+        XCTAssertEqual(fill.level, .critical)
+    }
+
+    func test_bar_showsThePartsAsSharesOfTheContextWithTheThresholdsMarked() {
+        let bar = map(makeMeasuredSession()).bar
+
+        XCTAssertEqual(bar.fill, .parts([
+            .init(part: .instructions, fraction: 400.0 / 4096),
+            .init(part: .earlierTurns, fraction: 1918.0 / 4096),
+            .init(part: .latestResponse, fraction: 300.0 / 4096),
+        ]))
+        XCTAssertEqual(bar.level, .warning)
+        XCTAssertEqual(bar.markers, [
+            .init(level: .warning, position: 0.6, label: "60"),
+            .init(level: .critical, position: 0.85, label: "85"),
+        ])
+        XCTAssertEqual(bar.accessibilityLabel, "Context 64%, warning")
+    }
+
+    func test_bar_withoutPartsIsOneFillOrNoneWhenUnknown() {
+        XCTAssertEqual(map(makeSession(contextSize: 4096)).bar.fill, .single(0))
+        XCTAssertEqual(map(makeSession(contextSize: 4096)).bar.accessibilityLabel, "Context —, unknown")
+    }
+
+    func test_bar_isStripedOnceTheContextIsExceeded() {
+        let overflowed = map(makeMeasuredSession(overflow: Session.Overflow(timestamp: nowMs))).bar
+        let over = map(makeMeasuredSession(tokens: 4200)).bar
+
+        XCTAssertEqual(overflowed.fill, .stripes)
+        XCTAssertEqual(overflowed.accessibilityLabel, "Context 64%, context exceeded")
+        XCTAssertEqual(over.fill, .stripes)
+        XCTAssertEqual(over.accessibilityLabel, "Context 103%, context exceeded")
+    }
+
+    func test_bar_namesEachLevel() {
+        XCTAssertEqual(map(makeMeasuredSession(tokens: 1000)).bar.accessibilityLabel, "Context 24%, OK")
+        XCTAssertEqual(map(makeMeasuredSession(tokens: 3600)).bar.accessibilityLabel, "Context 88%, critical")
+    }
+
+    func test_legend_listsThePartsWithTheirCountsAndHowTheSetupWasCounted() throws {
+        let legend = try XCTUnwrap(map(makeMeasuredSession()).legend)
+
+        XCTAssertEqual(legend.entries, [
+            .init(part: .instructions, label: "Instructions", tokens: NumberViewModel(
+                text: "400", toolTip: "Counted: measured with tokenCount(for:). May omit framework overhead.",
+                accessibilityLabel: "Instructions, 400 tokens, counted")),
+            .init(part: .earlierTurns, label: "Earlier turns", tokens: NumberViewModel(
+                text: "1,918", toolTip: "Exact: reported by the Foundation Models framework.", accessibilityLabel: "Earlier turns, 1,918 tokens, exact")),
+            .init(part: .latestResponse, label: "Latest response", tokens: NumberViewModel(
+                text: "300", toolTip: "Exact: reported by the Foundation Models framework.", accessibilityLabel: "Latest response, 300 tokens, exact")),
+            .init(part: .free, label: "Free", tokens: NumberViewModel(
+                text: "1,478", toolTip: "Exact: reported by the Foundation Models framework.", accessibilityLabel: "Free, 1,478 tokens, exact")),
+        ])
+        XCTAssertEqual(legend.note, "Parts counted by Brim with Apple's token counter")
+    }
+
+    func test_legend_labelsEverySetupPart() throws {
+        var session = makeMeasuredSession()
+        session.toolDefinitionsTokens = 200
+        session.outputFormatTokens = 100
+
+        let legend = try XCTUnwrap(map(session).legend)
+
+        XCTAssertEqual(legend.entries.map(\.label), ["Instructions", "Tool descriptions", "Output format", "Earlier turns", "Latest response", "Free"])
+    }
+
+    func test_legend_withoutSetupPartsHasNoNote() throws {
+        var session = makeMeasuredSession()
+        session.instructionsTokens = nil
+
+        let legend = try XCTUnwrap(map(session).legend)
+
+        XCTAssertEqual(legend.entries.map(\.part), [.earlierTurns, .latestResponse, .free])
+        XCTAssertNil(legend.note)
+    }
+
+    func test_legend_isLeftOutWithoutPartsOrOnceOverflowed() {
+        XCTAssertNil(map(makeSession(contextSize: 4096)).legend)
+        XCTAssertNil(map(makeMeasuredSession(overflow: Session.Overflow(timestamp: nowMs))).legend)
+    }
+
+    // MARK: - Helpers
+
+    private let nowMs: Double = 1_800_000_000_000
+    /// 10:40 UTC.
+    private let tenFortyMs: Double = 1_799_971_200_000 + 10 * 3_600_000 + 40 * 60_000
+
+    private func map(
+        _ session: Session, number: Int? = 1, name: String? = nil, simulators: [SimulatorDevice] = [], budget: ContextBudget = .default,
+        locale: Locale = Locale(identifier: "en_GB")
+    ) -> SessionCardViewModel {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return SessionCardPresenter.map(
+            session: session, number: number, name: name, simulators: simulators, budget: budget, now: nowMs, locale: locale, calendar: calendar)
+    }
+
+    private func makeSession(
+        udid: String? = nil, bundleID: String? = nil, process: String? = "RecipeRemix", contextSize: Int? = nil, lastActivity: Double? = nil,
+        endedAt: Double? = nil, requests: [Session.Request] = []
+    ) -> Session {
+        Session(
+            key: Session.Key(udid: udid, pid: 100, session: "s1"), bundleID: bundleID, process: process, contextSize: contextSize,
+            isImplicit: false, startedAt: tenFortyMs, lastActivity: lastActivity ?? nowMs, endedAt: endedAt, requests: requests)
+    }
+
+    /// 2,618 of 4,096 tokens: 400 of instructions, and a last response of 300.
+    private func makeMeasuredSession(tokens: Int = 2618, exactness: Event.Exactness = .exact, overflow: Session.Overflow? = nil) -> Session {
+        let usage = Event.TokenUsage(input: tokens - 300, output: 300, total: tokens, exactness: exactness)
+        var session = makeSession(contextSize: 4096, requests: [
+            Session.Request(id: "r1", startedAt: nowMs - 2000, completedAt: nowMs - 1000, usage: usage),
+        ])
+        session.instructionsTokens = 400
+        session.context = Session.Context(tokens: tokens, exactness: exactness, basis: .request, timestamp: nowMs - 1000)
+        session.overflow = overflow
+        return session
+    }
+}
