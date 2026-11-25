@@ -23,9 +23,10 @@ enum PopoverSamples {
 
     static let overviewSamples: [Sample] = [.tripPlanner, .secondSession, .recipeRemix, .overflowed]
 
-    static func focus(_ sample: Sample, name: String? = nil) -> FocusViewModel {
+    static func focus(_ sample: Sample, name: String? = nil, renaming: Bool = false) -> FocusViewModel {
         let session = aggregator([sample]).sessionsByRecentActivity[0]
-        return FocusPresenter.map(session: session, context: context(numbers: [session.key: 1], names: name.map { [session.key: $0] } ?? [:]))
+        return FocusPresenter.map(session: session, context: context(
+            numbers: [session.key: 1], names: name.map { [session.key: $0] } ?? [:], renaming: renaming ? session.key : nil))
     }
 
     /// Every overview sample, the trip planner named.
@@ -60,12 +61,12 @@ enum PopoverSamples {
             sessions: aggregator.sessionsByRecentActivity, groups: aggregator.groupedBySimulator, context: context(numbers: aggregator.sessionNumbers))
     }
 
-    static func context(numbers: [Session.Key: Int], names: [Session.Key: String] = [:]) -> PopoverContext {
+    static func context(numbers: [Session.Key: Int], names: [Session.Key: String] = [:], renaming: Session.Key? = nil) -> PopoverContext {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC")!
         return PopoverContext(
             numbers: numbers, names: names, simulators: [phone, pad], host: HostModel(majorVersion: 27, minorVersion: 1, availability: .available),
-            budget: .default, now: now, locale: Locale(identifier: "en_US"), calendar: calendar)
+            budget: .default, now: now, locale: Locale(identifier: "en_US"), calendar: calendar, renaming: renaming)
     }
 
     static func aggregator(_ samples: [Sample]) -> SessionAggregator {

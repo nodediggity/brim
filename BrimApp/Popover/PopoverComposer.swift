@@ -18,10 +18,12 @@ enum PopoverComposer {
         popover.content.onShowEnded = { [weak model] in model?.showEndedSessions() }
         popover.content.onSessionAction = { [weak model] action, key in
             switch action {
-            case .rename: break
+            case .rename: model?.startRenaming(key)
             case .clearName: model?.rename(key, to: "")
             }
         }
+        popover.content.onCommitRename = { [weak model] in model?.commitRenaming(to: $0) }
+        popover.content.onCancelRename = { [weak model] in model?.cancelRenaming() }
         popover.content.onBack = { [weak model] in model?.goBack() }
         popover.content.emptyStateActions = EmptyStateActions(openSettings: dependencies.openSettings, openSimulator: dependencies.openSimulator)
         popover.menuRows.onStartDemo = { [weak model] in model?.startDemo() }

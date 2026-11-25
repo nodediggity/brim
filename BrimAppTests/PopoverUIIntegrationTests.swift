@@ -124,6 +124,47 @@ struct PopoverUIIntegrationTests {
         #expect(model.name(for: key) == nil)
     }
 
+    @Test("Rename Session… in a row's menu opens the session editing its title; typing and Return name it")
+    func renameFromARow() throws {
+        let (sut, popover, model, open, cleanup) = makeSUT()
+        defer { cleanup() }
+        model.apply(makeSessionStarted("s1"))
+        model.apply(makeSessionStarted("s2"))
+        try open()
+
+        let row = try #require(descendants(of: popover.content).compactMap { $0 as? SessionListRowView }.last)
+        try #require(row.menu).performActionForItem(at: 0)
+        let editor = try #require(sut.panel.firstResponder as? NSTextView)
+        #expect(editor.delegate === renameField(in: popover))
+        editor.insertText("Checkout", replacementRange: NSRange(location: 0, length: 0))
+        editor.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+
+        #expect(model.selectedSession == row.key)
+        #expect(model.name(for: row.key) == "Checkout")
+        #expect(model.renamingSession == nil)
+        #expect(renameField(in: popover) == nil)
+    }
+
+    @Test("Escape while renaming cancels the edit and leaves the panel open on its screen")
+    func escapeWhileRenaming() throws {
+        let (sut, popover, model, open, cleanup) = makeSUT()
+        defer { cleanup() }
+        model.apply(makeSessionStarted("s1"))
+        try open()
+        let focus = try #require(popover.content.arrangedSubviews.first as? FocusView)
+        focus.onAction(.rename)
+
+        let editor = try #require(sut.panel.firstResponder as? NSTextView)
+        editor.insertText("Draft", replacementRange: NSRange(location: 0, length: 0))
+        editor.doCommand(by: #selector(NSResponder.cancelOperation(_:)))
+
+        #expect(sut.isShown)
+        #expect(model.renamingSession == nil)
+        #expect(model.name(for: try #require(model.aggregator.sessionsByRecentActivity.first).key) == nil)
+        #expect(popover.content.arrangedSubviews.first is FocusView)
+        #expect(renameField(in: popover) == nil)
+    }
+
     @Test("Debug's demo items start and stop the demo")
     func debugStartsAndStopsTheDemo() throws {
         let (_, popover, model, open, cleanup) = makeSUT()
@@ -174,6 +215,10 @@ struct PopoverUIIntegrationTests {
             withExtendedLifetime(model) { sut.close() }
             NSStatusBar.system.removeStatusItem(statusItem)
         })
+    }
+
+    private func renameField(in popover: PopoverViewController) -> RenameField? {
+        popover.content.arrangedSubviews.lazy.compactMap { ($0 as? FocusView)?.renameField }.first
     }
 
     /// The app name in the focus layout's card.

@@ -3,7 +3,7 @@ import BrimCore
 import Cocoa
 import XCTest
 
-/// The focus layout as the POC renders it: a named chat answering, and a session that ran out of context.
+/// The focus layout as the POC renders it: a named chat answering, renamed, and a session that ran out of context.
 @MainActor
 final class FocusSnapshotTests: XCTestCase {
     func test_respondingChatWithItsParts() {
@@ -12,6 +12,10 @@ final class FocusSnapshotTests: XCTestCase {
 
     func test_overflowedSession() {
         assert(PopoverSamples.focus(.overflowed), named: "focus-overflow")
+    }
+
+    func test_renaming() {
+        assert(PopoverSamples.focus(.tripPlanner, name: "Trip planner chat", renaming: true), named: "focus-renaming")
     }
 
     // MARK: - Helpers

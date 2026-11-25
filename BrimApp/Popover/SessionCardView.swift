@@ -4,13 +4,18 @@ import Cocoa
 /// The focus layout's first card: the header, the big number with the counts, the context bar and the legend.
 final class SessionCardView: RoundedBackgroundView {
     var onAction: (SessionMenuItem.Action) -> Void = { _ in }
+    /// Replaces the title while the session is being renamed.
+    let renameField: RenameField?
 
     init(_ viewModel: SessionCardViewModel) {
+        let header = SessionHeaderView(viewModel.header)
+        renameField = header.renameField
         super.init(frame: .zero)
         fillColor = .quaternaryFill(0.5)
         cornerRadius = 12
+        header.onAction = { [weak self] in self?.onAction($0) }
         let parts: [NSView] = [
-            SessionHeaderView(viewModel.header) { [weak self] in self?.onAction($0) },
+            header,
             FillView(viewModel.fill),
             SegmentedContextBarView(viewModel.bar),
         ] + (viewModel.legend.map { [PartsLegendView($0)] } ?? [])
@@ -21,13 +26,26 @@ final class SessionCardView: RoundedBackgroundView {
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 }
 
-/// Avatar, app name and session title, device, status and the actions menu.
+/// Avatar, app name and session title, or the rename field, device, status and the actions menu.
 private final class SessionHeaderView: NSStackView {
-    convenience init(_ viewModel: SessionHeaderViewModel, onAction: @escaping (SessionMenuItem.Action) -> Void) {
+    var onAction: (SessionMenuItem.Action) -> Void = { _ in }
+    private(set) var renameField: RenameField?
+
+    convenience init(_ viewModel: SessionHeaderViewModel) {
         let appName = NSTextField.label(viewModel.appName, .headline)
         appName.setContentCompressionResistancePriority(.init(760), for: .horizontal)
-        let title = NSTextField.label(viewModel.title, .callout, color: .secondaryLabelColor)
-        title.toolTip = viewModel.titleToolTip
+        let title: NSView
+        var renameField: RenameField?
+        var sessionTitle: SessionTitleLabel?
+        if viewModel.isRenaming {
+            let field = RenameField(text: viewModel.name, placeholder: viewModel.namePlaceholder)
+            renameField = field
+            title = field
+        } else {
+            let label = SessionTitleLabel(viewModel.title, toolTip: viewModel.titleToolTip)
+            sessionTitle = label
+            title = label
+        }
         let names = NSStackView(views: [appName, title])
         names.spacing = 6
         names.alignment = .firstBaseline
@@ -36,12 +54,84 @@ private final class SessionHeaderView: NSStackView {
         let space = NSView()
         space.setContentHuggingPriority(.init(1), for: .horizontal)
         space.widthAnchor.constraint(greaterThanOrEqualToConstant: 4).isActive = true
-        let actions = SessionActionsButton(viewModel, onAction: onAction)
+        var forward: (SessionMenuItem.Action) -> Void = { _ in }
+        let actions = SessionActionsButton(viewModel) { forward($0) }
         let status = StatusView(viewModel.status)
         status.setContentCompressionResistancePriority(.required, for: .horizontal)
         self.init(views: [AvatarView(viewModel.avatar, size: 34), text, space, status, actions])
         spacing = 10
         alignment = .centerY
+        self.renameField = renameField
+        forward = { [weak self] in self?.onAction($0) }
+        sessionTitle?.onDoubleClick = { [weak self] in self?.onAction(.rename) }
+    }
+}
+
+/// The session's title, one line, secondary; a double-click starts renaming.
+final class SessionTitleLabel: NSTextField {
+    var onDoubleClick: () -> Void = {}
+
+    convenience init(_ title: String, toolTip: String) {
+        self.init(labelWithString: title)
+        font = .preferredFont(forTextStyle: .callout)
+        textColor = .secondaryLabelColor
+        lineBreakMode = .byTruncatingTail
+        setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        self.toolTip = toolTip
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        if event.clickCount == 2 {
+            onDoubleClick()
+        } else {
+            super.mouseDown(with: event)
+        }
+    }
+}
+
+/// The title's place while renaming: Return commits the name, Escape cancels, and each edit is reported so it can be
+/// kept while the popover is redrawn.
+final class RenameField: NSTextField, NSTextFieldDelegate {
+    var onCommit: (String) -> Void = { _ in }
+    var onCancel: () -> Void = {}
+    /// The text and the selection after each edit.
+    var onEdit: (String, NSRange) -> Void = { _, _ in }
+
+    convenience init(text: String, placeholder: String) {
+        self.init(string: text)
+        placeholderString = placeholder
+        bezelStyle = .roundedBezel
+        font = .preferredFont(forTextStyle: .callout)
+        lineBreakMode = .byTruncatingTail
+        cell?.isScrollable = true
+        setContentHuggingPriority(.init(1), for: .horizontal)
+        setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        setAccessibilityLabel(placeholder)
+        delegate = self
+        // As wide as the header leaves room for, above the views that only hug and below those that resist, and at least
+        // wide enough to edit in, the app name beside it giving way first.
+        let wide = widthAnchor.constraint(equalToConstant: 10_000)
+        wide.priority = .init(300)
+        let editable = widthAnchor.constraint(greaterThanOrEqualToConstant: 120)
+        editable.priority = .init(770)
+        NSLayoutConstraint.activate([wide, editable])
+    }
+
+    func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
+        switch commandSelector {
+        case #selector(NSResponder.insertNewline(_:)):
+            onCommit(stringValue)
+            return true
+        case #selector(NSResponder.cancelOperation(_:)):
+            onCancel()
+            return true
+        default:
+            return false
+        }
+    }
+
+    func controlTextDidChange(_ notification: Notification) {
+        onEdit(stringValue, currentEditor()?.selectedRange ?? NSRange(location: stringValue.utf16.count, length: 0))
     }
 }
 
@@ -85,8 +175,10 @@ private final class StatusView: NSView {
             let dots = NSImageView(image: .symbol("ellipsis", pointSize: 10, weight: .semibold) ?? NSImage())
             dots.contentTintColor = .brimBlue
             dots.setAccessibilityElement(false)
+            dots.setContentCompressionResistancePriority(.required, for: .horizontal)
             let label = NSTextField.label(text, .caption1, color: .brimBlue)
             label.font = .monospacedDigits(.caption1, weight: .semibold)
+            label.setContentCompressionResistancePriority(.required, for: .horizontal)
             let row = NSStackView(views: [dots, label])
             row.spacing = 5
             pill.addPinned(row, insets: NSEdgeInsets(top: 3, left: 8, bottom: 3, right: 8))
@@ -94,7 +186,9 @@ private final class StatusView: NSView {
             pill.postsFrameChangedNotifications = true
             capsule = pill
         case let .text(text):
-            addPinned(NSTextField.label(text, .caption1, color: .secondaryLabelColor))
+            let label = NSTextField.label(text, .caption1, color: .secondaryLabelColor)
+            label.setContentCompressionResistancePriority(.required, for: .horizontal)
+            addPinned(label)
         }
     }
 

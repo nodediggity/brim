@@ -32,6 +32,14 @@ final class SessionCardPresenterTests: XCTestCase {
         ])
     }
 
+    func test_header_isRenamingOnlyWhileItsSessionIsBeingRenamed() {
+        let session = makeSession()
+
+        XCTAssertFalse(map(session).header.isRenaming)
+        XCTAssertTrue(map(session, renaming: session.key).header.isRenaming)
+        XCTAssertFalse(map(session, renaming: Session.Key(pid: 1, session: "other")).header.isRenaming)
+    }
+
     func test_status_isRespondingWhileALiveSessionWaitsForAResponse() {
         let session = makeSession(lastActivity: nowMs - 599_999, requests: [Session.Request(id: "r1", startedAt: nowMs - 599_999)])
 
@@ -205,14 +213,14 @@ final class SessionCardPresenterTests: XCTestCase {
 
     private func map(
         _ session: Session, number: Int? = 1, name: String? = nil, simulators: [SimulatorDevice] = [], budget: ContextBudget = .default,
-        locale: Locale = Locale(identifier: "en_GB")
+        locale: Locale = Locale(identifier: "en_GB"), renaming: Session.Key? = nil
     ) -> SessionCardViewModel {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC")!
         return SessionCardPresenter.map(session: session, context: PopoverContext(
             numbers: number.map { [session.key: $0] } ?? [:], names: name.map { [session.key: $0] } ?? [:], simulators: simulators,
             host: HostModel(majorVersion: 27, minorVersion: 0, availability: .available), budget: budget, now: nowMs, locale: locale,
-            calendar: calendar))
+            calendar: calendar, renaming: renaming))
     }
 
     private func makeSession(

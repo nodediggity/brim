@@ -7,10 +7,15 @@ final class PopoverContentStack: NSStackView, PopoverContentView {
     var onSelect: (Session.Key) -> Void = { _ in }
     /// An item of a session's actions menu, or of a row's context menu, was chosen.
     var onSessionAction: (SessionMenuItem.Action, Session.Key) -> Void = { _, _ in }
+    /// The rename field's name was committed, or the edit cancelled.
+    var onCommitRename: (String) -> Void = { _ in }
+    var onCancelRename: () -> Void = {}
     var onShowEnded: () -> Void = {}
     var onBack: () -> Void = {}
     var emptyStateActions = EmptyStateActions()
     private(set) var shown: PopoverContentViewModel?
+    /// What's typed in the rename field, kept as the screen is redrawn while the session is renamed.
+    private var renameDraft: (key: Session.Key, text: String, selection: NSRange)?
 
     init() {
         super.init(frame: .zero)
@@ -37,6 +42,18 @@ final class PopoverContentStack: NSStackView, PopoverContentView {
         for view in views where !(view is NSButton) && !(view is NSTextField) {
             view.widthAnchor.constraint(equalTo: widthAnchor).isActive = true
         }
+        focusRenameField(in: views)
+    }
+
+    /// Edits in the rename field, its draft's selection restored; without one the draft is dropped.
+    private func focusRenameField(in views: [NSView]) {
+        guard let field = views.lazy.compactMap({ ($0 as? FocusView)?.renameField }).first else {
+            renameDraft = nil
+            return
+        }
+        guard let window, window.makeFirstResponder(field) else { return }
+        let end = NSRange(location: field.stringValue.utf16.count, length: 0)
+        field.currentEditor()?.selectedRange = renameDraft?.selection ?? end
     }
 
     private func liveViews(_ live: PopoverContentViewModel.Live) -> [NSView] {
@@ -61,6 +78,22 @@ final class PopoverContentStack: NSStackView, PopoverContentView {
         let view = FocusView(focus)
         let key = focus.session.header.key
         view.onAction = { [weak self] in self?.onSessionAction($0, key) }
+        if let field = view.renameField {
+            if let draft = renameDraft, draft.key == key {
+                field.stringValue = draft.text
+            } else {
+                renameDraft = nil
+            }
+            field.onEdit = { [weak self] in self?.renameDraft = (key, $0, $1) }
+            field.onCommit = { [weak self] in
+                self?.renameDraft = nil
+                self?.onCommitRename($0)
+            }
+            field.onCancel = { [weak self] in
+                self?.renameDraft = nil
+                self?.onCancelRename()
+            }
+        }
         return view
     }
 

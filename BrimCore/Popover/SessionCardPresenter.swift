@@ -10,14 +10,15 @@ public enum SessionCardPresenter {
         return SessionCardViewModel(
             header: header(
                 for: session, number: context.numbers[session.key], name: context.names[session.key], simulators: context.simulators,
-                now: context.now, locale: locale, calendar: context.calendar),
+                isRenaming: context.renaming == session.key, now: context.now, locale: locale, calendar: context.calendar),
             fill: self.fill(of: session, fill: fill, level: level, tokensLeft: insights.tokensLeft, locale: locale),
             bar: bar(parts: insights.parts, fill: fill, level: level, budget: context.budget, locale: locale),
             legend: session.hasOverflowed ? nil : legend(of: insights.parts, locale: locale))
     }
 
     private static func header(
-        for session: Session, number: Int?, name: String?, simulators: [SimulatorDevice], now: Double, locale: Locale, calendar: Calendar
+        for session: Session, number: Int?, name: String?, simulators: [SimulatorDevice], isRenaming: Bool, now: Double, locale: Locale,
+        calendar: Calendar
     ) -> SessionHeaderViewModel {
         SessionHeaderViewModel(
             key: session.key,
@@ -28,6 +29,7 @@ public enum SessionCardPresenter {
             titleToolTip: popoverLocalized("Double-click to rename", locale: locale),
             name: name ?? "",
             namePlaceholder: popoverLocalized("Session name", locale: locale),
+            isRenaming: isRenaming,
             deviceLine: SessionWording.deviceLine(of: session, simulators: simulators, locale: locale),
             status: status(of: session, now: now, locale: locale),
             actionsAccessibilityLabel: popoverLocalized("Session actions", locale: locale),

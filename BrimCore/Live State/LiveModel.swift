@@ -22,6 +22,8 @@ public final class LiveModel {
     public private(set) var selectedSession: Session.Key?
     /// Whether the popover lists today's ended sessions.
     public private(set) var isShowingEndedSessions = false
+    /// Being renamed, kept only while the screen shows it alone.
+    private var renaming: Session.Key?
 
     private let menuBar: MenuBarGlyphView
     private let history: EventHistory?
@@ -281,6 +283,35 @@ public final class LiveModel {
         refresh()
     }
 
+    /// The session whose title is being edited: the one the screen shows alone.
+    public var renamingSession: Session.Key? {
+        guard let renaming, focusedSession(on: screen) == renaming else { return nil }
+        return renaming
+    }
+
+    /// Edits the session's title where the screen shows it alone, or opens it already editing.
+    public func startRenaming(_ key: Session.Key) {
+        let key = aggregator.session(key)?.key ?? key
+        if focusedSession(on: screen) != key {
+            selectedSession = key
+        }
+        renaming = key
+        refresh()
+    }
+
+    /// Names the session being renamed, a blank name restoring its default title, and stops editing.
+    public func commitRenaming(to name: String) {
+        guard let key = renamingSession else { return }
+        renaming = nil
+        rename(key, to: name)
+    }
+
+    public func cancelRenaming() {
+        guard renaming != nil else { return }
+        renaming = nil
+        refresh()
+    }
+
     /// Leaves a shown session for the screen it was opened from, or the ended sessions for the live screen; on the
     /// live screen there is nowhere to go back to.
     /// - Returns: whether it went back.
@@ -297,6 +328,13 @@ public final class LiveModel {
         return true
     }
 
+    private func focusedSession(on screen: PopoverScreen) -> Session.Key? {
+        switch screen {
+        case let .live(.focus(session), _), let .session(session, _): session.key
+        case .live(.empty, _), .live(.overview, _), .ended: nil
+        }
+    }
+
     /// A source other than the demo is reconnecting, degraded or failed.
     private var hasSourceProblem: Bool {
         sourceHealth.contains { kind, health in
@@ -307,8 +345,11 @@ public final class LiveModel {
         }
     }
 
-    /// Shows the glyph when it changed, and tells the observer.
+    /// Shows the glyph when it changed, and tells the observer. An edit ends once its session is no longer shown alone.
     private func refresh() {
+        if renaming != nil, renamingSession == nil {
+            renaming = nil
+        }
         let glyph = MenuBarGlyph(
             sessions: aggregator.shownSessions(now: nowMs), budget: .default, isPaused: isPaused, sourceProblem: hasSourceProblem)
         if glyph != shownGlyph {

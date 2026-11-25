@@ -4,6 +4,7 @@ import Cocoa
 /// One session on its own: the session card, then the overflow or turns-left card, then the recent requests, 10 apart.
 final class FocusView: NSStackView {
     var onAction: (SessionMenuItem.Action) -> Void = { _ in }
+    private(set) var renameField: RenameField?
 
     convenience init(_ viewModel: FocusViewModel) {
         let card = SessionCardView(viewModel.session)
@@ -20,6 +21,7 @@ final class FocusView: NSStackView {
         spacing = 10
         for view in views { view.widthAnchor.constraint(equalTo: widthAnchor).isActive = true }
         card.onAction = { [weak self] in self?.onAction($0) }
+        renameField = card.renameField
     }
 }
 

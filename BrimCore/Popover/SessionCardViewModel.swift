@@ -29,6 +29,8 @@ public struct SessionHeaderViewModel: Equatable, Sendable {
     /// What the rename field starts with: the session's name, empty without one.
     public let name: String
     public let namePlaceholder: String
+    /// The title is replaced by the rename field.
+    public let isRenaming: Bool
     public let deviceLine: String
     public let status: Status
     public let actionsAccessibilityLabel: String
@@ -36,7 +38,7 @@ public struct SessionHeaderViewModel: Equatable, Sendable {
 
     public init(
         key: Session.Key, appName: String, avatar: AvatarViewModel, title: String, titleToolTip: String, name: String, namePlaceholder: String,
-        deviceLine: String, status: Status, actionsAccessibilityLabel: String, actions: [SessionMenuItem]
+        isRenaming: Bool, deviceLine: String, status: Status, actionsAccessibilityLabel: String, actions: [SessionMenuItem]
     ) {
         self.key = key
         self.appName = appName
@@ -45,6 +47,7 @@ public struct SessionHeaderViewModel: Equatable, Sendable {
         self.titleToolTip = titleToolTip
         self.name = name
         self.namePlaceholder = namePlaceholder
+        self.isRenaming = isRenaming
         self.deviceLine = deviceLine
         self.status = status
         self.actionsAccessibilityLabel = actionsAccessibilityLabel

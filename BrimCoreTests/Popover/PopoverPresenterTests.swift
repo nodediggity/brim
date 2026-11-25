@@ -68,6 +68,17 @@ final class PopoverPresenterTests: XCTestCase {
         XCTAssertEqual(focus.session.header.title, "Checkout")
     }
 
+    func test_present_showsTheSessionBeingRenamed() {
+        let (sut, views, model) = makeSUT()
+        model.apply(makeEvent(makeSessionStarted("s1"), timestamp: nowMs))
+        model.startRenaming(model.aggregator.sessionsByRecentActivity[0].key)
+
+        sut.present(model)
+
+        guard case let .live(.focus(focus), _) = views.contents.last else { return XCTFail("Got \(String(describing: views.contents.last))") }
+        XCTAssertTrue(focus.session.header.isRenaming)
+    }
+
     func test_present_readsTheHostModelEachTime() {
         let host = HostStub()
         let (sut, views, model) = makeSUT(host: { host.model })
