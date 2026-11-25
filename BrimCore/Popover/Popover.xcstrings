@@ -308,6 +308,270 @@
           }
         }
       }
+    },
+    "Apple Intelligence is still downloading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence is still downloading"
+          }
+        }
+      }
+    },
+    "The on-device model isn't ready on this Mac, so the Simulator can't use it yet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The on-device model isn't ready on this Mac, so the Simulator can't use it yet."
+          }
+        }
+      }
+    },
+    "Turn it on in System Settings: the Simulator uses this Mac's model.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn it on in System Settings: the Simulator uses this Mac's model."
+          }
+        }
+      }
+    },
+    "This Mac can't run Apple Intelligence": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Mac can't run Apple Intelligence"
+          }
+        }
+      }
+    },
+    "The Simulator uses this Mac's model, so model requests will fail here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Simulator uses this Mac's model, so model requests will fail here."
+          }
+        }
+      }
+    },
+    "The on-device model is unavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The on-device model is unavailable"
+          }
+        }
+      }
+    },
+    "The Simulator uses this Mac's model, so model requests will fail until it's available.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Simulator uses this Mac's model, so model requests will fail until it's available."
+          }
+        }
+      }
+    },
+    "Open Apple Intelligence & Siri Settings": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Apple Intelligence & Siri Settings"
+          }
+        }
+      }
+    },
+    "The Simulator may not reach the model": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Simulator may not reach the model"
+          }
+        }
+      }
+    },
+    "Mac and simulator major versions should match.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac and simulator major versions should match."
+          }
+        }
+      }
+    },
+    "This Mac": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Mac"
+          }
+        }
+      }
+    },
+    "doesn't match": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "doesn't match"
+          }
+        }
+      }
+    },
+    "Install an iOS %lld simulator runtime in Xcode, then boot a simulator that uses it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install an iOS %lld simulator runtime in Xcode, then boot a simulator that uses it."
+          }
+        }
+      }
+    },
+    "Listening on %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listening on %@"
+          }
+        }
+      }
+    },
+    "Sessions appear as soon as your app calls the model.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessions appear as soon as your app calls the model."
+          }
+        }
+      }
+    },
+    "Ready, nothing to watch yet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready, nothing to watch yet"
+          }
+        }
+      }
+    },
+    "Boot a simulator and run your app. Brim picks up model sessions automatically.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boot a simulator and run your app. Brim picks up model sessions automatically."
+          }
+        }
+      }
+    },
+    "Open Simulator": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Simulator"
+          }
+        }
+      }
+    },
+    "Or start the demo from Debug below.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Or start the demo from Debug below."
+          }
+        }
+      }
+    },
+    "macOS %lld.%lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS %1$lld.%2$lld"
+          }
+        }
+      }
+    },
+    "%@ · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "Listening on %lld simulators": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listening on %#@simulators@"
+          },
+          "substitutions": {
+            "simulators": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg simulator"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg simulators"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "version": "1.0"
