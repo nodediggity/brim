@@ -78,17 +78,6 @@
         }
       }
     },
-    "Restart Demo" : {
-      "comment" : "Status item menu: replays the demo from the beginning while one is running.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restart Demo"
-          }
-        }
-      }
-    },
     "Select All" : {
       "comment" : "Edit menu.",
       "localizations" : {
@@ -107,28 +96,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Shows this session"
-          }
-        }
-      }
-    },
-    "Start Demo" : {
-      "comment" : "Status item menu: starts replaying the bundled demo session.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Start Demo"
-          }
-        }
-      }
-    },
-    "Stop Demo" : {
-      "comment" : "Status item menu: stops the demo and removes its sessions.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stop Demo"
           }
         }
       }

@@ -25,12 +25,12 @@ struct AppDelegateTests {
         #expect(button.action != nil, "Expected the button to have an action")
     }
 
-    @Test("Configure puts the view controller in the panel")
+    @Test("Configure puts the popover in the panel")
     func configuresPanelContent() {
         let (sut, _, cleanup) = makeSUT()
         defer { cleanup() }
 
-        #expect(sut.panel.panel.contentViewController?.children.first is ViewController)
+        #expect(sut.panel.panel.contentViewController?.children.first === sut.popover)
     }
 
     @Test("Toggling the panel shows it when hidden and closes it when shown")
@@ -44,6 +44,18 @@ struct AppDelegateTests {
         sut.togglePanel(button)
 
         #expect(!sut.panel.isShown)
+    }
+
+    @Test("The panel opens at the popover's size, 360 wide")
+    func panelTakesThePopoversSize() throws {
+        let (sut, statusItem, cleanup) = makeSUT()
+        defer { cleanup() }
+        sut.start(environment: [:])
+
+        sut.togglePanel(try #require(statusItem.button))
+
+        #expect(sut.panel.panel.frame.width == 360)
+        #expect(sut.panel.panel.frame.height == sut.popover.view.fittingSize.height)
     }
 
     @Test("Escape closes the panel on the live screen")
@@ -109,43 +121,82 @@ struct AppDelegateTests {
         }
     }
 
-    @Test("The menu offers Start Demo, a disabled Stop Demo and Quit Brim while no demo runs")
-    func menuWithoutDemo() throws {
+    @Test("The popover shows the model as it changes")
+    func popoverFollowsTheModel() {
+        let (sut, _, cleanup) = makeSUT()
+        defer { cleanup() }
+        sut.start(environment: [:])
+        #expect(sut.popover.content.arrangedSubviews.count == 1, "Expected the nothing to watch card")
+
+        sut.model?.apply(makeSessionStarted("s1"))
+
+        #expect(sut.popover.content.arrangedSubviews.map { $0.accessibilityLabel() } == ["Notes · session 1"])
+    }
+
+    @Test("The pause button pauses and resumes, and the banner's Resume resumes")
+    func pauseAndResume() {
         let (sut, _, cleanup) = makeSUT()
         defer { cleanup() }
         sut.start(environment: [:])
 
-        let menu = sut.makeMenu()
+        sut.popover.header.pauseButton.performClick(nil)
+        #expect(sut.model?.isPaused == true)
+        sut.popover.header.pauseButton.performClick(nil)
+        #expect(sut.model?.isPaused == false)
 
-        try #require(menu.items.count == 4)
-        #expect(menu.items.map(\.title) == ["Start Demo", "Stop Demo", "", "Quit Brim"])
-        #expect(menu.items[2].isSeparatorItem)
-        #expect(menu.items.filter { !$0.isSeparatorItem }.map(\.isEnabled) == [true, false, true])
+        sut.popover.header.pauseButton.performClick(nil)
+        #expect(!sut.popover.banner.isHidden)
+
+        sut.popover.banner.resume.performClick(nil)
+        #expect(sut.model?.isPaused == false)
+        #expect(sut.popover.banner.isHidden)
     }
 
-    @Test("The menu offers Restart Demo and an enabled Stop Demo while a demo runs")
-    func menuWithDemo() {
+    @Test("A session row selects its session, and the back button goes back")
+    func selectAndGoBack() throws {
         let (sut, _, cleanup) = makeSUT()
         defer { cleanup() }
-        sut.start(environment: ["SIGNAL_DEMO": "1"])
+        sut.start(environment: [:])
+        sut.model?.apply(makeSessionStarted("s1"))
+        sut.model?.apply(makeSessionStarted("s2"))
 
-        let menu = sut.makeMenu()
+        try #require(sut.popover.content.arrangedSubviews.first as? PressableRow).press()
+        #expect(sut.model?.selectedSession != nil)
 
-        #expect(menu.items.prefix(2).map(\.title) == ["Restart Demo", "Stop Demo"])
-        #expect(menu.items.prefix(2).map(\.isEnabled) == [true, true])
+        try #require(sut.popover.content.arrangedSubviews.first as? NSButton).performClick(nil)
+        #expect(sut.model?.selectedSession == nil)
     }
 
-    @Test("The menu's demo items start and stop the demo")
-    func menuStartsAndStopsDemo() throws {
+    @Test("Debug's demo items start and stop the demo")
+    func debugStartsAndStopsTheDemo() {
         let (sut, _, cleanup) = makeSUT()
         defer { cleanup() }
         sut.start(environment: [:])
 
-        try perform(sut.makeMenu().item(withTitle: "Start Demo"))
+        sut.popover.menuRows.debugMenu.performActionForItem(at: 0)
         #expect(sut.model?.isDemoRunning == true)
+        #expect(sut.popover.menuRows.debugMenu.items.first?.title == "Restart Demo")
 
-        try perform(sut.makeMenu().item(withTitle: "Stop Demo"))
+        sut.popover.menuRows.debugMenu.performActionForItem(at: 1)
         #expect(sut.model?.isDemoRunning == false)
+    }
+
+    @Test("The empty state's cards read the host model and hand their links to the system")
+    func emptyStateActions() throws {
+        let opened = Mutex<[String]>([])
+        let dependencies = LiveDependencies(
+            hostModel: { HostModel(majorVersion: 27, minorVersion: 1, availability: .unavailable(.modelNotReady)) },
+            openSettings: { opened.withLock { $0.append("settings") } },
+            openSimulator: { opened.withLock { $0.append("simulator") } })
+        let (sut, _, cleanup) = makeSUT(dependencies: dependencies)
+        defer { cleanup() }
+        sut.start(environment: [:])
+
+        try #require(button(titled: "Open Apple Intelligence & Siri Settings", in: sut.popover.content)).performClick(nil)
+        try #require(button(titled: "Open Simulator", in: sut.popover.content)).performClick(nil)
+
+        #expect(opened.withLock { $0 } == ["settings", "simulator"])
+        #expect(sut.popover.header.hostModel.stringValue == "macOS 27.1 model")
     }
 
     @Test("Start restores the history, then starts the log source once and hands it the host's context size")
@@ -300,10 +351,12 @@ private extension AppDelegateTests {
         return true
     }
 
-    func perform(_ item: NSMenuItem?) throws {
-        let item = try #require(item)
-        let action = try #require(item.action)
-        #expect(NSApp.sendAction(action, to: item.target, from: item), "Expected \(item.title) to be handled")
+    func button(titled title: String, in view: NSView) -> NSButton? {
+        for subview in view.subviews {
+            if let button = subview as? NSButton, button.title == title { return button }
+            if let button = button(titled: title, in: subview) { return button }
+        }
+        return nil
     }
 
     /// What the store and the log source were asked to do, in order.

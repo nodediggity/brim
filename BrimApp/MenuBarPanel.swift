@@ -40,8 +40,10 @@ final class MenuBarPanelController: NSObject, NSWindowDelegate {
     let panel = MenuBarPanel()
     var onEscape: () -> Void = {}
     private weak var button: NSStatusBarButton?
+    private let content: NSViewController
 
     init(content: NSViewController) {
+        self.content = content
         super.init()
         let background = NSVisualEffectView()
         background.material = .popover
@@ -71,6 +73,9 @@ final class MenuBarPanelController: NSObject, NSWindowDelegate {
         guard let window = button.window else { return }
         let item = window.convertToScreen(button.convert(button.bounds, to: nil))
         let visible = (window.screen ?? NSScreen.main)?.visibleFrame ?? item
+        // The content's size when it opens; it grows and holds its height while open once sizing is done.
+        content.view.layoutSubtreeIfNeeded()
+        panel.setContentSize(content.view.fittingSize)
         let size = panel.frame.size
         panel.setFrameOrigin(MenuBarPanelPlacement.origin(for: size, under: item, in: visible))
         self.button = button

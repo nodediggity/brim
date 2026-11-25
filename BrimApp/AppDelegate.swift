@@ -11,7 +11,9 @@ import Cocoa
 class AppDelegate: NSObject, NSApplicationDelegate {
 
     private(set) var statusItem: NSStatusItem?
-    private(set) var panel = MenuBarPanelController(content: ViewController())
+    let popover = PopoverViewController()
+    private(set) lazy var panel = MenuBarPanelController(content: popover)
+    private var popoverPresenter: PopoverPresenter?
     private(set) var model: LiveModel?
     private var ticks: Timer?
     private var dependencies = LiveDependencies()
@@ -74,14 +76,40 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         if let button = statusItem.button {
             button.target = self
             button.action = #selector(statusItemClicked(_:))
-            button.sendAction(on: [.leftMouseUp, .rightMouseUp])
         }
 
         self.statusItem = statusItem
         self.dependencies = dependencies
-        model = LiveModel(
+        let model = LiveModel(
             menuBar: StatusItemGlyphView(statusItem: statusItem), history: dependencies.history, makeDemo: makeDemo,
             storeFailed: dependencies.storeFailed)
+        self.model = model
+        configurePopover(model: model, dependencies: dependencies)
+    }
+
+    /// Presents the model in the popover at every change, and hands the popover's actions to the model or the system.
+    private func configurePopover(model: LiveModel, dependencies: LiveDependencies) {
+        let popover = popover
+        _ = popover.view
+        let presenter = PopoverPresenter(
+            header: popover.header, banner: popover.banner, content: popover.content, menu: popover.menuRows, host: dependencies.hostModel)
+        popoverPresenter = presenter
+        popover.header.onTogglePause = { [weak model] in model.map { $0.setPaused(!$0.isPaused) } }
+        popover.banner.onResume = { [weak model] in model?.setPaused(false) }
+        popover.content.onSelect = { [weak model] in model?.select($0) }
+        popover.content.onShowEnded = { [weak model] in model?.showEndedSessions() }
+        popover.content.onBack = { [weak model] in model?.goBack() }
+        popover.content.emptyStateActions = EmptyStateActions(openSettings: dependencies.openSettings, openSimulator: dependencies.openSimulator)
+        popover.menuRows.onStartDemo = { [weak model] in model?.startDemo() }
+        popover.menuRows.onStopDemo = { [weak model] in model?.stopDemo() }
+        popover.menuRows.onQuit = { NSApp.terminate(nil) }
+
+        // The actions are in place before the first presentation builds the views that use them.
+        model.onChange = { [weak model] in
+            guard let model else { return }
+            presenter.present(model)
+        }
+        presenter.present(model)
     }
 
     isolated deinit {
@@ -111,11 +139,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func statusItemClicked(_ sender: NSStatusBarButton) {
-        if NSApp.currentEvent?.type == .rightMouseUp {
-            showMenu()
-        } else {
-            togglePanel(sender)
-        }
+        togglePanel(sender)
     }
 
     func togglePanel(_ sender: NSStatusBarButton) {
@@ -130,35 +154,5 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         } else {
             model.goBack()
         }
-    }
-
-    func makeMenu() -> NSMenu {
-        let menu = NSMenu()
-        menu.autoenablesItems = false
-        let isDemoRunning = model?.isDemoRunning == true
-        let startDemo = menu.addItem(
-            withTitle: isDemoRunning ? String(localized: "Restart Demo") : String(localized: "Start Demo"),
-            action: #selector(startDemo(_:)), keyEquivalent: "")
-        startDemo.target = self
-        let stopDemo = menu.addItem(withTitle: String(localized: "Stop Demo"), action: #selector(stopDemo(_:)), keyEquivalent: "")
-        stopDemo.target = self
-        stopDemo.isEnabled = isDemoRunning
-        menu.addItem(.separator())
-        menu.addItem(withTitle: String(localized: "Quit Brim"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        return menu
-    }
-
-    @objc private func startDemo(_ sender: NSMenuItem) {
-        model?.startDemo()
-    }
-
-    @objc private func stopDemo(_ sender: NSMenuItem) {
-        model?.stopDemo()
-    }
-
-    private func showMenu() {
-        statusItem?.menu = makeMenu()
-        statusItem?.button?.performClick(nil)
-        statusItem?.menu = nil
     }
 }

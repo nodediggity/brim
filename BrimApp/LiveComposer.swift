@@ -1,5 +1,5 @@
 import BrimCore
-import Foundation
+import Cocoa
 import FoundationModels
 import os
 
@@ -16,7 +16,10 @@ enum LiveComposer {
             storeFailed: storeFailed,
             makeLogSource: logSourceFactory(environment: environment, runner: runner, monitor: monitor),
             readHostContextSize: { await readHostContextSize() },
-            simulatorUpdates: { monitor.updates(bootedOnly: false) })
+            simulatorUpdates: { monitor.updates(bootedOnly: false) },
+            hostModel: { HostModelReader.current() },
+            openSettings: { openAppleIntelligenceSettings() },
+            openSimulator: { openSimulatorApp() })
     }
 
     /// `SIGNAL_EVENTS_DIR` moves the store for development and test runs. A relative path is taken from the home
@@ -51,6 +54,17 @@ enum LiveComposer {
             deviceUpdates: { monitor.updates() },
             lines: { udid, predicate in runner.lines(CoreSimulator.simctl, LogStreamCommand.arguments(udid: udid, predicate: predicate)) },
             bundleIdentifier: { resolver.bundleIdentifier(forExecutable: $0) })
+    }
+
+    private static func openAppleIntelligenceSettings() {
+        guard let url = URL(string: "x-apple.systempreferences:com.apple.Siri-Settings.extension") else { return }
+        NSWorkspace.shared.open(url)
+    }
+
+    /// Does nothing when neither app is found.
+    private static func openSimulatorApp() {
+        guard let url = SimulatorApp.url(applicationURL: { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) }) else { return }
+        NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
     }
 
     /// Reading the size can block for seconds, so it runs off the main actor at low priority.
