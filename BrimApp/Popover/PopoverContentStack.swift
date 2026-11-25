@@ -8,6 +8,7 @@ final class PopoverContentStack: NSStackView, PopoverContentView {
     var onShowEnded: () -> Void = {}
     var onBack: () -> Void = {}
     var emptyStateActions = EmptyStateActions()
+    private(set) var shown: PopoverContentViewModel?
 
     init() {
         super.init(frame: .zero)
@@ -20,6 +21,7 @@ final class PopoverContentStack: NSStackView, PopoverContentView {
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     func display(_ viewModel: PopoverContentViewModel) {
+        shown = viewModel
         let views: [NSView] = switch viewModel {
         case let .live(live, endedToday):
             liveViews(live) + (endedToday.map { [endedTodayRow($0)] } ?? [])

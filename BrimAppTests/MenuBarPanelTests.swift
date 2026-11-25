@@ -52,6 +52,20 @@ struct MenuBarPanelTests {
         #expect(!sut.isShown)
     }
 
+    @Test("Each opening is told first, and only openings")
+    func toldBeforeShowing() {
+        let (sut, button, cleanup) = makeSUT()
+        defer { cleanup() }
+        var shownWhenTold: [Bool] = []
+        sut.onWillShow = { shownWhenTold.append(sut.isShown) }
+
+        sut.toggle(under: button)
+        sut.toggle(under: button)
+        sut.toggle(under: button)
+
+        #expect(shownWhenTold == [false, false])
+    }
+
     @Test("Escape is handed to the controller's handler")
     func escape() {
         let (sut, button, cleanup) = makeSUT()

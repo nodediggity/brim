@@ -105,11 +105,18 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         popover.menuRows.onQuit = { NSApp.terminate(nil) }
 
         // The actions are in place before the first presentation builds the views that use them.
-        model.onChange = { [weak model] in
+        model.onChange = { [weak self, weak model] in
             guard let model else { return }
-            presenter.present(model)
+            self?.present(model, with: presenter)
         }
+        panel.onWillShow = { popover.releaseHeldHeight() }
+        present(model, with: presenter)
+    }
+
+    private func present(_ model: LiveModel, with presenter: PopoverPresenter) {
         presenter.present(model)
+        popover.fitContent()
+        panel.fitToContent()
     }
 
     isolated deinit {

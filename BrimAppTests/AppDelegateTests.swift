@@ -58,6 +58,22 @@ struct AppDelegateTests {
         #expect(sut.panel.panel.frame.height == sut.popover.view.fittingSize.height)
     }
 
+    @Test("An open panel grows with its content, its top edge staying under the status item")
+    func panelGrowsFromItsTop() throws {
+        let (sut, statusItem, cleanup) = makeSUT()
+        defer { cleanup() }
+        sut.start(environment: [:])
+        sut.model?.apply(makeSessionStarted("s1"))
+        sut.model?.apply(makeSessionStarted("s2"))
+        sut.togglePanel(try #require(statusItem.button))
+        let before = sut.panel.panel.frame
+
+        sut.model?.apply(makeSessionStarted("s3"))
+
+        #expect(sut.panel.panel.frame.height > before.height)
+        #expect(sut.panel.panel.frame.maxY == before.maxY)
+    }
+
     @Test("Escape closes the panel on the live screen")
     func escapeOnLiveCloses() throws {
         let (sut, statusItem, cleanup) = makeSUT()
