@@ -16,13 +16,19 @@ final class PopoverScreenTests: XCTestCase {
         XCTAssertEqual(sut, .live(.focus(session("s1", in: aggregator)), endedToday: 0))
     }
 
-    func test_init_keepsAJustEndedSessionInFocusWhileItLingers() {
+    func test_init_keepsAJustEndedSessionInFocusWhileItLingersWithoutCountingItAsEnded() {
         var aggregator = makeAggregator(started: ["s1"])
         _ = aggregator.apply(makeEvent(.sessionEnded(.init(session: "s1")), timestamp: nowMs - 1_000))
 
-        let sut = makeScreen(aggregator)
+        XCTAssertEqual(makeScreen(aggregator), .live(.focus(session("s1", in: aggregator)), endedToday: 0))
+        XCTAssertEqual(makeScreen(aggregator, showingEnded: true), .ended([]))
+    }
 
-        XCTAssertEqual(sut, .live(.focus(session("s1", in: aggregator)), endedToday: 1))
+    func test_init_countsAJustEndedSessionOnceItStopsLingering() {
+        var aggregator = makeAggregator(started: ["s1"])
+        _ = aggregator.apply(makeEvent(.sessionEnded(.init(session: "s1")), timestamp: nowMs - 8_000))
+
+        XCTAssertEqual(makeScreen(aggregator), .live(.empty, endedToday: 1))
     }
 
     func test_init_withSeveralShownSessionsIsTheOverviewInRecentActivityOrder() {

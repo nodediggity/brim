@@ -18,20 +18,23 @@ public enum PopoverScreen: Equatable, Sendable {
     }
 
     /// A selected session while it exists, else today's ended sessions while they're asked for, else what is live.
-    /// Ended today means not active, with a last activity at or after `startOfDay`; a session lingering after it
-    /// ended is both in focus and counted.
+    /// Ended today means not active, with a last activity at or after `startOfDay`, and not shown: a session lingering
+    /// after it ended joins them once it leaves the focus.
     public init(aggregator: SessionAggregator, selected: Session.Key?, showingEnded: Bool, now: Double, startOfDay: Double) {
         if let selected, let session = aggregator.session(selected) {
             self = .session(session, back: showingEnded ? .ended : .live)
             return
         }
         let sessions = aggregator.sessionsByRecentActivity
-        let endedToday = sessions.filter { !SessionAggregator.isActive($0, now: now) && $0.lastActivity >= startOfDay }
+        let shown = SessionAggregator.shown(sessions, now: now)
+        let shownKeys = Set(shown.map(\.key))
+        let endedToday = sessions.filter {
+            !SessionAggregator.isActive($0, now: now) && $0.lastActivity >= startOfDay && !shownKeys.contains($0.key)
+        }
         if showingEnded {
             self = .ended(endedToday)
             return
         }
-        let shown = SessionAggregator.shown(sessions, now: now)
         let live: Live = switch shown.count {
         case 0: .empty
         case 1: .focus(shown[0])

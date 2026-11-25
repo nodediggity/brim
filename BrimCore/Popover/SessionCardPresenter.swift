@@ -20,11 +20,7 @@ public enum SessionCardPresenter {
     private static func header(
         for session: Session, number: Int?, name: String?, simulators: [SimulatorDevice], now: Double, locale: Locale, calendar: Calendar
     ) -> SessionHeaderViewModel {
-        var actions = [SessionHeaderViewModel.MenuItem(action: .rename, title: popoverLocalized("Rename Session…", locale: locale))]
-        if name != nil {
-            actions.append(SessionHeaderViewModel.MenuItem(action: .clearName, title: popoverLocalized("Clear Name", locale: locale)))
-        }
-        return SessionHeaderViewModel(
+        SessionHeaderViewModel(
             key: session.key,
             appName: session.appName,
             avatar: AvatarViewModel(
@@ -36,7 +32,13 @@ public enum SessionCardPresenter {
             deviceLine: SessionWording.deviceLine(of: session, simulators: simulators, locale: locale),
             status: status(of: session, now: now, locale: locale),
             actionsAccessibilityLabel: popoverLocalized("Session actions", locale: locale),
-            actions: actions)
+            actions: menu(named: name != nil, locale: locale))
+    }
+
+    /// `Rename Session…`, and `Clear Name` for a named session.
+    static func menu(named: Bool, locale: Locale) -> [SessionMenuItem] {
+        let rename = SessionMenuItem(action: .rename, title: popoverLocalized("Rename Session…", locale: locale))
+        return named ? [rename, SessionMenuItem(action: .clearName, title: popoverLocalized("Clear Name", locale: locale))] : [rename]
     }
 
     /// Responding while a live session waits for a response, else `Ended`, else the time since its activity.
@@ -104,7 +106,7 @@ public enum SessionCardPresenter {
     }
 
     /// `Context <N>%, <level>`, or `Context —, unknown` without a fill.
-    private static func contextAccessibilityLabel(fill: Double?, level: ContextBudget.Level, locale: Locale) -> String {
+    static func contextAccessibilityLabel(fill: Double?, level: ContextBudget.Level, locale: Locale) -> String {
         let amount = fill.map { popoverLocalized("\(percent(of: $0))%", locale: locale) } ?? TokenWording.missing
         return popoverLocalized("Context \(amount), \(levelDescription(level, locale: locale))", locale: locale)
     }

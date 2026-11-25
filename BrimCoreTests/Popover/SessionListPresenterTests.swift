@@ -1,0 +1,234 @@
+import BrimCore
+import Foundation
+import XCTest
+
+final class SessionListPresenterTests: XCTestCase {
+    // MARK: Tiles
+
+    func test_tiles_countTheShownSessionsTheCriticalOnesAndThoseOutOfContext() {
+        let sessions = [
+            makeSession("ok", tokens: 1000),
+            makeSession("critical", tokens: 3600),
+            makeSession("over", tokens: 4200),
+            makeSession("overflowed", tokens: 1000, overflow: Session.Overflow(timestamp: nowMs)),
+        ]
+
+        XCTAssertEqual(overview(sessions).tiles, [
+            SummaryTileViewModel(number: "4", caption: "active sessions", isAlert: false, accessibilityLabel: "4 active sessions"),
+            SummaryTileViewModel(number: "1", caption: "critical", isAlert: true, accessibilityLabel: "1 critical"),
+            SummaryTileViewModel(number: "2", caption: "ran out of context", isAlert: true, accessibilityLabel: "2 ran out of context"),
+        ])
+    }
+
+    func test_tiles_withNothingCriticalOrOutOfContextAreNotAlerts() {
+        let tiles = overview([makeSession("a", tokens: 1000), makeSession("b")]).tiles
+
+        XCTAssertEqual(tiles.map(\.number), ["2", "0", "0"])
+        XCTAssertEqual(tiles.map(\.isAlert), [false, false, false])
+    }
+
+    // MARK: Groups
+
+    func test_groups_keepTheGroupsOrderLeavingOutWhatIsNotListed() {
+        let a1 = makeSession("a1", udid: "SIM-A", pid: 1)
+        let a2 = makeSession("a2", udid: "SIM-A", pid: 2)
+        let unlisted = makeSession("b1", udid: "SIM-B", pid: 3)
+        let mac = makeSession("m1", pid: 4)
+        let groups = [
+            SimulatorGroup(udid: nil, apps: [AppGroup(processID: mac.key.processID, sessions: [mac])]),
+            SimulatorGroup(udid: "SIM-B", apps: [AppGroup(processID: unlisted.key.processID, sessions: [unlisted])]),
+            SimulatorGroup(udid: "SIM-A", apps: [
+                AppGroup(processID: a2.key.processID, sessions: [a2]), AppGroup(processID: a1.key.processID, sessions: [a1]),
+            ]),
+        ]
+
+        let list = SessionListPresenter.overview(sessions: [a1, a2, mac], groups: groups, context: context()).groups
+
+        XCTAssertEqual(list.map(\.id), ["host", "SIM-A"])
+        XCTAssertEqual(list[1].apps.map(\.id), ["SIM-A/2", "SIM-A/1"])
+    }
+
+    func test_groups_headerNamesTheSimulatorItsRuntimeAndWhetherItIsShutDown() throws {
+        let booted = makeSession("a", udid: "SIM-A")
+        let shutDown = makeSession("b", udid: "SIM-B")
+        let simulators = [
+            makeDevice(udid: "SIM-A", name: "iPhone 17 Pro", state: "Booted"),
+            makeDevice(udid: "SIM-B", name: "iPad Air", state: "Shutdown"),
+        ]
+
+        let groups = ended([booted, shutDown], context: context(simulators: simulators))
+
+        XCTAssertEqual(groups[0].title, "IPHONE 17 PRO · IOS 27.1")
+        XCTAssertFalse(groups[0].isHost)
+        XCTAssertNil(groups[0].state)
+        XCTAssertEqual(groups[0].toolTip, "SIM-A")
+        XCTAssertEqual(groups[1].title, "IPAD AIR · IOS 27.1")
+        XCTAssertEqual(groups[1].state, "shut down")
+    }
+
+    func test_groups_headerOfAnUnknownSimulatorOrTheMac() {
+        let groups = ended([makeSession("a", udid: "11111111-2222"), makeSession("m")])
+
+        XCTAssertEqual(groups[0].title, "SIMULATOR 11111111")
+        XCTAssertNil(groups[0].state)
+        XCTAssertEqual(groups[0].toolTip, "11111111-2222")
+        XCTAssertEqual(groups[1].title, "HOST")
+        XCTAssertTrue(groups[1].isHost)
+        XCTAssertEqual(groups[1].toolTip, "This Mac")
+    }
+
+    func test_groups_headerNotesARuntimeOffTheHostsVersionOrWithoutTokenCounts() {
+        let runtime = SimulatorRuntime(identifier: "com.apple.CoreSimulator.SimRuntime.iOS-26-2")
+        let simulators = [makeDevice(udid: "SIM-A", name: "iPhone 16", state: "Booted", runtime: runtime)]
+
+        let groups = ended([makeSession("a", udid: "SIM-A")], context: context(simulators: simulators))
+
+        XCTAssertEqual(groups[0].notes, [
+            "iOS 26 runtime on a macOS 27 host: the simulator uses the Mac's model, so some features (e.g. tool calling) may fail.",
+            "iOS 26.x logs request timing but no token counts.",
+        ])
+    }
+
+    func test_groups_appCardNamesTheApp() {
+        let session = makeSession("a", bundleID: "com.example.RecipeRemix")
+
+        let app = ended([session])[0].apps[0]
+
+        XCTAssertEqual(app.id, "host/100")
+        XCTAssertEqual(app.appName, "RecipeRemix")
+        XCTAssertEqual(app.avatar, AvatarViewModel(initials: "RR", colorIndex: 4))
+    }
+
+    // MARK: Rows
+
+    func test_row_showsTheSessionsTitleLevelCountsAndActivity() {
+        let session = makeSession("a", tokens: 2618, requests: 5, lastActivity: nowMs - 180_000)
+
+        let row = ended([session], context: context(numbers: [session.key: 2]))[0].apps[0].sessions[0]
+
+        XCTAssertEqual(row, SessionListRowViewModel(
+            key: session.key, title: "Session 2 · 10:40",
+            glyph: MenuBarGlyph(sessions: [session], budget: .default, isPaused: false, sourceProblem: false),
+            bar: .fill(2618.0 / 4096), level: .warning, caption: "2,618 / 4,096 · 5 requests",
+            captionToolTip: "Exact: reported by the Foundation Models framework.", status: .text("3m ago"), isHighlighted: false,
+            menu: [SessionMenuItem(action: .rename, title: "Rename Session…")],
+            accessibilityLabel: "Session 2 · 10:40, Context 64%, warning, 2,618 of 4,096 tokens, exact, 5 requests, 3m ago",
+            accessibilityHint: "Shows this session"))
+    }
+
+    func test_row_ofANamedSessionWithoutCounts() {
+        let session = makeSession("a", requests: 1)
+
+        let row = ended([session], context: context(names: [session.key: "Checkout"]))[0].apps[0].sessions[0]
+
+        XCTAssertEqual(row.title, "Checkout")
+        XCTAssertEqual(row.menu.map(\.action), [.rename, .clearName])
+        XCTAssertEqual(row.bar, .fill(0))
+        XCTAssertEqual(row.caption, "— / 4,096 · 1 request")
+        XCTAssertNil(row.captionToolTip)
+        XCTAssertEqual(row.accessibilityLabel, "Checkout, Context —, unknown, unknown of 4,096 tokens, 1 request, now")
+    }
+
+    func test_row_ofAnOverflowedSessionSaysWhatItNeeded() {
+        let session = makeSession("a", tokens: 3000, requests: 3, overflow: Session.Overflow(tokenCount: 4500, timestamp: nowMs))
+
+        let row = ended([session])[0].apps[0].sessions[0]
+
+        XCTAssertEqual(row.bar, .stripes)
+        XCTAssertEqual(row.level, .exceeded)
+        XCTAssertEqual(row.caption, "Request 3 needed 4,500 · 404 over")
+        XCTAssertEqual(row.captionToolTip, "Exact: reported by the Foundation Models framework.")
+        XCTAssertEqual(row.accessibilityLabel, "Session 1 · 10:40, Context 73%, context exceeded, Request 3 needed 4,500 tokens, exact, 404 over, now")
+    }
+
+    func test_row_ofAnOverflowedSessionWithoutRequestsOrOverTheWindow() {
+        let within = makeSession("a", overflow: Session.Overflow(tokenCount: 4000, timestamp: nowMs))
+        let unknown = makeSession("b", tokens: 3000, requests: 2, overflow: Session.Overflow(timestamp: nowMs))
+
+        let rows = ended([within, unknown])[0].apps[0].sessions
+
+        XCTAssertEqual(rows[0].caption, "Needed 4,000")
+        XCTAssertEqual(rows[1].caption, "3,000 / 4,096 · 2 requests")
+    }
+
+    func test_row_statusIsRespondingEndedOrTheTimeSince() {
+        var responding = makeSession("a", requests: 1)
+        responding.requests[0].completedAt = nil
+        let ended = makeSession("b", lastActivity: nowMs - 180_000, endedAt: nowMs - 180_000)
+        let idle = makeSession("c", lastActivity: nowMs - 900_000)
+
+        let rows = self.ended([responding, ended, idle])[0].apps[0].sessions
+
+        XCTAssertEqual(rows.map(\.status), [.responding("Responding"), .text("ended 3m ago"), .text("15m ago")])
+    }
+
+    func test_rows_highlightTheMostRecentlyActiveOnTheLiveScreenOnly() {
+        let sessions = [makeSession("a"), makeSession("b", lastActivity: nowMs - 1000)]
+
+        let live = overview(sessions).groups[0].apps[0].sessions
+        let ended = self.ended(sessions)[0].apps[0].sessions
+
+        XCTAssertEqual(live.map(\.isHighlighted), [true, false])
+        XCTAssertEqual(ended.map(\.isHighlighted), [false, false])
+    }
+
+    // MARK: - Helpers
+
+    private let nowMs: Double = 1_800_000_000_000
+    /// 10:40 UTC.
+    private let tenFortyMs: Double = 1_799_971_200_000 + 10 * 3_600_000 + 40 * 60_000
+
+    private func context(
+        numbers: [Session.Key: Int] = [:], names: [Session.Key: String] = [:], simulators: [SimulatorDevice] = []
+    ) -> SessionListPresenter.Context {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return SessionListPresenter.Context(
+            numbers: numbers, names: names, simulators: simulators,
+            host: HostModel(majorVersion: 27, minorVersion: 0, availability: .available), budget: .default, now: nowMs,
+            locale: Locale(identifier: "en_GB"), calendar: calendar)
+    }
+
+    private func overview(_ sessions: [Session]) -> OverviewViewModel {
+        SessionListPresenter.overview(sessions: sessions, groups: groups(of: sessions), context: context(numbers: numbers(sessions)))
+    }
+
+    private func ended(_ sessions: [Session], context: SessionListPresenter.Context? = nil) -> [SimulatorGroupViewModel] {
+        SessionListPresenter.ended(sessions: sessions, groups: groups(of: sessions), context: context ?? self.context(numbers: numbers(sessions)))
+    }
+
+    private func numbers(_ sessions: [Session]) -> [Session.Key: Int] {
+        Dictionary(uniqueKeysWithValues: sessions.map { ($0.key, 1) })
+    }
+
+    /// One group per simulator, one app per process, in the order given.
+    private func groups(of sessions: [Session]) -> [SimulatorGroup] {
+        var groups: [SimulatorGroup] = []
+        for session in sessions {
+            let processID = session.key.processID
+            if let g = groups.firstIndex(where: { $0.udid == processID.udid }) {
+                if let a = groups[g].apps.firstIndex(where: { $0.processID == processID }) {
+                    groups[g].apps[a].sessions.append(session)
+                } else {
+                    groups[g].apps.append(AppGroup(processID: processID, sessions: [session]))
+                }
+            } else {
+                groups.append(SimulatorGroup(udid: processID.udid, apps: [AppGroup(processID: processID, sessions: [session])]))
+            }
+        }
+        return groups
+    }
+
+    private func makeSession(
+        _ id: SessionID, udid: String? = nil, pid: Int = 100, bundleID: String? = nil, tokens: Int? = nil, requests: Int = 0,
+        lastActivity: Double? = nil, endedAt: Double? = nil, overflow: Session.Overflow? = nil
+    ) -> Session {
+        var session = Session(
+            key: Session.Key(udid: udid, pid: pid, session: id), bundleID: bundleID, process: "RecipeRemix", contextSize: 4096, isImplicit: false,
+            startedAt: tenFortyMs, lastActivity: lastActivity ?? nowMs, endedAt: endedAt,
+            requests: (0..<requests).map { Session.Request(id: RequestID(rawValue: "r\($0)"), startedAt: nowMs - 5000 + Double($0), completedAt: nowMs - 4000) },
+            overflow: overflow)
+        session.context = tokens.map { Session.Context(tokens: $0, exactness: .exact, basis: .request, timestamp: nowMs) }
+        return session
+    }
+}

@@ -21,21 +21,6 @@ public struct SessionHeaderViewModel: Equatable, Sendable {
         case text(String)
     }
 
-    public enum Action: Equatable, Sendable {
-        case rename
-        case clearName
-    }
-
-    public struct MenuItem: Equatable, Sendable {
-        public let action: Action
-        public let title: String
-
-        public init(action: Action, title: String) {
-            self.action = action
-            self.title = title
-        }
-    }
-
     public let key: Session.Key
     public let appName: String
     public let avatar: AvatarViewModel
@@ -47,11 +32,11 @@ public struct SessionHeaderViewModel: Equatable, Sendable {
     public let deviceLine: String
     public let status: Status
     public let actionsAccessibilityLabel: String
-    public let actions: [MenuItem]
+    public let actions: [SessionMenuItem]
 
     public init(
         key: Session.Key, appName: String, avatar: AvatarViewModel, title: String, titleToolTip: String, name: String, namePlaceholder: String,
-        deviceLine: String, status: Status, actionsAccessibilityLabel: String, actions: [MenuItem]
+        deviceLine: String, status: Status, actionsAccessibilityLabel: String, actions: [SessionMenuItem]
     ) {
         self.key = key
         self.appName = appName
@@ -64,6 +49,22 @@ public struct SessionHeaderViewModel: Equatable, Sendable {
         self.status = status
         self.actionsAccessibilityLabel = actionsAccessibilityLabel
         self.actions = actions
+    }
+}
+
+/// An item of a session's actions menu or context menu.
+public struct SessionMenuItem: Equatable, Sendable {
+    public enum Action: Equatable, Sendable {
+        case rename
+        case clearName
+    }
+
+    public let action: Action
+    public let title: String
+
+    public init(action: Action, title: String) {
+        self.action = action
+        self.title = title
     }
 }
 

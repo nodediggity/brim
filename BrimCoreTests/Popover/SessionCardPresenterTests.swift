@@ -18,7 +18,7 @@ final class SessionCardPresenterTests: XCTestCase {
         XCTAssertEqual(header.namePlaceholder, "Session name")
         XCTAssertEqual(header.deviceLine, "iPhone 17 Pro · iOS 27.1")
         XCTAssertEqual(header.actionsAccessibilityLabel, "Session actions")
-        XCTAssertEqual(header.actions, [SessionHeaderViewModel.MenuItem(action: .rename, title: "Rename Session…")])
+        XCTAssertEqual(header.actions, [SessionMenuItem(action: .rename, title: "Rename Session…")])
     }
 
     func test_header_ofANamedSessionShowsTheNameAndOffersToClearIt() {
@@ -27,8 +27,8 @@ final class SessionCardPresenterTests: XCTestCase {
         XCTAssertEqual(header.title, "Checkout")
         XCTAssertEqual(header.name, "Checkout")
         XCTAssertEqual(header.actions, [
-            SessionHeaderViewModel.MenuItem(action: .rename, title: "Rename Session…"),
-            SessionHeaderViewModel.MenuItem(action: .clearName, title: "Clear Name"),
+            SessionMenuItem(action: .rename, title: "Rename Session…"),
+            SessionMenuItem(action: .clearName, title: "Clear Name"),
         ])
     }
 
