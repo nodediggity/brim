@@ -6,8 +6,7 @@ final class FocusPresenterTests: XCTestCase {
     func test_map_showsTheSessionCardFirst() {
         let session = makeSession(requests: [completed(1, total: 450)])
 
-        XCTAssertEqual(map(session).session, SessionCardPresenter.map(
-            session: session, number: 1, name: "Checkout", simulators: [], budget: .default, now: nowMs, locale: british, calendar: utc))
+        XCTAssertEqual(map(session).session, SessionCardPresenter.map(session: session, context: context(for: session, locale: british)))
     }
 
     // MARK: Turns left
@@ -185,8 +184,14 @@ final class FocusPresenterTests: XCTestCase {
     }
 
     private func map(_ session: Session, locale: Locale? = nil) -> FocusViewModel {
-        FocusPresenter.map(
-            session: session, number: 1, name: "Checkout", simulators: [], budget: .default, now: nowMs, locale: locale ?? british, calendar: utc)
+        FocusPresenter.map(session: session, context: context(for: session, locale: locale ?? british))
+    }
+
+    private func context(for session: Session, locale: Locale) -> PopoverContext {
+        PopoverContext(
+            numbers: [session.key: 1], names: [session.key: "Checkout"], simulators: [],
+            host: HostModel(majorVersion: 27, minorVersion: 0, availability: .available), budget: .default, now: nowMs, locale: locale,
+            calendar: utc)
     }
 
     private func overflowCard(_ focus: FocusViewModel) -> OverflowCardViewModel? {

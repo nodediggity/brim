@@ -1,16 +1,16 @@
 import Foundation
 
-/// Words the popover's content for a screen: the empty states' cards, or rows standing in for the sessions, with the
-/// ways back and the row that opens today's ended sessions.
+/// Words the popover's content for a screen: the empty states' cards, the focus layout, or rows standing in for the
+/// listed sessions, with the ways back and the row that opens today's ended sessions.
 public enum PopoverContentPresenter {
-    /// `numbers` are the sessions' numbers within their process.
-    public static func map(screen: PopoverScreen, numbers: [Session.Key: Int], host: HostModel, simulators: [SimulatorDevice], locale: Locale) -> PopoverContentViewModel {
-        let row = { (session: Session) in self.row(for: session, number: numbers[session.key], locale: locale) }
+    public static func map(screen: PopoverScreen, context: PopoverContext) -> PopoverContentViewModel {
+        let locale = context.locale
+        let row = { (session: Session) in self.row(for: session, number: context.numbers[session.key], locale: locale) }
         switch screen {
         case let .live(live, endedToday):
             let content: PopoverContentViewModel.Live = switch live {
-            case .empty: .empty(EmptyStatePresenter.map(host: host, simulators: simulators, locale: locale))
-            case let .focus(session): .focus(row(session))
+            case .empty: .empty(EmptyStatePresenter.map(host: context.host, simulators: context.simulators, locale: locale))
+            case let .focus(session): .focus(FocusPresenter.map(session: session, context: context))
             case let .overview(sessions): .overview(sessions.map(row))
             }
             return .live(content, endedToday: endedToday > 0 ? endedTodayRow(count: endedToday, locale: locale) : nil)
@@ -24,7 +24,7 @@ public enum PopoverContentPresenter {
             case .live: popoverLocalized("All sessions", locale: locale)
             case .ended: popoverLocalized("Ended today", locale: locale)
             }
-            return .session(back: title, session: row(session))
+            return .session(back: title, session: FocusPresenter.map(session: session, context: context))
         }
     }
 

@@ -18,7 +18,7 @@ public final class PopoverPresenter {
 
     /// - Parameters:
     ///   - host: read at each presentation, since the model's availability can change while Brim runs.
-    ///   - calendar: gives the paused banner's time zone.
+    ///   - calendar: gives the paused banner's and the session titles' time zone.
     public init(
         header: any PopoverHeaderView, banner: any PausedBannerView, content: any PopoverContentView, menu: any PopoverMenuView,
         host: @escaping @MainActor () -> HostModel, locale: Locale = .current, calendar: Calendar = .current
@@ -36,15 +36,17 @@ public final class PopoverPresenter {
     @discardableResult
     public func present(_ model: LiveModel) -> Bool {
         let host = host()
+        let screen = model.screen
+        let names = Dictionary(screen.sessions.compactMap { session in model.name(for: session.key).map { (session.key, $0) } }) { first, _ in first }
+        let context = PopoverContext(
+            numbers: model.aggregator.sessionNumbers, names: names, simulators: model.simulators, host: host, budget: .default,
+            now: model.time, locale: locale, calendar: calendar)
         let shown = [
             show(
                 PopoverHeaderPresenter.map(host: host, sourceHealth: model.sourceHealth, isPaused: model.isPaused, locale: locale),
                 last: &shownHeader, in: header.display),
             show(PausedBannerPresenter.map(pausedAt: model.pausedAt, locale: locale, calendar: calendar), last: &shownBanner, in: banner.display),
-            show(
-                PopoverContentPresenter.map(
-                    screen: model.screen, numbers: model.aggregator.sessionNumbers, host: host, simulators: model.simulators, locale: locale),
-                last: &shownContent, in: content.display),
+            show(PopoverContentPresenter.map(screen: screen, context: context), last: &shownContent, in: content.display),
             show(
                 PopoverMenuPresenter.map(isDemoRunning: model.isDemoRunning, latency: model.latency, locale: locale),
                 last: &shownMenu, in: menu.display),

@@ -2,45 +2,20 @@ import Foundation
 
 /// Words the overview and the Ended list: the summary tiles, and the sessions grouped by simulator and app.
 public enum SessionListPresenter {
-    public struct Context {
-        public let numbers: [Session.Key: Int]
-        public let names: [Session.Key: String]
-        public let simulators: [SimulatorDevice]
-        public let host: HostModel
-        public let budget: ContextBudget
-        public let now: Double
-        public let locale: Locale
-        public let calendar: Calendar
-
-        public init(
-            numbers: [Session.Key: Int], names: [Session.Key: String], simulators: [SimulatorDevice], host: HostModel, budget: ContextBudget,
-            now: Double, locale: Locale, calendar: Calendar
-        ) {
-            self.numbers = numbers
-            self.names = names
-            self.simulators = simulators
-            self.host = host
-            self.budget = budget
-            self.now = now
-            self.locale = locale
-            self.calendar = calendar
-        }
-    }
-
     /// `sessions` are the shown ones, most recently active first, which is highlighted; `groups` are every session's, whose
     /// order the list keeps.
-    public static func overview(sessions: [Session], groups: [SimulatorGroup], context: Context) -> OverviewViewModel {
+    public static func overview(sessions: [Session], groups: [SimulatorGroup], context: PopoverContext) -> OverviewViewModel {
         OverviewViewModel(
             tiles: tiles(for: sessions, context: context),
             groups: list(sessions, groups: groups, highlighted: sessions.first?.key, context: context))
     }
 
-    public static func ended(sessions: [Session], groups: [SimulatorGroup], context: Context) -> [SimulatorGroupViewModel] {
+    public static func ended(sessions: [Session], groups: [SimulatorGroup], context: PopoverContext) -> [SimulatorGroupViewModel] {
         list(sessions, groups: groups, highlighted: nil, context: context)
     }
 
     /// The shown sessions, the critical ones, and those whose context is exceeded, overflowed or not, as `Full` shows them.
-    private static func tiles(for sessions: [Session], context: Context) -> [SummaryTileViewModel] {
+    private static func tiles(for sessions: [Session], context: PopoverContext) -> [SummaryTileViewModel] {
         let levels = sessions.map(context.budget.level(for:))
         let locale = context.locale
         func tile(_ count: Int, caption: String, canAlert: Bool) -> SummaryTileViewModel {
@@ -59,7 +34,7 @@ public enum SessionListPresenter {
 
     /// The groups with the listed sessions, in the groups' order, leaving out those with none.
     private static func list(
-        _ sessions: [Session], groups: [SimulatorGroup], highlighted: Session.Key?, context: Context
+        _ sessions: [Session], groups: [SimulatorGroup], highlighted: Session.Key?, context: PopoverContext
     ) -> [SimulatorGroupViewModel] {
         let listed = Dictionary(sessions.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
         return groups.compactMap { group in
@@ -78,7 +53,7 @@ public enum SessionListPresenter {
         }
     }
 
-    private static func header(for udid: String?, apps: [AppCardViewModel], context: Context) -> SimulatorGroupViewModel {
+    private static func header(for udid: String?, apps: [AppCardViewModel], context: PopoverContext) -> SimulatorGroupViewModel {
         let locale = context.locale
         guard let udid else {
             return SimulatorGroupViewModel(
@@ -106,7 +81,7 @@ public enum SessionListPresenter {
         }
     }
 
-    private static func row(for session: Session, isHighlighted: Bool, context: Context) -> SessionListRowViewModel {
+    private static func row(for session: Session, isHighlighted: Bool, context: PopoverContext) -> SessionListRowViewModel {
         let locale = context.locale
         let level = context.budget.level(for: session)
         let fill = ContextBudget.fill(for: session)

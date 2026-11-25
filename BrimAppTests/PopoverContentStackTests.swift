@@ -41,16 +41,19 @@ struct PopoverContentStackTests {
         #expect(sut.arrangedSubviews.map { $0.accessibilityLabel() } == ["Notes · session 1", "Mail · session 1"])
     }
 
-    @Test("The session in focus can't be selected again") func focusRow() throws {
+    @Test("The session in focus shows its layout, whose actions menu names the session") func focus() throws {
         let sut = PopoverContentStack()
-        var selected: [Session.Key] = []
-        sut.onSelect = { selected.append($0) }
+        var actions: [SessionMenuItem.Action] = []
+        var keys: [Session.Key] = []
+        sut.onSessionAction = { actions.append($0); keys.append($1) }
+        let focus = FocusSamples.focus(FocusSamples.tripPlanner, name: "Trip planner chat")
 
-        sut.display(.live(.focus(notes), endedToday: nil))
-        try #require(sut.arrangedSubviews.first as? PressableRow).press()
+        sut.display(.live(.focus(focus), endedToday: nil))
+        let view = try #require(sut.arrangedSubviews.first as? FocusView)
+        view.onAction(.clearName)
 
-        #expect(selected.isEmpty)
-        #expect(sut.arrangedSubviews.first?.accessibilityRole() == .staticText)
+        #expect(actions == [.clearName])
+        #expect(keys == [focus.session.header.key])
     }
 
     @Test("The Ended screen goes back, and says when there are no sessions") func endedScreen() throws {
@@ -71,11 +74,11 @@ struct PopoverContentStackTests {
         let sut = PopoverContentStack()
         sut.display(.live(.overview([notes, mail]), endedToday: endedToday))
 
-        sut.display(.session(back: "All sessions", session: notes))
+        sut.display(.session(back: "All sessions", session: FocusSamples.focus(FocusSamples.overflowed)))
 
         #expect(sut.arrangedSubviews.count == 2)
         #expect((sut.arrangedSubviews.first as? NSButton)?.title == "All sessions")
-        #expect(sut.arrangedSubviews.last?.accessibilityLabel() == "Notes · session 1")
+        #expect(sut.arrangedSubviews.last is FocusView)
     }
 
     private let notes = SessionRowViewModel(key: Session.Key(processID: ProcessID(pid: 1), session: "s1"), title: "Notes · session 1")

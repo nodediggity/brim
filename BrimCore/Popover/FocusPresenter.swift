@@ -5,10 +5,8 @@ public enum FocusPresenter {
     /// How many of the newest requests are listed.
     static let recentRequestCount = 8
 
-    public static func map(
-        session: Session, number: Int?, name: String?, simulators: [SimulatorDevice], budget: ContextBudget, now: Double, locale: Locale,
-        calendar: Calendar
-    ) -> FocusViewModel {
+    public static func map(session: Session, context: PopoverContext) -> FocusViewModel {
+        let locale = context.locale
         let insights = SessionInsights(session: session)
         let outlook: FocusViewModel.Outlook? = if session.hasOverflowed {
             .overflow(overflowCard(for: session, insights: insights, locale: locale))
@@ -16,11 +14,10 @@ public enum FocusPresenter {
             insights.turnsLeft.map { .turnsLeft(turnsLeftCard(turns: $0, locale: locale)) }
         }
         return FocusViewModel(
-            session: SessionCardPresenter.map(
-                session: session, number: number, name: name, simulators: simulators, budget: budget, now: now, locale: locale, calendar: calendar),
+            session: SessionCardPresenter.map(session: session, context: context),
             outlook: outlook,
             requests: insights.rows.isEmpty
-                ? nil : recentRequests(insights, isLive: SessionAggregator.isLive(session, now: now), locale: locale))
+                ? nil : recentRequests(insights, isLive: SessionAggregator.isLive(session, now: context.now), locale: locale))
     }
 
     private static func turnsLeftCard(turns: Int, locale: Locale) -> TurnsLeftCardViewModel {

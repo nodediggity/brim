@@ -180,10 +180,10 @@ final class SessionListPresenterTests: XCTestCase {
 
     private func context(
         numbers: [Session.Key: Int] = [:], names: [Session.Key: String] = [:], simulators: [SimulatorDevice] = []
-    ) -> SessionListPresenter.Context {
+    ) -> PopoverContext {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC")!
-        return SessionListPresenter.Context(
+        return PopoverContext(
             numbers: numbers, names: names, simulators: simulators,
             host: HostModel(majorVersion: 27, minorVersion: 0, availability: .available), budget: .default, now: nowMs,
             locale: Locale(identifier: "en_GB"), calendar: calendar)
@@ -193,7 +193,7 @@ final class SessionListPresenterTests: XCTestCase {
         SessionListPresenter.overview(sessions: sessions, groups: groups(of: sessions), context: context(numbers: numbers(sessions)))
     }
 
-    private func ended(_ sessions: [Session], context: SessionListPresenter.Context? = nil) -> [SimulatorGroupViewModel] {
+    private func ended(_ sessions: [Session], context: PopoverContext? = nil) -> [SimulatorGroupViewModel] {
         SessionListPresenter.ended(sessions: sessions, groups: groups(of: sessions), context: context ?? self.context(numbers: numbers(sessions)))
     }
 

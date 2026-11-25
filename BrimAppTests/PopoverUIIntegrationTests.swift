@@ -15,7 +15,7 @@ struct PopoverUIIntegrationTests {
         #expect(popover.content.arrangedSubviews.count == 1, "Expected the nothing to watch card")
         model.apply(makeSessionStarted("s1"))
 
-        #expect(popover.content.arrangedSubviews.map { $0.accessibilityLabel() } == ["Notes · session 1"])
+        #expect(focusedApp(in: popover) == "Notes")
     }
 
     @Test("While closed the popover isn't presented; opening catches it up")
@@ -32,7 +32,7 @@ struct PopoverUIIntegrationTests {
         }
 
         try open()
-        #expect(popover.content.arrangedSubviews.map { $0.accessibilityLabel() } == ["Notes · session 1"])
+        #expect(focusedApp(in: popover) == "Notes")
     }
 
     @Test("An open panel grows with its content, its top edge staying under the status item")
@@ -108,6 +108,22 @@ struct PopoverUIIntegrationTests {
         #expect(model.selectedSession == nil)
     }
 
+    @Test("Clear Name in the focused session's menu clears the name the user gave it")
+    func clearName() throws {
+        let (_, popover, model, open, cleanup) = makeSUT()
+        defer { cleanup() }
+        model.apply(makeSessionStarted("s1"))
+        let key = try #require(model.aggregator.sessionsByRecentActivity.first?.key)
+        model.rename(key, to: "Checkout")
+        try open()
+
+        let focus = try #require(popover.content.arrangedSubviews.first as? FocusView)
+        let menu = try #require(descendants(of: focus).compactMap { $0 as? SessionActionsButton }.first).actionsMenu()
+        menu.performActionForItem(at: try #require(menu.items.firstIndex { $0.title == "Clear Name" }))
+
+        #expect(model.name(for: key) == nil)
+    }
+
     @Test("Debug's demo items start and stop the demo")
     func debugStartsAndStopsTheDemo() throws {
         let (_, popover, model, open, cleanup) = makeSUT()
@@ -158,6 +174,12 @@ struct PopoverUIIntegrationTests {
             withExtendedLifetime(model) { sut.close() }
             NSStatusBar.system.removeStatusItem(statusItem)
         })
+    }
+
+    /// The app name in the focus layout's card.
+    private func focusedApp(in popover: PopoverViewController) -> String? {
+        guard case let .live(.focus(focus), _) = popover.content.shown, popover.content.arrangedSubviews.first is FocusView else { return nil }
+        return focus.session.header.appName
     }
 }
 

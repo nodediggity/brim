@@ -16,6 +16,12 @@ enum PopoverComposer {
         popover.banner.onResume = { [weak model] in model?.setPaused(false) }
         popover.content.onSelect = { [weak model] in model?.select($0) }
         popover.content.onShowEnded = { [weak model] in model?.showEndedSessions() }
+        popover.content.onSessionAction = { [weak model] action, key in
+            switch action {
+            case .rename: break
+            case .clearName: model?.rename(key, to: "")
+            }
+        }
         popover.content.onBack = { [weak model] in model?.goBack() }
         popover.content.emptyStateActions = EmptyStateActions(openSettings: dependencies.openSettings, openSimulator: dependencies.openSimulator)
         popover.menuRows.onStartDemo = { [weak model] in model?.startDemo() }

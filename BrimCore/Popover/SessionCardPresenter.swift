@@ -2,18 +2,17 @@ import Foundation
 
 /// Words the focus layout's session card.
 public enum SessionCardPresenter {
-    /// `number` is the session's within its process; `name`, the one the user gave it.
-    public static func map(
-        session: Session, number: Int?, name: String?, simulators: [SimulatorDevice], budget: ContextBudget, now: Double, locale: Locale,
-        calendar: Calendar
-    ) -> SessionCardViewModel {
+    public static func map(session: Session, context: PopoverContext) -> SessionCardViewModel {
+        let locale = context.locale
         let insights = SessionInsights(session: session)
-        let level = budget.level(for: session)
+        let level = context.budget.level(for: session)
         let fill = ContextBudget.fill(for: session)
         return SessionCardViewModel(
-            header: header(for: session, number: number, name: name, simulators: simulators, now: now, locale: locale, calendar: calendar),
+            header: header(
+                for: session, number: context.numbers[session.key], name: context.names[session.key], simulators: context.simulators,
+                now: context.now, locale: locale, calendar: context.calendar),
             fill: self.fill(of: session, fill: fill, level: level, tokensLeft: insights.tokensLeft, locale: locale),
-            bar: bar(parts: insights.parts, fill: fill, level: level, budget: budget, locale: locale),
+            bar: bar(parts: insights.parts, fill: fill, level: level, budget: context.budget, locale: locale),
             legend: session.hasOverflowed ? nil : legend(of: insights.parts, locale: locale))
     }
 

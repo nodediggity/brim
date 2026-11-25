@@ -1,0 +1,246 @@
+import BrimCore
+import Cocoa
+
+extension NSColor {
+    /// A level's colour on a bar: the label colour at 55 % while OK, the secondary colour while unknown.
+    static func bar(_ level: ContextBudget.Level) -> NSColor {
+        switch level {
+        case .unknown: .secondaryLabelColor
+        case .ok: .labelColor.withAlphaComponent(0.55)
+        case .warning: .brimAmber
+        case .critical, .exceeded: .brimRed
+        }
+    }
+
+    /// A level's colour on a number, which stays the label colour while OK or unknown.
+    static func number(_ level: ContextBudget.Level) -> NSColor {
+        switch level {
+        case .unknown, .ok: .labelColor
+        case .warning: .brimAmber
+        case .critical, .exceeded: .brimRed
+        }
+    }
+
+    static func part(_ part: SessionInsights.Part) -> NSColor {
+        switch part {
+        case .instructions: .brimBlue
+        case .toolDefinitions: design(light: (0.55, 0.36, 0.86), dark: (0.72, 0.56, 1.0))
+        case .outputFormat: design(light: (0.12, 0.62, 0.56), dark: (0.33, 0.83, 0.76))
+        case .earlierTurns: design(light: (0.45, 0.49, 0.58), dark: (0.42, 0.46, 0.57))
+        case .latestResponse: .labelColor
+        case .free: .clear
+        }
+    }
+
+    /// The avatars' colours, the same in either appearance.
+    static let avatars = [(0.25, 0.36, 0.86), (0.20, 0.52, 0.45), (0.55, 0.33, 0.80), (0.78, 0.42, 0.16), (0.70, 0.25, 0.40)]
+        .map { NSColor(srgbRed: $0.0, green: $0.1, blue: $0.2, alpha: 1) }
+
+    private static func design(light: (CGFloat, CGFloat, CGFloat), dark: (CGFloat, CGFloat, CGFloat)) -> NSColor {
+        NSColor(name: nil) { appearance in
+            let c = appearance.isDark ? dark : light
+            return NSColor(srgbRed: c.0, green: c.1, blue: c.2, alpha: 1)
+        }
+    }
+}
+
+extension NSFont {
+    /// The text style's size with digits of one width, so numbers line up and don't jitter.
+    static func monospacedDigits(_ style: NSFont.TextStyle, weight: NSFont.Weight = .regular) -> NSFont {
+        .monospacedDigitSystemFont(ofSize: NSFont.preferredFont(forTextStyle: style).pointSize, weight: weight)
+    }
+}
+
+extension NSAttributedString {
+    /// `text` in `font`, with its bold and italic parts set.
+    convenience init(_ text: StyledText, font: NSFont, color: NSColor = .labelColor) {
+        let string = NSMutableAttributedString(string: text.text, attributes: [.font: font, .foregroundColor: color])
+        let manager = NSFontManager.shared
+        for (parts, trait) in [(text.bold, NSFontTraitMask.boldFontMask), (text.italic, .italicFontMask)] {
+            for part in parts {
+                let range = (text.text as NSString).range(of: part)
+                guard range.location != NSNotFound else { continue }
+                string.addAttribute(.font, value: manager.convert(font, toHaveTrait: trait), range: range)
+            }
+        }
+        self.init(attributedString: string)
+    }
+}
+
+/// An app's initials on its colour, hidden from accessibility as the app's name is beside it.
+final class AvatarView: NSView {
+    private let viewModel: AvatarViewModel
+    private let size: CGFloat
+
+    init(_ viewModel: AvatarViewModel, size: CGFloat) {
+        self.viewModel = viewModel
+        self.size = size
+        super.init(frame: .zero)
+        setAccessibilityElement(false)
+        setContentHuggingPriority(.required, for: .horizontal)
+        setContentCompressionResistancePriority(.required, for: .horizontal)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override var intrinsicContentSize: NSSize { NSSize(width: size, height: size) }
+
+    override func draw(_ dirtyRect: NSRect) {
+        NSColor.avatars[viewModel.colorIndex % NSColor.avatars.count].setFill()
+        NSBezierPath(roundedRect: bounds, xRadius: size * 0.25, yRadius: size * 0.25).fill()
+        let text = NSAttributedString(
+            string: viewModel.initials, attributes: [.font: NSFont.systemFont(ofSize: size * 0.42, weight: .bold), .foregroundColor: NSColor.white])
+        let textSize = text.size()
+        text.draw(at: NSPoint(x: bounds.midX - textSize.width / 2, y: bounds.midY - textSize.height / 2))
+    }
+}
+
+/// How a number was obtained, as a capsule: filled green when exact, outlined blue when counted, dashed otherwise.
+final class ExactnessBadgeView: NSView {
+    private let exactness: Event.Exactness?
+
+    init(_ viewModel: ExactnessBadgeViewModel) {
+        exactness = viewModel.exactness
+        super.init(frame: .zero)
+        let label = NSTextField(labelWithString: viewModel.text.uppercased())
+        label.font = .systemFont(ofSize: 9, weight: .semibold)
+        label.textColor = exactness == .exact ? .white : tint
+        addPinned(label, insets: NSEdgeInsets(top: 1, left: 5, bottom: 1, right: 5))
+        setContentHuggingPriority(.required, for: .horizontal)
+        setContentCompressionResistancePriority(.required, for: .horizontal)
+        toolTip = viewModel.toolTip
+        setAccessibilityElement(true)
+        setAccessibilityRole(.staticText)
+        setAccessibilityLabel(viewModel.accessibilityLabel)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    private var tint: NSColor {
+        switch exactness {
+        case .exact: .systemGreen
+        case .counted: .systemBlue
+        case .estimated, nil: .secondaryLabelColor
+        }
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let radius = bounds.height / 2
+        if exactness == .exact {
+            tint.setFill()
+            NSBezierPath(roundedRect: bounds, xRadius: radius, yRadius: radius).fill()
+            return
+        }
+        let outline = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: radius - 0.5, yRadius: radius - 0.5)
+        outline.lineWidth = 1
+        if exactness != .counted { outline.setLineDash([2, 2], count: 2, phase: 0) }
+        tint.setStroke()
+        outline.stroke()
+    }
+}
+
+enum Stripes {
+    /// A window that ran out of context: the colour at 35 % with stripes of it 3 wide every 7, rising to the right.
+    static func draw(in rect: NSRect, color: NSColor) {
+        color.withAlphaComponent(0.35).setFill()
+        rect.fill()
+        color.setFill()
+        let height = rect.height
+        var x = rect.minX - height
+        while x < rect.maxX {
+            let stripe = NSBezierPath()
+            stripe.move(to: NSPoint(x: x, y: rect.minY))
+            stripe.line(to: NSPoint(x: x + height, y: rect.maxY))
+            stripe.line(to: NSPoint(x: x + height + 3, y: rect.maxY))
+            stripe.line(to: NSPoint(x: x + 3, y: rect.minY))
+            stripe.close()
+            stripe.fill()
+            x += 7
+        }
+    }
+}
+
+/// A bar of stripes, clipped to its corner radius.
+final class StripedBarView: NSView {
+    private let height: CGFloat
+    private let cornerRadius: CGFloat
+
+    init(height: CGFloat, cornerRadius: CGFloat) {
+        self.height = height
+        self.cornerRadius = cornerRadius
+        super.init(frame: .zero)
+        setAccessibilityElement(false)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override var intrinsicContentSize: NSSize { NSSize(width: NSView.noIntrinsicMetric, height: height) }
+
+    override func draw(_ dirtyRect: NSRect) {
+        NSGraphicsContext.saveGraphicsState()
+        NSBezierPath(roundedRect: bounds, xRadius: cornerRadius, yRadius: cornerRadius).addClip()
+        Stripes.draw(in: bounds, color: .brimRed)
+        NSGraphicsContext.restoreGraphicsState()
+    }
+}
+
+/// The focus card's bar, 12 high: the parts, one fill or stripes on the track, the thresholds marked over it and
+/// labelled under it.
+final class SegmentedContextBarView: NSView {
+    private let viewModel: SegmentedContextBarViewModel
+    private static let barHeight: CGFloat = 12
+    private static let labelHeight: CGFloat = 12
+
+    init(_ viewModel: SegmentedContextBarViewModel) {
+        self.viewModel = viewModel
+        super.init(frame: .zero)
+        setAccessibilityElement(true)
+        setAccessibilityRole(.staticText)
+        setAccessibilityLabel(viewModel.accessibilityLabel)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override var isFlipped: Bool { true }
+
+    /// The markers stand 3 above and below the bar, and their labels 2 under it.
+    override var intrinsicContentSize: NSSize { NSSize(width: NSView.noIntrinsicMetric, height: 3 + Self.barHeight + 2 + Self.labelHeight) }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let bar = NSRect(x: 0, y: 3, width: bounds.width, height: Self.barHeight)
+        let shape = NSBezierPath(roundedRect: bar, xRadius: 3, yRadius: 3)
+        NSColor.quaternaryFill(1).setFill()
+        shape.fill()
+        NSGraphicsContext.saveGraphicsState()
+        shape.addClip()
+        switch viewModel.fill {
+        case .stripes:
+            Stripes.draw(in: bar, color: .brimRed)
+        case let .single(fill):
+            NSColor.bar(viewModel.level).setFill()
+            NSRect(x: bar.minX, y: bar.minY, width: bar.width * min(max(fill, 0), 1), height: bar.height).fill()
+        case let .parts(parts):
+            var x = bar.minX
+            for part in parts {
+                let width = max(1, bar.width * part.fraction - 1)
+                NSColor.part(part.part).setFill()
+                NSRect(x: x, y: bar.minY, width: width, height: bar.height).fill()
+                x += width + 1
+            }
+        }
+        NSGraphicsContext.restoreGraphicsState()
+        let labelFont = NSFont.monospacedDigitSystemFont(ofSize: 9, weight: .regular)
+        for marker in viewModel.markers {
+            let x = bar.width * marker.position
+            (marker.level == .warning ? NSColor.brimAmber : .brimRed).setFill()
+            NSRect(x: x - 1, y: 0, width: 2, height: Self.barHeight + 6).fill()
+            let label = NSAttributedString(string: marker.label, attributes: [.font: labelFont, .foregroundColor: NSColor.secondaryLabelColor])
+            let size = label.size()
+            label.draw(at: NSPoint(x: x - size.width / 2, y: bar.maxY + 2 + (Self.labelHeight - size.height) / 2))
+        }
+    }
+}

@@ -209,8 +209,10 @@ final class SessionCardPresenterTests: XCTestCase {
     ) -> SessionCardViewModel {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC")!
-        return SessionCardPresenter.map(
-            session: session, number: number, name: name, simulators: simulators, budget: budget, now: nowMs, locale: locale, calendar: calendar)
+        return SessionCardPresenter.map(session: session, context: PopoverContext(
+            numbers: number.map { [session.key: $0] } ?? [:], names: name.map { [session.key: $0] } ?? [:], simulators: simulators,
+            host: HostModel(majorVersion: 27, minorVersion: 0, availability: .available), budget: budget, now: nowMs, locale: locale,
+            calendar: calendar))
     }
 
     private func makeSession(

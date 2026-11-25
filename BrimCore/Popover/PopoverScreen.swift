@@ -43,3 +43,14 @@ public enum PopoverScreen: Equatable, Sendable {
         self = .live(live, endedToday: endedToday.count)
     }
 }
+
+extension PopoverScreen {
+    /// Every session the screen shows.
+    public var sessions: [Session] {
+        switch self {
+        case let .live(.focus(session), _), let .session(session, _): [session]
+        case let .live(.overview(sessions), _), let .ended(sessions): sessions
+        case .live(.empty, _): []
+        }
+    }
+}

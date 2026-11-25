@@ -261,6 +261,9 @@ public final class LiveModel {
         refresh()
     }
 
+    /// The model's time in milliseconds since 1970: the clock's at the last tick, or a later event's.
+    public var time: Double { nowMs }
+
     /// What the popover shows at the model's time; only the user changes screens.
     public var screen: PopoverScreen {
         let startOfDay = calendar.startOfDay(for: Date(timeIntervalSince1970: nowMs / 1000)).millisecondsSince1970
