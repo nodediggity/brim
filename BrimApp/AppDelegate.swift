@@ -68,6 +68,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem: NSStatusItem, makeDemo: @escaping @MainActor () -> any EventSource = { DemoSource.bundled() },
         dependencies: LiveDependencies = LiveDependencies()
     ) {
+        NSApp.mainMenu = MainMenu.make()
         panel.onEscape = { [weak self] in self?.escape() }
 
         if let button = statusItem.button {

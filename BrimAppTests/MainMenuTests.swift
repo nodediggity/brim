@@ -1,0 +1,47 @@
+import AppKit
+import Testing
+@testable import BrimApp
+
+@MainActor
+struct MainMenuTests {
+
+    @Test("The app menu quits Brim with Command-Q")
+    func quits() throws {
+        let appMenu = try #require(MainMenu.make().items.first?.submenu)
+
+        let quit = try #require(appMenu.items.first)
+        #expect(quit.title == "Quit Brim")
+        #expect(quit.keyEquivalent == "q")
+        #expect(quit.keyEquivalentModifierMask == .command)
+        #expect(quit.action == #selector(NSApplication.terminate(_:)))
+    }
+
+    @Test("The Edit menu gives text fields undo, redo, cut, copy, paste and select all")
+    func edits() throws {
+        let menu = MainMenu.make()
+        try #require(menu.items.count == 2)
+        let edit = try #require(menu.items[1].submenu)
+
+        #expect(edit.title == "Edit")
+        let items = edit.items.filter { !$0.isSeparatorItem }
+        #expect(items.map(\.title) == ["Undo", "Redo", "Cut", "Copy", "Paste", "Select All"])
+        #expect(items.map(\.keyEquivalent) == ["z", "z", "x", "c", "v", "a"])
+        #expect(items.map(\.keyEquivalentModifierMask) == [.command, [.command, .shift], .command, .command, .command, .command])
+        #expect(items.map(\.action) == [
+            Selector(("undo:")), Selector(("redo:")), #selector(NSText.cut(_:)), #selector(NSText.copy(_:)),
+            #selector(NSText.paste(_:)), #selector(NSText.selectAll(_:)),
+        ])
+    }
+
+    @Test("Configuring the app delegate installs the main menu")
+    func installed() {
+        let previous = NSApp.mainMenu
+        defer { NSApp.mainMenu = previous }
+        let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        defer { NSStatusBar.system.removeStatusItem(statusItem) }
+
+        AppDelegate().configure(statusItem: statusItem)
+
+        #expect(NSApp.mainMenu?.items.first?.submenu?.items.first?.title == "Quit Brim")
+    }
+}
