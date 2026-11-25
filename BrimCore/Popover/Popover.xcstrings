@@ -572,6 +572,83 @@
           }
         }
       }
+    },
+    "Debug": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Debug"
+          }
+        }
+      }
+    },
+    "Restart Demo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restart Demo"
+          }
+        }
+      }
+    },
+    "Start Demo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start Demo"
+          }
+        }
+      }
+    },
+    "Stop Demo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop Demo"
+          }
+        }
+      }
+    },
+    "Quit Brim": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quit Brim"
+          }
+        }
+      }
+    },
+    "Event latency: no live events yet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Event latency: no live events yet"
+          }
+        }
+      }
+    },
+    "Event latency p50 %@ ms · p95 %@ ms (n=%lld)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Event latency p50 %1$@ ms · p95 %2$@ ms (n=%3$lld)"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
