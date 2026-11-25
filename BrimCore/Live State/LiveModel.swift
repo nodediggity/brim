@@ -25,6 +25,7 @@ public final class LiveModel {
 
     private let menuBar: MenuBarGlyphView
     private let history: EventHistory?
+    private let namesStore: (any SessionNamesStore)?
     private let storeFailed: @MainActor (any Error) -> Void
     /// Events waiting to be saved, in arrival order, and the task saving them one at a time.
     private let unsaved: AsyncStream<Event>.Continuation
@@ -39,6 +40,8 @@ public final class LiveModel {
     private var nowMs: Double
     private let makeDemo: @MainActor () -> any EventSource
     private var shownGlyph: MenuBarGlyph?
+    /// The names the user gave sessions.
+    private var names = SessionNames()
     private var started = false
     private var restoreStarted = false
     private var demo: (any EventSource)?
@@ -52,15 +55,17 @@ public final class LiveModel {
 
     /// - Parameters:
     ///   - history: keeps live events between launches; without one, nothing is kept.
+    ///   - names: keeps the session names between launches; without one, they last until the app quits.
     ///   - makeDemo: makes a demo source each time the demo starts; by default, a replay of the bundled session.
     ///   - storeFailed: told of every failure to read or write the history. The model carries on without what failed.
     public init(
-        menuBar: MenuBarGlyphView, history: EventHistory? = nil, now: @escaping () -> Date = Date.init, calendar: Calendar = .current,
+        menuBar: MenuBarGlyphView, history: EventHistory? = nil, names: (any SessionNamesStore)? = nil, now: @escaping () -> Date = Date.init, calendar: Calendar = .current,
         makeDemo: @escaping @MainActor () -> any EventSource = { DemoSource.bundled() },
         storeFailed: @escaping @MainActor (any Error) -> Void = { _ in }
     ) {
         self.menuBar = menuBar
         self.history = history
+        namesStore = names
         self.storeFailed = storeFailed
         let (events, unsaved) = AsyncStream<Event>.makeStream()
         self.unsaved = unsaved
@@ -90,10 +95,15 @@ public final class LiveModel {
         }
     }
 
-    /// Shows the menu bar's glyph, and starts the demo when asked. Only the first call does anything.
+    /// Loads the session names saved within the retention window, shows the menu bar's glyph, and starts the demo when
+    /// asked. Only the first call does anything.
     public func start(demo: Bool = false) {
         guard !started else { return }
         started = true
+        if let namesStore {
+            names = namesStore.load()
+            names.prune(before: now().millisecondsSince1970 - Double(retentionDays) * 86_400_000)
+        }
         refresh()
         if demo { startDemo() }
     }
@@ -232,6 +242,23 @@ public final class LiveModel {
                 }
             }
         }
+    }
+
+    /// The name the user gave the session, or a copy of it folded into it.
+    public func name(for key: Session.Key) -> String? {
+        names.name(for: key, mergedKeys: aggregator.mergedKeys(into: key))
+    }
+
+    /// Names the session, trimmed and cut to the longest kept, replacing any name given to a copy folded into it; a
+    /// blank name clears it. Saves the names.
+    public func rename(_ key: Session.Key, to name: String) {
+        let key = aggregator.session(key)?.key ?? key
+        for merged in aggregator.mergedKeys(into: key) {
+            names.setName("", for: merged, at: nowMs)
+        }
+        names.setName(name, for: key, at: nowMs)
+        namesStore?.save(names)
+        refresh()
     }
 
     /// What the popover shows at the model's time; only the user changes screens.

@@ -135,6 +135,21 @@ struct AppDelegateTests {
         #expect(recorder.calls == ["retrieve"])
     }
 
+    @Test("Start gives the model the session names its store kept, and renaming saves to it")
+    func startLoadsTheSessionNames() {
+        let key = Session.Key(pid: 1, session: "s1")
+        let store = SessionNamesStoreStub()
+        store.names.setName("Checkout", for: key, at: Date().timeIntervalSince1970 * 1000)
+        let (sut, _, cleanup) = makeSUT(dependencies: LiveDependencies(sessionNames: store))
+        defer { cleanup() }
+
+        sut.start(environment: ["SIGNAL_LOG_SOURCE": "0"])
+        #expect(sut.model?.name(for: key) == "Checkout")
+        sut.model?.rename(key, to: "Payments")
+
+        #expect(store.names.name(for: key) == "Payments")
+    }
+
     @Test("Start watches the simulators once")
     func startWatchesTheSimulators() async {
         let (updates, monitor) = AsyncStream<SimulatorMonitor.Update>.makeStream()
@@ -272,6 +287,14 @@ private extension AppDelegateTests {
         func deleteEvents(before timestamp: Double) throws {}
         func deleteAll() throws {}
         func removeCapturedText() throws -> Int { 0 }
+    }
+
+    /// Keeps the names it is given, in memory.
+    final class SessionNamesStoreStub: SessionNamesStore {
+        var names = SessionNames()
+
+        func load() -> SessionNames { names }
+        func save(_ names: SessionNames) { self.names = names }
     }
 
     /// A log source that sends nothing and records the context sizes it's given.

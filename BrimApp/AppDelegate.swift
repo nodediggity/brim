@@ -78,8 +78,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         self.statusItem = statusItem
         self.dependencies = dependencies
         let model = LiveModel(
-            menuBar: StatusItemGlyphView(statusItem: statusItem), history: dependencies.history, makeDemo: makeDemo,
-            storeFailed: dependencies.storeFailed)
+            menuBar: StatusItemGlyphView(statusItem: statusItem), history: dependencies.history, names: dependencies.sessionNames,
+            makeDemo: makeDemo, storeFailed: dependencies.storeFailed)
         self.model = model
         panel = PopoverComposer.panel(model: model, dependencies: dependencies)
     }

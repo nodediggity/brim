@@ -13,6 +13,7 @@ enum LiveComposer {
         let monitor = SimulatorMonitor(list: SimulatorMonitor.automatic(runner: runner))
         return LiveDependencies(
             history: makeHistory(at: eventStoreURL(environment: environment), storeFailed: storeFailed),
+            sessionNames: UserDefaultsSessionNamesStore(),
             storeFailed: storeFailed,
             makeLogSource: logSourceFactory(environment: environment, runner: runner, monitor: monitor),
             readHostContextSize: { await readHostContextSize() },
