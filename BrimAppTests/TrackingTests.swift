@@ -73,6 +73,19 @@ struct TrackingTests {
         #expect(store.inserted.isEmpty)
     }
 
+    @Test("Launching restores the history, then consumes the sources it makes")
+    func launchRestoresThenConsumesTheSources() async {
+        let (sut, store, _, _) = makeSUT()
+        store.stored = StoredEvents(events: [event(.sessionStarted(.init(session: "restored")))])
+        let source = SourceSpy()
+
+        await sut.launch(makeSources: { [source] })
+        source.send(event(.sessionStarted(.init(session: "live"))))
+
+        #expect(await eventually { Set(sut.popoverState.screen.sessions.map(\.key.session)) == ["restored", "live"] })
+        #expect(await eventually { store.inserted.map(\.payload) == [.sessionStarted(.init(session: "live"))] })
+    }
+
     @Test("Start loads the names saved in the last seven days")
     func startLoadsTheNames() {
         let kept = Session.Key(pid: 1, session: "kept")

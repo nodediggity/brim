@@ -85,41 +85,30 @@ struct AppDelegateTests {
         #expect(button.accessibilityLabel() == "Notes, context use unknown.")
     }
 
-    @Test("Start restores the history, then starts the log source once and hands it the host's context size")
-    func startRestoresThenStartsTheLogSource() async {
+    @Test("Start restores the history, then makes the sources once")
+    func startRestoresThenMakesTheSources() async {
         let recorder = Recorder()
-        let (sut, _, cleanup) = makeSUT(recorder: recorder, hostContextSize: 4096)
+        let (sut, _, cleanup) = makeSUT(recorder: recorder)
         defer { cleanup() }
 
         sut.start()
         sut.start()
         await sut.launching?.value
 
-        #expect(recorder.calls == ["retrieve", "make log source", "host context size 4096"])
+        #expect(recorder.calls == ["retrieve", "make sources"])
     }
 
-    @Test("Start hands the log source no size when the host's can't be read")
-    func startWithoutHostContextSize() async {
-        let recorder = Recorder()
-        let (sut, _, cleanup) = makeSUT(recorder: recorder, hostContextSize: nil)
-        defer { cleanup() }
+    @Test("The log source is handed the host's context size once it's read, and nothing when it can't be")
+    func logSourceGetsTheHostContextSize() async {
+        for (size, expected) in [(4096, ["host context size 4096"]), (nil, [])] as [(Int?, [String])] {
+            let recorder = Recorder()
 
-        sut.start()
-        await sut.launching?.value
+            _ = AppComposer.withHostContextSize(LogSourceSpy(recorder: recorder), read: { size })
 
-        #expect(recorder.calls == ["retrieve", "make log source"])
-    }
-
-    @Test("Without a log source, start only restores the history")
-    func startWithoutLogSource() async {
-        let recorder = Recorder()
-        let (sut, _, cleanup) = makeSUT(recorder: recorder, hostContextSize: 4096, withLogSource: false)
-        defer { cleanup() }
-
-        sut.start()
-        await sut.launching?.value
-
-        #expect(recorder.calls == ["retrieve"])
+            #expect(await eventually { recorder.calls == expected }, "For \(String(describing: size))")
+            try? await Task.sleep(for: .milliseconds(20))
+            #expect(recorder.calls == expected, "For \(String(describing: size))")
+        }
     }
 
     @Test("Start loads the session names its store kept, and renaming saves to it")
@@ -154,11 +143,18 @@ struct AppDelegateTests {
         #expect(watched.withLock { $0 } == 1)
     }
 
-    @Test("SIGNAL_LOG_SOURCE=0 leaves the log source off, and nothing else does")
-    func logSourceOffFromEnvironment() {
+    @Test("SIGNAL_LOG_SOURCE=0 leaves the log source off, and nothing else does; the log source reads the host's context size")
+    func logSourceOffFromEnvironment() async {
         let cases: [([String: String], Bool)] = [(["SIGNAL_LOG_SOURCE": "0"], false), (["SIGNAL_LOG_SOURCE": "1"], true), ([:], true)]
         for (environment, makesOne) in cases {
-            #expect((AppComposer.logSourceFactory(environment: environment, runner: ProcessRunner(), monitor: SimulatorMonitor(list: { [] })) != nil) == makesOne, "For \(environment)")
+            let recorder = Recorder()
+            let makeSources = AppComposer.sourcesFactory(
+                environment: environment, runner: ProcessRunner(), monitor: SimulatorMonitor(list: { [] }),
+                readHostContextSize: { recorder.record("read host context size"); return nil })
+            #expect(makeSources().map(\.kind) == (makesOne ? [.log] : []), "For \(environment)")
+            if makesOne {
+                #expect(await eventually { recorder.calls == ["read host context size"] }, "For \(environment)")
+            }
         }
     }
 
@@ -225,15 +221,10 @@ private extension AppDelegateTests {
         })
     }
 
-    func makeSUT(recorder: Recorder, hostContextSize: Int?, withLogSource: Bool = true) -> (AppDelegate, NSStatusItem, Cleanup) {
-        var makeLogSource: (@MainActor () -> any HostContextSizeReceiving)?
-        if withLogSource {
-            makeLogSource = { recorder.record("make log source"); return LogSourceSpy(recorder: recorder) }
-        }
+    func makeSUT(recorder: Recorder) -> (AppDelegate, NSStatusItem, Cleanup) {
         let dependencies = AppDependencies(
             history: EventHistory(store: EventStoreStub(recorder: recorder)),
-            makeLogSource: makeLogSource,
-            readHostContextSize: { hostContextSize })
+            makeSources: { recorder.record("make sources"); return [LogSourceSpy(recorder: recorder)] })
         return makeSUT(dependencies: dependencies)
     }
 

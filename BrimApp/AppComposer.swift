@@ -17,8 +17,8 @@ enum AppComposer {
             sessionNames: UserDefaultsSessionNamesStore(),
             storagePolicy: policy,
             storeFailed: storeFailed,
-            makeLogSource: logSourceFactory(environment: environment, runner: runner, monitor: monitor),
-            readHostContextSize: { await readHostContextSize() },
+            makeSources: sourcesFactory(
+                environment: environment, runner: runner, monitor: monitor, readHostContextSize: { await readHostContextSize() }),
             simulatorUpdates: { monitor.updates() },
             hostModel: { HostModelReader.current() },
             openSettings: { openAppleIntelligenceSettings() },
@@ -50,11 +50,23 @@ enum AppComposer {
     }
 
     /// `SIGNAL_LOG_SOURCE=0` leaves the log source off.
-    nonisolated static func logSourceFactory(
-        environment: [String: String], runner: ProcessRunner, monitor: SimulatorMonitor
-    ) -> (@MainActor @Sendable () -> any HostContextSizeReceiving)? {
-        guard environment["SIGNAL_LOG_SOURCE"] != "0" else { return nil }
-        return { makeLogSource(runner: runner, monitor: monitor) }
+    nonisolated static func sourcesFactory(
+        environment: [String: String], runner: ProcessRunner, monitor: SimulatorMonitor,
+        readHostContextSize: @escaping @Sendable () async -> Int?
+    ) -> @MainActor () -> [any EventSource] {
+        guard environment["SIGNAL_LOG_SOURCE"] != "0" else { return { [] } }
+        return { [withHostContextSize(makeLogSource(runner: runner, monitor: monitor), read: readHostContextSize)] }
+    }
+
+    /// Hands the source the host's context size once it's read, without holding up its start.
+    static func withHostContextSize<Source: HostContextSizeReceiving>(
+        _ source: Source, read: @escaping @Sendable () async -> Int?
+    ) -> Source {
+        Task {
+            guard let size = await read() else { return }
+            await source.setHostContextSize(size)
+        }
+        return source
     }
 
     private static func makeLogSource(runner: ProcessRunner, monitor: SimulatorMonitor) -> LogStreamSource {

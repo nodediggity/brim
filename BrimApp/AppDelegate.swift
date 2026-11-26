@@ -44,9 +44,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         ticks.tolerance = 1
         RunLoop.main.add(ticks, forMode: .common)
         self.ticks = ticks
-        let (makeLogSource, readHostContextSize) = (dependencies.makeLogSource, dependencies.readHostContextSize)
+        let makeSources = dependencies.makeSources
         launching = Task { [weak tracking] in
-            await tracking?.launch(makeLogSource: makeLogSource, readHostContextSize: readHostContextSize)
+            await tracking?.launch(makeSources: makeSources)
         }
     }
 

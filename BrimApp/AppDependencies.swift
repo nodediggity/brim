@@ -7,9 +7,8 @@ nonisolated struct AppDependencies {
     var storagePolicy = StoragePolicy()
     var budget = ContextBudget.default
     var storeFailed: @MainActor (any Error) -> Void = { _ in }
-    /// Makes the log source once, after the restore; `nil` when there is none.
-    var makeLogSource: (@MainActor () -> any HostContextSizeReceiving)?
-    var readHostContextSize: @Sendable () async -> Int? = { nil }
+    /// Makes the sources once, after the restore.
+    var makeSources: @MainActor () -> [any EventSource] = { [] }
     /// The booted simulators, from the monitor the log source also polls with; `nil` when nothing is watched.
     var simulatorUpdates: (@MainActor () -> AsyncStream<SimulatorMonitor.Update>)?
     /// The Mac's model, read at each presentation of the popover; a usable macOS 27.0 model unless given.

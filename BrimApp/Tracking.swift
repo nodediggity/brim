@@ -45,14 +45,10 @@ final class Tracking {
         changed()
     }
 
-    /// Restores the history before the log source starts, so restored events are never saved again.
-    func launch(makeLogSource: (@MainActor () -> any HostContextSizeReceiving)?, readHostContextSize: @Sendable () async -> Int?) async {
+    /// Restores the history before any source starts, so restored events are never saved again.
+    func launch(makeSources: @MainActor () -> [any EventSource]) async {
         await restore()
-        guard let makeLogSource else { return }
-        let source = makeLogSource()
-        consume(source)
-        guard let size = await readHostContextSize() else { return }
-        await source.setHostContextSize(size)
+        makeSources().forEach(consume)
     }
 
     func restore() async {
