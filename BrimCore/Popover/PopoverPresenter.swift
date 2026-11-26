@@ -1,6 +1,6 @@
 import Foundation
 
-/// Presents the live model in the popover's parts, telling each part only when what it shows changes.
+/// Tells each of the popover's parts only when what it shows changes.
 @MainActor
 public final class PopoverPresenter {
     private let header: any PopoverHeaderView
@@ -34,22 +34,19 @@ public final class PopoverPresenter {
 
     /// - Returns: whether any part was shown anew.
     @discardableResult
-    public func present(_ model: LiveModel) -> Bool {
+    public func present(_ state: PopoverState) -> Bool {
         let host = host()
-        let screen = model.screen
-        let names = Dictionary(screen.sessions.compactMap { session in model.name(for: session.key).map { (session.key, $0) } }) { first, _ in first }
         let context = PopoverContext(
-            numbers: model.aggregator.sessionNumbers, names: names, simulators: model.simulators, host: host, budget: .default,
-            now: model.time, locale: locale, calendar: calendar, renaming: model.renamingSession,
-            filter: model.sessionFilter)
+            numbers: state.aggregator.sessionNumbers, names: state.names, simulators: state.simulators, host: host, budget: .default,
+            now: state.time, locale: locale, calendar: calendar, renaming: state.renaming, filter: state.filter)
         let shown = [
             show(
-                PopoverHeaderPresenter.map(host: host, sourceHealth: model.sourceHealth, isPaused: model.isPaused, locale: locale),
+                PopoverHeaderPresenter.map(host: host, sourceHealth: state.sourceHealth, isPaused: state.pausedAt != nil, locale: locale),
                 last: &shownHeader, in: header.display),
-            show(PausedBannerPresenter.map(pausedAt: model.pausedAt, locale: locale, calendar: calendar), last: &shownBanner, in: banner.display),
-            show(PopoverContentPresenter.map(screen: screen, groups: model.aggregator.groupedBySimulator, context: context), last: &shownContent, in: content.display),
+            show(PausedBannerPresenter.map(pausedAt: state.pausedAt, locale: locale, calendar: calendar), last: &shownBanner, in: banner.display),
+            show(PopoverContentPresenter.map(screen: state.screen, groups: state.aggregator.groupedBySimulator, context: context), last: &shownContent, in: content.display),
             show(
-                PopoverMenuPresenter.map(latency: model.latency, locale: locale),
+                PopoverMenuPresenter.map(latency: state.latency, locale: locale),
                 last: &shownMenu, in: menu.display),
         ]
         return shown.contains(true)

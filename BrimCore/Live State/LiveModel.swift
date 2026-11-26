@@ -123,6 +123,8 @@ public final class LiveModel {
 
     public var screen: PopoverScreen { popover.screen }
 
+    public var popoverState: PopoverState { popover.state(sourceHealth: sourceHealth, latency: latency, simulators: simulators) }
+
     public func select(_ key: Session.Key) { popover.select(key) }
 
     public func filter(_ filter: SessionFilter?) { popover.filter(filter) }

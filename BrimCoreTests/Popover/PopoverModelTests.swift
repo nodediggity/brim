@@ -181,6 +181,32 @@ final class PopoverModelTests: XCTestCase {
         XCTAssertEqual(changes.count, 1, "Expected the caller to tell of the change")
     }
 
+    func test_state_carriesTheScreensNamesTheTrackersStateAndWhatItIsGiven() {
+        let (sut, tracker, _, _) = makeSUT()
+        let shown = start("s1", in: tracker)
+        let other = start("s2", in: tracker)
+        sut.rename(shown, to: "Checkout")
+        sut.rename(other, to: "Payments")
+        sut.startRenaming(shown)
+        tracker.setPaused(true)
+        let devices = [makeDevice(state: "Booted")]
+        var latency = LatencyStatistics()
+        latency.add(120)
+
+        let state = sut.state(sourceHealth: [.log: .running], latency: latency, simulators: devices)
+
+        XCTAssertEqual(state.screen, sut.screen)
+        XCTAssertEqual(state.names, [shown: "Checkout"], "Expected only the names of the sessions on the screen")
+        XCTAssertEqual(state.aggregator.sessionsByRecentActivity, tracker.aggregator.sessionsByRecentActivity)
+        XCTAssertEqual(state.time, tracker.time)
+        XCTAssertEqual(state.pausedAt, tracker.pausedAt)
+        XCTAssertEqual(state.renaming, shown)
+        XCTAssertNil(state.filter)
+        XCTAssertEqual(state.sourceHealth, [.log: .running])
+        XCTAssertEqual(state.latency, latency)
+        XCTAssertEqual(state.simulators, devices)
+    }
+
     // MARK: - Helpers
 
     @MainActor

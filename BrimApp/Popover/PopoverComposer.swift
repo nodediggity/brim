@@ -37,12 +37,12 @@ enum PopoverComposer {
             if let model {
                 // Each opening lists every session; the panel isn't shown yet, so this change presents nothing.
                 model.filter(nil)
-                presenter.present(model)
+                presenter.present(model.popoverState)
             }
             popover.releaseHeldHeight(within: room)
         }
         model.onChange = { [weak model, weak panel] in
-            guard let model, let panel, panel.isShown, presenter.present(model) else { return }
+            guard let model, let panel, panel.isShown, presenter.present(model.popoverState) else { return }
             popover.fitContent()
             panel.fitToContent()
         }
