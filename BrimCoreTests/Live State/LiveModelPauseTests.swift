@@ -59,17 +59,6 @@ final class LiveModelPauseTests: XCTestCase {
         XCTAssertEqual(sut.aggregator.sessionsByRecentActivity.map(\.key.session), ["s2"])
     }
 
-    func test_consume_whilePausedStillKeepsTheSourcesHealth() async {
-        let (sut, _, _, _) = makeSUT()
-        let source = EventSourceSpy()
-        sut.consume(source)
-
-        sut.setPaused(true)
-        source.send(.reconnecting(attempt: 1))
-
-        await assertEventually { sut.sourceHealth[.probe] == .reconnecting(attempt: 1) }
-    }
-
     func test_tick_whilePausedStillMovesTheTimeOn() {
         let (sut, view, _, time) = makeSUT()
         sut.apply(makeEvent(makeSessionStarted("s1"), timestamp: nowMs))

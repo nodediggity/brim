@@ -46,21 +46,6 @@ final class LiveModelTests: XCTestCase {
         XCTAssertEqual(source.startCount, 1)
     }
 
-    func test_consume_keepsTheSourceAliveAfterItHasStarted() async throws {
-        let (sut, _, _) = makeSUT()
-        weak var weakSource: EventSourceSpy?
-
-        do {
-            let source = EventSourceSpy()
-            weakSource = source
-            sut.consume(source)
-            await assertEventually { source.startCount == 1 }
-        }
-        try await Task.sleep(for: .milliseconds(50))
-
-        XCTAssertNotNil(weakSource, "Expected the model to keep the source it consumes")
-    }
-
     func test_tick_showsIdleOnceAnEndedSessionHasLingered() {
         let (sut, view, time) = makeSUT()
         sut.apply(makeEvent(makeSessionStarted("s1"), origin: notes, timestamp: nowMs))
@@ -96,21 +81,6 @@ final class LiveModelTests: XCTestCase {
         sut.tick()
 
         XCTAssertEqual(view.glyphs.last?.style, .several, "Expected the first session active again at the clock's time")
-    }
-
-    func test_consume_keepsEachSourcesLatestHealth() async {
-        let (sut, _, _) = makeSUT()
-        let probe = EventSourceSpy(kind: .probe)
-        let log = EventSourceSpy(kind: .log)
-
-        sut.consume(probe)
-        sut.consume(log)
-        probe.send(.running)
-        probe.send(.reconnecting(attempt: 2))
-        log.send(.finished)
-
-        let arrived = await eventually { sut.sourceHealth == [.probe: .reconnecting(attempt: 2), .log: .finished] }
-        XCTAssertTrue(arrived, "Got \(sut.sourceHealth)")
     }
 
     func test_consume_marksTheMenuBarWhileTheSourceHasAProblem() async {

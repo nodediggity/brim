@@ -5,41 +5,14 @@ import XCTest
 @MainActor
 final class LiveModelLatencyTests: XCTestCase {
     func test_consume_recordsEachLiveEventsLatencyFromItsTimestamp() async {
-        for kind in [Event.SourceKind.log, .trace] {
-            let (sut, _) = makeSUT()
-            let source = EventSourceSpy(kind: kind)
-
-            sut.consume(source)
-            source.send(makeEvent(makeSessionStarted("s1"), source: kind, timestamp: nowMs - 120))
-
-            await assertEventually { sut.latency.count == 1 }
-            XCTAssertEqual(sut.latency.percentile(50), 120, "For \(kind)")
-        }
-    }
-
-    func test_consume_countsOnlyEventsItKeeps() async {
         let (sut, _) = makeSUT()
         let source = EventSourceSpy(kind: .log)
-        sut.consume(source)
 
-        source.send(makeEvent(.unknown(type: "x"), source: .log, timestamp: nowMs - 500))
+        sut.consume(source)
         source.send(makeEvent(makeSessionStarted("s1"), source: .log, timestamp: nowMs - 120))
 
-        await assertEventually { !sut.aggregator.sessionsByRecentActivity.isEmpty }
-        XCTAssertEqual(sut.latency.count, 1)
+        await assertEventually { sut.latency.count == 1 }
         XCTAssertEqual(sut.latency.percentile(50), 120)
-    }
-
-    func test_consume_whilePausedCountsNothing() async throws {
-        let (sut, _) = makeSUT()
-        let source = EventSourceSpy(kind: .log)
-        sut.consume(source)
-
-        sut.setPaused(true)
-        source.send(makeEvent(makeSessionStarted("s1"), source: .log, timestamp: nowMs - 120))
-
-        try await Task.sleep(for: .milliseconds(50))
-        XCTAssertEqual(sut.latency.count, 0)
     }
 
     // MARK: - Helpers

@@ -5,7 +5,7 @@ import Foundation
 public final class LiveModel {
     public private(set) var aggregator = SessionAggregator()
     /// Each source's latest health; no entry means the source is off.
-    public private(set) var sourceHealth: [Event.SourceKind: SourceHealth] = [:]
+    public var sourceHealth: [Event.SourceKind: SourceHealth] { intake.sourceHealth }
     /// The events restored at launch, and the stored records that couldn't be read back.
     public private(set) var restored: (events: Int, unreadable: Int) = (0, 0)
     /// How many days stored events are kept.
@@ -14,8 +14,8 @@ public final class LiveModel {
     public var onChange: (@MainActor () -> Void)?
     /// When the user paused; none while tracking.
     public private(set) var pausedAt: Date?
-    /// How long live, stored events took from their timestamps to being applied.
-    public private(set) var latency = LatencyStatistics()
+    /// How long live, stored events took from their timestamps to arriving.
+    public var latency: LatencyStatistics { intake.latency }
     /// The simulators, as last listed.
     public private(set) var simulators: [SimulatorDevice] = []
     /// The session the popover shows on its own, kept while the popover is closed.
@@ -39,8 +39,13 @@ public final class LiveModel {
     private var nowMs: Double
     private var started = false
     private var simulatorWatch: Task<Void, Never>?
-    /// Each consumed source, kept alive here since nothing else need hold it, with its tasks.
-    private var consumed: [(source: any EventSource, tasks: [Task<Void, Never>])] = []
+    private lazy var intake = EventIntake(
+        now: now, isPaused: { [weak self] in self?.isPaused ?? false },
+        apply: { [weak self] in
+            self?.fold($0)
+            self?.refresh()
+        },
+        record: { [weak recorder] in recorder?.save($0) }, healthChanged: { [weak self] in self?.refresh() })
 
     /// - Parameters:
     ///   - history: keeps live events between launches; without one, nothing is kept.
@@ -60,7 +65,6 @@ public final class LiveModel {
 
     isolated deinit {
         simulatorWatch?.cancel()
-        consumed.flatMap(\.tasks).forEach { $0.cancel() }
     }
 
     /// Loads the session names saved within the retention window and shows the menu bar's glyph. Only the first call
@@ -113,32 +117,7 @@ public final class LiveModel {
 
     /// Applies and saves the source's events and keeps its health as they arrive, and starts it.
     public func consume(_ source: any EventSource) {
-        let (kind, events, healthUpdates) = (source.kind, source.events, source.healthUpdates)
-        let tasks = [
-            Task { [weak self] in
-                for await event in events {
-                    self?.receive(event)
-                }
-            },
-            Task { [weak self] in
-                for await health in healthUpdates {
-                    self?.sourceHealth[kind] = health
-                    self?.refresh()
-                }
-            },
-            Task { await source.start() },
-        ]
-        consumed.append((source, tasks))
-    }
-
-    /// Applies, times and saves an event the storage policy keeps, or drops it while paused. The history applies its
-    /// own policy to the event as it arrived.
-    private func receive(_ event: Event) {
-        guard !isPaused, let storable = policy.storable(event) else { return }
-        latency.add(now().millisecondsSince1970 - event.timestamp)
-        fold(storable)
-        refresh()
-        recorder.save(event)
+        intake.consume(source)
     }
 
     /// Keeps the list each update gives; a failed poll leaves the last one. Replaces any updates watched before.
