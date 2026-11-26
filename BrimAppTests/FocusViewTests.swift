@@ -72,7 +72,40 @@ struct FocusViewTests {
         #expect(button.accessibilityLabel() == focus.session.header.actionsAccessibilityLabel)
     }
 
+    @Test("The title has its own line under the app name, both whole at the popover's width, and the rename field takes that line") func titleLine() throws {
+        let focus = PopoverSamples.focus(.tripPlanner, name: "Trip planner chat")
+        let view = laidOut(FocusView(focus), width: 340)
+        let texts = descendants(of: view).compactMap { $0 as? NSTextField }
+        let appName = try #require(texts.first { $0.stringValue == focus.session.header.appName })
+        let title = try #require(texts.first { $0 is SessionTitleLabel })
+        let device = try #require(texts.first { $0.stringValue == focus.session.header.deviceLine })
+
+        let renaming = laidOut(FocusView(PopoverSamples.focus(.tripPlanner, name: "Trip planner chat", renaming: true)), width: 340)
+        let field = try #require((renaming as? FocusView)?.renameField)
+
+        #expect(frame(of: title, in: view).minY >= frame(of: appName, in: view).maxY)
+        #expect(frame(of: device, in: view).minY >= frame(of: title, in: view).maxY)
+        #expect(title.frame.width >= title.intrinsicContentSize.width)
+        #expect(appName.frame.width >= appName.intrinsicContentSize.width)
+        #expect(field.frame.width >= 150)
+    }
+
     // MARK: - Helpers
+
+    private func laidOut(_ view: NSView, width: CGFloat) -> NSView {
+        view.translatesAutoresizingMaskIntoConstraints = false
+        view.widthAnchor.constraint(equalToConstant: width).isActive = true
+        view.layoutSubtreeIfNeeded()
+        view.frame = NSRect(origin: .zero, size: NSSize(width: width, height: ceil(view.fittingSize.height)))
+        view.layoutSubtreeIfNeeded()
+        return view
+    }
+
+    /// The frame from the top, in `root`'s coordinates.
+    private func frame(of view: NSView, in root: NSView) -> NSRect {
+        let frame = view.convert(view.bounds, to: root)
+        return root.isFlipped ? frame : NSRect(x: frame.minX, y: root.bounds.height - frame.maxY, width: frame.width, height: frame.height)
+    }
 
     private enum Expectation: Error { case failed(String) }
 

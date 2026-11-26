@@ -26,14 +26,16 @@ final class SessionCardView: RoundedBackgroundView {
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 }
 
-/// Avatar, app name and session title, or the rename field, device, status and the actions menu.
+/// Avatar beside three lines: the app name with the status and the actions menu, the session title or the rename field,
+/// and the device.
 private final class SessionHeaderView: NSStackView {
     var onAction: (SessionMenuItem.Action) -> Void = { _ in }
     private(set) var renameField: RenameField?
 
     convenience init(_ viewModel: SessionHeaderViewModel) {
         let appName = NSTextField.label(viewModel.appName, .headline)
-        appName.setContentCompressionResistancePriority(.init(760), for: .horizontal)
+        appName.lineBreakMode = .byTruncatingTail
+        appName.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         let title: NSView
         var renameField: RenameField?
         var sessionTitle: SessionTitleLabel?
@@ -46,11 +48,6 @@ private final class SessionHeaderView: NSStackView {
             sessionTitle = label
             title = label
         }
-        let names = NSStackView(views: [appName, title])
-        names.spacing = 6
-        names.alignment = .firstBaseline
-        let device = NSTextField.label(viewModel.deviceLine, .caption1, color: .secondaryLabelColor)
-        let text = FocusLayout.column([names, device], spacing: 2)
         let space = NSView()
         space.setContentHuggingPriority(.init(1), for: .horizontal)
         space.widthAnchor.constraint(greaterThanOrEqualToConstant: 4).isActive = true
@@ -58,9 +55,13 @@ private final class SessionHeaderView: NSStackView {
         let actions = SessionActionsButton(viewModel) { forward($0) }
         let status = StatusView(viewModel.status)
         status.setContentCompressionResistancePriority(.required, for: .horizontal)
-        self.init(views: [AvatarView(viewModel.avatar, size: 34), text, space, status, actions])
+        let top = NSStackView(views: [appName, space, status, actions])
+        top.spacing = 10
+        let device = NSTextField.label(viewModel.deviceLine, .caption1, color: .secondaryLabelColor)
+        self.init(views: [AvatarView(viewModel.avatar, size: 34), FocusLayout.column([top, title, device], spacing: 2)])
         spacing = 10
         alignment = .centerY
+        distribution = .fill
         self.renameField = renameField
         forward = { [weak self] in self?.onAction($0) }
         sessionTitle?.onDoubleClick = { [weak self] in self?.onAction(.rename) }
@@ -104,17 +105,9 @@ final class RenameField: NSTextField, NSTextFieldDelegate {
         font = .preferredFont(forTextStyle: .callout)
         lineBreakMode = .byTruncatingTail
         cell?.isScrollable = true
-        setContentHuggingPriority(.init(1), for: .horizontal)
         setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         setAccessibilityLabel(placeholder)
         delegate = self
-        // As wide as the header leaves room for, above the views that only hug and below those that resist, and at least
-        // wide enough to edit in, the app name beside it giving way first.
-        let wide = widthAnchor.constraint(equalToConstant: 10_000)
-        wide.priority = .init(300)
-        let editable = widthAnchor.constraint(greaterThanOrEqualToConstant: 120)
-        editable.priority = .init(770)
-        NSLayoutConstraint.activate([wide, editable])
     }
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
