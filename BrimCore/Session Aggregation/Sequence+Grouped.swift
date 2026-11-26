@@ -15,3 +15,10 @@ extension Sequence {
         return groups
     }
 }
+
+extension Sequence {
+    /// The elements by when each appeared, the latest first, and on a tie by `id`.
+    func newestFirst<ID: Comparable>(appearedAt: (Element) -> Double, id: (Element) -> ID) -> [Element] {
+        sorted { appearedAt($0) != appearedAt($1) ? appearedAt($0) > appearedAt($1) : id($0) < id($1) }
+    }
+}

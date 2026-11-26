@@ -94,14 +94,17 @@ public struct SessionAggregator: Sendable {
         return [recent]
     }
 
-    /// The sessions grouped by simulator, then by app process, every level in recent-activity order:
-    /// a group comes where its most recently active session does.
+    /// The sessions grouped by simulator, then by app process, every level newest first by when it first appeared (a
+    /// group by its earliest session's start), ties by identifier, so later activity never moves a session or a group.
     public var groupedBySimulator: [SimulatorGroup] {
-        sessionsByRecentActivity
+        entries.values.map(\.session)
+            .newestFirst(appearedAt: \.startedAt, id: \.key)
             .grouped(by: \.key.processID)
             .map { AppGroup(processID: $0.key, sessions: $0.elements) }
+            .newestFirst(appearedAt: \.firstStart, id: \.id)
             .grouped(by: \.processID.udid)
             .map { SimulatorGroup(udid: $0.key, apps: $0.elements) }
+            .newestFirst(appearedAt: \.firstStart, id: \.id)
     }
 
     /// Deletes the matching sessions and forgets the keys folded into them.

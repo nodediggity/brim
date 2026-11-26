@@ -1,7 +1,7 @@
 /// The app groups of one simulator, or of the Mac when `udid` is `nil`.
 public struct SimulatorGroup: Sendable, Hashable, Identifiable {
     public var udid: String?
-    /// Most recently active first.
+    /// Newest first.
     public var apps: [AppGroup]
 
     public init(udid: String?, apps: [AppGroup]) {
@@ -12,5 +12,8 @@ public struct SimulatorGroup: Sendable, Hashable, Identifiable {
     /// The udid, or `host` for the Mac.
     public var id: String { udid ?? ProcessID.hostLabel }
 
-    public var lastActivity: Double { apps.first?.lastActivity ?? 0 }
+    public var lastActivity: Double { apps.map(\.lastActivity).max() ?? 0 }
+
+    /// When the earliest session of any app started.
+    public var firstStart: Double { apps.map(\.firstStart).min() ?? 0 }
 }
