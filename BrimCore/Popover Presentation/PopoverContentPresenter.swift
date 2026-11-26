@@ -3,22 +3,22 @@ import Foundation
 /// Words the popover's content for a screen: the empty states' cards, the listed sessions in their groups, or a session
 /// in the focus layout, with the ways back and the row that opens today's ended sessions.
 public enum PopoverContentPresenter {
-    /// `groups` are every session's, in the order the lists keep, worked out only for a list.
+    /// `groups` are every session's, in the order the lists keep.
     public static func map(
-        screen: PopoverScreen, groups: @autoclosure () -> [SimulatorGroup], inputs: PopoverInputs
+        screen: PopoverScreen, groups: [SimulatorGroup], inputs: PopoverInputs
     ) -> PopoverContentViewModel {
         let locale = inputs.locale
         switch screen {
         case let .live(live, endedToday):
             let content: PopoverContentViewModel.Live = switch live {
             case .empty: .empty(EmptyStatePresenter.map(host: inputs.host, simulators: inputs.simulators, locale: locale))
-            case let .overview(sessions): .overview(SessionListPresenter.overview(sessions: sessions, groups: groups(), inputs: inputs))
+            case let .overview(sessions): .overview(SessionListPresenter.overview(sessions: sessions, groups: groups, inputs: inputs))
             }
             return .live(content, endedToday: endedToday > 0 ? endedTodayRow(count: endedToday, locale: locale) : nil)
         case let .ended(sessions):
             return .ended(
                 back: popoverLocalized("Active sessions", locale: locale),
-                groups: SessionListPresenter.ended(sessions: sessions, groups: groups(), inputs: inputs),
+                groups: SessionListPresenter.ended(sessions: sessions, groups: groups, inputs: inputs),
                 emptyText: sessions.isEmpty ? popoverLocalized("No sessions", locale: locale) : nil)
         case let .session(session, back):
             let title = switch back {

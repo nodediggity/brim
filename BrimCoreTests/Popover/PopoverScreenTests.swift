@@ -90,6 +90,22 @@ final class PopoverScreenTests: XCTestCase {
         XCTAssertEqual(PopoverScreen.session(s2, back: .live).sessions, [s2])
     }
 
+    func test_init_withASelectedSessionDoesntReadTheSessions() {
+        let aggregator = makeAggregator(started: ["s1"])
+        let selected = session("s1", in: aggregator)
+        var read = 0
+        func sessions() -> [Session] {
+            read += 1
+            return aggregator.sessionsByRecentActivity
+        }
+
+        _ = PopoverScreen(sessions: sessions(), selected: selected, showingEnded: false, now: nowMs, startOfDay: startOfDayMs)
+        XCTAssertEqual(read, 0)
+
+        _ = PopoverScreen(sessions: sessions(), selected: nil, showingEnded: false, now: nowMs, startOfDay: startOfDayMs)
+        XCTAssertEqual(read, 1)
+    }
+
     // MARK: - Helpers
 
     private let nowMs: Double = 1_800_000_000_000

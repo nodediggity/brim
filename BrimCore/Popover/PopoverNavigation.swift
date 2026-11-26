@@ -10,10 +10,10 @@ public struct PopoverNavigation: Equatable, Sendable {
     ///   - sessions: in recent-activity order.
     ///   - session: the session under a key, or under the key of the session it was folded into.
     public func screen(
-        sessions: [Session], session: (Session.Key) -> Session?, now: Double, startOfDay: Double
+        sessions: @autoclosure () -> [Session], session: (Session.Key) -> Session?, now: Double, startOfDay: Double
     ) -> PopoverScreen {
         PopoverScreen(
-            sessions: sessions, selected: selectedSession.flatMap(session), showingEnded: isShowingEndedSessions, now: now,
+            sessions: sessions(), selected: selectedSession.flatMap(session), showingEnded: isShowingEndedSessions, now: now,
             startOfDay: startOfDay)
     }
 

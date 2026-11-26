@@ -102,6 +102,21 @@ final class PopoverNavigationTests: XCTestCase {
         }
     }
 
+    func test_screen_ofASelectedSessionDoesntReadTheSessions() {
+        let aggregator = makeAggregator(applying: [makeEvent(makeSessionStarted("s1"), timestamp: nowMs)])
+        var sut = PopoverNavigation()
+        sut.select(aggregator.sessionsByRecentActivity[0].key)
+        var read = 0
+        func sessions() -> [Session] {
+            read += 1
+            return aggregator.sessionsByRecentActivity
+        }
+
+        _ = sut.screen(sessions: sessions(), session: aggregator.session, now: nowMs, startOfDay: startOfDayMs)
+
+        XCTAssertEqual(read, 0)
+    }
+
     // MARK: - Helpers
 
     /// 08:00 UTC.

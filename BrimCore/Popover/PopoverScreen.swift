@@ -20,11 +20,12 @@ public enum PopoverScreen: Equatable, Sendable {
     /// Ended today means not shown, with a last activity at or after `startOfDay`: a session lingering
     /// after it ended joins them once it leaves the focus.
     /// - Parameter sessions: in recent-activity order.
-    public init(sessions: [Session], selected: Session?, showingEnded: Bool, now: Double, startOfDay: Double) {
+    public init(sessions: @autoclosure () -> [Session], selected: Session?, showingEnded: Bool, now: Double, startOfDay: Double) {
         if let selected {
             self = .session(selected, back: showingEnded ? .ended : .live)
             return
         }
+        let sessions = sessions()
         let shown = sessions.shown(now: now)
         let shownKeys = Set(shown.map(\.key))
         let endedToday = sessions.filter { $0.lastActivity >= startOfDay && !shownKeys.contains($0.key) }

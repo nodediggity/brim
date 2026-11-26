@@ -32,7 +32,7 @@ public final class PopoverModel {
         let screen = screen
         let names = Dictionary(screen.sessions.compactMap { session in name(for: session.key).map { (session.key, $0) } }) { first, _ in first }
         return PopoverState(
-            screen: screen, names: names, numbers: tracker.aggregator.sessionNumbers, groups: tracker.aggregator.groupedBySimulator,
+            screen: screen, names: names, numbers: tracker.aggregator.sessionNumbers, groups: Self.listsSessions(screen) ? tracker.aggregator.groupedBySimulator : [],
             time: tracker.time, pausedAt: pausedAt,
             renaming: renamingSession, filter: sessionFilter, sourceHealth: sourceHealth, latency: latency, simulators: simulators)
     }
@@ -90,6 +90,13 @@ public final class PopoverModel {
     public func sessionsChanged() {
         guard navigation.renamingSession != nil else { return }
         navigation.endRenaming(unlessShowing: screen)
+    }
+
+    private static func listsSessions(_ screen: PopoverScreen) -> Bool {
+        switch screen {
+        case .live(.overview, _), .ended: true
+        case .live(.empty, _), .session: false
+        }
     }
 
     private func session(_ key: Session.Key) -> Session.Key {
