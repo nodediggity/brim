@@ -64,12 +64,10 @@ public struct NothingToWatchViewModel: Equatable, Sendable {
     public let title: String
     public let detail: String
     public let openSimulatorTitle: String
-    public let demoHint: String
 
-    public init(title: String, detail: String, openSimulatorTitle: String, demoHint: String) {
+    public init(title: String, detail: String, openSimulatorTitle: String) {
         self.title = title
         self.detail = detail
         self.openSimulatorTitle = openSimulatorTitle
-        self.demoHint = demoHint
     }
 }

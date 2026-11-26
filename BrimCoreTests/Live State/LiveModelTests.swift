@@ -120,15 +120,15 @@ final class LiveModelTests: XCTestCase {
     func test_consume_keepsEachSourcesLatestHealth() async {
         let (sut, _, _) = makeSUT()
         let probe = EventSourceSpy(kind: .probe)
-        let demo = EventSourceSpy(kind: .demo)
+        let log = EventSourceSpy(kind: .log)
 
         sut.consume(probe)
-        sut.consume(demo)
+        sut.consume(log)
         probe.send(.running)
         probe.send(.reconnecting(attempt: 2))
-        demo.send(.finished)
+        log.send(.finished)
 
-        let arrived = await eventually { sut.sourceHealth == [.probe: .reconnecting(attempt: 2), .demo: .finished] }
+        let arrived = await eventually { sut.sourceHealth == [.probe: .reconnecting(attempt: 2), .log: .finished] }
         XCTAssertTrue(arrived, "Got \(sut.sourceHealth)")
     }
 
@@ -166,144 +166,18 @@ final class LiveModelTests: XCTestCase {
         sut.start()
 
         XCTAssertEqual(view.glyphs.map(\.style), [.idle])
-        XCTAssertFalse(sut.isDemoRunning)
-    }
-
-    func test_start_startsTheDemoWhenAskedOnlyOnce() async {
-        let demos = DemoFactorySpy()
-        let (sut, view, _) = makeSUT(demos: demos)
-
-        sut.start(demo: true)
-        sut.start(demo: true)
-
-        XCTAssertEqual(demos.made.count, 1)
-        XCTAssertEqual(view.glyphs.count, 1)
-        XCTAssertTrue(sut.isDemoRunning)
-        let started = await eventually { demos.made.first?.startCount == 1 }
-        XCTAssertTrue(started)
-    }
-
-    func test_startDemo_consumesANewDemo() async {
-        let demos = DemoFactorySpy()
-        let (sut, view, _) = makeSUT(demos: demos)
-
-        sut.startDemo()
-        demos.made.last?.send(makeEvent(makeSessionStarted("s1"), origin: notes, source: .demo, timestamp: nowMs))
-
-        let glyphs = await collect(2, from: view.displays)
-        XCTAssertEqual(glyphs.map(\.style), [.idle, .ok], "Expected the glyph shown when the demo starts, then its session")
-        XCTAssertTrue(sut.isDemoRunning)
-    }
-
-    func test_startDemo_whileRunningStopsTheOldDemoAndRemovesItsSessionsFirst() async {
-        let demos = DemoFactorySpy()
-        let (sut, view, _) = makeSUT(demos: demos)
-        sut.startDemo()
-        let old = demos.made[0]
-        old.send(makeEvent(makeSessionStarted("s1"), origin: notes, source: .demo, timestamp: nowMs))
-        _ = await collect(1, from: view.displays)
-
-        sut.startDemo()
-
-        XCTAssertEqual(demos.made.count, 2)
-        XCTAssertTrue(sut.aggregator.sessionsByRecentActivity.isEmpty)
-        XCTAssertEqual(view.glyphs.last?.style, .idle)
-        let stopped = await eventually { old.stopCount == 1 }
-        XCTAssertTrue(stopped)
-    }
-
-    func test_stopDemo_stopsTheDemoClearsItsHealthAndRemovesTheSessionsOnlyItReported() async {
-        let demos = DemoFactorySpy()
-        let (sut, view, _) = makeSUT(demos: demos)
-        sut.startDemo()
-        let demo = demos.made[0]
-        demo.send(.running)
-        demo.send(makeEvent(makeSessionStarted("s1"), origin: notes, source: .demo, timestamp: nowMs))
-        demo.send(makeEvent(makeSessionStarted("s2"), origin: notes, source: .demo, timestamp: nowMs))
-        sut.apply(makeEvent(makeRequestStarted("s2", "r1"), origin: notes, source: .probe, timestamp: nowMs))
-        let arrived = await eventually { sut.sourceHealth[.demo] != nil && sut.aggregator.sessionsByRecentActivity.count == 2 }
-        XCTAssertTrue(arrived)
-
-        sut.stopDemo()
-
-        XCTAssertFalse(sut.isDemoRunning)
-        XCTAssertNil(sut.sourceHealth[.demo])
-        XCTAssertEqual(sut.aggregator.sessionsByRecentActivity.map(\.key.session), ["s2"])
-        XCTAssertEqual(view.glyphs.last?.rows.count, 1)
-        let stopped = await eventually { demo.stopCount == 1 }
-        XCTAssertTrue(stopped)
-    }
-
-    func test_stopDemo_ignoresTheStoppedDemosLateEventsAndHealth() async {
-        let demos = DemoFactorySpy()
-        let (sut, _, _) = makeSUT(demos: demos)
-        sut.startDemo()
-        let demo = demos.made[0]
-        sut.stopDemo()
-
-        demo.send(makeEvent(makeSessionStarted("s1"), origin: notes, source: .demo, timestamp: nowMs))
-        demo.send(.idle)
-        let probe = EventSourceSpy(kind: .probe)
-        sut.consume(probe)
-        probe.send(.running)
-
-        let probeArrived = await eventually { sut.sourceHealth[.probe] != nil }
-        XCTAssertTrue(probeArrived)
-        XCTAssertNil(sut.sourceHealth[.demo])
-        XCTAssertTrue(sut.aggregator.sessionsByRecentActivity.isEmpty)
-    }
-
-    func test_stopDemo_stopsTheDemoOnlyOnceItHasStarted() async throws {
-        let demos = DemoFactorySpy(holdsStart: true)
-        let (sut, _, _) = makeSUT(demos: demos)
-        sut.startDemo()
-        let demo = demos.made[0]
-
-        sut.stopDemo()
-        try await Task.sleep(for: .milliseconds(50))
-        demo.releaseStart()
-
-        let bothCalled = await eventually { demo.calls.count == 2 }
-        XCTAssertTrue(bothCalled)
-        XCTAssertEqual(demo.calls, [.start, .stop])
-    }
-
-    func test_stopDemo_whenNoneIsRunningChangesNothing() {
-        let (sut, view, _) = makeSUT()
-        sut.start()
-
-        sut.stopDemo()
-
-        XCTAssertEqual(view.glyphs.count, 1)
-        XCTAssertFalse(sut.isDemoRunning)
     }
 
     // MARK: - Helpers
-
-    @MainActor
-    private final class DemoFactorySpy {
-        private(set) var made: [EventSourceSpy] = []
-        private let holdsStart: Bool
-
-        init(holdsStart: Bool = false) {
-            self.holdsStart = holdsStart
-        }
-
-        func make() -> any EventSource {
-            let demo = EventSourceSpy(kind: .demo, holdsStart: holdsStart)
-            made.append(demo)
-            return demo
-        }
-    }
 
     private let nowMs: Double = 1_800_000_000_000
     private let elevenMinutesMs: Double = 660_000
     private let notes = Event.Origin(pid: 4242, process: "Notes")
 
-    private func makeSUT(demos: DemoFactorySpy = DemoFactorySpy(), file: StaticString = #filePath, line: UInt = #line) -> (sut: LiveModel, view: MenuBarGlyphViewSpy, time: TimeSpy) {
+    private func makeSUT(file: StaticString = #filePath, line: UInt = #line) -> (sut: LiveModel, view: MenuBarGlyphViewSpy, time: TimeSpy) {
         let view = MenuBarGlyphViewSpy()
         let time = TimeSpy(now: Date(timeIntervalSince1970: nowMs / 1000))
-        let sut = LiveModel(menuBar: view, now: time.now, makeDemo: demos.make)
+        let sut = LiveModel(menuBar: view, now: time.now)
         trackForMemoryLeaks(sut, file: file, line: line)
         trackForMemoryLeaks(view, file: file, line: line)
         return (sut, view, time)

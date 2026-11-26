@@ -8,8 +8,7 @@ final class EmptyStatePresenterTests: XCTestCase {
         XCTAssertEqual(cards, [.nothingToWatch(NothingToWatchViewModel(
             title: "Ready, nothing to watch yet",
             detail: "Boot a simulator and run your app. Brim picks up model sessions automatically.",
-            openSimulatorTitle: "Open Simulator",
-            demoHint: "Or start the demo from Debug below."))])
+            openSimulatorTitle: "Open Simulator"))])
     }
 
     func test_map_listensOnTheOneBootedSimulator() {

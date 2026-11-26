@@ -70,7 +70,6 @@ enum EmptyStateCardViews {
             NSTextField.label(viewModel.title, .headline),
             wrapping(viewModel.detail, .callout, color: .secondaryLabelColor, centred: true),
             openButton,
-            wrapping(viewModel.demoHint, .caption1, color: .tertiaryLabelColor, centred: true),
         ], alignment: .centerX, spacing: 10), insets: centredInsets)
     }
 

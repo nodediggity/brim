@@ -111,17 +111,6 @@
         }
       }
     },
-    "Demo": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Demo"
-          }
-        }
-      }
-    },
     "Unified log (tier A)": {
       "extractionState": "manual",
       "localizations": {
@@ -140,17 +129,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Probe (tier C)"
-          }
-        }
-      }
-    },
-    "Demo replay": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Demo replay"
           }
         }
       }
@@ -496,17 +474,6 @@
         }
       }
     },
-    "Or start the demo from Debug below.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Or start the demo from Debug below."
-          }
-        }
-      }
-    },
     "macOS %lld.%lld": {
       "extractionState": "manual",
       "localizations": {
@@ -569,39 +536,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Debug"
-          }
-        }
-      }
-    },
-    "Restart Demo": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restart Demo"
-          }
-        }
-      }
-    },
-    "Start Demo": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Start Demo"
-          }
-        }
-      }
-    },
-    "Stop Demo": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stop Demo"
           }
         }
       }

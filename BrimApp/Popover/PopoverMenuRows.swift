@@ -1,10 +1,8 @@
 import BrimCore
 import Cocoa
 
-/// The rows under the content: Debug, which opens the demo's items and the event latency, and Quit.
+/// The rows under the content: Debug, which opens the event latency, and Quit.
 final class PopoverMenuRows: NSStackView, PopoverMenuView {
-    var onStartDemo: () -> Void = {}
-    var onStopDemo: () -> Void = {}
     var onQuit: () -> Void = {}
 
     private(set) var debugMenu = NSMenu()
@@ -36,11 +34,6 @@ final class PopoverMenuRows: NSStackView, PopoverMenuView {
 
         let menu = NSMenu()
         menu.autoenablesItems = false
-        menu.addItem(ClosureMenuItem(title: viewModel.startDemoTitle) { [weak self] in self?.onStartDemo() })
-        let stop = ClosureMenuItem(title: viewModel.stopDemoTitle) { [weak self] in self?.onStopDemo() }
-        stop.isEnabled = viewModel.canStopDemo
-        menu.addItem(stop)
-        menu.addItem(.separator())
         let latency = NSMenuItem(title: viewModel.latency, action: nil, keyEquivalent: "")
         latency.isEnabled = false
         menu.addItem(latency)

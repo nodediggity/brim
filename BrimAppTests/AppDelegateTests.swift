@@ -50,7 +50,7 @@ struct AppDelegateTests {
     func panelTakesThePopoversSize() throws {
         let (sut, statusItem, cleanup) = makeSUT()
         defer { cleanup() }
-        sut.start(environment: [:])
+        sut.start()
 
         sut.togglePanel(try #require(statusItem.button))
 
@@ -65,7 +65,7 @@ struct AppDelegateTests {
         defer { cleanup() }
         let button = try #require(statusItem.button)
 
-        sut.start(environment: [:])
+        sut.start()
 
         #expect(button.image != nil)
         #expect(button.accessibilityLabel() == "Brim, no active session.")
@@ -76,7 +76,7 @@ struct AppDelegateTests {
         let (sut, statusItem, cleanup) = makeSUT()
         defer { cleanup() }
         let button = try #require(statusItem.button)
-        sut.start(environment: [:])
+        sut.start()
         let idle = try #require(button.image)
 
         sut.model?.apply(makeSessionStarted("s1"))
@@ -85,27 +85,14 @@ struct AppDelegateTests {
         #expect(button.accessibilityLabel() == "Notes, context use unknown.")
     }
 
-    @Test("SIGNAL_DEMO=1 starts the demo, and nothing else does")
-    func demoFromEnvironment() {
-        let cases: [([String: String], Bool)] = [(["SIGNAL_DEMO": "1"], true), (["SIGNAL_DEMO": "0"], false), (["SIGNAL_DEMO": "yes"], false), ([:], false)]
-        for (environment, starts) in cases {
-            let (sut, _, cleanup) = makeSUT()
-            defer { cleanup() }
-
-            sut.start(environment: environment)
-
-            #expect(sut.model?.isDemoRunning == starts, "For \(environment)")
-        }
-    }
-
     @Test("Start restores the history, then starts the log source once and hands it the host's context size")
     func startRestoresThenStartsTheLogSource() async {
         let recorder = Recorder()
         let (sut, _, cleanup) = makeSUT(recorder: recorder, hostContextSize: 4096)
         defer { cleanup() }
 
-        sut.start(environment: [:])
-        sut.start(environment: [:])
+        sut.start()
+        sut.start()
         await sut.launching?.value
 
         #expect(recorder.calls == ["retrieve", "make log source", "host context size 4096"])
@@ -117,7 +104,7 @@ struct AppDelegateTests {
         let (sut, _, cleanup) = makeSUT(recorder: recorder, hostContextSize: nil)
         defer { cleanup() }
 
-        sut.start(environment: [:])
+        sut.start()
         await sut.launching?.value
 
         #expect(recorder.calls == ["retrieve", "make log source"])
@@ -129,7 +116,7 @@ struct AppDelegateTests {
         let (sut, _, cleanup) = makeSUT(recorder: recorder, hostContextSize: 4096, withLogSource: false)
         defer { cleanup() }
 
-        sut.start(environment: [:])
+        sut.start()
         await sut.launching?.value
 
         #expect(recorder.calls == ["retrieve"])
@@ -143,7 +130,7 @@ struct AppDelegateTests {
         let (sut, _, cleanup) = makeSUT(dependencies: LiveDependencies(sessionNames: store))
         defer { cleanup() }
 
-        sut.start(environment: ["SIGNAL_LOG_SOURCE": "0"])
+        sut.start()
         #expect(sut.model?.name(for: key) == "Checkout")
         sut.model?.rename(key, to: "Payments")
 
@@ -159,8 +146,8 @@ struct AppDelegateTests {
         defer { cleanup() }
         let devices = [device("iPhone")]
 
-        sut.start(environment: [:])
-        sut.start(environment: [:])
+        sut.start()
+        sut.start()
         monitor.yield(.success(devices))
 
         #expect(await eventually { sut.model?.simulators == devices })
@@ -231,7 +218,7 @@ private extension AppDelegateTests {
         let sut = AppDelegate()
         let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         placeUnderTheMenuBar(statusItem)
-        sut.configure(statusItem: statusItem, makeDemo: { EventSourceStub() }, dependencies: dependencies)
+        sut.configure(statusItem: statusItem, dependencies: dependencies)
         return (sut, statusItem, {
             sut.panel?.close()
             NSStatusBar.system.removeStatusItem(statusItem)

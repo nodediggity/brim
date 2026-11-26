@@ -70,42 +70,17 @@ final class LiveModelSelectionTests: XCTestCase {
         XCTAssertEqual(sut.screen, .live(.empty, endedToday: 1))
     }
 
-    func test_stopDemo_clearsASelectionWhoseSessionItRemoved() {
-        let demo = EventSourceSpy(kind: .demo)
-        let sut = makeSUT(makeDemo: { demo })
-        sut.startDemo()
-        sut.apply(makeEvent(makeSessionStarted("s1"), source: .demo, timestamp: nowMs))
-        sut.select(sut.aggregator.sessionsByRecentActivity[0].key)
-
-        sut.stopDemo()
-
-        XCTAssertNil(sut.selectedSession)
-    }
-
-    func test_stopDemo_keepsASelectionWhoseSessionStays() {
-        let demo = EventSourceSpy(kind: .demo)
-        let sut = makeSUT(makeDemo: { demo })
-        sut.startDemo()
-        sut.apply(makeEvent(makeSessionStarted("s1"), source: .log, timestamp: nowMs))
-        let key = sut.aggregator.sessionsByRecentActivity[0].key
-        sut.select(key)
-
-        sut.stopDemo()
-
-        XCTAssertEqual(sut.selectedSession, key)
-    }
-
     // MARK: - Helpers
 
     /// 08:00 UTC.
     private let nowMs: Double = 1_800_000_000_000
     private var startOfDayMs: Double { nowMs - 8 * 3_600_000 }
 
-    private func makeSUT(makeDemo: @escaping @MainActor () -> any EventSource = { EventSourceSpy(kind: .demo) }, file: StaticString = #filePath, line: UInt = #line) -> LiveModel {
+    private func makeSUT(file: StaticString = #filePath, line: UInt = #line) -> LiveModel {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC")!
         let time = TimeSpy(now: Date(timeIntervalSince1970: nowMs / 1000))
-        let sut = LiveModel(menuBar: MenuBarGlyphViewSpy(), now: { time.now() }, calendar: calendar, makeDemo: makeDemo)
+        let sut = LiveModel(menuBar: MenuBarGlyphViewSpy(), now: { time.now() }, calendar: calendar)
         trackForMemoryLeaks(sut, file: file, line: line)
         return sut
     }

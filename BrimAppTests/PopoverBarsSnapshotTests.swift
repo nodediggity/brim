@@ -9,7 +9,7 @@ final class PopoverBarsSnapshotTests: XCTestCase {
         let header = PopoverHeaderBar()
         header.display(PopoverHeaderPresenter.map(
             host: HostModel(majorVersion: 27, minorVersion: 1, availability: .available),
-            sourceHealth: [.log: .running, .probe: .reconnecting(attempt: 1), .demo: .failed(.logFormatNotUnderstood)],
+            sourceHealth: [.log: .running, .probe: .reconnecting(attempt: 1)],
             isPaused: false, locale: locale))
 
         assert(header, named: "popover-header-tracking")

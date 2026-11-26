@@ -3,13 +3,10 @@ import Foundation
 /// Words the popover's header from the host model, the sources' health and whether tracking is paused.
 public enum PopoverHeaderPresenter {
     public static func map(host: HostModel, sourceHealth: [Event.SourceKind: SourceHealth], isPaused: Bool, locale: Locale) -> PopoverHeaderViewModel {
-        var shown = [
+        let shown = [
             (kind: Event.SourceKind.log, label: popoverLocalized("Log", locale: locale), name: popoverLocalized("Unified log (tier A)", locale: locale)),
             (.probe, popoverLocalized("Counter", locale: locale), popoverLocalized("Probe (tier C)", locale: locale)),
         ]
-        if sourceHealth[.demo] != nil {
-            shown.append((.demo, popoverLocalized("Demo", locale: locale), popoverLocalized("Demo replay", locale: locale)))
-        }
         return PopoverHeaderViewModel(
             hostModel: popoverLocalized("macOS \(host.majorVersion).\(host.minorVersion) model", locale: locale),
             hostModelToolTip: popoverLocalized("Simulator requests run on this Mac's model. \(availability(host.availability, locale: locale))", locale: locale),

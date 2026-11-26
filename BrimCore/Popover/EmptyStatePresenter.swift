@@ -65,7 +65,6 @@ public enum EmptyStatePresenter {
         NothingToWatchViewModel(
             title: popoverLocalized("Ready, nothing to watch yet", locale: locale),
             detail: popoverLocalized("Boot a simulator and run your app. Brim picks up model sessions automatically.", locale: locale),
-            openSimulatorTitle: popoverLocalized("Open Simulator", locale: locale),
-            demoHint: popoverLocalized("Or start the demo from Debug below.", locale: locale))
+            openSimulatorTitle: popoverLocalized("Open Simulator", locale: locale))
     }
 }

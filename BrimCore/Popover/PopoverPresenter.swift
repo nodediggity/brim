@@ -49,7 +49,7 @@ public final class PopoverPresenter {
             show(PausedBannerPresenter.map(pausedAt: model.pausedAt, locale: locale, calendar: calendar), last: &shownBanner, in: banner.display),
             show(PopoverContentPresenter.map(screen: screen, groups: model.aggregator.groupedBySimulator, context: context), last: &shownContent, in: content.display),
             show(
-                PopoverMenuPresenter.map(isDemoRunning: model.isDemoRunning, latency: model.latency, locale: locale),
+                PopoverMenuPresenter.map(latency: model.latency, locale: locale),
                 last: &shownMenu, in: menu.display),
         ]
         return shown.contains(true)

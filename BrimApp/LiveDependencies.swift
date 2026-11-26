@@ -1,6 +1,6 @@
 import BrimCore
 
-/// What the live model keeps its history in and listens to, besides the demo. By default, nothing.
+/// What the live model keeps its history in and listens to. By default, nothing.
 nonisolated struct LiveDependencies {
     var history: EventHistory?
     var sessionNames: (any SessionNamesStore)?

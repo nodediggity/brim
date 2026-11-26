@@ -23,9 +23,9 @@ final class PopoverHeaderPresenterTests: XCTestCase {
         }
     }
 
-    func test_map_showsTheLogAndProbeAlwaysAndTheDemoOnlyWithAHealth() {
+    func test_map_showsTheLogAndTheProbeOnly() {
         XCTAssertEqual(map().sources.map(\.text), ["Log", "Counter"])
-        XCTAssertEqual(map(health: [.demo: .finished]).sources.map(\.text), ["Log", "Counter", "Demo"])
+        XCTAssertEqual(map(health: [.trace: .finished]).sources.map(\.text), ["Log", "Counter"])
     }
 
     func test_map_showsEachHealthWithItsMarkToneTextAndStatus() {
@@ -51,11 +51,11 @@ final class PopoverHeaderPresenterTests: XCTestCase {
         let unreadable = SourceHealth.Problem.unreadableFile(name: "events.ndjson", reason: "No such file")
         let unknownFormat = SourceHealth.Problem.logFormatNotUnderstood
 
-        let sut = map(health: [.demo: .failed(unreadable), .probe: .running, .log: .degraded(unknownFormat)])
+        let sut = map(health: [.probe: .failed(unreadable), .log: .degraded(unknownFormat)])
 
         XCTAssertEqual(sut.problems, [
             SourceProblemViewModel(severity: .degraded, text: "Log degraded: \(unknownFormat.description(locale: locale))"),
-            SourceProblemViewModel(severity: .failed, text: "Demo failed: \(unreadable.description(locale: locale))"),
+            SourceProblemViewModel(severity: .failed, text: "Counter failed: \(unreadable.description(locale: locale))"),
         ])
     }
 
@@ -68,9 +68,9 @@ final class PopoverHeaderPresenterTests: XCTestCase {
     }
 
     func test_map_namesEachSourceInFullInItsStatus() {
-        let sut = map(health: [.log: .running, .probe: .running, .demo: .running])
+        let sut = map(health: [.log: .running, .probe: .running])
 
-        XCTAssertEqual(sut.sources.map(\.accessibilityLabel), ["Unified log (tier A): running", "Probe (tier C): running", "Demo replay: running"])
+        XCTAssertEqual(sut.sources.map(\.accessibilityLabel), ["Unified log (tier A): running", "Probe (tier C): running"])
     }
 
     func test_map_offersToPauseWhileTrackingAndToResumeWhilePaused() {

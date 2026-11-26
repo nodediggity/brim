@@ -43,29 +43,22 @@ public final class LiveModel {
     private let calendar: Calendar
     /// The model's time in milliseconds since 1970.
     private var nowMs: Double
-    private let makeDemo: @MainActor () -> any EventSource
     private var shownGlyph: MenuBarGlyph?
     /// The names the user gave sessions.
     private var names = SessionNames()
     private var started = false
     private var restoreStarted = false
-    private var demo: (any EventSource)?
     private var simulatorWatch: Task<Void, Never>?
     /// Each consumed source, kept alive here since nothing else need hold it, with its tasks: those reading its
     /// streams, and the one starting it.
     private var consumers: [ObjectIdentifier: (source: any EventSource, readers: [Task<Void, Never>], start: Task<Void, Never>)] = [:]
 
-    /// A demo was started and not stopped since. It stays running after its replay ends, until stopping removes its sessions.
-    public var isDemoRunning: Bool { demo != nil }
-
     /// - Parameters:
     ///   - history: keeps live events between launches; without one, nothing is kept.
     ///   - names: keeps the session names between launches; without one, they last until the app quits.
-    ///   - makeDemo: makes a demo source each time the demo starts; by default, a replay of the bundled session.
     ///   - storeFailed: told of every failure to read or write the history. The model carries on without what failed.
     public init(
         menuBar: MenuBarGlyphView, history: EventHistory? = nil, names: (any SessionNamesStore)? = nil, now: @escaping () -> Date = Date.init, calendar: Calendar = .current,
-        makeDemo: @escaping @MainActor () -> any EventSource = { DemoSource.bundled() },
         storeFailed: @escaping @MainActor (any Error) -> Void = { _ in }
     ) {
         self.menuBar = menuBar
@@ -85,7 +78,6 @@ public final class LiveModel {
         }
         self.now = now
         self.calendar = calendar
-        self.makeDemo = makeDemo
         nowMs = now().millisecondsSince1970
         lastRetention = now()
     }
@@ -100,9 +92,9 @@ public final class LiveModel {
         }
     }
 
-    /// Loads the session names saved within the retention window, shows the menu bar's glyph, and starts the demo when
-    /// asked. Only the first call does anything.
-    public func start(demo: Bool = false) {
+    /// Loads the session names saved within the retention window and shows the menu bar's glyph. Only the first call
+    /// does anything.
+    public func start() {
         guard !started else { return }
         started = true
         if let namesStore {
@@ -110,7 +102,6 @@ public final class LiveModel {
             names.prune(before: Retention.cutoff(days: retentionDays, before: now()))
         }
         refresh()
-        if demo { startDemo() }
     }
 
     /// Applies retention, then applies the history's last day of events without saving them again. The app calls it
@@ -127,35 +118,6 @@ public final class LiveModel {
         } catch {
             storeFailed(error)
         }
-    }
-
-    /// Replays the demo from the beginning, replacing a running demo and its sessions.
-    public func startDemo() {
-        stopDemo()
-        let demo = makeDemo()
-        self.demo = demo
-        consume(demo)
-        refresh()
-    }
-
-    /// Stops the demo, forgets its health and removes the sessions only it reported.
-    public func stopDemo() {
-        guard let demo else { return }
-        self.demo = nil
-        // Stop reading first, so nothing the stopped demo sent can come back; stop it only once it has started.
-        if let consumer = consumers.removeValue(forKey: ObjectIdentifier(demo)) {
-            consumer.readers.forEach { $0.cancel() }
-            Task {
-                await consumer.start.value
-                await demo.stop()
-            }
-        }
-        sourceHealth[.demo] = nil
-        aggregator.removeSessions { $0.sources == [.demo] }
-        if let selectedSession, aggregator.session(selectedSession) == nil {
-            self.selectedSession = nil
-        }
-        refresh()
     }
 
     public var isPaused: Bool { pausedAt != nil }

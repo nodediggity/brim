@@ -55,7 +55,7 @@ final class PopoverSnapshotTests: XCTestCase {
             host: HostModel(majorVersion: 27, minorVersion: 0, availability: .available), sourceHealth: [:], isPaused: isPaused, locale: locale))
         sut.banner.display(nil)
         sut.content.display(content)
-        sut.menuRows.display(PopoverMenuPresenter.map(isDemoRunning: false, latency: LatencyStatistics(), locale: locale))
+        sut.menuRows.display(PopoverMenuPresenter.map(latency: LatencyStatistics(), locale: locale))
         sut.fitContent()
         return sut
     }

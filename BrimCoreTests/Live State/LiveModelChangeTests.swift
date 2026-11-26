@@ -15,8 +15,6 @@ final class LiveModelChangeTests: XCTestCase {
             ("select", { $0.select(key) }),
             ("showEndedSessions", { $0.showEndedSessions() }),
             ("goBack", { $0.goBack() }),
-            ("startDemo", { $0.startDemo() }),
-            ("stopDemo", { $0.stopDemo() }),
         ]
         var changed = 0
         sut.onChange = { changed += 1 }
@@ -70,7 +68,7 @@ final class LiveModelChangeTests: XCTestCase {
 
     private func makeSUT(file: StaticString = #filePath, line: UInt = #line) -> LiveModel {
         let time = TimeSpy(now: Date(timeIntervalSince1970: nowMs / 1000))
-        let sut = LiveModel(menuBar: MenuBarGlyphViewSpy(), now: { time.now() }, makeDemo: { EventSourceSpy(kind: .demo) })
+        let sut = LiveModel(menuBar: MenuBarGlyphViewSpy(), now: { time.now() })
         trackForMemoryLeaks(sut, file: file, line: line)
         return sut
     }

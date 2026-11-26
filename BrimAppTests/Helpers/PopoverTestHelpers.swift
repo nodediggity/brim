@@ -35,13 +35,3 @@ func placeUnderTheMenuBar(_ statusItem: NSStatusItem) {
     guard let window = statusItem.button?.window, let visible = NSScreen.main?.visibleFrame else { return }
     window.setFrame(CGRect(x: visible.midX, y: visible.maxY, width: 40, height: 24), display: false)
 }
-
-/// A source that sends nothing.
-final class EventSourceStub: EventSource {
-    let kind = Event.SourceKind.demo
-    let events = AsyncStream<Event> { _ in }
-    let healthUpdates = AsyncStream<SourceHealth> { _ in }
-
-    func start() async {}
-    func stop() async {}
-}

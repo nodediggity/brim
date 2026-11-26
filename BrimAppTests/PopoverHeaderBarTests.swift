@@ -17,17 +17,17 @@ struct PopoverHeaderBarTests {
     @Test("Each source reads as one element with its full status") func sources() {
         let sut = PopoverHeaderBar()
 
-        sut.display(header(sourceHealth: [.log: .running, .demo: .reconnecting(attempt: 2)]))
+        sut.display(header(sourceHealth: [.log: .running, .probe: .reconnecting(attempt: 2)]))
 
         let labels = sut.sources.arrangedSubviews.map { $0.accessibilityLabel() }
-        #expect(labels == header(sourceHealth: [.log: .running, .demo: .reconnecting(attempt: 2)]).sources.map(\.accessibilityLabel))
+        #expect(labels == header(sourceHealth: [.log: .running, .probe: .reconnecting(attempt: 2)]).sources.map(\.accessibilityLabel))
         #expect(sut.sources.arrangedSubviews.allSatisfy { $0.isAccessibilityElement() })
     }
 
     @Test("A new header replaces the sources shown before") func replacedSources() {
         let sut = PopoverHeaderBar()
 
-        sut.display(header(sourceHealth: [.demo: .running]))
+        sut.display(header(sourceHealth: [.probe: .reconnecting(attempt: 1)]))
         sut.display(header())
 
         #expect(sut.sources.arrangedSubviews.count == header().sources.count)
@@ -71,7 +71,7 @@ struct PopoverHeaderBarTests {
     }
 
     @Test("With too many sources the host model gives way whole, and the sources keep their text") func hostModelGivesWay() {
-        let crowded = header(sourceHealth: [.log: .reconnecting(attempt: 1), .probe: .reconnecting(attempt: 1), .demo: .running])
+        let crowded = header(sourceHealth: [.log: .reconnecting(attempt: 1), .probe: .reconnecting(attempt: 1)])
 
         let sut = laidOut(crowded, width: 360)
 

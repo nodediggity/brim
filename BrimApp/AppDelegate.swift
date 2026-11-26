@@ -30,13 +30,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         configure(
             statusItem: NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength),
             dependencies: LiveComposer.dependencies(environment: environment, runner: runner))
-        start(environment: environment)
+        start()
     }
 
     /// Shows the live state, ticking every 5 seconds, watches the simulators, restores the history and then starts
-    /// the log source. `SIGNAL_DEMO=1` also starts the demo.
-    func start(environment: [String: String]) {
-        model?.start(demo: environment["SIGNAL_DEMO"] == "1")
+    /// the log source.
+    func start() {
+        model?.start()
         guard ticks == nil else { return }
         if let simulatorUpdates = dependencies.simulatorUpdates {
             model?.watchSimulators(simulatorUpdates())
@@ -65,8 +65,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func configure(
-        statusItem: NSStatusItem, makeDemo: @escaping @MainActor () -> any EventSource = { DemoSource.bundled() },
-        dependencies: LiveDependencies = LiveDependencies()
+        statusItem: NSStatusItem, dependencies: LiveDependencies = LiveDependencies()
     ) {
         NSApp.mainMenu = MainMenu.make()
 
@@ -79,7 +78,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         self.dependencies = dependencies
         let model = LiveModel(
             menuBar: StatusItemGlyphView(statusItem: statusItem), history: dependencies.history, names: dependencies.sessionNames,
-            makeDemo: makeDemo, storeFailed: dependencies.storeFailed)
+            storeFailed: dependencies.storeFailed)
         self.model = model
         panel = PopoverComposer.panel(model: model, dependencies: dependencies)
     }

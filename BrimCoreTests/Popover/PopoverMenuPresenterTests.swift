@@ -2,21 +2,11 @@ import BrimCore
 import XCTest
 
 final class PopoverMenuPresenterTests: XCTestCase {
-    func test_map_offersToStartTheDemoAndCantStopItWhileNoneRuns() {
-        let sut = map(isDemoRunning: false)
+    func test_map_namesTheRows() {
+        let sut = map()
 
         XCTAssertEqual(sut.debugTitle, "Debug")
-        XCTAssertEqual(sut.startDemoTitle, "Start Demo")
-        XCTAssertEqual(sut.stopDemoTitle, "Stop Demo")
-        XCTAssertFalse(sut.canStopDemo)
         XCTAssertEqual(sut.quitTitle, "Quit Brim")
-    }
-
-    func test_map_offersToRestartOrStopTheDemoWhileOneRuns() {
-        let sut = map(isDemoRunning: true)
-
-        XCTAssertEqual(sut.startDemoTitle, "Restart Demo")
-        XCTAssertTrue(sut.canStopDemo)
     }
 
     func test_map_saysThereIsNoLatencyBeforeTheFirstLiveEvent() {
@@ -39,7 +29,7 @@ final class PopoverMenuPresenterTests: XCTestCase {
 
     // MARK: - Helpers
 
-    private func map(isDemoRunning: Bool = false, latency: LatencyStatistics = LatencyStatistics()) -> PopoverMenuViewModel {
-        PopoverMenuPresenter.map(isDemoRunning: isDemoRunning, latency: latency, locale: Locale(identifier: "en_US"))
+    private func map(latency: LatencyStatistics = LatencyStatistics()) -> PopoverMenuViewModel {
+        PopoverMenuPresenter.map(latency: latency, locale: Locale(identifier: "en_US"))
     }
 }

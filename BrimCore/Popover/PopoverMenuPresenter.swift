@@ -1,15 +1,10 @@
 import Foundation
 
-/// Words the popover's menu rows from whether a demo runs and the latency of live events.
+/// Words the popover's menu rows from the latency of live events.
 public enum PopoverMenuPresenter {
-    public static func map(isDemoRunning: Bool, latency: LatencyStatistics, locale: Locale) -> PopoverMenuViewModel {
+    public static func map(latency: LatencyStatistics, locale: Locale) -> PopoverMenuViewModel {
         PopoverMenuViewModel(
             debugTitle: popoverLocalized("Debug", locale: locale),
-            startDemoTitle: isDemoRunning
-                ? popoverLocalized("Restart Demo", locale: locale)
-                : popoverLocalized("Start Demo", locale: locale),
-            stopDemoTitle: popoverLocalized("Stop Demo", locale: locale),
-            canStopDemo: isDemoRunning,
             latency: latencyLine(latency, locale: locale),
             quitTitle: popoverLocalized("Quit Brim", locale: locale))
     }

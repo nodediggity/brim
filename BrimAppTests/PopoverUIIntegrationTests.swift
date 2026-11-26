@@ -183,20 +183,6 @@ struct PopoverUIIntegrationTests {
         #expect(model.sessionFilter == nil)
     }
 
-    @Test("Debug's demo items start and stop the demo")
-    func debugStartsAndStopsTheDemo() throws {
-        let (_, popover, model, open, cleanup) = makeSUT()
-        defer { cleanup() }
-        try open()
-
-        popover.menuRows.debugMenu.performActionForItem(at: 0)
-        #expect(model.isDemoRunning)
-        #expect(popover.menuRows.debugMenu.items.first?.title == "Restart Demo")
-
-        popover.menuRows.debugMenu.performActionForItem(at: 1)
-        #expect(!model.isDemoRunning)
-    }
-
     @Test("The empty state's cards read the host model and hand their links to the system")
     func emptyStateActions() throws {
         let opened = Mutex<[String]>([])
@@ -220,7 +206,7 @@ struct PopoverUIIntegrationTests {
     private func makeSUT(dependencies: LiveDependencies = LiveDependencies()) -> (
         sut: MenuBarPanelController, popover: PopoverViewController, model: LiveModel, open: () throws -> Void, cleanup: () -> Void
     ) {
-        let model = LiveModel(menuBar: GlyphViewStub(), makeDemo: { EventSourceStub() })
+        let model = LiveModel(menuBar: GlyphViewStub())
         let sut = PopoverComposer.panel(model: model, dependencies: dependencies)
         let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         placeUnderTheMenuBar(statusItem)

@@ -27,8 +27,6 @@ enum PopoverComposer {
         popover.content.onBack = { [weak model] in model?.goBack() }
         popover.content.onFilter = { [weak model] in model?.filter($0) }
         popover.content.emptyStateActions = EmptyStateActions(openSettings: dependencies.openSettings, openSimulator: dependencies.openSimulator)
-        popover.menuRows.onStartDemo = { [weak model] in model?.startDemo() }
-        popover.menuRows.onStopDemo = { [weak model] in model?.stopDemo() }
         popover.menuRows.onQuit = { NSApp.terminate(nil) }
         panel.onEscape = { [weak model, weak panel] in
             if model?.goBack() != true { panel?.close() }
