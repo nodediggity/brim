@@ -88,6 +88,7 @@ public final class PopoverModel {
 
     /// Ends an edit whose session the screen no longer shows alone. Whoever changed the sessions tells of the change.
     public func sessionsChanged() {
+        guard navigation.renamingSession != nil else { return }
         navigation.endRenaming(unlessShowing: screen)
     }
 

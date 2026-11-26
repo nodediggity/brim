@@ -3,7 +3,7 @@ import Foundation
 
 @MainActor
 final class Tracking {
-    private(set) lazy var popover = PopoverModel(tracker: tracker, naming: naming, calendar: calendar) { [weak self] in self?.changed() }
+    private(set) lazy var popover = PopoverModel(tracker: tracker, naming: naming, calendar: calendar) { [weak self] in self?.present() }
     var onChange: (@MainActor () -> Void)?
 
     private let tracker: SessionTracker
@@ -85,6 +85,10 @@ final class Tracking {
 
     private func changed() {
         popover.sessionsChanged()
+        present()
+    }
+
+    private func present() {
         menuBar.present(sessions: tracker.shownSessions, isPaused: intake.isPaused, sourceHealth: intake.sourceHealth)
         onChange?()
     }
