@@ -1,4 +1,3 @@
-/// Shows the menu bar's glyph for the shown sessions, pause and the sources' health, telling the view only when it changes.
 @MainActor
 public final class MenuBarPresenter {
     private let view: any MenuBarGlyphView

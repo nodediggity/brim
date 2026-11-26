@@ -3,7 +3,7 @@ import Foundation
 /// The app's live state: folds events from its sources into sessions, keeps the time, and tells the menu bar what to show.
 @MainActor
 public final class LiveModel {
-    public private(set) var aggregator = SessionAggregator()
+    public var aggregator: SessionAggregator { tracker.aggregator }
     /// Each source's latest health; no entry means the source is off.
     public var sourceHealth: [Event.SourceKind: SourceHealth] { intake.sourceHealth }
     /// The events restored at launch, and the stored records that couldn't be read back.
@@ -13,7 +13,7 @@ public final class LiveModel {
     /// Told after every change to the model's state.
     public var onChange: (@MainActor () -> Void)?
     /// When the user paused; none while tracking.
-    public private(set) var pausedAt: Date?
+    public var pausedAt: Date? { tracker.pausedAt }
     /// How long live, stored events took from their timestamps to arriving.
     public var latency: LatencyStatistics { intake.latency }
     /// The simulators, as last listed.
@@ -29,6 +29,7 @@ public final class LiveModel {
     /// The session whose title is being edited: the one the screen shows alone.
     public var renamingSession: Session.Key? { navigation.renamingSession }
 
+    private let tracker: SessionTracker
     private let menuBar: MenuBarPresenter
     private let naming: SessionNaming
     private let recorder: EventRecorder
@@ -36,14 +37,12 @@ public final class LiveModel {
     private let now: () -> Date
     /// Decides where today starts, for the sessions that ended today.
     private let calendar: Calendar
-    /// The model's time in milliseconds since 1970.
-    private var nowMs: Double
     private var started = false
     private lazy var simulatorList = SimulatorList { [weak self] in self?.refresh() }
     private lazy var intake = EventIntake(
         now: now, isPaused: { [weak self] in self?.isPaused ?? false },
         apply: { [weak self] in
-            self?.fold($0)
+            self?.tracker.apply($0)
             self?.refresh()
         },
         record: { [weak recorder] in recorder?.save($0) }, healthChanged: { [weak self] in self?.refresh() })
@@ -61,7 +60,7 @@ public final class LiveModel {
         recorder = EventRecorder(history: history, now: now, failed: storeFailed)
         self.now = now
         self.calendar = calendar
-        nowMs = now().millisecondsSince1970
+        tracker = SessionTracker(now: now)
     }
 
     /// Loads the session names saved within the retention window and shows the menu bar's glyph. Only the first call
@@ -78,36 +77,30 @@ public final class LiveModel {
     public func restore() async {
         guard let stored = await recorder.restore(retentionDays: retentionDays) else { return }
         // The history has already applied the storage policy.
-        stored.events.forEach(fold)
+        stored.events.forEach(tracker.apply)
         restored = (stored.events.count, stored.unreadable)
         refresh()
     }
 
-    public var isPaused: Bool { pausedAt != nil }
+    public var isPaused: Bool { tracker.isPaused }
 
     /// While paused, every source's events are dropped, neither applied nor saved; health and the time still move on.
     public func setPaused(_ paused: Bool) {
-        guard paused != isPaused else { return }
-        pausedAt = paused ? now() : nil
+        guard tracker.setPaused(paused) else { return }
         refresh()
     }
 
     /// Applies an event that passes the storage policy, moving the time on when the event is later.
     public func apply(_ event: Event) {
         guard let event = policy.storable(event) else { return }
-        fold(event)
+        tracker.apply(event)
         refresh()
-    }
-
-    private func fold(_ event: Event) {
-        _ = aggregator.apply(event)
-        nowMs = max(nowMs, event.timestamp)
     }
 
     /// Sets the model's time to the clock's, even back from a later event's, so sessions go idle and ended ones stop lingering,
     /// and applies retention once a day. The app calls it every 5 seconds.
     public func tick() {
-        nowMs = now().millisecondsSince1970
+        tracker.tick()
         refresh()
         recorder.applyRetentionIfDue(days: retentionDays)
     }
@@ -131,18 +124,18 @@ public final class LiveModel {
     /// blank name clears it. Saves the names.
     public func rename(_ key: Session.Key, to name: String) {
         let key = aggregator.session(key)?.key ?? key
-        naming.rename(key, mergedKeys: aggregator.mergedKeys(into: key), to: name, at: nowMs)
+        naming.rename(key, mergedKeys: aggregator.mergedKeys(into: key), to: name, at: tracker.time)
         navigation.nameChanged(for: key)
         refresh()
     }
 
     /// The model's time in milliseconds since 1970: the clock's at the last tick, or a later event's.
-    public var time: Double { nowMs }
+    public var time: Double { tracker.time }
 
     /// What the popover shows at the model's time; only the user changes screens.
     public var screen: PopoverScreen {
-        let startOfDay = calendar.startOfDay(for: Date(timeIntervalSince1970: nowMs / 1000)).millisecondsSince1970
-        return navigation.screen(of: aggregator, now: nowMs, startOfDay: startOfDay)
+        let startOfDay = calendar.startOfDay(for: Date(timeIntervalSince1970: tracker.time / 1000)).millisecondsSince1970
+        return navigation.screen(of: aggregator, now: tracker.time, startOfDay: startOfDay)
     }
 
     public func select(_ key: Session.Key) {
@@ -189,7 +182,7 @@ public final class LiveModel {
     /// Presents the menu bar and tells the observer.
     private func refresh() {
         navigation.endRenaming(unlessShowing: screen)
-        menuBar.present(sessions: aggregator.shownSessions(now: nowMs), isPaused: isPaused, sourceHealth: sourceHealth)
+        menuBar.present(sessions: tracker.shownSessions, isPaused: isPaused, sourceHealth: sourceHealth)
         onChange?()
     }
 }
