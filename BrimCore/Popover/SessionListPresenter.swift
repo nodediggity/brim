@@ -104,7 +104,7 @@ public enum SessionListPresenter {
         let barLabel = SessionCardPresenter.contextAccessibilityLabel(fill: fill, level: level, locale: locale)
         return SessionListRowViewModel(
             key: session.key, title: title,
-            glyph: MenuBarGlyph(sessions: [session], budget: context.budget, isPaused: false, sourceProblem: false),
+            glyph: MenuBarPresenter.map(sessions: [session], budget: context.budget, isPaused: false, sourceProblem: false, locale: locale),
             bar: level == .exceeded ? .stripes : .fill(fill ?? 0), level: level,
             caption: caption.shown, captionToolTip: caption.exactness.map { TokenWording.toolTip(for: $0, locale: locale) },
             status: status, isHighlighted: isHighlighted, menu: SessionCardPresenter.menu(named: name != nil, locale: locale),

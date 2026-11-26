@@ -134,7 +134,7 @@ final class SessionListPresenterTests: XCTestCase {
 
         XCTAssertEqual(row, SessionListRowViewModel(
             key: session.key, title: "Session 2 · 10:40",
-            glyph: MenuBarGlyph(sessions: [session], budget: .default, isPaused: false, sourceProblem: false),
+            glyph: MenuBarPresenter.map(sessions: [session], budget: .default, isPaused: false, sourceProblem: false, locale: Locale(identifier: "en_GB")),
             bar: .fill(2618.0 / 4096), level: .warning, caption: "2,618 / 4,096 · 5 requests",
             captionToolTip: "Exact: reported by the Foundation Models framework.", status: .text("3m ago"), isHighlighted: false,
             menu: [SessionMenuItem(action: .rename, title: "Rename Session…")],

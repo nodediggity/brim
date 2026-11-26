@@ -34,6 +34,6 @@ final class StatusItemGlyphViewTests: XCTestCase {
     }
 
     private func makeGlyph(tokens: Int) -> MenuBarGlyph {
-        MenuBarGlyph(sessions: [makeSession(tokens: tokens)], budget: .default, isPaused: false, sourceProblem: false)
+        MenuBarPresenter.map(sessions: [makeSession(tokens: tokens)], budget: .default, isPaused: false, sourceProblem: false, locale: Locale(identifier: "en_GB"))
     }
 }

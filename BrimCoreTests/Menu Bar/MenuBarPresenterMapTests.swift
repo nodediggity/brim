@@ -1,7 +1,8 @@
 import BrimCore
+import Foundation
 import XCTest
 
-final class MenuBarGlyphTests: XCTestCase {
+final class MenuBarPresenterMapTests: XCTestCase {
     func test_style_withoutSessions_isIdle() {
         XCTAssertEqual(makeSUT(sessions: []).style, .idle)
     }
@@ -135,7 +136,7 @@ final class MenuBarGlyphTests: XCTestCase {
     private let ok = 1000, warning = 2600, critical = 3600, exceeded = 5000
 
     private func makeSUT(sessions: [Session], isPaused: Bool = false, sourceProblem: Bool = false) -> MenuBarGlyph {
-        MenuBarGlyph(sessions: sessions, budget: .default, isPaused: isPaused, sourceProblem: sourceProblem)
+        MenuBarPresenter.map(sessions: sessions, budget: .default, isPaused: isPaused, sourceProblem: sourceProblem, locale: Locale(identifier: "en_GB"))
     }
 
     private func label(_ session: Session) -> String {

@@ -41,7 +41,8 @@ final class MenuBarGlyphImageSnapshotTests: XCTestCase {
     private let exceeded: Int? = 5000
 
     private func makeGlyph(_ tokens: [Int?], isPaused: Bool = false, sourceProblem: Bool = false) -> MenuBarGlyph {
-        MenuBarGlyph(sessions: tokens.map(makeSession), budget: .default, isPaused: isPaused, sourceProblem: sourceProblem)
+        MenuBarPresenter.map(
+            sessions: tokens.map(makeSession), budget: .default, isPaused: isPaused, sourceProblem: sourceProblem, locale: Locale(identifier: "en_GB"))
     }
 
     /// Compares the glyph's light and dark snapshots with the stored ones, or records them when `record` is set.

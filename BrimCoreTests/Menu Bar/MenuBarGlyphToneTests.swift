@@ -1,4 +1,5 @@
 import BrimCore
+import Foundation
 import XCTest
 
 final class MenuBarGlyphToneTests: XCTestCase {
@@ -59,8 +60,9 @@ final class MenuBarGlyphToneTests: XCTestCase {
     private let unknown: Int? = nil, ok: Int? = 1000, warning: Int? = 2600, critical: Int? = 3600, exceeded: Int? = 5000
 
     private func makeSUT(_ tokens: [Int?], isPaused: Bool = false) -> MenuBarGlyph {
-        MenuBarGlyph(
-            sessions: tokens.map { makeMeasuredSession(tokens: $0) }, budget: .default, isPaused: isPaused, sourceProblem: false)
+        MenuBarPresenter.map(
+            sessions: tokens.map { makeMeasuredSession(tokens: $0) }, budget: .default, isPaused: isPaused, sourceProblem: false,
+            locale: Locale(identifier: "en_GB"))
     }
 
     private func rowTones(_ glyph: MenuBarGlyph) -> [MenuBarGlyph.Tone] {
