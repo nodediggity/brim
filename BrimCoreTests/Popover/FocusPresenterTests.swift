@@ -77,8 +77,7 @@ final class FocusPresenterTests: XCTestCase {
     }
 
     func test_overflow_adviceLeavesOutTheInstructions() throws {
-        var session = makeSession(requests: [completed(1, total: 2900)], overflow: Session.Overflow(timestamp: nowMs))
-        session.instructionsTokens = 400
+        let session = makeSession(requests: [completed(1, total: 2900)], instructionsTokens: 400, overflow: Session.Overflow(timestamp: nowMs))
 
         XCTAssertEqual(try XCTUnwrap(overflowCard(map(session))?.advice?.text), "Earlier turns are 61% of the window. Try:")
     }
@@ -201,13 +200,14 @@ final class FocusPresenterTests: XCTestCase {
     }
 
     private func makeSession(
-        contextTokens: Int? = nil, lastActivity: Double? = nil, requests: [Session.Request] = [], overflow: Session.Overflow? = nil
+        contextTokens: Int? = nil, lastActivity: Double? = nil, requests: [Session.Request] = [], instructionsTokens: Int? = nil,
+        overflow: Session.Overflow? = nil
     ) -> Session {
-        var session = Session(
-            key: Session.Key(pid: 100, session: "s1"), process: "RecipeRemix", contextSize: 4096, isImplicit: false, startedAt: nowMs - 60_000,
-            lastActivity: lastActivity ?? nowMs, requests: requests, overflow: overflow)
-        session.context = contextTokens.map { Session.Context(tokens: $0, exactness: .exact, basis: .request, timestamp: nowMs) }
-        return session
+        Session(
+            key: Session.Key(pid: 100, session: "s1"), process: "RecipeRemix", contextSize: 4096, instructionsTokens: instructionsTokens, isImplicit: false,
+            startedAt: nowMs - 60_000,
+            lastActivity: lastActivity ?? nowMs, requests: requests,
+            context: contextTokens.map { Session.Context(tokens: $0, exactness: .exact, basis: .request, timestamp: nowMs) }, overflow: overflow)
     }
 
     /// Output 300 and cached 12, so the input is the total less 300.

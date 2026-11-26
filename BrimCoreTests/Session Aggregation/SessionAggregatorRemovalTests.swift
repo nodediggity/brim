@@ -48,17 +48,17 @@ final class SessionAggregatorRemovalTests: XCTestCase {
             makeEvent(makeRequestCompleted(first.session, "r2"), origin: Event.Origin(pid: 100), timestamp: 20),
             makeEvent(makeRequestCompleted(second.session, "r3", text: text), origin: Event.Origin(pid: 200), timestamp: 30),
         ])
-        let expected = sut.sessionsByRecentActivity.map { session in
-            var session = session
-            for index in session.requests.indices {
-                session.requests[index].text = nil
-            }
-            return session
-        }
+        let keys = sut.sessionsByRecentActivity.map(\.key)
+        let expected = sut.sessionsByRecentActivity.map { $0.requests.map { request in
+            var request = request
+            request.text = nil
+            return request
+        } }
 
         sut.removeCapturedText()
 
-        XCTAssertEqual(sut.sessionsByRecentActivity, expected)
+        XCTAssertEqual(sut.sessionsByRecentActivity.map(\.key), keys)
+        XCTAssertEqual(sut.sessionsByRecentActivity.map(\.requests), expected)
         XCTAssertEqual(sut.sessionsByRecentActivity.flatMap(\.requests).map(\.isCompleted), [true, true, true])
     }
 

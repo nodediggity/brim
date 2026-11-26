@@ -185,8 +185,7 @@ final class SessionListPresenterTests: XCTestCase {
     }
 
     func test_row_statusIsRespondingEndedOrTheTimeSince() {
-        var responding = makeSession("a", requests: 1)
-        responding.requests[0].completedAt = nil
+        let responding = makeSession("a", requests: 1, responding: true)
         let ended = makeSession("b", lastActivity: nowMs - 180_000, endedAt: nowMs - 180_000)
         let idle = makeSession("c", lastActivity: nowMs - 900_000)
 
@@ -269,15 +268,13 @@ final class SessionListPresenterTests: XCTestCase {
     }
 
     private func makeSession(
-        _ id: SessionID, udid: String? = nil, pid: Int = 100, bundleID: String? = nil, process: String? = "RecipeRemix", tokens: Int? = nil, requests: Int = 0,
+        _ id: SessionID, udid: String? = nil, pid: Int = 100, bundleID: String? = nil, process: String? = "RecipeRemix", tokens: Int? = nil, requests: Int = 0, responding: Bool = false,
         lastActivity: Double? = nil, endedAt: Double? = nil, overflow: Session.Overflow? = nil
     ) -> Session {
-        var session = Session(
+        Session(
             key: Session.Key(udid: udid, pid: pid, session: id), bundleID: bundleID, process: process, contextSize: 4096, isImplicit: false,
             startedAt: tenFortyMs, lastActivity: lastActivity ?? nowMs, endedAt: endedAt,
-            requests: (0..<requests).map { Session.Request(id: RequestID(rawValue: "r\($0)"), startedAt: nowMs - 5000 + Double($0), completedAt: nowMs - 4000) },
-            overflow: overflow)
-        session.context = tokens.map { Session.Context(tokens: $0, exactness: .exact, basis: .request, timestamp: nowMs) }
-        return session
+            requests: (0..<requests).map { Session.Request(id: RequestID(rawValue: "r\($0)"), startedAt: nowMs - 5000 + Double($0), completedAt: responding ? nil : nowMs - 4000) },
+            context: tokens.map { Session.Context(tokens: $0, exactness: .exact, basis: .request, timestamp: nowMs) }, overflow: overflow)
     }
 }

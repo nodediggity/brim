@@ -15,34 +15,34 @@ public struct Session: Sendable, Hashable {
         }
     }
 
-    public var key: Key
-    public var bundleID: String?
+    public internal(set) var key: Key
+    public internal(set) var bundleID: String?
     /// The executable's name.
-    public var process: String?
+    public internal(set) var process: String?
     /// Every kind of source that reported an event for the session.
-    public var sources: Set<Event.SourceKind>
-    public var model: String?
+    public internal(set) var sources: Set<Event.SourceKind>
+    public internal(set) var model: String?
     /// The context window size in tokens.
-    public var contextSize: Int?
-    public var toolCount: Int?
-    public var instructionsTokens: Int?
-    public var toolDefinitionsTokens: Int?
+    public internal(set) var contextSize: Int?
+    public internal(set) var toolCount: Int?
+    public internal(set) var instructionsTokens: Int?
+    public internal(set) var toolDefinitionsTokens: Int?
     /// What a structured response's schema adds to a prompt.
-    public var outputFormatTokens: Int?
+    public internal(set) var outputFormatTokens: Int?
     /// A setup measurement arrived, so a setup part without a value is zero rather than unknown.
-    public var setupMeasured: Bool
+    public internal(set) var setupMeasured: Bool
     /// Created by an event other than `session.started`, and no `session.started` has arrived since.
-    public var isImplicit: Bool
+    public internal(set) var isImplicit: Bool
     /// In milliseconds since the Unix epoch, like every time here.
-    public var startedAt: Double
+    public internal(set) var startedAt: Double
     /// The latest event time applied to the session. Never moves back.
-    public var lastActivity: Double
-    public var endedAt: Double?
-    public var requests: [Request]
+    public internal(set) var lastActivity: Double
+    public internal(set) var endedAt: Double?
+    public internal(set) var requests: [Request]
     /// The newest measurement of the context, whatever its exactness.
-    public var context: Context?
+    public internal(set) var context: Context?
     /// The latest overflow. Never cleared: a session that overflowed stays overflowed.
-    public var overflow: Overflow?
+    public internal(set) var overflow: Overflow?
     /// Another source's id for a request, to the id the request is stored under.
     public internal(set) var requestAliases: [RequestID: RequestID] = [:]
 

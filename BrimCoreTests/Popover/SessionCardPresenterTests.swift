@@ -192,9 +192,7 @@ final class SessionCardPresenterTests: XCTestCase {
     }
 
     func test_legend_labelsEverySetupPart() throws {
-        var session = makeMeasuredSession()
-        session.toolDefinitionsTokens = 200
-        session.outputFormatTokens = 100
+        let session = makeMeasuredSession(toolDefinitionsTokens: 200, outputFormatTokens: 100)
 
         let legend = try XCTUnwrap(map(session).legend)
 
@@ -202,8 +200,7 @@ final class SessionCardPresenterTests: XCTestCase {
     }
 
     func test_legend_withoutSetupPartsHasNoNote() throws {
-        var session = makeMeasuredSession()
-        session.instructionsTokens = nil
+        let session = makeMeasuredSession(instructionsTokens: nil)
 
         let legend = try XCTUnwrap(map(session).legend)
 
@@ -236,22 +233,27 @@ final class SessionCardPresenterTests: XCTestCase {
 
     private func makeSession(
         udid: String? = nil, bundleID: String? = nil, process: String? = "RecipeRemix", contextSize: Int? = nil, lastActivity: Double? = nil,
-        endedAt: Double? = nil, requests: [Session.Request] = []
+        endedAt: Double? = nil, requests: [Session.Request] = [], instructionsTokens: Int? = nil, toolDefinitionsTokens: Int? = nil,
+        outputFormatTokens: Int? = nil, context: Session.Context? = nil,
+        overflow: Session.Overflow? = nil
     ) -> Session {
         Session(
             key: Session.Key(udid: udid, pid: 100, session: "s1"), bundleID: bundleID, process: process, contextSize: contextSize,
-            isImplicit: false, startedAt: tenFortyMs, lastActivity: lastActivity ?? nowMs, endedAt: endedAt, requests: requests)
+            instructionsTokens: instructionsTokens, toolDefinitionsTokens: toolDefinitionsTokens, outputFormatTokens: outputFormatTokens,
+            isImplicit: false, startedAt: tenFortyMs, lastActivity: lastActivity ?? nowMs,
+            endedAt: endedAt, requests: requests, context: context, overflow: overflow)
     }
 
     /// 2,618 of 4,096 tokens: 400 of instructions, and a last response of 300.
-    private func makeMeasuredSession(tokens: Int = 2618, exactness: Event.Exactness = .exact, overflow: Session.Overflow? = nil) -> Session {
+    private func makeMeasuredSession(
+        tokens: Int = 2618, exactness: Event.Exactness = .exact, overflow: Session.Overflow? = nil, instructionsTokens: Int? = 400,
+        toolDefinitionsTokens: Int? = nil, outputFormatTokens: Int? = nil
+    ) -> Session {
         let usage = Event.TokenUsage(input: tokens - 300, output: 300, total: tokens, exactness: exactness)
-        var session = makeSession(contextSize: 4096, requests: [
-            Session.Request(id: "r1", startedAt: nowMs - 2000, completedAt: nowMs - 1000, usage: usage),
-        ])
-        session.instructionsTokens = 400
-        session.context = Session.Context(tokens: tokens, exactness: exactness, basis: .request, timestamp: nowMs - 1000)
-        session.overflow = overflow
-        return session
+        return makeSession(
+            contextSize: 4096, requests: [Session.Request(id: "r1", startedAt: nowMs - 2000, completedAt: nowMs - 1000, usage: usage)],
+            instructionsTokens: instructionsTokens, toolDefinitionsTokens: toolDefinitionsTokens, outputFormatTokens: outputFormatTokens,
+            context: Session.Context(tokens: tokens, exactness: exactness, basis: .request, timestamp: nowMs - 1000),
+            overflow: overflow)
     }
 }
