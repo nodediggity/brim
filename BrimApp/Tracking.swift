@@ -32,8 +32,6 @@ final class Tracking {
         self.calendar = calendar
     }
 
-    var isPaused: Bool { intake.isPaused }
-
     var restored: (events: Int, unreadable: Int) { recorder.restored }
 
     var popoverState: PopoverState {
@@ -77,7 +75,7 @@ final class Tracking {
     }
 
     func togglePause() {
-        setPaused(!isPaused)
+        setPaused(!intake.isPaused)
     }
 
     func apply(_ event: Event) {

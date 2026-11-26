@@ -3,7 +3,6 @@ import Cocoa
 import FoundationModels
 import os
 
-/// Builds the app's dependencies from the system's.
 enum AppComposer {
     static func dependencies(environment: [String: String], runner: ProcessRunner) -> AppDependencies {
         let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "Brim", category: "ingest")

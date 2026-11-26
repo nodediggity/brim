@@ -16,7 +16,7 @@ final class SessionTrackerTests: XCTestCase {
 
         sut.apply(makeEvent(makeRequestCompleted("s1", "r1", text: .init(prompt: "kept")), timestamp: nowMs))
 
-        XCTAssertEqual(sut.aggregator.mostRecentlyActive?.requests.first?.text?.prompt, "kept")
+        XCTAssertEqual(sut.aggregator.sessionsByRecentActivity.first?.requests.first?.text?.prompt, "kept")
     }
 
     func test_apply_movesTheTimeOnOnlyToALaterEvent() {

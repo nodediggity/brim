@@ -64,15 +64,6 @@ public struct SessionAggregator: Sendable {
         entries.values.sorted { $0.recency > $1.recency }.map(\.session)
     }
 
-    public var mostRecentlyActive: Session? {
-        mostRecentEntry()?.session
-    }
-
-    /// In recent-activity order.
-    public func activeSessions(now: Double, idleTimeout: Double = Session.idleTimeoutMs) -> [Session] {
-        sessionsByRecentActivity.filter { $0.isActive(now: now, idleTimeout: idleTimeout) }
-    }
-
     public func shownSessions(now: Double, idleTimeout: Double = Session.idleTimeoutMs, linger: Double = Session.endedLingerMs) -> [Session] {
         sessionsByRecentActivity.shown(now: now, idleTimeout: idleTimeout, linger: linger)
     }

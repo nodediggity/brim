@@ -81,15 +81,15 @@ struct PopoverUIIntegrationTests {
         try open()
 
         popover.header.pauseButton.performClick(nil)
-        #expect(tracking.isPaused)
+        #expect(tracking.popoverState.pausedAt != nil)
         popover.header.pauseButton.performClick(nil)
-        #expect(!tracking.isPaused)
+        #expect(tracking.popoverState.pausedAt == nil)
 
         popover.header.pauseButton.performClick(nil)
         #expect(!popover.banner.isHidden)
 
         popover.banner.resume.performClick(nil)
-        #expect(!tracking.isPaused)
+        #expect(tracking.popoverState.pausedAt == nil)
         #expect(popover.banner.isHidden)
     }
 

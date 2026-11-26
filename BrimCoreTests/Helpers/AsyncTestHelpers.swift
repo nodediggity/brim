@@ -5,17 +5,9 @@ import XCTest
 @MainActor
 final class MenuBarGlyphViewSpy: MenuBarGlyphView {
     private(set) var glyphs: [MenuBarGlyph] = []
-    /// Every glyph displayed, as it is displayed.
-    let displays: AsyncStream<MenuBarGlyph>
-    private let continuation: AsyncStream<MenuBarGlyph>.Continuation
-
-    init() {
-        (displays, continuation) = AsyncStream.makeStream()
-    }
 
     func display(_ glyph: MenuBarGlyph) {
         glyphs.append(glyph)
-        continuation.yield(glyph)
     }
 }
 

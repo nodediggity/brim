@@ -10,7 +10,6 @@ final class SessionAggregatorSelectionTests: XCTestCase {
         ])
 
         XCTAssertEqual(sut.sessionsByRecentActivity.map(\.key), [second, otherProcess, first])
-        XCTAssertEqual(sut.mostRecentlyActive?.key, second)
     }
 
     func test_sessionsByRecentActivity_onATiePutsTheSessionWhoseLatestActivityArrivedLastFirst() {
@@ -25,15 +24,13 @@ final class SessionAggregatorSelectionTests: XCTestCase {
 
         _ = sut.apply(touch(second, at: 20))
         XCTAssertEqual(sut.sessionsByRecentActivity.map(\.key), [second, first])
-        XCTAssertEqual(sut.mostRecentlyActive?.key, second)
     }
 
-    func test_mostRecentlyActive_isNoneWithoutSessions() {
-        XCTAssertNil(SessionAggregator().mostRecentlyActive)
+    func test_sessionsByRecentActivity_isEmptyWithoutSessions() {
         XCTAssertEqual(SessionAggregator().sessionsByRecentActivity, [])
     }
 
-    func test_activeSessions_areTheSessionsNotEndedAndActiveWithinTenMinutesInRecentActivityOrder() {
+    func test_isActive_whileNotEndedAndActiveWithinTenMinutes() {
         let sut = makeAggregator(applying: [
             touch(first, at: 1_000),
             touch(otherProcess, at: 2_000),
@@ -42,17 +39,17 @@ final class SessionAggregatorSelectionTests: XCTestCase {
         ])
 
         XCTAssertEqual(Session.idleTimeoutMs, 600_000)
-        XCTAssertEqual(sut.activeSessions(now: 3_000).map(\.key), [otherProcess, first])
-        XCTAssertEqual(sut.activeSessions(now: 601_000).map(\.key), [otherProcess, first], "exactly ten minutes")
-        XCTAssertEqual(sut.activeSessions(now: 601_001).map(\.key), [otherProcess])
-        XCTAssertEqual(sut.activeSessions(now: 602_001).map(\.key), [])
+        XCTAssertEqual(active(in: sut, now: 3_000), [otherProcess, first])
+        XCTAssertEqual(active(in: sut, now: 601_000), [otherProcess, first], "exactly ten minutes")
+        XCTAssertEqual(active(in: sut, now: 601_001), [otherProcess])
+        XCTAssertEqual(active(in: sut, now: 602_001), [])
     }
 
-    func test_activeSessions_useTheCallersIdleTimeout() {
+    func test_isActive_usesTheCallersIdleTimeout() {
         let sut = makeAggregator(applying: [touch(first, at: 1_000)])
 
-        XCTAssertEqual(sut.activeSessions(now: 1_500, idleTimeout: 500).map(\.key), [first])
-        XCTAssertEqual(sut.activeSessions(now: 1_501, idleTimeout: 500).map(\.key), [])
+        XCTAssertEqual(active(in: sut, now: 1_500, idleTimeout: 500), [first])
+        XCTAssertEqual(active(in: sut, now: 1_501, idleTimeout: 500), [])
     }
 
     func test_shownSessions_withNoneActiveLingerOnTheMostRecentlyActiveSessionForUnderEightSecondsAfterItEnded() {
@@ -62,7 +59,7 @@ final class SessionAggregatorSelectionTests: XCTestCase {
         ])
 
         XCTAssertEqual(Session.endedLingerMs, 8_000)
-        XCTAssertEqual(sut.activeSessions(now: 2_000).map(\.key), [])
+        XCTAssertEqual(active(in: sut, now: 2_000), [])
         XCTAssertEqual(sut.shownSessions(now: 2_000).map(\.key), [first])
         XCTAssertEqual(sut.shownSessions(now: 8_999).map(\.key), [first])
         XCTAssertEqual(sut.shownSessions(now: 9_000).map(\.key), [], "exactly eight seconds")
@@ -116,6 +113,10 @@ final class SessionAggregatorSelectionTests: XCTestCase {
     }
 
     // MARK: - Helpers
+
+    private func active(in aggregator: SessionAggregator, now: Double, idleTimeout: Double = Session.idleTimeoutMs) -> [Session.Key] {
+        aggregator.sessionsByRecentActivity.filter { $0.isActive(now: now, idleTimeout: idleTimeout) }.map(\.key)
+    }
 
     private let first = Session.Key(pid: 100, session: "100-1")
     private let second = Session.Key(pid: 100, session: "100-2")
