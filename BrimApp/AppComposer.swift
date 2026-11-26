@@ -11,9 +11,11 @@ enum AppComposer {
             logger.error("Event store failed: \(String(describing: error), privacy: .public)")
         }
         let monitor = SimulatorMonitor(list: SimulatorMonitor.automatic(runner: runner))
+        let policy = StoragePolicy()
         return AppDependencies(
-            history: makeHistory(at: eventStoreURL(environment: environment), storeFailed: storeFailed),
+            history: makeHistory(at: eventStoreURL(environment: environment), policy: policy, storeFailed: storeFailed),
             sessionNames: UserDefaultsSessionNamesStore(),
+            storagePolicy: policy,
             storeFailed: storeFailed,
             makeLogSource: logSourceFactory(environment: environment, runner: runner, monitor: monitor),
             readHostContextSize: { await readHostContextSize() },
@@ -26,7 +28,7 @@ enum AppComposer {
     static func tracking(statusItem: NSStatusItem, dependencies: AppDependencies) -> Tracking {
         Tracking(
             menuBar: StatusItemGlyphView(statusItem: statusItem), history: dependencies.history, names: dependencies.sessionNames,
-            storeFailed: dependencies.storeFailed)
+            policy: dependencies.storagePolicy, storeFailed: dependencies.storeFailed)
     }
 
     /// `SIGNAL_EVENTS_DIR` moves the store for development and test runs. A relative path is taken from the home
@@ -38,9 +40,9 @@ enum AppComposer {
     }
 
     /// Without a store, Brim runs on and keeps nothing.
-    private static func makeHistory(at storeURL: URL, storeFailed: @MainActor (any Error) -> Void) -> EventHistory? {
+    private static func makeHistory(at storeURL: URL, policy: StoragePolicy, storeFailed: @MainActor (any Error) -> Void) -> EventHistory? {
         do {
-            return EventHistory(store: try CoreDataEventStore(storeURL: storeURL))
+            return EventHistory(store: try CoreDataEventStore(storeURL: storeURL), policy: policy)
         } catch {
             storeFailed(error)
             return nil

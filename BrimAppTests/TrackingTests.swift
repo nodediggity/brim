@@ -20,6 +20,17 @@ struct TrackingTests {
         #expect(sut.popoverState.latency.count == 1)
     }
 
+    @Test("A source's events are shown as the given storage policy allows")
+    func sourceEventsFollowThePolicy() async {
+        let (sut, _, _, _) = makeSUT(policy: StoragePolicy(captureText: true))
+        let source = SourceSpy()
+        sut.intake.consume(source)
+
+        source.send(event(.requestCompleted(.init(session: "s1", request: "r1", text: .init(prompt: "Hi")))))
+
+        #expect(await eventually { sut.tracker.aggregator.mostRecentlyActive?.requests.first?.text?.prompt == "Hi" })
+    }
+
     @Test("While paused, a source's events are dropped and the menu bar shows the pause")
     func pauseDropsEvents() async throws {
         let (sut, store, glyphs, _) = makeSUT()
@@ -143,13 +154,13 @@ struct TrackingTests {
         Event(timestamp: timestamp ?? nowMs, source: source, origin: origin, payload: payload)
     }
 
-    private func makeSUT(names: NamesStoreStub? = nil) -> (Tracking, StoreSpy, GlyphViewSpy, Clock) {
+    private func makeSUT(names: NamesStoreStub? = nil, policy: StoragePolicy = StoragePolicy()) -> (Tracking, StoreSpy, GlyphViewSpy, Clock) {
         let names = names ?? NamesStoreStub()
         let clock = Clock(now: Date(timeIntervalSince1970: nowMs / 1000))
         let store = StoreSpy()
         let glyphs = GlyphViewSpy()
         let sut = Tracking(
-            menuBar: glyphs, history: EventHistory(store: store, now: { clock.now }), names: names, now: { clock.now }, storeFailed: { _ in })
+            menuBar: glyphs, history: EventHistory(store: store, now: { clock.now }), names: names, policy: policy, now: { clock.now }, storeFailed: { _ in })
         return (sut, store, glyphs, clock)
     }
 

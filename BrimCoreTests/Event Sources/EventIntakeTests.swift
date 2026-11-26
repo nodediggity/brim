@@ -30,6 +30,16 @@ final class EventIntakeTests: XCTestCase {
         XCTAssertEqual(output.applied, [requestWithoutText()])
     }
 
+    func test_consume_appliesTheEventsAsTheGivenPolicyAllows() async {
+        let (sut, output) = makeSUT(policy: StoragePolicy(captureText: true))
+        let source = EventSourceSpy()
+        sut.consume(source)
+
+        source.send(requestWithText())
+
+        await assertEventually { output.applied == [requestWithText()] }
+    }
+
     func test_consume_dropsTheEventsThePolicyDrops() async {
         let (sut, output) = makeSUT()
         let source = EventSourceSpy(kind: .log)
@@ -117,11 +127,11 @@ final class EventIntakeTests: XCTestCase {
 
     private let nowMs: Double = 1_800_000_000_000
 
-    private func makeSUT(file: StaticString = #filePath, line: UInt = #line) -> (sut: EventIntake, output: OutputSpy) {
+    private func makeSUT(policy: StoragePolicy = StoragePolicy(), file: StaticString = #filePath, line: UInt = #line) -> (sut: EventIntake, output: OutputSpy) {
         let time = TimeSpy(now: Date(timeIntervalSince1970: nowMs / 1000))
         let output = OutputSpy()
         let sut = EventIntake(
-            now: { time.now() }, isPaused: { output.isPaused }, apply: output.apply, record: output.record, healthChanged: output.healthChanged)
+            policy: policy, now: { time.now() }, isPaused: { output.isPaused }, apply: output.apply, record: output.record, healthChanged: output.healthChanged)
         trackForMemoryLeaks(sut, file: file, line: line)
         trackForMemoryLeaks(output, file: file, line: line)
         return (sut, output)

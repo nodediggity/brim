@@ -10,15 +10,16 @@ public final class EventIntake {
     private let apply: @MainActor (Event) -> Void
     private let record: @MainActor (Event) -> Void
     private let healthChanged: @MainActor () -> Void
-    private let policy = StoragePolicy()
+    private let policy: StoragePolicy
     /// Nothing else holds the sources.
     private var consumed: [(source: any EventSource, tasks: [Task<Void, Never>])] = []
 
-    /// `record` gets each event as it arrived, since the history applies its own policy.
+    /// `record` gets each event as it arrived, since the history applies the policy itself.
     public init(
-        now: @escaping () -> Date = Date.init, isPaused: @escaping @MainActor () -> Bool, apply: @escaping @MainActor (Event) -> Void,
+        policy: StoragePolicy = StoragePolicy(), now: @escaping () -> Date = Date.init, isPaused: @escaping @MainActor () -> Bool, apply: @escaping @MainActor (Event) -> Void,
         record: @escaping @MainActor (Event) -> Void, healthChanged: @escaping @MainActor () -> Void
     ) {
+        self.policy = policy
         self.now = now
         self.isPaused = isPaused
         self.apply = apply

@@ -8,7 +8,7 @@ final class Tracking {
     private(set) lazy var popover = PopoverModel(tracker: tracker, naming: naming, calendar: calendar) { [weak self] in self?.changed() }
     private(set) lazy var simulators = SimulatorList { [weak self] in self?.changed() }
     private(set) lazy var intake = EventIntake(
-        now: now, isPaused: { [weak tracker] in tracker?.isPaused ?? false }, apply: { [weak self] in self?.apply($0) },
+        policy: policy, now: now, isPaused: { [weak tracker] in tracker?.isPaused ?? false }, apply: { [weak self] in self?.apply($0) },
         record: { [weak recorder] in recorder?.save($0) }, healthChanged: { [weak self] in self?.changed() })
     var onChange: (@MainActor () -> Void)?
 
@@ -17,15 +17,18 @@ final class Tracking {
     private let now: () -> Date
     private let calendar: Calendar
     private let retentionDays = 7
+    private let policy: StoragePolicy
 
     init(
-        menuBar: any MenuBarGlyphView, history: EventHistory?, names: (any SessionNamesStore)?, now: @escaping () -> Date = Date.init,
+        menuBar: any MenuBarGlyphView, history: EventHistory?, names: (any SessionNamesStore)?, policy: StoragePolicy = StoragePolicy(),
+        now: @escaping () -> Date = Date.init,
         calendar: Calendar = .current, storeFailed: @escaping @MainActor (any Error) -> Void
     ) {
         tracker = SessionTracker(now: now)
         recorder = EventRecorder(history: history, now: now, failed: storeFailed)
         naming = SessionNaming(store: names)
         self.menuBar = MenuBarPresenter(view: menuBar)
+        self.policy = policy
         self.now = now
         self.calendar = calendar
     }
