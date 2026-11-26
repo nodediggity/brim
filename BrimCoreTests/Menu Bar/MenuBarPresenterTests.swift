@@ -31,6 +31,23 @@ final class MenuBarPresenterTests: XCTestCase {
         XCTAssertEqual(view.glyphs.count, 1)
     }
 
+    func test_present_displaysAgainWhenAnythingTheGlyphShowsChanges() {
+        let (sut, view) = makeSUT()
+        let notes = makeMeasuredSession(process: "Notes", tokens: 1_000)
+        let changes: [(String, [Session], Bool, [Event.SourceKind: SourceHealth])] = [
+            ("first", [notes], false, [:]),
+            ("fill", [makeMeasuredSession(process: "Notes", tokens: 1_001)], false, [:]),
+            ("app", [makeMeasuredSession(process: "Maps", tokens: 1_001)], false, [:]),
+            ("source problem", [makeMeasuredSession(process: "Maps", tokens: 1_001)], false, [.log: .reconnecting(attempt: 1)]),
+            ("pause", [makeMeasuredSession(process: "Maps", tokens: 1_001)], true, [.log: .reconnecting(attempt: 1)]),
+        ]
+
+        for (index, (name, sessions, isPaused, health)) in changes.enumerated() {
+            sut.present(sessions: sessions, isPaused: isPaused, sourceHealth: health)
+            XCTAssertEqual(view.glyphs.count, index + 1, "Expected the \(name) shown")
+        }
+    }
+
     func test_present_marksASourceProblemFromAnySource() {
         let problems: [SourceHealth] = [.reconnecting(attempt: 1), .degraded(.undecodableLines(count: 1, firstLine: 3)), .failed(.unreadableFile(name: "f", reason: "r"))]
         for kind in [Event.SourceKind.probe, .log, .trace] {

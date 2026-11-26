@@ -5,7 +5,7 @@ public final class MenuBarPresenter {
     private let view: any MenuBarGlyphView
     private let budget: ContextBudget
     private let locale: Locale
-    private var shown: MenuBarGlyph?
+    private var shown: Inputs?
 
     public init(view: any MenuBarGlyphView, budget: ContextBudget = .default, locale: Locale = .current) {
         self.view = view
@@ -14,26 +14,29 @@ public final class MenuBarPresenter {
     }
 
     public func present(sessions: [Session], isPaused: Bool, sourceHealth: [Event.SourceKind: SourceHealth]) {
-        let glyph = Self.map(
+        let inputs = Inputs(
             sessions: sessions, budget: budget, isPaused: isPaused, sourceProblem: sourceHealth.values.contains(where: \.needsAttention),
             locale: locale)
-        guard glyph != shown else { return }
-        shown = glyph
-        view.display(glyph)
+        guard inputs != shown else { return }
+        shown = inputs
+        view.display(Self.glyph(for: inputs, locale: locale))
     }
 
     /// - Parameter sessions: the shown sessions, most recently active first.
     public nonisolated static func map(
         sessions: [Session], budget: ContextBudget, isPaused: Bool, sourceProblem: Bool, locale: Locale
     ) -> MenuBarGlyph {
-        let readings = sessions.prefix(isPaused ? 1 : 2).map { Reading($0, budget: budget, locale: locale) }
-        let rows = readings.map { MenuBarGlyph.Row(text: $0.amount.text(locale: locale), level: $0.level) }
-        let moreSessions = sessions.count - readings.count
+        glyph(for: Inputs(sessions: sessions, budget: budget, isPaused: isPaused, sourceProblem: sourceProblem, locale: locale), locale: locale)
+    }
+
+    private nonisolated static func glyph(for inputs: Inputs, locale: Locale) -> MenuBarGlyph {
+        let rows = inputs.readings.map { MenuBarGlyph.Row(text: $0.amount.text(locale: locale), level: $0.level) }
         return MenuBarGlyph(
-            style: style(of: rows, isPaused: isPaused), fill: readings.first?.paneFill, rows: rows, moreSessions: moreSessions,
-            sourceProblem: sourceProblem,
+            style: style(of: rows, isPaused: inputs.isPaused), fill: inputs.readings.first?.paneFill, rows: rows,
+            moreSessions: inputs.moreSessions, sourceProblem: inputs.sourceProblem,
             accessibilityLabel: accessibilityLabel(
-                describing: readings, moreSessions: moreSessions, isPaused: isPaused, sourceProblem: sourceProblem, locale: locale))
+                describing: inputs.readings, moreSessions: inputs.moreSessions, isPaused: inputs.isPaused,
+                sourceProblem: inputs.sourceProblem, locale: locale))
     }
 
     private nonisolated static func style(of rows: [MenuBarGlyph.Row], isPaused: Bool) -> MenuBarGlyph.Style {
@@ -61,7 +64,22 @@ public final class MenuBarPresenter {
     }
 }
 
-private struct Reading {
+/// What the glyph is made from, so an unchanged glyph is known before its text is worded.
+private struct Inputs: Equatable {
+    let readings: [Reading]
+    let moreSessions: Int
+    let isPaused: Bool
+    let sourceProblem: Bool
+
+    init(sessions: [Session], budget: ContextBudget, isPaused: Bool, sourceProblem: Bool, locale: Locale) {
+        readings = sessions.prefix(isPaused ? 1 : 2).map { Reading($0, budget: budget, locale: locale) }
+        moreSessions = sessions.count - readings.count
+        self.isPaused = isPaused
+        self.sourceProblem = sourceProblem
+    }
+}
+
+private struct Reading: Equatable {
     enum Amount {
         case full
         case percent(Int)
