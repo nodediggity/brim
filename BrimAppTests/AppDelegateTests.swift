@@ -127,7 +127,7 @@ struct AppDelegateTests {
         let key = Session.Key(pid: 1, session: "s1")
         let store = SessionNamesStoreStub()
         store.names.setName("Checkout", for: key, at: Date().timeIntervalSince1970 * 1000)
-        let (sut, _, cleanup) = makeSUT(dependencies: LiveDependencies(sessionNames: store))
+        let (sut, _, cleanup) = makeSUT(dependencies: AppDependencies(sessionNames: store))
         defer { cleanup() }
 
         sut.start()
@@ -141,7 +141,7 @@ struct AppDelegateTests {
     func startWatchesTheSimulators() async {
         let (updates, monitor) = AsyncStream<SimulatorMonitor.Update>.makeStream()
         let watched = Mutex(0)
-        let dependencies = LiveDependencies(simulatorUpdates: { watched.withLock { $0 += 1 }; return updates })
+        let dependencies = AppDependencies(simulatorUpdates: { watched.withLock { $0 += 1 }; return updates })
         let (sut, _, cleanup) = makeSUT(dependencies: dependencies)
         defer { cleanup() }
         let devices = [device("iPhone")]
@@ -158,7 +158,7 @@ struct AppDelegateTests {
     func logSourceOffFromEnvironment() {
         let cases: [([String: String], Bool)] = [(["SIGNAL_LOG_SOURCE": "0"], false), (["SIGNAL_LOG_SOURCE": "1"], true), ([:], true)]
         for (environment, makesOne) in cases {
-            #expect((LiveComposer.logSourceFactory(environment: environment, runner: ProcessRunner(), monitor: SimulatorMonitor(list: { [] })) != nil) == makesOne, "For \(environment)")
+            #expect((AppComposer.logSourceFactory(environment: environment, runner: ProcessRunner(), monitor: SimulatorMonitor(list: { [] })) != nil) == makesOne, "For \(environment)")
         }
     }
 
@@ -194,9 +194,9 @@ struct AppDelegateTests {
     func eventStoreLocation() {
         let applicationSupport = URL(fileURLWithPath: "/Users/someone/Library/Application Support")
 
-        #expect(LiveComposer.eventStoreURL(environment: [:], applicationSupport: applicationSupport).path
+        #expect(AppComposer.eventStoreURL(environment: [:], applicationSupport: applicationSupport).path
             == "/Users/someone/Library/Application Support/Brim/events/events.sqlite")
-        #expect(LiveComposer.eventStoreURL(environment: ["SIGNAL_EVENTS_DIR": "/tmp/run"], applicationSupport: applicationSupport).path
+        #expect(AppComposer.eventStoreURL(environment: ["SIGNAL_EVENTS_DIR": "/tmp/run"], applicationSupport: applicationSupport).path
             == "/tmp/run/events.sqlite")
     }
 
@@ -204,7 +204,7 @@ struct AppDelegateTests {
     func relativeEventsDirectory() {
         let home = URL(fileURLWithPath: "/Users/someone/Library/Containers/brim/Data", isDirectory: true)
 
-        #expect(LiveComposer.eventStoreURL(environment: ["SIGNAL_EVENTS_DIR": "tmp/run"], home: home).path
+        #expect(AppComposer.eventStoreURL(environment: ["SIGNAL_EVENTS_DIR": "tmp/run"], home: home).path
             == "/Users/someone/Library/Containers/brim/Data/tmp/run/events.sqlite")
     }
 }
@@ -214,7 +214,7 @@ struct AppDelegateTests {
 private extension AppDelegateTests {
     typealias Cleanup = () -> Void
 
-    func makeSUT(dependencies: LiveDependencies = LiveDependencies()) -> (AppDelegate, NSStatusItem, Cleanup) {
+    func makeSUT(dependencies: AppDependencies = AppDependencies()) -> (AppDelegate, NSStatusItem, Cleanup) {
         let sut = AppDelegate()
         let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         placeUnderTheMenuBar(statusItem)
@@ -230,7 +230,7 @@ private extension AppDelegateTests {
         if withLogSource {
             makeLogSource = { recorder.record("make log source"); return LogSourceSpy(recorder: recorder) }
         }
-        let dependencies = LiveDependencies(
+        let dependencies = AppDependencies(
             history: EventHistory(store: EventStoreStub(recorder: recorder)),
             makeLogSource: makeLogSource,
             readHostContextSize: { hostContextSize })

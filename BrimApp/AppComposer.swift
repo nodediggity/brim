@@ -3,15 +3,15 @@ import Cocoa
 import FoundationModels
 import os
 
-/// Builds the app's live dependencies from the system's.
-enum LiveComposer {
-    static func dependencies(environment: [String: String], runner: ProcessRunner) -> LiveDependencies {
+/// Builds the app's dependencies from the system's.
+enum AppComposer {
+    static func dependencies(environment: [String: String], runner: ProcessRunner) -> AppDependencies {
         let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "Brim", category: "ingest")
         let storeFailed: @MainActor (any Error) -> Void = { error in
             logger.error("Event store failed: \(String(describing: error), privacy: .public)")
         }
         let monitor = SimulatorMonitor(list: SimulatorMonitor.automatic(runner: runner))
-        return LiveDependencies(
+        return AppDependencies(
             history: makeHistory(at: eventStoreURL(environment: environment), storeFailed: storeFailed),
             sessionNames: UserDefaultsSessionNamesStore(),
             storeFailed: storeFailed,

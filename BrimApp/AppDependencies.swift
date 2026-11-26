@@ -1,7 +1,7 @@
 import BrimCore
 
 /// What the live model keeps its history in and listens to. By default, nothing.
-nonisolated struct LiveDependencies {
+nonisolated struct AppDependencies {
     var history: EventHistory?
     var sessionNames: (any SessionNamesStore)?
     var storeFailed: @MainActor (any Error) -> Void = { _ in }

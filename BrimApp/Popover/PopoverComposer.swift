@@ -5,7 +5,7 @@ import Cocoa
 /// while it's shown, and the popover's actions go to the model or the system.
 @MainActor
 enum PopoverComposer {
-    static func panel(model: LiveModel, dependencies: LiveDependencies) -> MenuBarPanelController {
+    static func panel(model: LiveModel, dependencies: AppDependencies) -> MenuBarPanelController {
         let popover = PopoverViewController()
         _ = popover.view
         let panel = MenuBarPanelController(content: popover)

@@ -14,7 +14,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private(set) var panel: MenuBarPanelController?
     private(set) var model: LiveModel?
     private var ticks: Timer?
-    private var dependencies = LiveDependencies()
+    private var dependencies = AppDependencies()
     private let runner: ProcessRunner
     private var sigterm: (any DispatchSourceSignal)?
 
@@ -28,7 +28,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         listenForSIGTERM()
         configure(
             statusItem: NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength),
-            dependencies: LiveComposer.dependencies(environment: ProcessInfo.processInfo.environment, runner: runner))
+            dependencies: AppComposer.dependencies(environment: ProcessInfo.processInfo.environment, runner: runner))
         start()
     }
 
@@ -64,7 +64,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func configure(
-        statusItem: NSStatusItem, dependencies: LiveDependencies = LiveDependencies()
+        statusItem: NSStatusItem, dependencies: AppDependencies = AppDependencies()
     ) {
         NSApp.mainMenu = MainMenu.make()
 

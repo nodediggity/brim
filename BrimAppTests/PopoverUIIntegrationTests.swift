@@ -186,7 +186,7 @@ struct PopoverUIIntegrationTests {
     @Test("The empty state's cards read the host model and hand their links to the system")
     func emptyStateActions() throws {
         let opened = Mutex<[String]>([])
-        let dependencies = LiveDependencies(
+        let dependencies = AppDependencies(
             hostModel: { HostModel(majorVersion: 27, minorVersion: 1, availability: .unavailable(.modelNotReady)) },
             openSettings: { opened.withLock { $0.append("settings") } },
             openSimulator: { opened.withLock { $0.append("simulator") } })
@@ -203,7 +203,7 @@ struct PopoverUIIntegrationTests {
 
     // MARK: - Helpers
 
-    private func makeSUT(dependencies: LiveDependencies = LiveDependencies()) -> (
+    private func makeSUT(dependencies: AppDependencies = AppDependencies()) -> (
         sut: MenuBarPanelController, popover: PopoverViewController, model: LiveModel, open: () throws -> Void, cleanup: () -> Void
     ) {
         let model = LiveModel(menuBar: GlyphViewStub())
