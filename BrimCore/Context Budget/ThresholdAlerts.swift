@@ -18,21 +18,21 @@ public struct ThresholdAlerts: Sendable {
         public var session: Session.Key
         public var kind: Kind
         /// The session's newest context measurement, so its tokens keep their exactness.
-        public var context: Session.Context?
+        public var contextMeasurement: Session.ContextMeasurement?
         public var contextSize: Int?
         /// For an overflow, the token count the framework reported it needed.
         public var needed: Int?
 
-        public init(session: Session.Key, kind: Kind, context: Session.Context?, contextSize: Int?, needed: Int?) {
+        public init(session: Session.Key, kind: Kind, contextMeasurement: Session.ContextMeasurement?, contextSize: Int?, needed: Int?) {
             self.session = session
             self.kind = kind
-            self.context = context
+            self.contextMeasurement = contextMeasurement
             self.contextSize = contextSize
             self.needed = needed
         }
 
         public var fill: Double? {
-            ContextBudget.fill(tokens: context?.tokens, contextSize: contextSize)
+            ContextBudget.fill(tokens: contextMeasurement?.tokens, contextSize: contextSize)
         }
     }
 
@@ -50,10 +50,10 @@ public struct ThresholdAlerts: Sendable {
 
     /// The alert for the most severe kind the session has newly reached, if any.
     /// Everything it reached counts as notified, so a session that overflows straight past critical alerts once.
-    /// `mergedKeys` are the keys of the sessions folded into it: what they reached moves to it, so a fold never alerts twice.
-    public mutating func check(_ session: Session, mergedKeys: [Session.Key] = [], budget: ContextBudget) -> Alert? {
+    /// `foldedKeys` are the keys of the sessions folded into it: what they reached moves to it, so a fold never alerts twice.
+    public mutating func check(_ session: Session, foldedKeys: [Session.Key] = [], budget: ContextBudget) -> Alert? {
         var seen = notified.removeValue(forKey: session.key) ?? []
-        for key in mergedKeys {
+        for key in foldedKeys {
             seen.formUnion(notified.removeValue(forKey: key) ?? [])
         }
         let reached = Self.reached(budget.level(for: session))
@@ -65,7 +65,7 @@ public struct ThresholdAlerts: Sendable {
         return Alert(
             session: session.key,
             kind: kind,
-            context: session.context,
+            contextMeasurement: session.contextMeasurement,
             contextSize: session.contextSize,
             needed: session.overflow?.tokenCount)
     }

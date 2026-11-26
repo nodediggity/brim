@@ -38,13 +38,13 @@ public final class PopoverModel {
     }
 
     public func name(for key: Session.Key) -> String? {
-        naming.name(for: key, mergedKeys: tracker.aggregator.mergedKeys(into: key))
+        naming.name(for: key, foldedKeys: tracker.aggregator.foldedKeys(into: key))
     }
 
     /// A folded copy's key renames the session it was folded into.
     public func rename(_ key: Session.Key, to name: String) {
         let key = session(key)
-        naming.rename(key, mergedKeys: tracker.aggregator.mergedKeys(into: key), to: name, at: tracker.time)
+        naming.rename(key, foldedKeys: tracker.aggregator.foldedKeys(into: key), to: name, at: tracker.time)
         navigation.nameChanged(for: key)
         didChange()
     }

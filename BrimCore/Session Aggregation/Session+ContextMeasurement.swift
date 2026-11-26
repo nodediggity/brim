@@ -1,6 +1,6 @@
 extension Session {
     /// How many tokens the session's context held, as of one measurement.
-    public struct Context: Sendable, Hashable {
+    public struct ContextMeasurement: Sendable, Hashable {
         /// What reported the measurement.
         public enum Basis: Sendable, Hashable {
             /// A completed request's token usage.

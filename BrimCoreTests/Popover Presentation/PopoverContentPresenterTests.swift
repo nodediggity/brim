@@ -15,7 +15,7 @@ final class PopoverContentPresenterTests: XCTestCase {
         let sut = map(.live(.overview([notes]), endedToday: 1), groups: groups, numbers: [notes.key: 2])
 
         XCTAssertEqual(sut, .live(
-            .overview(SessionListPresenter.overview(sessions: [notes], groups: groups, context: context(numbers: [notes.key: 2]))),
+            .overview(SessionListPresenter.overview(sessions: [notes], groups: groups, inputs: inputs(numbers: [notes.key: 2]))),
             endedToday: EndedTodayRowViewModel(
             title: "Ended today", count: "1 session", accessibilityLabel: "Ended today, 1 session", accessibilityHint: "Lists today's ended sessions")))
     }
@@ -31,7 +31,7 @@ final class PopoverContentPresenterTests: XCTestCase {
         let sut = map(.live(.overview([mail, notes]), endedToday: 3), groups: groups, numbers: numbers)
 
         XCTAssertEqual(sut, .live(
-            .overview(SessionListPresenter.overview(sessions: [mail, notes], groups: groups, context: context(numbers: numbers))),
+            .overview(SessionListPresenter.overview(sessions: [mail, notes], groups: groups, inputs: inputs(numbers: numbers))),
             endedToday: EndedTodayRowViewModel(
                 title: "Ended today", count: "3 sessions", accessibilityLabel: "Ended today, 3 sessions",
                 accessibilityHint: "Lists today's ended sessions")))
@@ -43,13 +43,13 @@ final class PopoverContentPresenterTests: XCTestCase {
 
         XCTAssertEqual(map(.ended([notes]), groups: groups, numbers: [notes.key: 1]), .ended(
             back: "Active sessions",
-            groups: SessionListPresenter.ended(sessions: [notes], groups: groups, context: context(numbers: [notes.key: 1])), emptyText: nil))
+            groups: SessionListPresenter.ended(sessions: [notes], groups: groups, inputs: inputs(numbers: [notes.key: 1])), emptyText: nil))
         XCTAssertEqual(map(.ended([])), .ended(back: "Active sessions", groups: [], emptyText: "No sessions"))
     }
 
     func test_map_showsASelectedSessionInFocusWithTheWayBackToWhereItWasOpened() {
         let notes = makeSession("s1", process: "Notes")
-        let focus = FocusPresenter.map(session: notes, context: context(numbers: [notes.key: 1]))
+        let focus = FocusPresenter.map(session: notes, inputs: inputs(numbers: [notes.key: 1]))
 
         XCTAssertEqual(map(.session(notes, back: .live), numbers: [notes.key: 1]), .session(back: "All sessions", session: focus))
         XCTAssertEqual(map(.session(notes, back: .ended), numbers: [notes.key: 1]), .session(back: "Ended today", session: focus))
@@ -63,11 +63,11 @@ final class PopoverContentPresenterTests: XCTestCase {
             return []
         }
 
-        _ = PopoverContentPresenter.map(screen: .session(notes, back: .live), groups: groups(), context: context(numbers: [:]))
-        _ = PopoverContentPresenter.map(screen: .live(.empty, endedToday: 0), groups: groups(), context: context(numbers: [:]))
+        _ = PopoverContentPresenter.map(screen: .session(notes, back: .live), groups: groups(), inputs: inputs(numbers: [:]))
+        _ = PopoverContentPresenter.map(screen: .live(.empty, endedToday: 0), groups: groups(), inputs: inputs(numbers: [:]))
         XCTAssertEqual(asked, 0)
 
-        _ = PopoverContentPresenter.map(screen: .ended([notes]), groups: groups(), context: context(numbers: [:]))
+        _ = PopoverContentPresenter.map(screen: .ended([notes]), groups: groups(), inputs: inputs(numbers: [:]))
         XCTAssertEqual(asked, 1)
     }
 
@@ -77,11 +77,11 @@ final class PopoverContentPresenterTests: XCTestCase {
     private let host = HostModel(majorVersion: 27, minorVersion: 1, availability: .available)
 
     private func map(_ screen: PopoverScreen, groups: [SimulatorGroup] = [], numbers: [Session.Key: Int] = [:]) -> PopoverContentViewModel {
-        PopoverContentPresenter.map(screen: screen, groups: groups, context: context(numbers: numbers))
+        PopoverContentPresenter.map(screen: screen, groups: groups, inputs: inputs(numbers: numbers))
     }
 
-    private func context(numbers: [Session.Key: Int]) -> PopoverContext {
-        PopoverContext(
+    private func inputs(numbers: [Session.Key: Int]) -> PopoverInputs {
+        PopoverInputs(
             numbers: numbers, names: [:], simulators: [], host: host, budget: .default, now: 1_800_000_000_000, locale: locale,
             calendar: Calendar(identifier: .gregorian))
     }

@@ -9,8 +9,8 @@ func tokens(_ count: Int, _ exactness: Event.Exactness = .exact) -> SessionInsig
 }
 
 /// A part of the context with its count and exactness.
-func segment(_ part: SessionInsights.Part, _ count: Int, _ exactness: Event.Exactness = .exact) -> SessionInsights.Segment {
-    SessionInsights.Segment(part: part, tokens: tokens(count, exactness))
+func share(_ part: SessionInsights.Part, _ count: Int, _ exactness: Event.Exactness = .exact) -> SessionInsights.Share {
+    SessionInsights.Share(part: part, tokens: tokens(count, exactness))
 }
 
 /// The trip planner's overflow at `timestamp`: 4308 tokens needed in its 4096-token context.

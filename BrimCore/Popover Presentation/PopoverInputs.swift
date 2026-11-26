@@ -2,7 +2,7 @@ import Foundation
 
 /// What the popover's presenters word sessions with: their numbers and names, the simulators and host, the budget, the
 /// model's time, the locale and calendar, the session being renamed, and the overview's filter.
-public struct PopoverContext {
+public struct PopoverInputs {
     public let numbers: [Session.Key: Int]
     public let names: [Session.Key: String]
     public let simulators: [SimulatorDevice]

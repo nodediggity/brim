@@ -1,0 +1,28 @@
+extension Session {
+    /// Folds in another source's report of the same session: what this session holds wins, and what it lacks is filled.
+    mutating func foldIn(_ copy: Session) {
+        sources.formUnion(copy.sources)
+        startedAt = min(startedAt, copy.startedAt)
+        lastActivity = max(lastActivity, copy.lastActivity)
+        bundleID = bundleID ?? copy.bundleID
+        process = process ?? copy.process
+        model = model ?? copy.model
+        contextSize = contextSize ?? copy.contextSize
+        toolCount = toolCount ?? copy.toolCount
+        instructionsTokens = instructionsTokens ?? copy.instructionsTokens
+        toolDefinitionsTokens = toolDefinitionsTokens ?? copy.toolDefinitionsTokens
+        outputFormatTokens = outputFormatTokens ?? copy.outputFormatTokens
+        setupMeasured = setupMeasured || copy.setupMeasured
+        endedAt = endedAt ?? copy.endedAt
+        overflow = Overflow.folding(overflow, copy.overflow)
+        if let copyMeasurement = copy.contextMeasurement {
+            offer(copyMeasurement)
+        }
+        for request in copy.requests {
+            resolve(request, reportedUnderOwnKey: false)
+        }
+        for (alias, id) in copy.requestAliases {
+            requestAliases[alias] = storedID(for: id)
+        }
+    }
+}

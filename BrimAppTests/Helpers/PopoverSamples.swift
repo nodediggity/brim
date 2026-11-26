@@ -25,7 +25,7 @@ enum PopoverSamples {
 
     static func focus(_ sample: Sample, name: String? = nil, renaming: Bool = false) -> FocusViewModel {
         let session = aggregator([sample]).sessionsByRecentActivity[0]
-        return FocusPresenter.map(session: session, context: context(
+        return FocusPresenter.map(session: session, inputs: inputs(
             numbers: [session.key: 1], names: name.map { [session.key: $0] } ?? [:], renaming: renaming ? session.key : nil))
     }
 
@@ -36,7 +36,7 @@ enum PopoverSamples {
         let chat = sessions.first { $0.key.processID.pid == Sample.tripPlanner.pid && $0.key.session == Sample.tripPlanner.id }!
         return SessionListPresenter.overview(
             sessions: sessions, groups: aggregator.groupedBySimulator,
-            context: context(numbers: aggregator.sessionNumbers, names: [chat.key: "Trip planner chat"], filter: filter))
+            inputs: inputs(numbers: aggregator.sessionNumbers, names: [chat.key: "Trip planner chat"], filter: filter))
     }
 
     /// Today's ended sessions: one on the phone, shut down and on an older runtime, and one on the Mac.
@@ -45,8 +45,8 @@ enum PopoverSamples {
             Sample(device: phone, pid: 4242, process: "SignalSample", id: "s1", startMinutesAgo: 30, usage: [(900, 0, 120), (1700, 900, 150)], endedMinutesAgo: 3),
             Sample(device: nil, pid: 7070, process: "Notes", id: "s1", startMinutesAgo: 50, usage: [(400, 0, 80)], endedMinutesAgo: 20),
         ])
-        let context = context(numbers: aggregator.sessionNumbers, simulators: [device("iPhone 17 Pro", runtime: "iOS-26-2", booted: false)])
-        return SessionListPresenter.ended(sessions: aggregator.sessionsByRecentActivity, groups: aggregator.groupedBySimulator, context: context)
+        let inputs = inputs(numbers: aggregator.sessionNumbers, simulators: [device("iPhone 17 Pro", runtime: "iOS-26-2", booted: false)])
+        return SessionListPresenter.ended(sessions: aggregator.sessionsByRecentActivity, groups: aggregator.groupedBySimulator, inputs: inputs)
     }
 
     /// `count` sessions of as many apps on the phone, each with one request.
@@ -55,16 +55,16 @@ enum PopoverSamples {
             Sample(device: phone, pid: 100 + $0, process: "App\($0)", id: "s1", startMinutesAgo: 1, usage: [(300, 0, 69)])
         })
         return SessionListPresenter.overview(
-            sessions: aggregator.sessionsByRecentActivity, groups: aggregator.groupedBySimulator, context: context(numbers: aggregator.sessionNumbers))
+            sessions: aggregator.sessionsByRecentActivity, groups: aggregator.groupedBySimulator, inputs: inputs(numbers: aggregator.sessionNumbers))
     }
 
-    static func context(
+    static func inputs(
         numbers: [Session.Key: Int], names: [Session.Key: String] = [:], renaming: Session.Key? = nil, filter: SessionFilter? = nil,
         simulators: [SimulatorDevice] = [phone, pad]
-    ) -> PopoverContext {
+    ) -> PopoverInputs {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC")!
-        return PopoverContext(
+        return PopoverInputs(
             numbers: numbers, names: names, simulators: simulators, host: HostModel(majorVersion: 27, minorVersion: 1, availability: .available),
             budget: .default, now: now, locale: Locale(identifier: "en_US"), calendar: calendar, renaming: renaming, filter: filter)
     }

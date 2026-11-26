@@ -179,7 +179,7 @@ extension SessionComparison.Side {
         if compared > 0 {
             context = described.last?.total
         } else {
-            context = session.context.map { SessionInsights.Tokens(count: $0.tokens, exactness: $0.exactness) }
+            context = session.contextMeasurement.map { SessionInsights.Tokens(count: $0.tokens, exactness: $0.exactness) }
         }
         contextSize = session.contextSize
         fill = ContextBudget.fill(tokens: context?.count, contextSize: contextSize)

@@ -5,27 +5,27 @@ import Foundation
 public enum PopoverContentPresenter {
     /// `groups` are every session's, in the order the lists keep, worked out only for a list.
     public static func map(
-        screen: PopoverScreen, groups: @autoclosure () -> [SimulatorGroup], context: PopoverContext
+        screen: PopoverScreen, groups: @autoclosure () -> [SimulatorGroup], inputs: PopoverInputs
     ) -> PopoverContentViewModel {
-        let locale = context.locale
+        let locale = inputs.locale
         switch screen {
         case let .live(live, endedToday):
             let content: PopoverContentViewModel.Live = switch live {
-            case .empty: .empty(EmptyStatePresenter.map(host: context.host, simulators: context.simulators, locale: locale))
-            case let .overview(sessions): .overview(SessionListPresenter.overview(sessions: sessions, groups: groups(), context: context))
+            case .empty: .empty(EmptyStatePresenter.map(host: inputs.host, simulators: inputs.simulators, locale: locale))
+            case let .overview(sessions): .overview(SessionListPresenter.overview(sessions: sessions, groups: groups(), inputs: inputs))
             }
             return .live(content, endedToday: endedToday > 0 ? endedTodayRow(count: endedToday, locale: locale) : nil)
         case let .ended(sessions):
             return .ended(
                 back: popoverLocalized("Active sessions", locale: locale),
-                groups: SessionListPresenter.ended(sessions: sessions, groups: groups(), context: context),
+                groups: SessionListPresenter.ended(sessions: sessions, groups: groups(), inputs: inputs),
                 emptyText: sessions.isEmpty ? popoverLocalized("No sessions", locale: locale) : nil)
         case let .session(session, back):
             let title = switch back {
             case .live: popoverLocalized("All sessions", locale: locale)
             case .ended: popoverLocalized("Ended today", locale: locale)
             }
-            return .session(back: title, session: FocusPresenter.map(session: session, context: context))
+            return .session(back: title, session: FocusPresenter.map(session: session, inputs: inputs))
         }
     }
 

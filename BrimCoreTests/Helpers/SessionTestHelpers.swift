@@ -7,7 +7,7 @@ func makeMeasuredSession(
     process: String? = nil,
     tokens: Int?,
     exactness: Event.Exactness = .counted,
-    basis: Session.Context.Basis = .transcript,
+    basis: Session.ContextMeasurement.Basis = .transcript,
     contextSize: Int? = 4096,
     overflow: Session.Overflow? = nil,
     requests: [Session.Request] = [],
@@ -30,7 +30,7 @@ func makeMeasuredSession(
         startedAt: 0,
         lastActivity: 0,
         requests: requests,
-        context: tokens.map { Session.Context(tokens: $0, exactness: exactness, basis: basis, timestamp: 0) },
+        contextMeasurement: tokens.map { Session.ContextMeasurement(tokens: $0, exactness: exactness, basis: basis, timestamp: 0) },
         overflow: overflow)
 }
 

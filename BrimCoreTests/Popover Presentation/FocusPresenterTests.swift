@@ -6,7 +6,7 @@ final class FocusPresenterTests: XCTestCase {
     func test_map_showsTheSessionCardFirst() {
         let session = makeSession(requests: [completed(1, total: 450)])
 
-        XCTAssertEqual(map(session).session, SessionCardPresenter.map(session: session, context: context(for: session, locale: british)))
+        XCTAssertEqual(map(session).session, SessionCardPresenter.map(session: session, inputs: inputs(for: session, locale: british)))
     }
 
     // MARK: Turns left
@@ -184,11 +184,11 @@ final class FocusPresenterTests: XCTestCase {
     }
 
     private func map(_ session: Session, locale: Locale? = nil) -> FocusViewModel {
-        FocusPresenter.map(session: session, context: context(for: session, locale: locale ?? british))
+        FocusPresenter.map(session: session, inputs: inputs(for: session, locale: locale ?? british))
     }
 
-    private func context(for session: Session, locale: Locale) -> PopoverContext {
-        PopoverContext(
+    private func inputs(for session: Session, locale: Locale) -> PopoverInputs {
+        PopoverInputs(
             numbers: [session.key: 1], names: [session.key: "Checkout"], simulators: [],
             host: HostModel(majorVersion: 27, minorVersion: 0, availability: .available), budget: .default, now: nowMs, locale: locale,
             calendar: utc)
@@ -207,7 +207,7 @@ final class FocusPresenterTests: XCTestCase {
             key: Session.Key(pid: 100, session: "s1"), process: "RecipeRemix", contextSize: 4096, instructionsTokens: instructionsTokens, isImplicit: false,
             startedAt: nowMs - 60_000,
             lastActivity: lastActivity ?? nowMs, requests: requests,
-            context: contextTokens.map { Session.Context(tokens: $0, exactness: .exact, basis: .request, timestamp: nowMs) }, overflow: overflow)
+            contextMeasurement: contextTokens.map { Session.ContextMeasurement(tokens: $0, exactness: .exact, basis: .request, timestamp: nowMs) }, overflow: overflow)
     }
 
     /// Output 300 and cached 12, so the input is the total less 300.

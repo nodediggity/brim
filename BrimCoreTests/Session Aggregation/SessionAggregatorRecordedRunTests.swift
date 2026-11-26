@@ -17,7 +17,7 @@ final class SessionAggregatorRecordedRunTests: XCTestCase {
 
             let session = try XCTUnwrap(sut.session(probeKey), label)
             XCTAssertEqual(sut.session(logKey)?.key, probeKey, label)
-            XCTAssertEqual(sut.mergedKeys(into: probeKey), [logKey], label)
+            XCTAssertEqual(sut.foldedKeys(into: probeKey), [logKey], label)
             XCTAssertEqual(session.sources, [.log, .probe], label)
             XCTAssertEqual(session.requests.map(\.id), ["34376-1-1", "34376-1-2", "34376-1-3", "34376-1-4", "34376-1-5"], label)
             XCTAssertEqual(session.requests.map(\.sources), Array(repeating: [.log, .probe], count: 5), label)

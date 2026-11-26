@@ -54,28 +54,28 @@ final class SessionNamesTests: XCTestCase {
         XCTAssertEqual(sut.entries.keys.sorted(), [otherKey, third])
     }
 
-    func test_name_fallsBackToTheFirstNamedMergedKeyByText() {
+    func test_name_fallsBackToTheFirstNamedFoldedKeyByText() {
         var sut = SessionNames()
         sut.setName("From B", for: otherMergedKey, at: 100)
         sut.setName("From A", for: mergedKey, at: 100)
 
-        XCTAssertEqual(sut.name(for: key, mergedKeys: [otherMergedKey, mergedKey]), "From A")
-        XCTAssertEqual(sut.name(for: key, mergedKeys: [otherKey, otherMergedKey]), "From B")
+        XCTAssertEqual(sut.name(for: key, foldedKeys: [otherMergedKey, mergedKey]), "From A")
+        XCTAssertEqual(sut.name(for: key, foldedKeys: [otherKey, otherMergedKey]), "From B")
     }
 
-    func test_name_prefersTheSessionsOwnNameToAMergedKeys() {
+    func test_name_prefersTheSessionsOwnNameToAFoldedKeys() {
         var sut = SessionNames()
         sut.setName("Merged", for: mergedKey, at: 100)
         sut.setName("Own", for: key, at: 100)
 
-        XCTAssertEqual(sut.name(for: key, mergedKeys: [mergedKey]), "Own")
+        XCTAssertEqual(sut.name(for: key, foldedKeys: [mergedKey]), "Own")
     }
 
     func test_name_isNoneWhenNoKeyIsNamed() {
         var sut = SessionNames()
         sut.setName("Other", for: otherKey, at: 100)
 
-        XCTAssertNil(sut.name(for: key, mergedKeys: [mergedKey]))
+        XCTAssertNil(sut.name(for: key, foldedKeys: [mergedKey]))
     }
 
     // MARK: - Helpers

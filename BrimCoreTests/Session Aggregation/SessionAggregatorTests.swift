@@ -363,7 +363,7 @@ final class SessionAggregatorTests: XCTestCase {
         ])
 
         let session = sut.session(key)
-        XCTAssertEqual(session?.context, Session.Context(tokens: 900, exactness: .exact, basis: .request, timestamp: 30))
+        XCTAssertEqual(session?.contextMeasurement, Session.ContextMeasurement(tokens: 900, exactness: .exact, basis: .request, timestamp: 30))
         XCTAssertEqual(session?.contextTokens, 900)
     }
 
@@ -375,7 +375,7 @@ final class SessionAggregatorTests: XCTestCase {
 
         let session = sut.session(key)
         XCTAssertEqual(session?.requests.first?.usage?.total, 100)
-        XCTAssertEqual(session?.context, Session.Context(tokens: 120, exactness: .counted, basis: .request, timestamp: 40))
+        XCTAssertEqual(session?.contextMeasurement, Session.ContextMeasurement(tokens: 120, exactness: .counted, basis: .request, timestamp: 40))
     }
 
     func test_apply_requestCompletedWithoutATotalLeavesTheContextUntouched() {
@@ -385,32 +385,32 @@ final class SessionAggregatorTests: XCTestCase {
                 makeEvent(requestCompleted(usage: usage), timestamp: 20),
             ])
 
-            XCTAssertEqual(sut.session(key)?.context, Session.Context(tokens: 500, exactness: .counted, basis: .transcript, timestamp: 10), "\(String(describing: usage))")
+            XCTAssertEqual(sut.session(key)?.contextMeasurement, Session.ContextMeasurement(tokens: 500, exactness: .counted, basis: .transcript, timestamp: 10), "\(String(describing: usage))")
         }
     }
 
     func test_apply_requestCompletedOffersInputPlusOutputWhenTheUsageHasNoTotal() {
         let sut = makeAggregator(applying: [makeEvent(requestCompleted(usage: .init(input: 700, output: 50, exactness: .estimated)), timestamp: 20)])
 
-        XCTAssertEqual(sut.session(key)?.context, Session.Context(tokens: 750, exactness: .estimated, basis: .request, timestamp: 20))
+        XCTAssertEqual(sut.session(key)?.contextMeasurement, Session.ContextMeasurement(tokens: 750, exactness: .estimated, basis: .request, timestamp: 20))
     }
 
     func test_apply_transcriptMeasuredOffersItsTokensAsTheContext() {
         let sut = makeAggregator(applying: [makeEvent(transcriptMeasured(tokens: 870, exactness: .estimated), timestamp: 20)])
 
-        XCTAssertEqual(sut.session(key)?.context, Session.Context(tokens: 870, exactness: .estimated, basis: .transcript, timestamp: 20))
+        XCTAssertEqual(sut.session(key)?.contextMeasurement, Session.ContextMeasurement(tokens: 870, exactness: .estimated, basis: .transcript, timestamp: 20))
     }
 
     func test_apply_keepsTheNewestContextMeasurementWhateverItsExactnessOrBasis() {
-        let cases: [(events: [Event], context: Session.Context)] = [
+        let cases: [(events: [Event], context: Session.ContextMeasurement)] = [
             ([makeEvent(completedWithTotal(900), timestamp: 10), makeEvent(transcriptMeasured(tokens: 870), timestamp: 20)],
-             Session.Context(tokens: 870, exactness: .counted, basis: .transcript, timestamp: 20)),
+             Session.ContextMeasurement(tokens: 870, exactness: .counted, basis: .transcript, timestamp: 20)),
             ([makeEvent(completedWithTotal(900), timestamp: 10), makeEvent(transcriptMeasured(tokens: 880), timestamp: 10)],
-             Session.Context(tokens: 880, exactness: .counted, basis: .transcript, timestamp: 10)),
+             Session.ContextMeasurement(tokens: 880, exactness: .counted, basis: .transcript, timestamp: 10)),
         ]
 
         for (index, (events, context)) in cases.enumerated() {
-            XCTAssertEqual(makeAggregator(applying: events).session(key)?.context, context, "case \(index)")
+            XCTAssertEqual(makeAggregator(applying: events).session(key)?.contextMeasurement, context, "case \(index)")
         }
     }
 
@@ -449,7 +449,7 @@ final class SessionAggregatorTests: XCTestCase {
         XCTAssertEqual(session?.overflow, Session.Overflow(tokenCount: 4102, contextSize: 4096, timestamp: 20))
         XCTAssertEqual(session?.hasOverflowed, true)
         XCTAssertEqual(session?.contextSize, 4096)
-        XCTAssertEqual(session?.context, Session.Context(tokens: 4102, exactness: .exact, basis: .overflow, timestamp: 20))
+        XCTAssertEqual(session?.contextMeasurement, Session.ContextMeasurement(tokens: 4102, exactness: .exact, basis: .overflow, timestamp: 20))
     }
 
     func test_apply_contextExceededFillsTheContextSizeOnlyWhileItIsUnknown() {
@@ -467,7 +467,7 @@ final class SessionAggregatorTests: XCTestCase {
             makeEvent(exceeded(), timestamp: 30),
         ])
         XCTAssertEqual(sut.session(key)?.overflow, Session.Overflow(tokenCount: 4102, contextSize: 4096, timestamp: 30))
-        XCTAssertEqual(sut.session(key)?.context?.timestamp, 20)
+        XCTAssertEqual(sut.session(key)?.contextMeasurement?.timestamp, 20)
 
         _ = sut.apply(makeEvent(exceeded(tokenCount: 5000), timestamp: 25))
         XCTAssertEqual(sut.session(key)?.overflow, Session.Overflow(tokenCount: 5000, contextSize: 4096, timestamp: 25))
@@ -492,7 +492,7 @@ final class SessionAggregatorTests: XCTestCase {
             makeEvent(requestCompleted(), timestamp: 20),
         ])
 
-        XCTAssertEqual(sut.session(key)?.context, Session.Context(tokens: 4099, exactness: .exact, basis: .overflow, timestamp: 20))
+        XCTAssertEqual(sut.session(key)?.contextMeasurement, Session.ContextMeasurement(tokens: 4099, exactness: .exact, basis: .overflow, timestamp: 20))
     }
 
     func test_apply_unattributedContextExceededGoesToTheMostRecentlyActiveSessionOfItsProcess() {

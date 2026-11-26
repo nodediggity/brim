@@ -15,13 +15,13 @@ public final class SessionNaming {
         names.prune(before: cutoff)
     }
 
-    public func name(for key: Session.Key, mergedKeys: [Session.Key] = []) -> String? {
-        names.name(for: key, mergedKeys: mergedKeys)
+    public func name(for key: Session.Key, foldedKeys: [Session.Key] = []) -> String? {
+        names.name(for: key, foldedKeys: foldedKeys)
     }
 
-    public func rename(_ key: Session.Key, mergedKeys: [Session.Key] = [], to name: String, at now: Double) {
-        for merged in mergedKeys {
-            names.setName("", for: merged, at: now)
+    public func rename(_ key: Session.Key, foldedKeys: [Session.Key] = [], to name: String, at now: Double) {
+        for folded in foldedKeys {
+            names.setName("", for: folded, at: now)
         }
         names.setName(name, for: key, at: now)
         store.save(names)

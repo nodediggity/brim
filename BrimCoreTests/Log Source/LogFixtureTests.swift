@@ -71,7 +71,7 @@ final class LogFixtureTests: XCTestCase {
             }
             if let last = expected.last(where: { !$0.failed }) {
                 XCTAssertEqual(session.contextTokens, last.total, name)
-                XCTAssertEqual(session.context?.exactness, .exact, name)
+                XCTAssertEqual(session.contextMeasurement?.exactness, .exact, name)
             }
         }
     }

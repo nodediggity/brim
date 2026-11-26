@@ -14,11 +14,11 @@ public struct SessionAggregator: Sendable {
         }
 
         /// Folds in another session; its arrival counts when its latest activity is the later one, or arrived later.
-        mutating func absorb(_ merged: Entry) {
-            if merged.recency > recency {
-                arrival = merged.arrival
+        mutating func foldIn(_ copy: Entry) {
+            if copy.recency > recency {
+                arrival = copy.arrival
             }
-            session.absorb(merged.session)
+            session.foldIn(copy.session)
         }
 
         /// The latest activity, then when it arrived: the larger, the more recently active.
@@ -27,7 +27,7 @@ public struct SessionAggregator: Sendable {
 
     private var entries: [Session.Key: Entry] = [:]
     /// The key of a session folded into another, to the key of the session it was folded into.
-    private var links: [Session.Key: Session.Key] = [:]
+    private var folds: [Session.Key: Session.Key] = [:]
     private var arrivalCount = 0
 
     public init() {}
@@ -44,7 +44,7 @@ public struct SessionAggregator: Sendable {
         entries[key, default: Entry(session: session, arrival: arrivalCount)].apply(event, arrival: arrivalCount)
 
         guard let requestID = event.payload.requestID else { return key }
-        return reconcile(key, request: requestID)
+        return foldCopy(of: key, request: requestID)
     }
 
     /// The session under `key`, or under the key of the session it was folded into.
@@ -54,9 +54,9 @@ public struct SessionAggregator: Sendable {
 
     /// The keys of the sessions folded into the session under `key`, or under the key of the session it was folded into,
     /// sorted by their text.
-    public func mergedKeys(into key: Session.Key) -> [Session.Key] {
+    public func foldedKeys(into key: Session.Key) -> [Session.Key] {
         let key = canonicalKey(key)
-        return links.filter { $0.value == key }.keys.sorted()
+        return folds.filter { $0.value == key }.keys.sorted()
     }
 
     /// The latest activity first; on a tie, the session whose latest activity arrived last.
@@ -93,7 +93,7 @@ public struct SessionAggregator: Sendable {
     /// Deletes the matching sessions and forgets the keys folded into them.
     public mutating func removeSessions(where shouldRemove: (Session) -> Bool) {
         entries = entries.filter { !shouldRemove($0.value.session) }
-        links = links.filter { entries[$0.value] != nil }
+        folds = folds.filter { entries[$0.value] != nil }
     }
 
     /// Clears every request's captured text and changes nothing else.
@@ -116,7 +116,7 @@ public struct SessionAggregator: Sendable {
     }
 
     private func canonicalKey(_ key: Session.Key) -> Session.Key {
-        links[key] ?? key
+        folds[key] ?? key
     }
 
     /// The event's session. An overflow that names no session goes to the most recently active session of its process,
@@ -147,7 +147,7 @@ public struct SessionAggregator: Sendable {
     /// Two sources report one real session under different ids. When the request just reported matches exactly one
     /// request of exactly one other session of the process, one that no source of this session reported, the two are folded.
     /// Returns the key of the session that holds the request afterwards.
-    private mutating func reconcile(_ key: Session.Key, request id: RequestID) -> Session.Key {
+    private mutating func foldCopy(of key: Session.Key, request id: RequestID) -> Session.Key {
         guard let session = entries[key]?.session, let request = session.request(id) else { return key }
 
         let candidate = entries.values.single { entry in
@@ -158,14 +158,14 @@ public struct SessionAggregator: Sendable {
         }
         guard let other = candidate?.session else { return key }
 
-        let (kept, merged) = Self.isKept(other, over: session) ? (other.key, session.key) : (session.key, other.key)
-        if let mergedEntry = entries.removeValue(forKey: merged) {
-            entries[kept]?.absorb(mergedEntry)
+        let (kept, copy) = Self.isKept(other, over: session) ? (other.key, session.key) : (session.key, other.key)
+        if let copyEntry = entries.removeValue(forKey: copy) {
+            entries[kept]?.foldIn(copyEntry)
         }
-        for (from, to) in links where to == merged {
-            links[from] = kept
+        for (from, to) in folds where to == copy {
+            folds[from] = kept
         }
-        links[merged] = kept
+        folds[copy] = kept
         return kept
     }
 

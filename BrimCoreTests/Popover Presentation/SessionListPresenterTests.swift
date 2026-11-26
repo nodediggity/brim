@@ -68,7 +68,7 @@ final class SessionListPresenterTests: XCTestCase {
             ]),
         ]
 
-        let list = SessionListPresenter.overview(sessions: [a1, a2, mac], groups: groups, context: context()).groups
+        let list = SessionListPresenter.overview(sessions: [a1, a2, mac], groups: groups, inputs: inputs()).groups
 
         XCTAssertEqual(list.map(\.id), ["host", "SIM-A"])
         XCTAssertEqual(list[1].apps.map(\.id), ["SIM-A/2", "SIM-A/1"])
@@ -82,7 +82,7 @@ final class SessionListPresenterTests: XCTestCase {
             makeDevice(udid: "SIM-B", name: "iPad Air", state: "Shutdown"),
         ]
 
-        let groups = ended([booted, shutDown], context: context(simulators: simulators))
+        let groups = ended([booted, shutDown], inputs: inputs(simulators: simulators))
 
         XCTAssertEqual(groups[0].title, "IPHONE 17 PRO · IOS 27.1")
         XCTAssertFalse(groups[0].isHost)
@@ -107,7 +107,7 @@ final class SessionListPresenterTests: XCTestCase {
         let runtime = SimulatorRuntime(identifier: "com.apple.CoreSimulator.SimRuntime.iOS-26-2")
         let simulators = [makeDevice(udid: "SIM-A", name: "iPhone 16", state: "Booted", runtime: runtime)]
 
-        let groups = ended([makeSession("a", udid: "SIM-A")], context: context(simulators: simulators))
+        let groups = ended([makeSession("a", udid: "SIM-A")], inputs: inputs(simulators: simulators))
 
         XCTAssertEqual(groups[0].notes, [
             "iOS 26 runtime on a macOS 27 host: the simulator uses the Mac's model, so some features (e.g. tool calling) may fail.",
@@ -137,7 +137,7 @@ final class SessionListPresenterTests: XCTestCase {
     func test_row_showsTheSessionsTitleLevelCountsAndActivity() {
         let session = makeSession("a", tokens: 2618, requests: 5, lastActivity: nowMs - 180_000)
 
-        let row = ended([session], context: context(numbers: [session.key: 2]))[0].apps[0].sessions[0]
+        let row = ended([session], inputs: inputs(numbers: [session.key: 2]))[0].apps[0].sessions[0]
 
         XCTAssertEqual(row, SessionListRowViewModel(
             key: session.key, title: "Session 2 · 10:40",
@@ -152,7 +152,7 @@ final class SessionListPresenterTests: XCTestCase {
     func test_row_ofANamedSessionWithoutCounts() {
         let session = makeSession("a", requests: 1)
 
-        let row = ended([session], context: context(names: [session.key: "Checkout"]))[0].apps[0].sessions[0]
+        let row = ended([session], inputs: inputs(names: [session.key: "Checkout"]))[0].apps[0].sessions[0]
 
         XCTAssertEqual(row.title, "Checkout")
         XCTAssertEqual(row.menu.map(\.action), [.rename, .clearName])
@@ -226,23 +226,23 @@ final class SessionListPresenterTests: XCTestCase {
     /// 10:40 UTC.
     private let tenFortyMs: Double = 1_799_971_200_000 + 10 * 3_600_000 + 40 * 60_000
 
-    private func context(
+    private func inputs(
         numbers: [Session.Key: Int] = [:], names: [Session.Key: String] = [:], simulators: [SimulatorDevice] = [], filter: SessionFilter? = nil
-    ) -> PopoverContext {
+    ) -> PopoverInputs {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC")!
-        return PopoverContext(
+        return PopoverInputs(
             numbers: numbers, names: names, simulators: simulators,
             host: HostModel(majorVersion: 27, minorVersion: 0, availability: .available), budget: .default, now: nowMs,
             locale: Locale(identifier: "en_GB"), calendar: calendar, filter: filter)
     }
 
     private func overview(_ sessions: [Session], filter: SessionFilter? = nil) -> OverviewViewModel {
-        SessionListPresenter.overview(sessions: sessions, groups: groups(of: sessions), context: context(numbers: numbers(sessions), filter: filter))
+        SessionListPresenter.overview(sessions: sessions, groups: groups(of: sessions), inputs: inputs(numbers: numbers(sessions), filter: filter))
     }
 
-    private func ended(_ sessions: [Session], context: PopoverContext? = nil) -> [SimulatorGroupViewModel] {
-        SessionListPresenter.ended(sessions: sessions, groups: groups(of: sessions), context: context ?? self.context(numbers: numbers(sessions)))
+    private func ended(_ sessions: [Session], inputs: PopoverInputs? = nil) -> [SimulatorGroupViewModel] {
+        SessionListPresenter.ended(sessions: sessions, groups: groups(of: sessions), inputs: inputs ?? self.inputs(numbers: numbers(sessions)))
     }
 
     private func numbers(_ sessions: [Session]) -> [Session.Key: Int] {
@@ -275,6 +275,6 @@ final class SessionListPresenterTests: XCTestCase {
             key: Session.Key(udid: udid, pid: pid, session: id), bundleID: bundleID, process: process, contextSize: 4096, isImplicit: false,
             startedAt: tenFortyMs, lastActivity: lastActivity ?? nowMs, endedAt: endedAt,
             requests: (0..<requests).map { Session.Request(id: RequestID(rawValue: "r\($0)"), startedAt: nowMs - 5000 + Double($0), completedAt: responding ? nil : nowMs - 4000) },
-            context: tokens.map { Session.Context(tokens: $0, exactness: .exact, basis: .request, timestamp: nowMs) }, overflow: overflow)
+            contextMeasurement: tokens.map { Session.ContextMeasurement(tokens: $0, exactness: .exact, basis: .request, timestamp: nowMs) }, overflow: overflow)
     }
 }

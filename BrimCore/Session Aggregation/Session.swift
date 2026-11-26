@@ -40,7 +40,7 @@ public struct Session: Sendable, Hashable {
     public internal(set) var endedAt: Double?
     public internal(set) var requests: [Request]
     /// The newest measurement of the context, whatever its exactness.
-    public internal(set) var context: Context?
+    public internal(set) var contextMeasurement: ContextMeasurement?
     /// The latest overflow. Never cleared: a session that overflowed stays overflowed.
     public internal(set) var overflow: Overflow?
     /// Another source's id for a request, to the id the request is stored under.
@@ -63,7 +63,7 @@ public struct Session: Sendable, Hashable {
         lastActivity: Double,
         endedAt: Double? = nil,
         requests: [Request] = [],
-        context: Context? = nil,
+        contextMeasurement: ContextMeasurement? = nil,
         overflow: Overflow? = nil
     ) {
         self.key = key
@@ -82,7 +82,7 @@ public struct Session: Sendable, Hashable {
         self.lastActivity = lastActivity
         self.endedAt = endedAt
         self.requests = requests
-        self.context = context
+        self.contextMeasurement = contextMeasurement
         self.overflow = overflow
     }
 
@@ -98,7 +98,7 @@ public struct Session: Sendable, Hashable {
 
     public var hasEnded: Bool { endedAt != nil }
 
-    public var contextTokens: Int? { context?.tokens }
+    public var contextTokens: Int? { contextMeasurement?.tokens }
 
     public var hasOverflowed: Bool { overflow != nil }
 
@@ -137,10 +137,10 @@ extension Session {
             resolve(Request(reporting: payload, at: event.timestamp, from: event.source), reportedUnderOwnKey: reportedUnderOwnKey)
             contextSize = contextSize ?? payload.contextSize
             if let usage = payload.usage, let tokens = usage.effectiveTotal {
-                offer(Context(tokens: tokens, exactness: usage.exactness, basis: .request, timestamp: event.timestamp))
+                offer(ContextMeasurement(tokens: tokens, exactness: usage.exactness, basis: .request, timestamp: event.timestamp))
             }
         case let .transcriptMeasured(payload):
-            offer(Context(tokens: payload.tokens, exactness: payload.exactness, basis: .transcript, timestamp: event.timestamp))
+            offer(ContextMeasurement(tokens: payload.tokens, exactness: payload.exactness, basis: .transcript, timestamp: event.timestamp))
         case let .contextExceeded(payload):
             overflow = Overflow(
                 tokenCount: payload.tokenCount ?? overflow?.tokenCount,
@@ -148,7 +148,7 @@ extension Session {
                 timestamp: event.timestamp)
             contextSize = contextSize ?? payload.contextSize
             if let tokens = payload.tokenCount {
-                offer(Context(tokens: tokens, exactness: .exact, basis: .overflow, timestamp: event.timestamp))
+                offer(ContextMeasurement(tokens: tokens, exactness: .exact, basis: .overflow, timestamp: event.timestamp))
             }
         case .probeStatus, .unknown:
             break
@@ -156,9 +156,9 @@ extension Session {
     }
 
     /// Takes the measurement unless the one held is strictly newer, so on equal times the later arrival wins.
-    mutating func offer(_ measurement: Context) {
-        if let context, context.timestamp > measurement.timestamp { return }
-        context = measurement
+    mutating func offer(_ measurement: ContextMeasurement) {
+        if let contextMeasurement, contextMeasurement.timestamp > measurement.timestamp { return }
+        contextMeasurement = measurement
     }
 
     /// The request stored under `id`, or under the id `id` is an alias of.

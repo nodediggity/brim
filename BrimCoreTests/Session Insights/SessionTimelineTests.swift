@@ -7,33 +7,33 @@ final class SessionTimelineTests: XCTestCase {
 
         XCTAssertEqual(sut.bars.map(\.number), [1, 2, 3, 4, 5])
         XCTAssertEqual(sut.bars.map(\.total), [1277, 1526, 1798, 2086, 2618])
-        XCTAssertEqual(sut.bars.last?.segments, [
-            segment(.instructions, 412, .counted),
-            segment(.earlierTurns, 2064),
-            segment(.latestResponse, 142),
+        XCTAssertEqual(sut.bars.last?.shares, [
+            share(.instructions, 412, .counted),
+            share(.earlierTurns, 2064),
+            share(.latestResponse, 142),
         ])
     }
 
     func test_bars_splitOutEachMeasuredSetupPart() {
         let sut = makeSUT(tripPlanner, instructions: 412, toolDefinitions: 286, outputFormat: 341)
 
-        XCTAssertEqual(sut.bars.last?.segments, [
-            segment(.instructions, 412, .counted),
-            segment(.toolDefinitions, 286, .counted),
-            segment(.outputFormat, 341, .counted),
-            segment(.earlierTurns, 1437),
-            segment(.latestResponse, 142),
+        XCTAssertEqual(sut.bars.last?.shares, [
+            share(.instructions, 412, .counted),
+            share(.toolDefinitions, 286, .counted),
+            share(.outputFormat, 341, .counted),
+            share(.earlierTurns, 1437),
+            share(.latestResponse, 142),
         ])
     }
 
     func test_bars_capEachSetupPartByTheRoomLeft() {
         let sut = makeSUT([exact(100, 20)], instructions: 90, toolDefinitions: 50, outputFormat: 30)
 
-        XCTAssertEqual(sut.bars.map(\.segments), [[
-            segment(.instructions, 90, .counted),
-            segment(.toolDefinitions, 10, .counted),
-            segment(.earlierTurns, 0),
-            segment(.latestResponse, 20),
+        XCTAssertEqual(sut.bars.map(\.shares), [[
+            share(.instructions, 90, .counted),
+            share(.toolDefinitions, 10, .counted),
+            share(.earlierTurns, 0),
+            share(.latestResponse, 20),
         ]])
         XCTAssertEqual(sut.bars.map(\.total), [120])
     }
@@ -41,10 +41,10 @@ final class SessionTimelineTests: XCTestCase {
     func test_bars_takeTheRequestsExactness() {
         let sut = makeSUT([Event.TokenUsage(input: 100, output: 20, total: 120, exactness: .estimated)], instructions: 40)
 
-        XCTAssertEqual(sut.bars.map(\.segments), [[
-            segment(.instructions, 40, .counted),
-            segment(.earlierTurns, 60, .estimated),
-            segment(.latestResponse, 20, .estimated),
+        XCTAssertEqual(sut.bars.map(\.shares), [[
+            share(.instructions, 40, .counted),
+            share(.earlierTurns, 60, .estimated),
+            share(.latestResponse, 20, .estimated),
         ]])
     }
 
@@ -61,7 +61,7 @@ final class SessionTimelineTests: XCTestCase {
     func test_bars_takeNoMoreResponseThanTheTotal() {
         let sut = makeSUT([Event.TokenUsage(output: 50, total: 30, exactness: .exact)])
 
-        XCTAssertEqual(sut.bars.map(\.segments), [[segment(.earlierTurns, 0), segment(.latestResponse, 30)]])
+        XCTAssertEqual(sut.bars.map(\.shares), [[share(.earlierTurns, 0), share(.latestResponse, 30)]])
     }
 
     func test_turns_followTheConversationAsInTheTripPlanner() {

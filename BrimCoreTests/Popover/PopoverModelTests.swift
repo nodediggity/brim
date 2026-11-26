@@ -64,7 +64,7 @@ final class PopoverModelTests: XCTestCase {
         XCTAssertEqual(changes.count, 1)
     }
 
-    func test_name_ofAMergedSessionIsTheNameGivenToACopyFoldedIntoIt() {
+    func test_name_ofASessionIsTheNameGivenToACopyFoldedIntoIt() {
         let linked = makeLinkedSessions(in: Event.Origin(pid: 100))
         let (sut, tracker, _, _) = makeSUT(names: names("Checkout", for: linked.log))
 
@@ -74,7 +74,7 @@ final class PopoverModelTests: XCTestCase {
         XCTAssertEqual(sut.name(for: linked.log), "Checkout")
     }
 
-    func test_rename_ofAMergedSessionReplacesTheNameGivenToACopyFoldedIntoIt() {
+    func test_rename_ofASessionReplacesTheNameGivenToACopyFoldedIntoIt() {
         let linked = makeLinkedSessions(in: Event.Origin(pid: 100))
         let (sut, tracker, store, _) = makeSUT(names: names("Checkout", for: linked.log))
         linked.events.forEach(tracker.apply)

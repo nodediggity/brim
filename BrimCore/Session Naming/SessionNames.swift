@@ -20,9 +20,9 @@ public struct SessionNames: Sendable, Equatable {
     /// The longest name kept, in characters.
     public static let maxLength = 60
 
-    /// The name under `key`, else the first under `mergedKeys`, the keys of the sessions folded into it, by their text.
-    public func name(for key: Session.Key, mergedKeys: [Session.Key] = []) -> String? {
-        ([key] + mergedKeys.sorted()).lazy.compactMap { entries[$0]?.name }.first
+    /// The name under `key`, else the first under `foldedKeys`, the keys of the sessions folded into it, by their text.
+    public func name(for key: Session.Key, foldedKeys: [Session.Key] = []) -> String? {
+        ([key] + foldedKeys.sorted()).lazy.compactMap { entries[$0]?.name }.first
     }
 
     /// Keeps the name trimmed of whitespace and newlines and cut to `maxLength`; a blank name removes it.

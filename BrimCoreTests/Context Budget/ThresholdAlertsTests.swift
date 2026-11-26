@@ -14,7 +14,7 @@ final class ThresholdAlertsTests: XCTestCase {
         let critical = makeMeasuredSession(tokens: 3600)
 
         XCTAssertEqual(sut.check(critical, budget: .default), ThresholdAlerts.Alert(
-            session: key, kind: .critical, context: critical.context, contextSize: 4096, needed: nil))
+            session: key, kind: .critical, contextMeasurement: critical.contextMeasurement, contextSize: 4096, needed: nil))
         XCTAssertNil(sut.check(makeMeasuredSession(tokens: 3700), budget: .default), "still critical")
     }
 
@@ -24,7 +24,7 @@ final class ThresholdAlertsTests: XCTestCase {
         let overflowed = makeMeasuredSession(tokens: 3700, overflow: Session.Overflow(tokenCount: 4308, contextSize: 4096, timestamp: 1))
 
         XCTAssertEqual(sut.check(overflowed, budget: .default), ThresholdAlerts.Alert(
-            session: key, kind: .exceeded, context: overflowed.context, contextSize: 4096, needed: 4308))
+            session: key, kind: .exceeded, contextMeasurement: overflowed.contextMeasurement, contextSize: 4096, needed: 4308))
         XCTAssertNil(sut.check(overflowed, budget: .default), "a repeat check")
     }
 
@@ -86,17 +86,17 @@ final class ThresholdAlertsTests: XCTestCase {
         XCTAssertEqual(sut.check(makeMeasuredSession(tokens: 3600), budget: .default)?.kind, .critical)
     }
 
-    func test_check_countsTheKindsAMergedKeyReachedAsTheSessions() {
+    func test_check_countsTheKindsAFoldedKeyReachedAsTheSessions() {
         var sut = ThresholdAlerts()
         XCTAssertEqual(sut.check(makeMeasuredSession(logKey, tokens: 3600), budget: .default)?.kind, .critical)
 
-        XCTAssertNil(sut.check(makeMeasuredSession(tokens: 3600), mergedKeys: [logKey], budget: .default))
+        XCTAssertNil(sut.check(makeMeasuredSession(tokens: 3600), foldedKeys: [logKey], budget: .default))
     }
 
-    func test_check_movesAMergedKeysKindsToTheSession() {
+    func test_check_movesAFoldedKeysKindsToTheSession() {
         var sut = ThresholdAlerts()
         _ = sut.check(makeMeasuredSession(logKey, tokens: 3600), budget: .default)
-        _ = sut.check(makeMeasuredSession(tokens: 2000), mergedKeys: [logKey], budget: .default)
+        _ = sut.check(makeMeasuredSession(tokens: 2000), foldedKeys: [logKey], budget: .default)
 
         XCTAssertNil(sut.check(makeMeasuredSession(tokens: 3600), budget: .default), "the session holds them")
         XCTAssertEqual(sut.check(makeMeasuredSession(logKey, tokens: 3600), budget: .default)?.kind, .critical, "the merged key no longer does")

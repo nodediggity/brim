@@ -1,7 +1,7 @@
 import XCTest
 import BrimCore
 
-final class SessionAggregatorReconciliationTests: XCTestCase {
+final class SessionAggregatorFoldingTests: XCTestCase {
     func test_apply_linksTheLogSessionToTheProbeSessionHoldingTheSameRequestAndKeepsTheProbes() {
         var sut = makeAggregator(applying: [
             probe(makeRequestStarted(probeSession, "7-1-1"), at: 1000),
@@ -153,7 +153,7 @@ final class SessionAggregatorReconciliationTests: XCTestCase {
         XCTAssertEqual(sut.session(traceKey)?.key, logKey)
     }
 
-    func test_apply_foldFillsWhatTheKeptSessionLacksFromTheMergedOne() {
+    func test_apply_foldFillsWhatTheKeptSessionLacksFromTheFoldedCopy() {
         let probeProcess = Event.Origin(udid: "SIM-A", pid: 7, process: "ProbeApp")
         let logProcess = Event.Origin(udid: "SIM-A", pid: 7, bundleID: "com.example.App", process: "LogApp")
         let sut = makeAggregator(applying: [
@@ -208,7 +208,7 @@ final class SessionAggregatorReconciliationTests: XCTestCase {
         XCTAssertEqual(session?.endedAt, 1500)
     }
 
-    func test_apply_foldTakesTheMergedOverflowOnlyForItsTokenCountAndFillsTheContextSize() {
+    func test_apply_foldTakesTheCopysOverflowOnlyForItsTokenCountAndFillsTheContextSize() {
         let withoutCount = makeAggregator(applying: [
             probe(.contextExceeded(.init(session: probeSession, contextSize: 4096)), at: 1001),
             log(.contextExceeded(.init(session: logSession, tokenCount: 4102)), at: 990),
@@ -233,7 +233,7 @@ final class SessionAggregatorReconciliationTests: XCTestCase {
         XCTAssertEqual(onlyMerged.session(probeKey)?.overflow, Session.Overflow(contextSize: 4096, timestamp: 990))
     }
 
-    func test_apply_foldOffersTheMergedContextWhichWinsWhenNewerOrAsNew() {
+    func test_apply_foldOffersTheCopysContextWhichWinsWhenNewerOrAsNew() {
         let cases: [(probeAt: Double, logAt: Double, expected: Int)] = [
             (probeAt: 990, logAt: 995, expected: 600),
             (probeAt: 995, logAt: 995, expected: 600),
@@ -250,7 +250,7 @@ final class SessionAggregatorReconciliationTests: XCTestCase {
         }
     }
 
-    func test_apply_unattributedOverflowAfterAFoldCountsTheMergedSessionsLaterActivity() {
+    func test_apply_unattributedOverflowAfterAFoldCountsTheCopysLaterActivity() {
         let sut = makeAggregator(applying: [
             probe(makeRequestStarted(probeSession, "7-1-1"), at: 1000),
             probe(makeTranscriptMeasured(otherProbeSession), at: 2000),
@@ -263,7 +263,7 @@ final class SessionAggregatorReconciliationTests: XCTestCase {
         XCTAssertEqual(sut.session(otherProbeKey)?.hasOverflowed, false)
     }
 
-    func test_apply_unattributedOverflowAfterAFoldIgnoresTheMergedSessionsEarlierActivity() {
+    func test_apply_unattributedOverflowAfterAFoldIgnoresTheCopysEarlierActivity() {
         let sut = makeAggregator(applying: [
             probe(makeTranscriptMeasured(probeSession), at: 2000),
             probe(makeRequestStarted(probeSession, "7-1-1"), at: 1000),
@@ -276,7 +276,7 @@ final class SessionAggregatorReconciliationTests: XCTestCase {
         XCTAssertEqual(sut.session(otherProbeKey)?.hasOverflowed, true)
     }
 
-    func test_apply_foldMovesTheMergedSessionsRequestsIntoTheKeptOne() {
+    func test_apply_foldMovesTheCopysRequestsIntoTheKeptOne() {
         var sut = makeAggregator(applying: [
             probe(makeRequestStarted(probeSession, "7-1-1"), at: 1000),
             log(makeRequestStarted(logSession, "LOG-R0"), at: 500),
@@ -304,8 +304,8 @@ final class SessionAggregatorReconciliationTests: XCTestCase {
         XCTAssertEqual(session?.key, probeKey)
         XCTAssertEqual(session?.requests.map(\.completedAt), [9000])
         XCTAssertEqual(session?.requests.map(\.sources), [[.log, .probe, .trace]])
-        XCTAssertEqual(sut.mergedKeys(into: probeKey), [logKey, traceKey])
-        XCTAssertEqual(sut.mergedKeys(into: logKey), [logKey, traceKey])
+        XCTAssertEqual(sut.foldedKeys(into: probeKey), [logKey, traceKey])
+        XCTAssertEqual(sut.foldedKeys(into: logKey), [logKey, traceKey])
     }
 
     func test_apply_storesEachRequestUnderTheKeptSessionsOwnIdInEitherArrivalOrder() {

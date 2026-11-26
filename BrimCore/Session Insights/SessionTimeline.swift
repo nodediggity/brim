@@ -4,8 +4,8 @@ public struct SessionTimeline: Sendable, Hashable {
     public struct Bar: Sendable, Hashable {
         /// The request's number, so numbers skip the requests without a bar.
         public let number: Int
-        public let segments: [SessionInsights.Segment]
-        /// The request's total, which the segments sum to.
+        public let shares: [SessionInsights.Share]
+        /// The request's total, which the shares sum to.
         public let total: Int
     }
 
@@ -55,7 +55,7 @@ public struct SessionTimeline: Sendable, Hashable {
         let completed = insights.rows.filter(\.request.isCompleted)
         bars = completed.compactMap { row in
             guard let usage = row.request.usage, let total = usage.effectiveTotal else { return nil }
-            return Bar(number: row.number, segments: Self.segments(of: session, usage: usage, total: total), total: total)
+            return Bar(number: row.number, shares: Self.shares(of: session, usage: usage, total: total), total: total)
         }
         turns = Self.markingLongPrompts(in: completed.map { Turn(row: $0, session: session) })
         instructions = session.instructionsTokens
@@ -103,13 +103,13 @@ extension SessionTimeline {
 extension SessionTimeline {
     /// The session's measured setup parts, each capped by the room the request's response leaves; then the earlier turns,
     /// which hold this prompt and any unmeasured setup; then the response.
-    private static func segments(of session: Session, usage: Event.TokenUsage, total: Int) -> [SessionInsights.Segment] {
+    private static func shares(of session: Session, usage: Event.TokenUsage, total: Int) -> [SessionInsights.Share] {
         let latestResponse = min(usage.output ?? 0, total)
         let room = total - latestResponse
-        var segments = SessionInsights.setupSegments(of: session, within: room)
-        segments.append(.init(part: .earlierTurns, tokens: .init(count: room - segments.tokenCount, exactness: usage.exactness)))
-        segments.append(.init(part: .latestResponse, tokens: .init(count: latestResponse, exactness: usage.exactness)))
-        return segments
+        var shares = SessionInsights.setupShares(of: session, within: room)
+        shares.append(.init(part: .earlierTurns, tokens: .init(count: room - shares.tokenCount, exactness: usage.exactness)))
+        shares.append(.init(part: .latestResponse, tokens: .init(count: latestResponse, exactness: usage.exactness)))
+        return shares
     }
 }
 
@@ -139,7 +139,7 @@ extension SessionTimeline.Turn {
         let usage = row.request.usage
         number = row.number
         if row.isSetup, let input = usage?.input {
-            prompt = input - SessionInsights.setupSegments(of: session, within: input).tokenCount
+            prompt = input - SessionInsights.setupShares(of: session, within: input).tokenCount
         } else {
             prompt = row.addedInput
         }

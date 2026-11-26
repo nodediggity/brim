@@ -225,7 +225,7 @@ final class SessionCardPresenterTests: XCTestCase {
     ) -> SessionCardViewModel {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC")!
-        return SessionCardPresenter.map(session: session, context: PopoverContext(
+        return SessionCardPresenter.map(session: session, inputs: PopoverInputs(
             numbers: number.map { [session.key: $0] } ?? [:], names: name.map { [session.key: $0] } ?? [:], simulators: simulators,
             host: HostModel(majorVersion: 27, minorVersion: 0, availability: .available), budget: budget, now: nowMs, locale: locale,
             calendar: calendar, renaming: renaming))
@@ -234,14 +234,14 @@ final class SessionCardPresenterTests: XCTestCase {
     private func makeSession(
         udid: String? = nil, bundleID: String? = nil, process: String? = "RecipeRemix", contextSize: Int? = nil, lastActivity: Double? = nil,
         endedAt: Double? = nil, requests: [Session.Request] = [], instructionsTokens: Int? = nil, toolDefinitionsTokens: Int? = nil,
-        outputFormatTokens: Int? = nil, context: Session.Context? = nil,
+        outputFormatTokens: Int? = nil, contextMeasurement: Session.ContextMeasurement? = nil,
         overflow: Session.Overflow? = nil
     ) -> Session {
         Session(
             key: Session.Key(udid: udid, pid: 100, session: "s1"), bundleID: bundleID, process: process, contextSize: contextSize,
             instructionsTokens: instructionsTokens, toolDefinitionsTokens: toolDefinitionsTokens, outputFormatTokens: outputFormatTokens,
             isImplicit: false, startedAt: tenFortyMs, lastActivity: lastActivity ?? nowMs,
-            endedAt: endedAt, requests: requests, context: context, overflow: overflow)
+            endedAt: endedAt, requests: requests, contextMeasurement: contextMeasurement, overflow: overflow)
     }
 
     /// 2,618 of 4,096 tokens: 400 of instructions, and a last response of 300.
@@ -253,7 +253,7 @@ final class SessionCardPresenterTests: XCTestCase {
         return makeSession(
             contextSize: 4096, requests: [Session.Request(id: "r1", startedAt: nowMs - 2000, completedAt: nowMs - 1000, usage: usage)],
             instructionsTokens: instructionsTokens, toolDefinitionsTokens: toolDefinitionsTokens, outputFormatTokens: outputFormatTokens,
-            context: Session.Context(tokens: tokens, exactness: exactness, basis: .request, timestamp: nowMs - 1000),
+            contextMeasurement: Session.ContextMeasurement(tokens: tokens, exactness: exactness, basis: .request, timestamp: nowMs - 1000),
             overflow: overflow)
     }
 }

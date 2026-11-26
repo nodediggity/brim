@@ -24,9 +24,9 @@ final class SessionAggregatorRemovalTests: XCTestCase {
         sut.removeSessions { $0.key.processID == process.processID }
 
         XCTAssertNil(sut.session(removed.log))
-        XCTAssertEqual(sut.mergedKeys(into: removed.log), [])
+        XCTAssertEqual(sut.foldedKeys(into: removed.log), [])
         XCTAssertEqual(sut.session(kept.log)?.key, kept.probe)
-        XCTAssertEqual(sut.mergedKeys(into: kept.probe), [kept.log])
+        XCTAssertEqual(sut.foldedKeys(into: kept.probe), [kept.log])
     }
 
     func test_removeSessions_letsALaterEventUnderAForgottenKeyStartItsOwnSession() {

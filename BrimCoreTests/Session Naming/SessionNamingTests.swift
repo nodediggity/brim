@@ -50,7 +50,7 @@ final class SessionNamingTests: XCTestCase {
         store.stubbedNames.setName("Checkout", for: copy, at: nowMs)
         sut.load(since: 0)
 
-        XCTAssertEqual(sut.name(for: key, mergedKeys: [copy]), "Checkout")
+        XCTAssertEqual(sut.name(for: key, foldedKeys: [copy]), "Checkout")
     }
 
     func test_rename_replacesTheNamesGivenToCopiesFoldedIntoTheSession() {
@@ -58,11 +58,11 @@ final class SessionNamingTests: XCTestCase {
         store.stubbedNames.setName("Checkout", for: copy, at: nowMs)
         sut.load(since: 0)
 
-        sut.rename(key, mergedKeys: [copy], to: "Payments", at: nowMs)
-        XCTAssertEqual(sut.name(for: key, mergedKeys: [copy]), "Payments")
+        sut.rename(key, foldedKeys: [copy], to: "Payments", at: nowMs)
+        XCTAssertEqual(sut.name(for: key, foldedKeys: [copy]), "Payments")
 
-        sut.rename(key, mergedKeys: [copy], to: "", at: nowMs)
-        XCTAssertNil(sut.name(for: key, mergedKeys: [copy]))
+        sut.rename(key, foldedKeys: [copy], to: "", at: nowMs)
+        XCTAssertNil(sut.name(for: key, foldedKeys: [copy]))
         XCTAssertEqual(store.savedNames.last, SessionNames())
     }
 
