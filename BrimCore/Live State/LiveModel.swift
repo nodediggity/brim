@@ -18,16 +18,15 @@ public final class LiveModel {
     public var latency: LatencyStatistics { intake.latency }
     /// The simulators, as last listed.
     public var simulators: [SimulatorDevice] { simulatorList.devices }
-    /// Where the user has taken the popover.
-    private var navigation = PopoverNavigation()
+    private lazy var popover = PopoverModel(tracker: tracker, naming: naming, calendar: calendar) { [weak self] in self?.refresh() }
     /// The session the popover shows on its own, kept while the popover is closed.
-    public var selectedSession: Session.Key? { navigation.selectedSession }
+    public var selectedSession: Session.Key? { popover.selectedSession }
     /// Whether the popover lists today's ended sessions.
-    public var isShowingEndedSessions: Bool { navigation.isShowingEndedSessions }
+    public var isShowingEndedSessions: Bool { popover.isShowingEndedSessions }
     /// Which shown sessions the overview lists, as chosen by a summary tile; `nil` lists them all.
-    public var sessionFilter: SessionFilter? { navigation.sessionFilter }
+    public var sessionFilter: SessionFilter? { popover.sessionFilter }
     /// The session whose title is being edited: the one the screen shows alone.
-    public var renamingSession: Session.Key? { navigation.renamingSession }
+    public var renamingSession: Session.Key? { popover.renamingSession }
 
     private let tracker: SessionTracker
     private let menuBar: MenuBarPresenter
@@ -116,72 +115,32 @@ public final class LiveModel {
     }
 
     /// The name the user gave the session, or a copy of it folded into it.
-    public func name(for key: Session.Key) -> String? {
-        naming.name(for: key, mergedKeys: aggregator.mergedKeys(into: key))
-    }
+    public func name(for key: Session.Key) -> String? { popover.name(for: key) }
 
-    /// Names the session, trimmed and cut to the longest kept, replacing any name given to a copy folded into it; a
-    /// blank name clears it. Saves the names.
-    public func rename(_ key: Session.Key, to name: String) {
-        let key = aggregator.session(key)?.key ?? key
-        naming.rename(key, mergedKeys: aggregator.mergedKeys(into: key), to: name, at: tracker.time)
-        navigation.nameChanged(for: key)
-        refresh()
-    }
+    public func rename(_ key: Session.Key, to name: String) { popover.rename(key, to: name) }
 
-    /// The model's time in milliseconds since 1970: the clock's at the last tick, or a later event's.
     public var time: Double { tracker.time }
 
-    /// What the popover shows at the model's time; only the user changes screens.
-    public var screen: PopoverScreen {
-        let startOfDay = calendar.startOfDay(for: Date(timeIntervalSince1970: tracker.time / 1000)).millisecondsSince1970
-        return navigation.screen(of: aggregator, now: tracker.time, startOfDay: startOfDay)
-    }
+    public var screen: PopoverScreen { popover.screen }
 
-    public func select(_ key: Session.Key) {
-        navigation.select(key)
-        refresh()
-    }
+    public func select(_ key: Session.Key) { popover.select(key) }
 
-    /// Lists only the shown sessions `filter` keeps on the overview, or every one when `nil`.
-    public func filter(_ filter: SessionFilter?) {
-        guard navigation.filter(filter) else { return }
-        refresh()
-    }
+    public func filter(_ filter: SessionFilter?) { popover.filter(filter) }
 
-    public func showEndedSessions() {
-        navigation.showEndedSessions()
-        refresh()
-    }
+    public func showEndedSessions() { popover.showEndedSessions() }
 
-    /// Edits the session's title where the screen shows it alone, or opens it already editing.
-    public func startRenaming(_ key: Session.Key) {
-        navigation.startRenaming(aggregator.session(key)?.key ?? key)
-        refresh()
-    }
+    public func startRenaming(_ key: Session.Key) { popover.startRenaming(key) }
 
-    /// Names the session being renamed, a blank name restoring its default title, and stops editing.
-    public func commitRenaming(to name: String) {
-        guard let key = navigation.stopRenaming() else { return }
-        rename(key, to: name)
-    }
+    public func commitRenaming(to name: String) { popover.commitRenaming(to: name) }
 
-    public func cancelRenaming() {
-        guard navigation.stopRenaming() != nil else { return }
-        refresh()
-    }
+    public func cancelRenaming() { popover.cancelRenaming() }
 
-    /// - Returns: whether it went back.
     @discardableResult
-    public func goBack() -> Bool {
-        guard navigation.goBack(from: screen) else { return false }
-        refresh()
-        return true
-    }
+    public func goBack() -> Bool { popover.goBack() }
 
     /// Presents the menu bar and tells the observer.
     private func refresh() {
-        navigation.endRenaming(unlessShowing: screen)
+        popover.sessionsChanged()
         menuBar.present(sessions: tracker.shownSessions, isPaused: isPaused, sourceHealth: sourceHealth)
         onChange?()
     }
