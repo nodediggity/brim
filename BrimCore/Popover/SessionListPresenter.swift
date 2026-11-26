@@ -3,11 +3,12 @@ import Foundation
 /// Words the overview and the Ended list: the summary tiles, and the sessions grouped by simulator and app.
 public enum SessionListPresenter {
     /// `sessions` are the shown ones, most recently active first, which is highlighted; `groups` are every session's, whose
-    /// order the list keeps.
+    /// order the list keeps. The tiles count every shown session; the list has those the context's filter keeps.
     public static func overview(sessions: [Session], groups: [SimulatorGroup], context: PopoverContext) -> OverviewViewModel {
-        OverviewViewModel(
+        let listed = context.filter.map { filter in sessions.filter { filter.keeps(context.budget.level(for: $0)) } } ?? sessions
+        return OverviewViewModel(
             tiles: tiles(for: sessions, context: context),
-            groups: list(sessions, groups: groups, highlighted: sessions.first?.key, context: context))
+            groups: list(listed, groups: groups, highlighted: sessions.first?.key, context: context))
     }
 
     public static func ended(sessions: [Session], groups: [SimulatorGroup], context: PopoverContext) -> [SimulatorGroupViewModel] {
@@ -15,20 +16,30 @@ public enum SessionListPresenter {
     }
 
     /// The shown sessions, the critical ones, and those whose context is exceeded, overflowed or not, as `Full` shows them.
+    /// The last two filter the list while their count is above 0 or while chosen, and the chosen one, or the first tile,
+    /// lists every session again.
     private static func tiles(for sessions: [Session], context: PopoverContext) -> [SummaryTileViewModel] {
         let levels = sessions.map(context.budget.level(for:))
         let locale = context.locale
-        func tile(_ count: Int, caption: String, canAlert: Bool) -> SummaryTileViewModel {
+        let chosen = context.filter
+        func tile(_ count: Int, caption: String, filter: SessionFilter?) -> SummaryTileViewModel {
             let number = count.formatted(.number.locale(locale))
+            let isChosen = filter != nil && filter == chosen
+            let selects = isChosen ? nil : filter
+            let isEnabled = filter == nil ? chosen != nil : count > 0 || isChosen
+            let hint = selects == nil ? popoverLocalized("Lists every session", locale: locale) : popoverLocalized("Lists only these sessions", locale: locale)
             return SummaryTileViewModel(
-                number: number, caption: caption, isAlert: canAlert && count > 0,
-                accessibilityLabel: popoverLocalized("\(number) \(caption)", locale: locale))
+                number: number, caption: caption, isAlert: filter != nil && count > 0,
+                accessibilityLabel: popoverLocalized("\(number) \(caption)", locale: locale), selects: selects, isChosen: isChosen,
+                isEnabled: isEnabled, accessibilityHint: isEnabled ? hint : nil)
         }
         return [
             // The caption leaves the count out, as the tile shows it above.
-            tile(sessions.count, caption: popoverLocalized("active sessions caption for \(sessions.count)", locale: locale), canAlert: false),
-            tile(levels.filter { $0 == .critical }.count, caption: popoverLocalized("critical", locale: locale), canAlert: true),
-            tile(levels.filter { $0 == .exceeded }.count, caption: popoverLocalized("ran out of context", locale: locale), canAlert: true),
+            tile(sessions.count, caption: popoverLocalized("active sessions caption for \(sessions.count)", locale: locale), filter: nil),
+            tile(levels.filter(SessionFilter.critical.keeps).count, caption: popoverLocalized("critical", locale: locale), filter: .critical),
+            tile(
+                levels.filter(SessionFilter.ranOutOfContext.keeps).count, caption: popoverLocalized("ran out of context", locale: locale),
+                filter: .ranOutOfContext),
         ]
     }
 

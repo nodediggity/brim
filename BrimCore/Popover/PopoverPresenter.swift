@@ -40,7 +40,8 @@ public final class PopoverPresenter {
         let names = Dictionary(screen.sessions.compactMap { session in model.name(for: session.key).map { (session.key, $0) } }) { first, _ in first }
         let context = PopoverContext(
             numbers: model.aggregator.sessionNumbers, names: names, simulators: model.simulators, host: host, budget: .default,
-            now: model.time, locale: locale, calendar: calendar, renaming: model.renamingSession)
+            now: model.time, locale: locale, calendar: calendar, renaming: model.renamingSession,
+            filter: model.sessionFilter)
         let shown = [
             show(
                 PopoverHeaderPresenter.map(host: host, sourceHealth: model.sourceHealth, isPaused: model.isPaused, locale: locale),

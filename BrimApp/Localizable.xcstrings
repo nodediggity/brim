@@ -89,17 +89,6 @@
         }
       }
     },
-    "Shows this session" : {
-      "comment" : "The accessibility hint of a session row.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shows this session"
-          }
-        }
-      }
-    },
     "Undo" : {
       "comment" : "Edit menu.",
       "localizations" : {

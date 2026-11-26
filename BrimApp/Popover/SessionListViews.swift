@@ -6,9 +6,11 @@ import Cocoa
 final class SessionListView: NSStackView {
     var onSelect: (Session.Key) -> Void = { _ in }
     var onAction: (SessionMenuItem.Action, Session.Key) -> Void = { _, _ in }
+    var onFilter: (SessionFilter?) -> Void = { _ in }
 
     convenience init(tiles: [SummaryTileViewModel], groups: [SimulatorGroupViewModel]) {
-        var views: [NSView] = tiles.isEmpty ? [] : [SummaryTilesView(tiles)]
+        let tileViews = tiles.map { SummaryTileView($0) }
+        var views: [NSView] = tiles.isEmpty ? [] : [SummaryTilesView(tileViews)]
         var rows: [SessionListRowView] = []
         for group in groups {
             views.append(SimulatorHeaderView(group))
@@ -28,23 +30,38 @@ final class SessionListView: NSStackView {
             row.onPress = { [weak self] in self?.onSelect(key) }
             row.onAction = { [weak self] in self?.onAction($0, key) }
         }
+        for tile in tileViews {
+            tile.onFilter = { [weak self] in self?.onFilter($0) }
+        }
     }
 }
 
 /// Three equal tiles in a row.
 private final class SummaryTilesView: NSStackView {
-    convenience init(_ tiles: [SummaryTileViewModel]) {
-        self.init(views: tiles.map { SummaryTileView($0) })
+    convenience init(_ tiles: [SummaryTileView]) {
+        self.init(views: tiles)
         distribution = .fillEqually
         spacing = 8
     }
 }
 
-/// A count over its caption, red on red when it's an alert; one accessibility element.
-private final class SummaryTileView: RoundedBackgroundView {
+/// A count over its caption, red on red when it's an alert; one accessibility element. When enabled it's a button that
+/// chooses its filter, outlined while that filter is in use.
+final class SummaryTileView: PressableRow {
+    var onFilter: (SessionFilter?) -> Void = { _ in }
+    let isOutlined: Bool
+    private let outlineColor: NSColor
+
     init(_ viewModel: SummaryTileViewModel) {
-        super.init(frame: .zero)
-        fillColor = viewModel.isAlert ? NSColor.brimRed.withAlphaComponent(0.15) : .secondaryFill(0.12)
+        isOutlined = viewModel.isChosen
+        outlineColor = viewModel.isAlert ? .brimRed : .secondaryLabelColor
+        super.init()
+        restingColor = viewModel.isAlert ? NSColor.brimRed.withAlphaComponent(0.15) : .secondaryFill(0.12)
+        if viewModel.isEnabled {
+            hoverColor = viewModel.isAlert ? NSColor.brimRed.withAlphaComponent(0.22) : .secondaryFill(0.2)
+            let selects = viewModel.selects
+            onPress = { [weak self] in self?.onFilter(selects) }
+        }
         cornerRadius = 10
         let number = NSTextField.label(viewModel.number, .title2, color: viewModel.isAlert ? .brimRed : .labelColor)
         number.font = .monospacedDigits(.title2, weight: .bold)
@@ -56,13 +73,22 @@ private final class SummaryTileView: RoundedBackgroundView {
         column.alignment = .leading
         column.spacing = 2
         addPinned(column, insets: NSEdgeInsets(top: 10, left: 10, bottom: 10, right: 10))
-        setAccessibilityElement(true)
-        setAccessibilityRole(.staticText)
+        setAccessibilityRole(viewModel.isEnabled ? .button : .staticText)
         setAccessibilityLabel(viewModel.accessibilityLabel)
+        setAccessibilityHelp(viewModel.accessibilityHint)
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func draw(_ dirtyRect: NSRect) {
+        super.draw(dirtyRect)
+        guard isOutlined else { return }
+        let outline = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.75, dy: 0.75), xRadius: cornerRadius - 0.75, yRadius: cornerRadius - 0.75)
+        outline.lineWidth = 1.5
+        outlineColor.setStroke()
+        outline.stroke()
+    }
 }
 
 /// A phone or the Mac, the upper-cased title and the shut-down state, then each runtime note in amber.

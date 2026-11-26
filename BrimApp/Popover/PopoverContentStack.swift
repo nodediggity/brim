@@ -7,6 +7,7 @@ final class PopoverContentStack: NSStackView, PopoverContentView {
     var onSelect: (Session.Key) -> Void = { _ in }
     /// An item of a session's actions menu, or of a row's context menu, was chosen.
     var onSessionAction: (SessionMenuItem.Action, Session.Key) -> Void = { _, _ in }
+    var onFilter: (SessionFilter?) -> Void = { _ in }
     /// The rename field's name was committed, or the edit cancelled.
     var onCommitRename: (String) -> Void = { _ in }
     var onCancelRename: () -> Void = {}
@@ -100,6 +101,7 @@ final class PopoverContentStack: NSStackView, PopoverContentView {
         let list = SessionListView(tiles: tiles, groups: groups)
         list.onSelect = { [weak self] in self?.onSelect($0) }
         list.onAction = { [weak self] in self?.onSessionAction($0, $1) }
+        list.onFilter = { [weak self] in self?.onFilter($0) }
         return list
     }
 

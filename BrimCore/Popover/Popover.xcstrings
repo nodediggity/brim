@@ -661,6 +661,28 @@
         }
       }
     },
+    "Lists only these sessions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lists only these sessions"
+          }
+        }
+      }
+    },
+    "Lists every session": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lists every session"
+          }
+        }
+      }
+    },
     "All sessions": {
       "extractionState": "manual",
       "localizations": {

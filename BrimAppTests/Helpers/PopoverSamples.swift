@@ -30,13 +30,13 @@ enum PopoverSamples {
     }
 
     /// Every overview sample, the trip planner named.
-    static func overview() -> OverviewViewModel {
+    static func overview(filter: SessionFilter? = nil) -> OverviewViewModel {
         let aggregator = aggregator(overviewSamples)
         let sessions = aggregator.sessionsByRecentActivity
         let chat = sessions.first { $0.key.processID.pid == Sample.tripPlanner.pid && $0.key.session == Sample.tripPlanner.id }!
         return SessionListPresenter.overview(
             sessions: sessions, groups: aggregator.groupedBySimulator,
-            context: context(numbers: aggregator.sessionNumbers, names: [chat.key: "Trip planner chat"]))
+            context: context(numbers: aggregator.sessionNumbers, names: [chat.key: "Trip planner chat"], filter: filter))
     }
 
     /// Today's ended sessions: one on the phone, shut down and on an older runtime, and one on the Mac.
@@ -61,12 +61,14 @@ enum PopoverSamples {
             sessions: aggregator.sessionsByRecentActivity, groups: aggregator.groupedBySimulator, context: context(numbers: aggregator.sessionNumbers))
     }
 
-    static func context(numbers: [Session.Key: Int], names: [Session.Key: String] = [:], renaming: Session.Key? = nil) -> PopoverContext {
+    static func context(
+        numbers: [Session.Key: Int], names: [Session.Key: String] = [:], renaming: Session.Key? = nil, filter: SessionFilter? = nil
+    ) -> PopoverContext {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC")!
         return PopoverContext(
             numbers: numbers, names: names, simulators: [phone, pad], host: HostModel(majorVersion: 27, minorVersion: 1, availability: .available),
-            budget: .default, now: now, locale: Locale(identifier: "en_US"), calendar: calendar, renaming: renaming)
+            budget: .default, now: now, locale: Locale(identifier: "en_US"), calendar: calendar, renaming: renaming, filter: filter)
     }
 
     static func aggregator(_ samples: [Sample]) -> SessionAggregator {

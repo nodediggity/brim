@@ -166,6 +166,23 @@ struct PopoverUIIntegrationTests {
         #expect(renameField(in: popover) == nil)
     }
 
+    @Test("The first tile ends the list's filter, and each opening starts unfiltered")
+    func tileFilter() throws {
+        let (sut, popover, model, open, cleanup) = makeSUT()
+        defer { cleanup() }
+        model.apply(makeSessionStarted("s1"))
+        try open()
+        model.filter(.critical)
+
+        try #require(descendants(of: popover.content).compactMap { $0 as? SummaryTileView }.first).press()
+        #expect(model.sessionFilter == nil)
+
+        model.filter(.critical)
+        sut.close()
+        try open()
+        #expect(model.sessionFilter == nil)
+    }
+
     @Test("Debug's demo items start and stop the demo")
     func debugStartsAndStopsTheDemo() throws {
         let (_, popover, model, open, cleanup) = makeSUT()

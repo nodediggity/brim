@@ -51,6 +51,17 @@ struct PopoverContentStackTests {
         #expect(keys == [row.key])
     }
 
+    @Test("An overview tile reports the filter it chooses") func tileFilter() throws {
+        let sut = PopoverContentStack()
+        var chosen: [SessionFilter?] = []
+        sut.onFilter = { chosen.append($0) }
+
+        sut.display(.live(.overview(PopoverSamples.overview()), endedToday: nil))
+        try #require(descendants(of: sut).compactMap { $0 as? SummaryTileView }.last).press()
+
+        #expect(chosen == [.ranOutOfContext])
+    }
+
     @Test("The session screen shows its layout, whose actions menu names the session") func focus() throws {
         let sut = PopoverContentStack()
         var actions: [SessionMenuItem.Action] = []

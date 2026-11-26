@@ -22,6 +22,8 @@ public final class LiveModel {
     public private(set) var selectedSession: Session.Key?
     /// Whether the popover lists today's ended sessions.
     public private(set) var isShowingEndedSessions = false
+    /// Which shown sessions the overview lists, as chosen by a summary tile; `nil` lists them all.
+    public private(set) var sessionFilter: SessionFilter?
     /// Being renamed, kept only while the screen shows it alone.
     private var renaming: Session.Key?
 
@@ -275,6 +277,13 @@ public final class LiveModel {
 
     public func select(_ key: Session.Key) {
         selectedSession = key
+        refresh()
+    }
+
+    /// Lists only the shown sessions `filter` keeps on the overview, or every one when `nil`.
+    public func filter(_ filter: SessionFilter?) {
+        guard filter != sessionFilter else { return }
+        sessionFilter = filter
         refresh()
     }
 

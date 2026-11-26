@@ -9,19 +9,33 @@ public struct OverviewViewModel: Equatable, Sendable {
     }
 }
 
-/// A count of sessions over its caption, one accessibility element.
+/// A count of sessions over its caption, one accessibility element; a button that filters the list when enabled.
 public struct SummaryTileViewModel: Equatable, Sendable {
     public let number: String
     public let caption: String
     /// In red, on red.
     public let isAlert: Bool
     public let accessibilityLabel: String
+    /// The filter a click chooses; `nil` lists every session.
+    public let selects: SessionFilter?
+    /// Outlined, as the filter in use.
+    public let isChosen: Bool
+    public let isEnabled: Bool
+    /// What a click does, when enabled.
+    public let accessibilityHint: String?
 
-    public init(number: String, caption: String, isAlert: Bool, accessibilityLabel: String) {
+    public init(
+        number: String, caption: String, isAlert: Bool, accessibilityLabel: String, selects: SessionFilter?, isChosen: Bool, isEnabled: Bool,
+        accessibilityHint: String?
+    ) {
         self.number = number
         self.caption = caption
         self.isAlert = isAlert
         self.accessibilityLabel = accessibilityLabel
+        self.selects = selects
+        self.isChosen = isChosen
+        self.isEnabled = isEnabled
+        self.accessibilityHint = accessibilityHint
     }
 }
 

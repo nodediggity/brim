@@ -14,17 +14,43 @@ final class SessionListPresenterTests: XCTestCase {
         ]
 
         XCTAssertEqual(overview(sessions).tiles, [
-            SummaryTileViewModel(number: "4", caption: "active sessions", isAlert: false, accessibilityLabel: "4 active sessions"),
-            SummaryTileViewModel(number: "1", caption: "critical", isAlert: true, accessibilityLabel: "1 critical"),
-            SummaryTileViewModel(number: "2", caption: "ran out of context", isAlert: true, accessibilityLabel: "2 ran out of context"),
+            SummaryTileViewModel(
+                number: "4", caption: "active sessions", isAlert: false, accessibilityLabel: "4 active sessions", selects: nil, isChosen: false,
+                isEnabled: false, accessibilityHint: nil),
+            SummaryTileViewModel(
+                number: "1", caption: "critical", isAlert: true, accessibilityLabel: "1 critical", selects: .critical, isChosen: false,
+                isEnabled: true, accessibilityHint: "Lists only these sessions"),
+            SummaryTileViewModel(
+                number: "2", caption: "ran out of context", isAlert: true, accessibilityLabel: "2 ran out of context", selects: .ranOutOfContext,
+                isChosen: false, isEnabled: true, accessibilityHint: "Lists only these sessions"),
         ])
     }
 
-    func test_tiles_withNothingCriticalOrOutOfContextAreNotAlerts() {
+    func test_tiles_withNothingCriticalOrOutOfContextAreNotAlertsOrButtons() {
         let tiles = overview([makeSession("a", tokens: 1000), makeSession("b")]).tiles
 
         XCTAssertEqual(tiles.map(\.number), ["2", "0", "0"])
         XCTAssertEqual(tiles.map(\.isAlert), [false, false, false])
+        XCTAssertEqual(tiles.map(\.isEnabled), [false, false, false])
+    }
+
+    func test_tiles_aChosenFilterIsOutlinedAndItOrTheFirstTileListsEverySessionAgain() {
+        let sessions = [makeSession("critical", tokens: 3600), makeSession("over", tokens: 4200)]
+
+        let tiles = overview(sessions, filter: .critical).tiles
+
+        XCTAssertEqual(tiles.map(\.number), ["2", "1", "1"], "Expected the counts of every shown session")
+        XCTAssertEqual(tiles.map(\.isChosen), [false, true, false])
+        XCTAssertEqual(tiles.map(\.selects), [nil, nil, .ranOutOfContext])
+        XCTAssertEqual(tiles.map(\.isEnabled), [true, true, true])
+        XCTAssertEqual(tiles.map(\.accessibilityHint), ["Lists every session", "Lists every session", "Lists only these sessions"])
+    }
+
+    func test_tiles_aChosenFilterStaysAButtonOnceItCountsNone() {
+        let tiles = overview([makeSession("ok", tokens: 1000)], filter: .ranOutOfContext).tiles
+
+        XCTAssertEqual(tiles.map(\.isChosen), [false, false, true])
+        XCTAssertEqual(tiles.map(\.isEnabled), [true, false, true])
     }
 
     // MARK: Groups
@@ -162,6 +188,22 @@ final class SessionListPresenterTests: XCTestCase {
         XCTAssertEqual(rows.map(\.status), [.responding("Responding"), .text("ended 3m ago"), .text("15m ago")])
     }
 
+    func test_groups_aFilterListsOnlyTheSessionsItKeepsLeavingOutEmptyGroups() {
+        let sessions = [
+            makeSession("ok", udid: "SIM-A", tokens: 1000),
+            makeSession("critical", udid: "SIM-B", tokens: 3600),
+            makeSession("over", udid: "SIM-B", pid: 200, tokens: 4200),
+            makeSession("overflowed", udid: "SIM-B", pid: 200, tokens: 1000, overflow: Session.Overflow(timestamp: nowMs)),
+        ]
+
+        let critical = overview(sessions, filter: .critical).groups
+        let outOfContext = overview(sessions, filter: .ranOutOfContext).groups
+
+        XCTAssertEqual(critical.map(\.id), ["SIM-B"])
+        XCTAssertEqual(critical.flatMap(\.apps).flatMap(\.sessions).map(\.key.session), ["critical"])
+        XCTAssertEqual(outOfContext.flatMap(\.apps).flatMap(\.sessions).map(\.key.session), ["over", "overflowed"])
+    }
+
     func test_rows_highlightTheMostRecentlyActiveOnTheLiveScreenOnly() {
         let sessions = [makeSession("a"), makeSession("b", lastActivity: nowMs - 1000)]
 
@@ -179,18 +221,18 @@ final class SessionListPresenterTests: XCTestCase {
     private let tenFortyMs: Double = 1_799_971_200_000 + 10 * 3_600_000 + 40 * 60_000
 
     private func context(
-        numbers: [Session.Key: Int] = [:], names: [Session.Key: String] = [:], simulators: [SimulatorDevice] = []
+        numbers: [Session.Key: Int] = [:], names: [Session.Key: String] = [:], simulators: [SimulatorDevice] = [], filter: SessionFilter? = nil
     ) -> PopoverContext {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC")!
         return PopoverContext(
             numbers: numbers, names: names, simulators: simulators,
             host: HostModel(majorVersion: 27, minorVersion: 0, availability: .available), budget: .default, now: nowMs,
-            locale: Locale(identifier: "en_GB"), calendar: calendar)
+            locale: Locale(identifier: "en_GB"), calendar: calendar, filter: filter)
     }
 
-    private func overview(_ sessions: [Session]) -> OverviewViewModel {
-        SessionListPresenter.overview(sessions: sessions, groups: groups(of: sessions), context: context(numbers: numbers(sessions)))
+    private func overview(_ sessions: [Session], filter: SessionFilter? = nil) -> OverviewViewModel {
+        SessionListPresenter.overview(sessions: sessions, groups: groups(of: sessions), context: context(numbers: numbers(sessions), filter: filter))
     }
 
     private func ended(_ sessions: [Session], context: PopoverContext? = nil) -> [SimulatorGroupViewModel] {

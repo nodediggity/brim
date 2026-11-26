@@ -13,6 +13,10 @@ final class PopoverContentSnapshotTests: XCTestCase {
         assert(content(.live(.overview(PopoverSamples.overview()), endedToday: endedToday)), width: 340, named: "content-overview")
     }
 
+    func test_overviewFilteredToTheCriticalSessions() {
+        assert(content(.live(.overview(PopoverSamples.overview(filter: .critical)), endedToday: endedToday)), width: 340, named: "content-overview-filtered")
+    }
+
     func test_endedScreen() {
         assert(content(.ended(back: "Active sessions", groups: PopoverSamples.ended(), emptyText: nil)), width: 340, named: "content-ended")
     }

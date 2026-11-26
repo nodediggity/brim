@@ -1,7 +1,7 @@
 import Foundation
 
 /// What the popover's presenters word sessions with: their numbers and names, the simulators and host, the budget, the
-/// model's time, the locale and calendar, and the session being renamed.
+/// model's time, the locale and calendar, the session being renamed, and the overview's filter.
 public struct PopoverContext {
     public let numbers: [Session.Key: Int]
     public let names: [Session.Key: String]
@@ -12,10 +12,12 @@ public struct PopoverContext {
     public let locale: Locale
     public let calendar: Calendar
     public let renaming: Session.Key?
+    public let filter: SessionFilter?
 
     public init(
         numbers: [Session.Key: Int], names: [Session.Key: String], simulators: [SimulatorDevice], host: HostModel, budget: ContextBudget,
-        now: Double, locale: Locale, calendar: Calendar, renaming: Session.Key? = nil
+        now: Double, locale: Locale, calendar: Calendar, renaming: Session.Key? = nil,
+        filter: SessionFilter? = nil
     ) {
         self.numbers = numbers
         self.names = names
@@ -26,5 +28,6 @@ public struct PopoverContext {
         self.locale = locale
         self.calendar = calendar
         self.renaming = renaming
+        self.filter = filter
     }
 }

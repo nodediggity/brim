@@ -25,6 +25,7 @@ enum PopoverComposer {
         popover.content.onCommitRename = { [weak model] in model?.commitRenaming(to: $0) }
         popover.content.onCancelRename = { [weak model] in model?.cancelRenaming() }
         popover.content.onBack = { [weak model] in model?.goBack() }
+        popover.content.onFilter = { [weak model] in model?.filter($0) }
         popover.content.emptyStateActions = EmptyStateActions(openSettings: dependencies.openSettings, openSimulator: dependencies.openSimulator)
         popover.menuRows.onStartDemo = { [weak model] in model?.startDemo() }
         popover.menuRows.onStopDemo = { [weak model] in model?.stopDemo() }
@@ -35,7 +36,11 @@ enum PopoverComposer {
 
         // The actions are in place before the first presentation builds the views that use them.
         panel.onWillShow = { [weak model] room in
-            if let model { presenter.present(model) }
+            if let model {
+                // Each opening lists every session; the panel isn't shown yet, so this change presents nothing.
+                model.filter(nil)
+                presenter.present(model)
+            }
             popover.releaseHeldHeight(within: room)
         }
         model.onChange = { [weak model, weak panel] in

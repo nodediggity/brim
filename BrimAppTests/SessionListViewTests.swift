@@ -15,6 +15,33 @@ struct SessionListViewTests {
         }
     }
 
+    @Test("A tile that filters is a button with its hint whose click chooses its filter; the others are text and do nothing")
+    func tileFilters() {
+        let overview = PopoverSamples.overview()
+        let list = view(overview)
+        var chosen: [SessionFilter?] = []
+        list.onFilter = { chosen.append($0) }
+        let tiles = descendants(of: list).compactMap { $0 as? SummaryTileView }
+
+        tiles.forEach { $0.press() }
+
+        #expect(chosen == [.critical, .ranOutOfContext])
+        #expect(tiles.map { $0.accessibilityRole() } == [.staticText, .button, .button])
+        #expect(tiles.map { $0.accessibilityHelp() } == overview.tiles.map(\.accessibilityHint))
+    }
+
+    @Test("The chosen tile is outlined, and the first tile then lists every session") func chosenTile() {
+        let list = view(PopoverSamples.overview(filter: .critical))
+        var chosen: [SessionFilter?] = []
+        list.onFilter = { chosen.append($0) }
+        let tiles = descendants(of: list).compactMap { $0 as? SummaryTileView }
+
+        tiles.first?.press()
+
+        #expect(tiles.map(\.isOutlined) == [false, true, false])
+        #expect(chosen == [nil])
+    }
+
     @Test("Each row is a button read as one sentence, with a hint, its caption's exactness as a tooltip") func rows() {
         let overview = PopoverSamples.overview()
         let expected = overview.groups.flatMap(\.apps).flatMap(\.sessions)
