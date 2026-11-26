@@ -29,6 +29,7 @@ enum Scenario: String, CaseIterable, Identifiable, Sendable {
     case toolCall = "tool-call"
     case longInstructions = "long-instructions"
     case overflow = "overflow"
+    case demo = "demo"
 
     var id: String { rawValue }
 
@@ -41,6 +42,7 @@ enum Scenario: String, CaseIterable, Identifiable, Sendable {
         case .toolCall: "Tool call"
         case .longInstructions: "Long instructions"
         case .overflow: "Overflow"
+        case .demo: "Demo"
         }
     }
 
@@ -53,11 +55,12 @@ enum Scenario: String, CaseIterable, Identifiable, Sendable {
         case .toolCall: "Tool definition overhead + tool output in transcript"
         case .longInstructions: "Instructions dominating the window"
         case .overflow: "Drives the session past the context size; expects a context-size error"
+        case .demo: "Three sessions at once: a chat, a tagging session that ends, and one that overflows"
         }
     }
 
     /// Whether a context-size error is the expected result.
-    var expectsOverflow: Bool { self == .overflow }
+    var expectsOverflow: Bool { self == .overflow || self == .demo }
 
     func run(measureTranscripts: Bool = false) async -> ScenarioResult {
         let clock = ContinuousClock()
@@ -153,6 +156,9 @@ enum Scenario: String, CaseIterable, Identifiable, Sendable {
             let response = try await session.respond(to: "A customer asks: can I return opened headphones after 20 days?", options: Self.options)
             record(response.content)
 
+        case .demo:
+            try await Self.demo(record: record)
+
         case .overflow:
             let session = LanguageModelSession(instructions: "You are a meticulous archivist. Always answer in full detail.")
             keep(session)
@@ -164,6 +170,81 @@ enum Scenario: String, CaseIterable, Identifiable, Sendable {
             }
         }
     }
+
+    // MARK: Demo
+
+    /// The sessions start a few seconds apart and wait between turns, so each step can be watched.
+    private static let demoPause = Duration.seconds(4)
+
+    private static func demo(record: (String) -> Void) async throws {
+        async let chat = demoChat()
+        async let tagging = demoTagging()
+        let archive = await demoArchive()
+        (try await chat + tagging + archive.turns).forEach(record)
+        if let error = archive.error { throw error }
+    }
+
+    private static func demoChat() async throws -> [String] {
+        let session = LanguageModelSession(instructions: "You are a friendly cooking assistant. Keep answers under 60 words.")
+        var turns: [String] = []
+        for prompt in demoChatPrompts {
+            let response = try await session.respond(to: prompt, options: options)
+            turns.append("chat: \(response.content.prefix(60))…")
+            try await Task.sleep(for: demoPause)
+        }
+        return turns
+    }
+
+    /// Ends partway through the run: the session is released once its last request returns.
+    private static func demoTagging() async throws -> [String] {
+        try await Task.sleep(for: demoPause * 2)
+        let session = LanguageModelSession(
+            model: SystemLanguageModel(useCase: .contentTagging),
+            instructions: "Tag each review with up to three topics.")
+        var turns: [String] = []
+        for review in demoReviews {
+            let response = try await session.respond(to: review, options: options)
+            turns.append("tagging: \(response.content.prefix(60))…")
+            try await Task.sleep(for: demoPause)
+        }
+        return turns
+    }
+
+    /// Grows through the warning and critical levels into an overflow, which it returns rather than throws so the
+    /// other sessions finish.
+    private static func demoArchive() async -> (turns: [String], error: (any Error)?) {
+        var turns: [String] = []
+        do {
+            try await Task.sleep(for: demoPause * 3)
+            let session = LanguageModelSession(instructions: "You are a meticulous archivist. Always answer in full detail.")
+            for index in 1...30 {
+                let prompt = "Entry \(index). Summarise this log, then restate every line verbatim:\n" + demoFiller
+                let response = try await session.respond(to: prompt, options: GenerationOptions(temperature: 0.1, maximumResponseTokens: 250))
+                turns.append("archive \(index): \(response.content.prefix(60))…")
+                try await Task.sleep(for: demoPause)
+            }
+            return (turns, nil)
+        } catch {
+            return (turns, error)
+        }
+    }
+
+    private static let demoChatPrompts = [
+        "I have chicken thighs, lemons and rosemary. What can I make tonight?",
+        "How long should the thighs roast, and at what temperature?",
+        "What side dish goes with it?",
+        "Can I prepare any of this ahead of time?",
+        "What wine would you pour with it?",
+        "Leftovers: how should I use them tomorrow?",
+    ]
+
+    private static let demoReviews = [
+        "Review: The pasta was perfectly al dente and the sauce was rich, but the service was slow.",
+        "Review: Lovely terrace with a view of the river. The desserts were the highlight.",
+        "Review: Too noisy for a quiet dinner, though the grilled fish was excellent value.",
+    ]
+
+    private static let demoFiller = filler.split(separator: "\n").prefix(6).joined(separator: "\n")
 
     // MARK: Errors
 
