@@ -9,6 +9,19 @@ enum TokenWording {
         count.map { $0.formatted(.number.locale(locale)) } ?? missing
     }
 
+    /// `<tokens> of <size> tokens`, each `unknown` when missing.
+    static func spokenCounts(of session: Session, locale: Locale) -> String {
+        let unknown = popoverLocalized("unknown", locale: locale)
+        let tokens = session.contextTokens == nil ? unknown : count(session.contextTokens, locale: locale)
+        let size = session.contextSize == nil ? unknown : count(session.contextSize, locale: locale)
+        return popoverLocalized("\(tokens) of \(size) tokens", locale: locale)
+    }
+
+    /// The fraction as a whole percentage, rounded to the nearest.
+    static func wholePercent(_ fraction: Double) -> Int {
+        Int((fraction * 100).rounded())
+    }
+
     /// `exact`, `counted` or `~ est.`, and `no data` without a number.
     static func text(for exactness: Event.Exactness?, locale: Locale) -> String {
         switch exactness {

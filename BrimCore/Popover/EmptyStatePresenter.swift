@@ -58,7 +58,7 @@ public enum EmptyStatePresenter {
                 ? popoverLocalized("Listening on \(booted[0].name)", locale: locale)
                 : popoverLocalized("Listening on \(booted.count) simulators", locale: locale),
             detail: popoverLocalized("Sessions appear as soon as your app calls the model.", locale: locale),
-            simulators: booted.map { popoverLocalized("\($0.name) · \($0.runtime.description)", locale: locale) })
+            simulators: booted.map { SessionWording.deviceName($0, locale: locale) })
     }
 
     private static func nothingToWatch(locale: Locale) -> NothingToWatchViewModel {

@@ -11,13 +11,27 @@ public enum SessionWording {
         return popoverLocalized("Session \(number) · \(time)", locale: locale)
     }
 
-    /// The session's simulator with its runtime, the start of its UDID when the simulator isn't listed, or the Mac.
+    /// The session's simulator, or the Mac.
     public static func deviceLine(of session: Session, simulators: [SimulatorDevice], locale: Locale) -> String {
         guard let udid = session.key.processID.udid else { return popoverLocalized("This Mac", locale: locale) }
-        guard let device = simulators.first(where: { $0.udid == udid }) else {
-            return popoverLocalized("Simulator \(String(udid.prefix(8)))", locale: locale)
-        }
-        return popoverLocalized("\(device.name) · \(device.runtime.description)", locale: locale)
+        return simulatorTitle(udid: udid, device: simulators.first { $0.udid == udid }, locale: locale)
+    }
+
+    /// The simulator with its runtime, else the start of its UDID when the simulator isn't listed.
+    static func simulatorTitle(udid: String, device: SimulatorDevice?, locale: Locale) -> String {
+        device.map { deviceName($0, locale: locale) } ?? popoverLocalized("Simulator \(String(udid.prefix(8)))", locale: locale)
+    }
+
+    static func deviceName(_ device: SimulatorDevice, locale: Locale) -> String {
+        popoverLocalized("\(device.name) · \(device.runtime.description)", locale: locale)
+    }
+
+    /// Responding while a live session waits for a response, else the ended wording once it ended, else the time since
+    /// its activity.
+    static func status(of session: Session, now: Double, locale: Locale, ended: (_ ago: String) -> String) -> SessionStatus {
+        if session.isResponding(now: now) { return .responding(popoverLocalized("Responding", locale: locale)) }
+        let ago = timeSince(session.lastActivity, now: now, locale: locale)
+        return .text(session.hasEnded ? ended(ago) : ago)
     }
 
     /// `now` under 5 seconds, then whole seconds, minutes or hours, rounded down; a later timestamp is `now`.
@@ -38,5 +52,9 @@ public enum SessionWording {
     public static func avatarColorIndex(bundleID: String?, appName: String) -> Int {
         let hash = (bundleID ?? appName).unicodeScalars.reduce(UInt32(5381)) { $0 &* 33 &+ $1.value }
         return Int(hash % UInt32(avatarColorCount))
+    }
+
+    static func avatar(initials: String, bundleID: String?, appName: String) -> AvatarViewModel {
+        AvatarViewModel(initials: initials, colorIndex: avatarColorIndex(bundleID: bundleID, appName: appName))
     }
 }

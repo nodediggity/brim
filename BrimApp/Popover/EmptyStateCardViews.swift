@@ -31,7 +31,7 @@ enum EmptyStateCardViews {
         let row = NSStackView(views: [icon, text])
         row.alignment = .top
         row.spacing = 10
-        return card(row, insets: problemInsets)
+        return CardView(row, insets: problemInsets)
     }
 
     private static func versionMismatch(_ viewModel: VersionMismatchViewModel) -> NSView {
@@ -50,11 +50,11 @@ enum EmptyStateCardViews {
             boxes,
             wrapping(viewModel.advice, .callout),
         ], spacing: 10)
-        return card(content, insets: problemInsets)
+        return CardView(content, insets: problemInsets)
     }
 
     private static func listening(_ viewModel: ListeningViewModel) -> NSView {
-        return card(stack([
+        return CardView(stack([
             ListeningMark(),
             NSTextField.label(viewModel.title, .headline),
             wrapping(viewModel.detail, .callout, color: .secondaryLabelColor, centred: true),
@@ -65,7 +65,7 @@ enum EmptyStateCardViews {
     private static func nothingToWatch(_ viewModel: NothingToWatchViewModel, openSimulator: @escaping () -> Void) -> NSView {
         let openButton = ActionButton(title: viewModel.openSimulatorTitle, onPress: openSimulator)
         openButton.bezelColor = .controlAccentColor
-        return card(stack([
+        return CardView(stack([
             IdleSquare(),
             NSTextField.label(viewModel.title, .headline),
             wrapping(viewModel.detail, .callout, color: .secondaryLabelColor, centred: true),
@@ -79,14 +79,6 @@ enum EmptyStateCardViews {
     private static let problemInsets = NSEdgeInsets(top: 14, left: 14, bottom: 14, right: 14)
     /// 18 to the text, as a text field lays its text out 2 inside its edges; the text is centred, so nothing else moves.
     private static let centredInsets = NSEdgeInsets(top: 22, left: 16, bottom: 22, right: 16)
-
-    private static func card(_ content: NSView, insets: NSEdgeInsets) -> NSView {
-        let card = RoundedBackgroundView()
-        card.fillColor = .quaternaryFill(0.5)
-        card.cornerRadius = 12
-        card.addPinned(content, insets: insets)
-        return card
-    }
 
     /// Stacks views top to bottom, each stack and wrapping label as wide as the stack.
     fileprivate static func stack(_ views: [NSView], alignment: NSLayoutConstraint.Attribute = .leading, spacing: CGFloat) -> NSStackView {

@@ -7,7 +7,7 @@ extension NSColor {
     static let brimBlue = designColor(
         light: NSColor(srgbRed: 0.23, green: 0.36, blue: 0.86, alpha: 1), dark: NSColor(srgbRed: 0.48, green: 0.64, blue: 1.0, alpha: 1))
 
-    private static func designColor(light: NSColor, dark: NSColor) -> NSColor {
+    static func designColor(light: NSColor, dark: NSColor) -> NSColor {
         NSColor(name: nil) { $0.isDark ? dark : light }
     }
 }
@@ -33,11 +33,16 @@ extension NSImage {
 extension NSTextField {
     static func label(_ text: String, _ style: NSFont.TextStyle, color: NSColor = .labelColor) -> NSTextField {
         let label = NSTextField(labelWithString: text)
-        label.font = .preferredFont(forTextStyle: style)
-        label.textColor = color
-        label.lineBreakMode = .byTruncatingTail
-        label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        label.styleAsLabel(style, color: color)
         return label
+    }
+
+    /// One line in the text style, truncated at its end and giving way to its neighbours.
+    func styleAsLabel(_ style: NSFont.TextStyle, color: NSColor) {
+        font = .preferredFont(forTextStyle: style)
+        textColor = color
+        lineBreakMode = .byTruncatingTail
+        setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
     }
 }
 

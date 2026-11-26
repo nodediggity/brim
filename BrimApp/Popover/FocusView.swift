@@ -16,76 +16,21 @@ final class FocusView: NSStackView {
         }
         if let requests = viewModel.requests { views.append(RecentRequestsCardView(requests)) }
         self.init(views: views)
-        orientation = .vertical
-        alignment = .leading
-        spacing = 10
-        for view in views { view.widthAnchor.constraint(equalTo: widthAnchor).isActive = true }
+        arrangeAsColumn(spacing: 10)
         card.onAction = { [weak self] in self?.onAction($0) }
         renameField = card.renameField
     }
 }
 
-enum FocusLayout {
-    /// Stacks views top to bottom, each as wide as the column.
-    static func column(_ views: [NSView], spacing: CGFloat) -> NSStackView {
-        let stack = NSStackView(views: views)
-        stack.orientation = .vertical
-        stack.alignment = .leading
-        stack.spacing = spacing
-        for view in views { view.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true }
-        return stack
-    }
-
-    static func card(_ content: NSView, fill: NSColor = .quaternaryFill(0.5), padding: CGFloat) -> RoundedBackgroundView {
-        let card = RoundedBackgroundView()
-        card.fillColor = fill
-        card.cornerRadius = 12
-        card.addPinned(content, insets: NSEdgeInsets(top: padding, left: padding, bottom: padding, right: padding))
-        return card
-    }
-
-    static func wrapping(_ text: NSAttributedString) -> NSTextField {
-        let label = WrappingLabel(wrappingLabelWithString: "")
-        label.attributedStringValue = text
-        label.setContentHuggingPriority(.init(1), for: .horizontal)
-        label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        return label
-    }
-
-    static func wrapping(_ text: String, _ style: NSFont.TextStyle, color: NSColor = .labelColor) -> NSTextField {
-        wrapping(NSAttributedString(string: text, attributes: [.font: NSFont.preferredFont(forTextStyle: style), .foregroundColor: color]))
-    }
-
-    static func flexibleSpace() -> NSView {
-        let space = NSView()
-        space.setContentHuggingPriority(.init(1), for: .horizontal)
-        return space
-    }
-}
-
-/// A label that wraps at the width it's given, so its height follows its lines.
-private final class WrappingLabel: NSTextField {
-    override func layout() {
-        super.layout()
-        if preferredMaxLayoutWidth != frame.width {
-            preferredMaxLayoutWidth = frame.width
-            invalidateIntrinsicContentSize()
-        }
-    }
-}
-
 /// About how many turns are left, read as one element.
-private final class TurnsLeftCardView: RoundedBackgroundView {
+private final class TurnsLeftCardView: CardView {
     init(_ viewModel: TurnsLeftCardViewModel) {
-        super.init(frame: .zero)
-        fillColor = .quaternaryFill(0.5)
-        cornerRadius = 12
         let clock = NSImageView(image: .symbol("clock.badge.questionmark", pointSize: 13, weight: .regular) ?? NSImage())
         clock.contentTintColor = .secondaryLabelColor
-        let text = FocusLayout.wrapping(NSAttributedString(viewModel.text, font: .preferredFont(forTextStyle: .callout)))
+        let text = PopoverLayout.wrapping(NSAttributedString(viewModel.text, font: .preferredFont(forTextStyle: .callout)))
         let row = NSStackView(views: [clock, text, ExactnessBadgeView(viewModel.badge)])
         row.spacing = 10
-        addPinned(row, insets: NSEdgeInsets(top: 12, left: 12, bottom: 12, right: 12))
+        super.init(row, insets: NSEdgeInsets(uniform: 12))
         toolTip = viewModel.toolTip
         setAccessibilityElement(true)
         setAccessibilityRole(.staticText)
@@ -97,32 +42,29 @@ private final class TurnsLeftCardView: RoundedBackgroundView {
 }
 
 /// What ran out of context, on red.
-private final class OverflowCardView: RoundedBackgroundView {
+private final class OverflowCardView: CardView {
     init(_ viewModel: OverflowCardViewModel) {
-        super.init(frame: .zero)
-        fillColor = NSColor.brimRed.withAlphaComponent(0.10)
-        cornerRadius = 12
         var lines: [NSView] = [NSTextField.label(viewModel.title, .headline)]
         if let needed = viewModel.needed {
-            let line = FocusLayout.wrapping(NSAttributedString(needed.text, font: .preferredFont(forTextStyle: .callout)))
+            let line = PopoverLayout.wrapping(NSAttributedString(needed.text, font: .preferredFont(forTextStyle: .callout)))
             line.toolTip = needed.toolTip
             line.setAccessibilityLabel(needed.accessibilityLabel)
             lines.append(line)
             if let over = needed.over {
                 let label = NSTextField.label(over, .callout, color: .brimRed)
-                label.font = .systemFont(ofSize: NSFont.preferredFont(forTextStyle: .callout).pointSize, weight: .semibold)
+                label.font = .textStyle(.callout, weight: .semibold)
                 lines.append(label)
             }
         }
         if let unknown = viewModel.unknownNeeded {
-            lines.append(FocusLayout.wrapping(unknown, .callout, color: .secondaryLabelColor))
+            lines.append(PopoverLayout.wrapping(unknown, .callout, color: .secondaryLabelColor))
         }
         lines.append(StripedBarView(height: 10, cornerRadius: 3))
         if let advice = viewModel.advice {
-            lines.append(FocusLayout.wrapping(advice.text, .callout))
-            lines.append(FocusLayout.column(advice.tips.map { FocusLayout.wrapping($0, .callout, color: .secondaryLabelColor) }, spacing: 3))
+            lines.append(PopoverLayout.wrapping(advice.text, .callout))
+            lines.append(PopoverLayout.column(advice.tips.map { PopoverLayout.wrapping($0, .callout, color: .secondaryLabelColor) }, spacing: 3))
         }
-        addPinned(FocusLayout.column(lines, spacing: 8), insets: NSEdgeInsets(top: 14, left: 14, bottom: 14, right: 14))
+        super.init(PopoverLayout.column(lines, spacing: 8), fill: NSColor.brimRed.withAlphaComponent(0.10), insets: NSEdgeInsets(uniform: 14))
     }
 
     @available(*, unavailable)
@@ -130,13 +72,10 @@ private final class OverflowCardView: RoundedBackgroundView {
 }
 
 /// The newest requests in a table whose columns line up across rows, and the footer's badge and note.
-private final class RecentRequestsCardView: RoundedBackgroundView {
+private final class RecentRequestsCardView: CardView {
     init(_ viewModel: RecentRequestsViewModel) {
-        super.init(frame: .zero)
-        fillColor = .quaternaryFill(0.5)
-        cornerRadius = 12
         let title = NSStackView(views: [
-            NSTextField.label(viewModel.title, .headline), FocusLayout.flexibleSpace(),
+            NSTextField.label(viewModel.title, .headline), PopoverLayout.flexibleSpace(),
             NSTextField.label(viewModel.order, .caption1, color: .secondaryLabelColor),
         ])
         let header = viewModel.columns.map { NSTextField.label($0, .caption1, color: .secondaryLabelColor) }
@@ -151,9 +90,9 @@ private final class RecentRequestsCardView: RoundedBackgroundView {
             row.spacing = 6
             lines.append(row)
         }
-        let column = FocusLayout.column(lines, spacing: 6)
+        let column = PopoverLayout.column(lines, spacing: 6)
         column.setCustomSpacing(8, after: title)
-        addPinned(column, insets: NSEdgeInsets(top: 14, left: 14, bottom: 14, right: 14))
+        super.init(column, insets: NSEdgeInsets(uniform: 14))
         // Each column after the first is as wide as its widest cell, the first takes the rest.
         for index in 1..<header.count {
             let cells = [header[index]] + rows.map { $0.cells[index] }

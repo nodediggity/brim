@@ -28,7 +28,7 @@ public actor EventHistory {
 
     /// Deletes the events older than `days`, by exact age; less than a day counts as one.
     public func applyRetention(days: Int) throws {
-        try store.deleteEvents(before: timestamp(daysAgo: max(days, 1)))
+        try store.deleteEvents(before: Retention.cutoff(days: days, before: now()))
     }
 
     /// Applies retention, removes stored text while capture is off (in case an earlier removal failed),
@@ -38,13 +38,8 @@ public actor EventHistory {
         if !policy.captureText {
             _ = try store.removeCapturedText()
         }
-        let stored = try store.retrieve(since: timestamp(daysAgo: 1))
+        let stored = try store.retrieve(since: Retention.cutoff(days: 1, before: now()))
         let events = stored.events.compactMap(policy.storable)
         return StoredEvents(events: events, unreadable: stored.unreadable + stored.events.count - events.count)
-    }
-
-    /// `days` before now, as an event timestamp.
-    private func timestamp(daysAgo days: Int) -> Double {
-        now().addingTimeInterval(-Double(days) * 86_400).millisecondsSince1970
     }
 }

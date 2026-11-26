@@ -25,6 +25,17 @@ final class LiveModelNamesTests: XCTestCase {
         XCTAssertNil(sut.name(for: dropped))
     }
 
+    func test_start_keepsAtLeastADayOfNames_asTheHistoryKeepsADayOfEvents() {
+        let (sut, store) = makeSUT()
+        sut.retentionDays = 0
+        let kept = Session.Key(pid: 1, session: "kept")
+        store.stubbedNames.setName("Kept", for: kept, at: nowMs - dayMs / 2)
+
+        sut.start()
+
+        XCTAssertEqual(sut.name(for: kept), "Kept")
+    }
+
     func test_rename_namesTheSessionSavesTheNamesAndTellsTheObserver() {
         let (sut, store) = makeSUT()
         var changes = 0

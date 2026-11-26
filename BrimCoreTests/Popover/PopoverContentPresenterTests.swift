@@ -55,6 +55,22 @@ final class PopoverContentPresenterTests: XCTestCase {
         XCTAssertEqual(map(.session(notes, back: .ended), numbers: [notes.key: 1]), .session(back: "Ended today", session: focus))
     }
 
+    func test_map_worksOutTheGroupsOnlyForAList() {
+        let notes = makeSession("s1", process: "Notes")
+        var asked = 0
+        func groups() -> [SimulatorGroup] {
+            asked += 1
+            return []
+        }
+
+        _ = PopoverContentPresenter.map(screen: .session(notes, back: .live), groups: groups(), context: context(numbers: [:]))
+        _ = PopoverContentPresenter.map(screen: .live(.empty, endedToday: 0), groups: groups(), context: context(numbers: [:]))
+        XCTAssertEqual(asked, 0)
+
+        _ = PopoverContentPresenter.map(screen: .ended([notes]), groups: groups(), context: context(numbers: [:]))
+        XCTAssertEqual(asked, 1)
+    }
+
     // MARK: - Helpers
 
     private let locale = Locale(identifier: "en_US")

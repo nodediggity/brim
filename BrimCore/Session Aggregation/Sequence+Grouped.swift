@@ -19,6 +19,8 @@ extension Sequence {
 extension Sequence {
     /// The elements by when each appeared, the latest first, and on a tie by `id`.
     func newestFirst<ID: Comparable>(appearedAt: (Element) -> Double, id: (Element) -> ID) -> [Element] {
-        sorted { appearedAt($0) != appearedAt($1) ? appearedAt($0) > appearedAt($1) : id($0) < id($1) }
+        map { (element: $0, appearedAt: appearedAt($0), id: id($0)) }
+            .sorted { $0.appearedAt != $1.appearedAt ? $0.appearedAt > $1.appearedAt : $0.id < $1.id }
+            .map(\.element)
     }
 }

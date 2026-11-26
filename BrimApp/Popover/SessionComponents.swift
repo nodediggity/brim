@@ -24,9 +24,9 @@ extension NSColor {
     static func part(_ part: SessionInsights.Part) -> NSColor {
         switch part {
         case .instructions: .brimBlue
-        case .toolDefinitions: design(light: (0.55, 0.36, 0.86), dark: (0.72, 0.56, 1.0))
-        case .outputFormat: design(light: (0.12, 0.62, 0.56), dark: (0.33, 0.83, 0.76))
-        case .earlierTurns: design(light: (0.45, 0.49, 0.58), dark: (0.42, 0.46, 0.57))
+        case .toolDefinitions: designColor(light: srgb(0.55, 0.36, 0.86), dark: srgb(0.72, 0.56, 1.0))
+        case .outputFormat: designColor(light: srgb(0.12, 0.62, 0.56), dark: srgb(0.33, 0.83, 0.76))
+        case .earlierTurns: designColor(light: srgb(0.45, 0.49, 0.58), dark: srgb(0.42, 0.46, 0.57))
         case .latestResponse: .labelColor
         case .free: .clear
         }
@@ -34,13 +34,10 @@ extension NSColor {
 
     /// The avatars' colours, the same in either appearance.
     static let avatars = [(0.25, 0.36, 0.86), (0.20, 0.52, 0.45), (0.55, 0.33, 0.80), (0.78, 0.42, 0.16), (0.70, 0.25, 0.40)]
-        .map { NSColor(srgbRed: $0.0, green: $0.1, blue: $0.2, alpha: 1) }
+        .map { srgb($0.0, $0.1, $0.2) }
 
-    private static func design(light: (CGFloat, CGFloat, CGFloat), dark: (CGFloat, CGFloat, CGFloat)) -> NSColor {
-        NSColor(name: nil) { appearance in
-            let c = appearance.isDark ? dark : light
-            return NSColor(srgbRed: c.0, green: c.1, blue: c.2, alpha: 1)
-        }
+    private static func srgb(_ red: CGFloat, _ green: CGFloat, _ blue: CGFloat) -> NSColor {
+        NSColor(srgbRed: red, green: green, blue: blue, alpha: 1)
     }
 }
 
@@ -48,6 +45,10 @@ extension NSFont {
     /// The text style's size with digits of one width, so numbers line up and don't jitter.
     static func monospacedDigits(_ style: NSFont.TextStyle, weight: NSFont.Weight = .regular) -> NSFont {
         .monospacedDigitSystemFont(ofSize: NSFont.preferredFont(forTextStyle: style).pointSize, weight: weight)
+    }
+
+    static func textStyle(_ style: NSFont.TextStyle, weight: NSFont.Weight) -> NSFont {
+        .systemFont(ofSize: NSFont.preferredFont(forTextStyle: style).pointSize, weight: weight)
     }
 }
 
@@ -142,8 +143,9 @@ final class ExactnessBadgeView: NSView {
 }
 
 enum Stripes {
-    /// A window that ran out of context: the colour at 35 % with stripes of it 3 wide every 7, rising to the right.
-    static func draw(in rect: NSRect, color: NSColor) {
+    /// A window that ran out of context: red at 35 % with stripes of it 3 wide every 7, rising to the right.
+    static func draw(in rect: NSRect) {
+        let color = NSColor.brimRed
         color.withAlphaComponent(0.35).setFill()
         rect.fill()
         color.setFill()
@@ -182,7 +184,7 @@ final class StripedBarView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         NSGraphicsContext.saveGraphicsState()
         NSBezierPath(roundedRect: bounds, xRadius: cornerRadius, yRadius: cornerRadius).addClip()
-        Stripes.draw(in: bounds, color: .brimRed)
+        Stripes.draw(in: bounds)
         NSGraphicsContext.restoreGraphicsState()
     }
 }
@@ -219,7 +221,7 @@ final class SegmentedContextBarView: NSView {
         shape.addClip()
         switch viewModel.fill {
         case .stripes:
-            Stripes.draw(in: bar, color: .brimRed)
+            Stripes.draw(in: bar)
         case let .single(fill):
             NSColor.bar(viewModel.level).setFill()
             NSRect(x: bar.minX, y: bar.minY, width: bar.width * min(max(fill, 0), 1), height: bar.height).fill()

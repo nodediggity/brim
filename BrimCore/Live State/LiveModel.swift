@@ -25,7 +25,8 @@ public final class LiveModel {
     /// Which shown sessions the overview lists, as chosen by a summary tile; `nil` lists them all.
     public private(set) var sessionFilter: SessionFilter?
     /// Being renamed, kept only while the screen shows it alone.
-    private var renaming: Session.Key?
+    /// The session whose title is being edited: the one the screen shows alone.
+    public private(set) var renamingSession: Session.Key?
 
     private let menuBar: MenuBarGlyphView
     private let history: EventHistory?
@@ -106,7 +107,7 @@ public final class LiveModel {
         started = true
         if let namesStore {
             names = namesStore.load()
-            names.prune(before: now().millisecondsSince1970 - Double(retentionDays) * 86_400_000)
+            names.prune(before: Retention.cutoff(days: retentionDays, before: now()))
         }
         refresh()
         if demo { startDemo() }
@@ -263,8 +264,8 @@ public final class LiveModel {
         names.setName(name, for: key, at: nowMs)
         namesStore?.save(names)
         // An edit open over the name ends, rather than saving a draft of the name it replaced.
-        if renaming == key {
-            renaming = nil
+        if renamingSession == key {
+            renamingSession = nil
         }
         refresh()
     }
@@ -296,32 +297,24 @@ public final class LiveModel {
         refresh()
     }
 
-    /// The session whose title is being edited: the one the screen shows alone.
-    public var renamingSession: Session.Key? {
-        guard let renaming, focusedSession(on: screen) == renaming else { return nil }
-        return renaming
-    }
-
     /// Edits the session's title where the screen shows it alone, or opens it already editing.
     public func startRenaming(_ key: Session.Key) {
         let key = aggregator.session(key)?.key ?? key
-        if focusedSession(on: screen) != key {
-            selectedSession = key
-        }
-        renaming = key
+        selectedSession = key
+        renamingSession = key
         refresh()
     }
 
     /// Names the session being renamed, a blank name restoring its default title, and stops editing.
     public func commitRenaming(to name: String) {
         guard let key = renamingSession else { return }
-        renaming = nil
+        renamingSession = nil
         rename(key, to: name)
     }
 
     public func cancelRenaming() {
-        guard renaming != nil else { return }
-        renaming = nil
+        guard renamingSession != nil else { return }
+        renamingSession = nil
         refresh()
     }
 
@@ -360,8 +353,8 @@ public final class LiveModel {
 
     /// Shows the glyph when it changed, and tells the observer. An edit ends once its session is no longer shown alone.
     private func refresh() {
-        if renaming != nil, renamingSession == nil {
-            renaming = nil
+        if let renamingSession, focusedSession(on: screen) != renamingSession {
+            self.renamingSession = nil
         }
         let glyph = MenuBarGlyph(
             sessions: aggregator.shownSessions(now: nowMs), budget: .default, isPaused: isPaused, sourceProblem: hasSourceProblem)

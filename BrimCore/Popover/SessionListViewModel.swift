@@ -87,12 +87,6 @@ public struct SessionListRowViewModel: Equatable, Sendable {
         case stripes
     }
 
-    public enum Status: Equatable, Sendable {
-        /// Shown with a dot.
-        case responding(String)
-        case text(String)
-    }
-
     public let key: Session.Key
     public let title: String
     /// The menu bar's drawing for this session alone.
@@ -103,7 +97,7 @@ public struct SessionListRowViewModel: Equatable, Sendable {
     public let caption: String
     /// The exactness of the caption's token numbers; none without one.
     public let captionToolTip: String?
-    public let status: Status
+    public let status: SessionStatus
     /// The most recently active session on the live screen.
     public let isHighlighted: Bool
     public let menu: [SessionMenuItem]
@@ -112,7 +106,7 @@ public struct SessionListRowViewModel: Equatable, Sendable {
 
     public init(
         key: Session.Key, title: String, glyph: MenuBarGlyph, bar: Bar, level: ContextBudget.Level, caption: String, captionToolTip: String?,
-        status: Status, isHighlighted: Bool, menu: [SessionMenuItem], accessibilityLabel: String, accessibilityHint: String
+        status: SessionStatus, isHighlighted: Bool, menu: [SessionMenuItem], accessibilityLabel: String, accessibilityHint: String
     ) {
         self.key = key
         self.title = title

@@ -56,8 +56,7 @@ public enum SessionListPresenter {
                 guard !rows.isEmpty else { return nil }
                 return AppCardViewModel(
                     id: app.id, appName: app.appName,
-                    avatar: AvatarViewModel(
-                        initials: app.appInitials, colorIndex: SessionWording.avatarColorIndex(bundleID: app.bundleID, appName: app.appName)),
+                    avatar: SessionWording.avatar(initials: app.appInitials, bundleID: app.bundleID, appName: app.appName),
                     sessions: rows)
             }
             return apps.isEmpty ? nil : header(for: group.udid, apps: apps, context: context)
@@ -72,8 +71,7 @@ public enum SessionListPresenter {
                 toolTip: popoverLocalized("This Mac", locale: locale), notes: [], apps: apps)
         }
         let device = context.simulators.first { $0.udid == udid }
-        let title = device.map { popoverLocalized("\($0.name) · \($0.runtime.description)", locale: locale) }
-            ?? popoverLocalized("Simulator \(String(udid.prefix(8)))", locale: locale)
+        let title = SessionWording.simulatorTitle(udid: udid, device: device, locale: locale)
         let notes = device.map { RuntimeNote.notes(for: $0.runtime, hostMajor: context.host.majorVersion) } ?? []
         return SimulatorGroupViewModel(
             id: udid, isHost: false, title: title.uppercased(with: locale),
@@ -99,7 +97,7 @@ public enum SessionListPresenter {
         let name = context.names[session.key]
         let title = SessionWording.title(of: session, number: context.numbers[session.key], name: name, locale: locale, calendar: context.calendar)
         let caption = self.caption(for: session, locale: locale)
-        let status = status(of: session, now: context.now, locale: locale)
+        let status = SessionWording.status(of: session, now: context.now, locale: locale) { popoverLocalized("ended \($0)", locale: locale) }
         let statusText = switch status {
         case let .responding(text), let .text(text): text
         }
@@ -117,14 +115,14 @@ public enum SessionListPresenter {
     /// `<tokens> / <size> · <N> requests`, or, once an overflow reported what it needed against a known window, what it needed
     /// and by how much it was over; spoken with the token numbers' exactness.
     private static func caption(for session: Session, locale: Locale) -> (shown: String, spoken: String, exactness: Event.Exactness?) {
-        if let overflow = session.overflow, let needed = overflow.tokenCount, let size = overflow.contextSize ?? session.contextSize {
+        if let needed = session.overflow?.tokenCount, session.overflowWindowSize != nil {
             let neededText = TokenWording.count(needed, locale: locale)
             let request = SessionInsights(session: session).overflowRequest
             let neededPart = request.map { popoverLocalized("Request \($0) needed \(neededText)", locale: locale) }
                 ?? popoverLocalized("Needed \(neededText)", locale: locale)
             let spokenNeeded = request.map { popoverLocalized("Request \($0) needed \(neededText) tokens", locale: locale) }
                 ?? popoverLocalized("Needed \(neededText) tokens", locale: locale)
-            let over = needed > size ? popoverLocalized("\(TokenWording.count(needed - size, locale: locale)) over", locale: locale) : nil
+            let over = session.overflowExcess.map { popoverLocalized("\(TokenWording.count($0, locale: locale)) over", locale: locale) }
             let exact = TokenWording.text(for: .exact, locale: locale)
             return (
                 ([neededPart] + (over.map { [$0] } ?? [])).joined(separator: " · "),
@@ -134,22 +132,10 @@ public enum SessionListPresenter {
         let tokens = TokenWording.count(session.contextTokens, locale: locale)
         let size = TokenWording.count(session.contextSize, locale: locale)
         let requests = popoverLocalized("\(session.requests.count) requests", locale: locale)
-        let unknown = popoverLocalized("unknown", locale: locale)
-        let spokenCounts = popoverLocalized(
-            "\(session.contextTokens == nil ? unknown : tokens) of \(session.contextSize == nil ? unknown : size) tokens", locale: locale)
         let exactness = session.context?.exactness
         return (
             popoverLocalized("\(tokens) / \(size) · \(requests)", locale: locale),
-            ([spokenCounts] + (exactness.map { [TokenWording.text(for: $0, locale: locale)] } ?? []) + [requests]).joined(separator: ", "),
+            ([TokenWording.spokenCounts(of: session, locale: locale)] + (exactness.map { [TokenWording.text(for: $0, locale: locale)] } ?? []) + [requests]).joined(separator: ", "),
             exactness)
-    }
-
-    /// Responding while a live session waits for a response, else `ended <ago>` once it ended, else the time since its activity.
-    private static func status(of session: Session, now: Double, locale: Locale) -> SessionListRowViewModel.Status {
-        if session.isResponding, SessionAggregator.isLive(session, now: now) {
-            return .responding(popoverLocalized("Responding", locale: locale))
-        }
-        let ago = SessionWording.timeSince(session.lastActivity, now: now, locale: locale)
-        return .text(session.hasEnded ? popoverLocalized("ended \(ago)", locale: locale) : ago)
     }
 }

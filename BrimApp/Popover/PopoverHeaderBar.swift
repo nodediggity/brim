@@ -21,9 +21,6 @@ final class PopoverHeaderBar: NSView, PopoverHeaderView {
         icon.setAccessibilityElement(false)
         let name = NSTextField(labelWithString: String(localized: "Brim", comment: "The app's name in the popover's header."))
         name.font = .preferredFont(forTextStyle: .headline)
-        let space = NSView()
-        space.setContentHuggingPriority(.init(1), for: .horizontal)
-        space.widthAnchor.constraint(greaterThanOrEqualToConstant: 4).isActive = true
         sources.orientation = .horizontal
         sources.spacing = 8
         for view in [icon, name] {
@@ -31,27 +28,24 @@ final class PopoverHeaderBar: NSView, PopoverHeaderView {
         }
         pauseButton.setContentCompressionResistancePriority(.required, for: .horizontal)
 
-        let row = NSStackView(views: [icon, name, hostModel, space, sources, pauseButton])
+        let row = NSStackView(views: [icon, name, hostModel, PopoverLayout.flexibleSpace(minimumWidth: 4), sources, pauseButton])
         row.spacing = 8
         // Hiding the host model when it's too narrow keeps its place, so hiding it doesn't change the layout.
         row.detachesHiddenViews = false
-        row.edgeInsets = NSEdgeInsets(top: 10, left: 14, bottom: 10, right: 14)
+        row.edgeInsets = NSEdgeInsets(top: 10, left: Self.sideInset, bottom: 10, right: Self.sideInset)
         problems.orientation = .vertical
         problems.alignment = .leading
         problems.spacing = 2
-        problems.edgeInsets = NSEdgeInsets(top: 0, left: 14, bottom: 8, right: 14)
-        let column = NSStackView(views: [row, problems])
-        column.orientation = .vertical
-        column.alignment = .leading
-        column.spacing = 0
-        for view in [row, problems] { view.widthAnchor.constraint(equalTo: column.widthAnchor).isActive = true }
-        addPinned(column)
+        problems.edgeInsets = NSEdgeInsets(top: 0, left: Self.sideInset, bottom: 8, right: Self.sideInset)
+        addPinned(PopoverLayout.column([row, problems], spacing: 0))
         // A row stack doesn't grow to its tallest view, so the pause button's height and padding are kept here.
         row.heightAnchor.constraint(greaterThanOrEqualTo: pauseButton.heightAnchor, constant: 20).isActive = true
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    private static let sideInset: CGFloat = 14
 
     /// The host model gives way first, and is hidden rather than clipped to a letter or two.
     override func layout() {
@@ -64,10 +58,10 @@ final class PopoverHeaderBar: NSView, PopoverHeaderView {
         hostModel.toolTip = viewModel.hostModelToolTip
         sources.setViews(viewModel.sources.map { SourceStatusView($0) }, in: .leading)
         let lines = viewModel.problems.map { problem in
-            FocusLayout.wrapping(problem.text, .caption1, color: problem.severity == .failed ? .brimRed : .brimAmber)
+            PopoverLayout.wrapping(problem.text, .caption1, color: problem.severity == .failed ? .brimRed : .brimAmber)
         }
         problems.setViews(lines, in: .top)
-        for line in lines { line.widthAnchor.constraint(equalTo: problems.widthAnchor, constant: -28).isActive = true }
+        for line in lines { line.widthAnchor.constraint(equalTo: problems.widthAnchor, constant: -2 * Self.sideInset).isActive = true }
         problems.isHidden = lines.isEmpty
         let symbol = switch viewModel.pauseButton.action {
         case .pause: "pause.fill"

@@ -14,13 +14,13 @@ public struct SessionCardViewModel: Equatable, Sendable {
     }
 }
 
-public struct SessionHeaderViewModel: Equatable, Sendable {
-    public enum Status: Equatable, Sendable {
-        /// Shown as a pill.
-        case responding(String)
-        case text(String)
-    }
+/// Responding, shown as a pill on the card and with a dot in the list, or the status as text.
+public enum SessionStatus: Equatable, Sendable {
+    case responding(String)
+    case text(String)
+}
 
+public struct SessionHeaderViewModel: Equatable, Sendable {
     public let key: Session.Key
     public let appName: String
     public let avatar: AvatarViewModel
@@ -32,13 +32,13 @@ public struct SessionHeaderViewModel: Equatable, Sendable {
     /// The title is replaced by the rename field.
     public let isRenaming: Bool
     public let deviceLine: String
-    public let status: Status
+    public let status: SessionStatus
     public let actionsAccessibilityLabel: String
     public let actions: [SessionMenuItem]
 
     public init(
         key: Session.Key, appName: String, avatar: AvatarViewModel, title: String, titleToolTip: String, name: String, namePlaceholder: String,
-        isRenaming: Bool, deviceLine: String, status: Status, actionsAccessibilityLabel: String, actions: [SessionMenuItem]
+        isRenaming: Bool, deviceLine: String, status: SessionStatus, actionsAccessibilityLabel: String, actions: [SessionMenuItem]
     ) {
         self.key = key
         self.appName = appName

@@ -45,10 +45,7 @@ enum PopoverSamples {
             Sample(device: phone, pid: 4242, process: "SignalSample", id: "s1", startMinutesAgo: 30, usage: [(900, 0, 120), (1700, 900, 150)], endedMinutesAgo: 3),
             Sample(device: nil, pid: 7070, process: "Notes", id: "s1", startMinutesAgo: 50, usage: [(400, 0, 80)], endedMinutesAgo: 20),
         ])
-        var context = context(numbers: aggregator.sessionNumbers)
-        context = PopoverContext(
-            numbers: context.numbers, names: context.names, simulators: [device("iPhone 17 Pro", runtime: "iOS-26-2", booted: false)],
-            host: context.host, budget: context.budget, now: context.now, locale: context.locale, calendar: context.calendar)
+        let context = context(numbers: aggregator.sessionNumbers, simulators: [device("iPhone 17 Pro", runtime: "iOS-26-2", booted: false)])
         return SessionListPresenter.ended(sessions: aggregator.sessionsByRecentActivity, groups: aggregator.groupedBySimulator, context: context)
     }
 
@@ -62,12 +59,13 @@ enum PopoverSamples {
     }
 
     static func context(
-        numbers: [Session.Key: Int], names: [Session.Key: String] = [:], renaming: Session.Key? = nil, filter: SessionFilter? = nil
+        numbers: [Session.Key: Int], names: [Session.Key: String] = [:], renaming: Session.Key? = nil, filter: SessionFilter? = nil,
+        simulators: [SimulatorDevice] = [phone, pad]
     ) -> PopoverContext {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC")!
         return PopoverContext(
-            numbers: numbers, names: names, simulators: [phone, pad], host: HostModel(majorVersion: 27, minorVersion: 1, availability: .available),
+            numbers: numbers, names: names, simulators: simulators, host: HostModel(majorVersion: 27, minorVersion: 1, availability: .available),
             budget: .default, now: now, locale: Locale(identifier: "en_US"), calendar: calendar, renaming: renaming, filter: filter)
     }
 

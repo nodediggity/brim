@@ -57,9 +57,7 @@ class PressableRow: RoundedBackgroundView {
 
     /// Lays `views` out in a row inside the padding, the flexible space before the first view in `trailing`.
     func setRow(_ leading: [NSView], trailing: [NSView], padding: NSSize) {
-        let space = NSView()
-        space.setContentHuggingPriority(.init(1), for: .horizontal)
-        let row = NSStackView(views: leading + [space] + trailing)
+        let row = NSStackView(views: leading + [PopoverLayout.flexibleSpace()] + trailing)
         row.spacing = 6
         row.edgeInsets = NSEdgeInsets(top: padding.height, left: padding.width, bottom: padding.height, right: padding.width)
         subviews.forEach { $0.removeFromSuperview() }

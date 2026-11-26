@@ -215,3 +215,10 @@ public struct SessionAggregator: Sendable {
         now - session.lastActivity < idleTimeout
     }
 }
+
+extension Session {
+    /// A request is waiting for its response and the session is still live, so the wait isn't a request that never completed.
+    public func isResponding(now: Double) -> Bool {
+        isResponding && SessionAggregator.isLive(self, now: now)
+    }
+}

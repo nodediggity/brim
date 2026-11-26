@@ -2,7 +2,7 @@ import BrimCore
 import Cocoa
 
 /// The focus layout's first card: the header, the big number with the counts, the context bar and the legend.
-final class SessionCardView: RoundedBackgroundView {
+final class SessionCardView: CardView {
     var onAction: (SessionMenuItem.Action) -> Void = { _ in }
     /// Replaces the title while the session is being renamed.
     let renameField: RenameField?
@@ -10,20 +10,14 @@ final class SessionCardView: RoundedBackgroundView {
     init(_ viewModel: SessionCardViewModel) {
         let header = SessionHeaderView(viewModel.header)
         renameField = header.renameField
-        super.init(frame: .zero)
-        fillColor = .quaternaryFill(0.5)
-        cornerRadius = 12
-        header.onAction = { [weak self] in self?.onAction($0) }
         let parts: [NSView] = [
             header,
             FillView(viewModel.fill),
             SegmentedContextBarView(viewModel.bar),
         ] + (viewModel.legend.map { [PartsLegendView($0)] } ?? [])
-        addPinned(FocusLayout.column(parts, spacing: 12), insets: NSEdgeInsets(top: 14, left: 14, bottom: 14, right: 14))
+        super.init(PopoverLayout.column(parts, spacing: 12), insets: NSEdgeInsets(uniform: 14))
+        header.onAction = { [weak self] in self?.onAction($0) }
     }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 }
 
 /// Avatar beside three lines: the app name with the status and the actions menu, the session title or the rename field,
@@ -34,8 +28,6 @@ private final class SessionHeaderView: NSStackView {
 
     convenience init(_ viewModel: SessionHeaderViewModel) {
         let appName = NSTextField.label(viewModel.appName, .headline)
-        appName.lineBreakMode = .byTruncatingTail
-        appName.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         let title: NSView
         var renameField: RenameField?
         var sessionTitle: SessionTitleLabel?
@@ -48,22 +40,18 @@ private final class SessionHeaderView: NSStackView {
             sessionTitle = label
             title = label
         }
-        let space = NSView()
-        space.setContentHuggingPriority(.init(1), for: .horizontal)
-        space.widthAnchor.constraint(greaterThanOrEqualToConstant: 4).isActive = true
-        var forward: (SessionMenuItem.Action) -> Void = { _ in }
-        let actions = SessionActionsButton(viewModel) { forward($0) }
+        let actions = SessionActionsButton(viewModel)
         let status = StatusView(viewModel.status)
         status.setContentCompressionResistancePriority(.required, for: .horizontal)
-        let top = NSStackView(views: [appName, space, status, actions])
+        let top = NSStackView(views: [appName, PopoverLayout.flexibleSpace(minimumWidth: 4), status, actions])
         top.spacing = 10
         let device = NSTextField.label(viewModel.deviceLine, .caption1, color: .secondaryLabelColor)
-        self.init(views: [AvatarView(viewModel.avatar, size: 34), FocusLayout.column([top, title, device], spacing: 2)])
+        self.init(views: [AvatarView(viewModel.avatar, size: 34), PopoverLayout.column([top, title, device], spacing: 2)])
         spacing = 10
         alignment = .centerY
         distribution = .fill
         self.renameField = renameField
-        forward = { [weak self] in self?.onAction($0) }
+        actions.onAction = { [weak self] in self?.onAction($0) }
         sessionTitle?.onDoubleClick = { [weak self] in self?.onAction(.rename) }
     }
 }
@@ -74,10 +62,7 @@ final class SessionTitleLabel: NSTextField {
 
     convenience init(_ title: String, toolTip: String) {
         self.init(labelWithString: title)
-        font = .preferredFont(forTextStyle: .callout)
-        textColor = .secondaryLabelColor
-        lineBreakMode = .byTruncatingTail
-        setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        styleAsLabel(.callout, color: .secondaryLabelColor)
         self.toolTip = toolTip
     }
 
@@ -136,13 +121,12 @@ final class RenameField: NSTextField, NSTextFieldDelegate {
 
 /// The `⋯` button that pops up the session's actions.
 final class SessionActionsButton: ActionButton {
+    var onAction: (SessionMenuItem.Action) -> Void = { _ in }
     private var items: [SessionMenuItem] = []
-    private var onAction: (SessionMenuItem.Action) -> Void = { _ in }
 
-    convenience init(_ viewModel: SessionHeaderViewModel, onAction: @escaping (SessionMenuItem.Action) -> Void) {
+    convenience init(_ viewModel: SessionHeaderViewModel) {
         self.init(frame: .zero)
         items = viewModel.actions
-        self.onAction = onAction
         isBordered = false
         image = .symbol("ellipsis.circle", pointSize: 15, weight: .regular)
         contentTintColor = .secondaryLabelColor
@@ -155,17 +139,13 @@ final class SessionActionsButton: ActionButton {
     }
 
     func actionsMenu() -> NSMenu {
-        let menu = NSMenu()
-        for item in items {
-            menu.addItem(ClosureMenuItem(title: item.title) { [onAction] in onAction(item.action) })
-        }
-        return menu
+        .session(items) { [weak self] in self?.onAction($0) }
     }
 }
 
 /// `Responding` as a blue pill, or the status as secondary text.
 private final class StatusView: NSView {
-    init(_ status: SessionHeaderViewModel.Status) {
+    init(_ status: SessionStatus) {
         super.init(frame: .zero)
         switch status {
         case let .responding(text):
@@ -182,7 +162,6 @@ private final class StatusView: NSView {
             row.spacing = 5
             pill.addPinned(row, insets: NSEdgeInsets(top: 3, left: 8, bottom: 3, right: 8))
             addPinned(pill)
-            pill.postsFrameChangedNotifications = true
             capsule = pill
         case let .text(text):
             let label = NSTextField.label(text, .caption1, color: .secondaryLabelColor)
@@ -328,9 +307,7 @@ private final class LegendEntryView: NSStackView {
         count.font = .monospacedDigits(.subheadline)
         count.setContentCompressionResistancePriority(.required, for: .horizontal)
         count.toolTip = entry.tokens.toolTip
-        let space = NSView()
-        space.setContentHuggingPriority(.init(1), for: .horizontal)
-        self.init(views: [PartSquare(part: entry.part), label, space, count])
+        self.init(views: [PartSquare(part: entry.part), label, PopoverLayout.flexibleSpace(), count])
         spacing = 6
         setAccessibilityElement(true)
         setAccessibilityRole(.staticText)

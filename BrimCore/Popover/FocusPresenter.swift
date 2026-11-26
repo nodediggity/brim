@@ -14,7 +14,7 @@ public enum FocusPresenter {
             insights.turnsLeft.map { .turnsLeft(turnsLeftCard(turns: $0, locale: locale)) }
         }
         return FocusViewModel(
-            session: SessionCardPresenter.map(session: session, context: context),
+            session: SessionCardPresenter.map(session: session, insights: insights, context: context),
             outlook: outlook,
             requests: insights.rows.isEmpty
                 ? nil : recentRequests(insights, isLive: SessionAggregator.isLive(session, now: context.now), locale: locale))
@@ -36,7 +36,7 @@ public enum FocusPresenter {
         let title = insights.overflowRequest.map { popoverLocalized("Request \($0) ran out of context", locale: locale) }
             ?? popoverLocalized("Ran out of context", locale: locale)
         let neededCount = session.overflow?.tokenCount
-        let size = session.overflow?.contextSize ?? session.contextSize
+        let size = session.overflowWindowSize
         let needed = neededCount.flatMap { needed in
             size.map { size in
                 let neededText = TokenWording.count(needed, locale: locale)
@@ -50,7 +50,7 @@ public enum FocusPresenter {
                     accessibilityLabel: popoverLocalized(
                         "It needed \(neededText) tokens, \(TokenWording.text(for: .exact, locale: locale)); the window holds \(sizeText).",
                         locale: locale),
-                    over: needed > size ? popoverLocalized("\(TokenWording.count(needed - size, locale: locale)) over.", locale: locale) : nil)
+                    over: session.overflowExcess.map { popoverLocalized("\(TokenWording.count($0, locale: locale)) over.", locale: locale) })
             }
         }
         return OverflowCardViewModel(
@@ -60,10 +60,9 @@ public enum FocusPresenter {
     }
 
     private static func advice(for session: Session, insights: SessionInsights, locale: Locale) -> OverflowCardViewModel.Advice? {
-        guard let total = insights.rows.last(where: { $0.total != nil })?.total, let size = session.overflow?.contextSize ?? session.contextSize,
-              size > 0 else { return nil }
+        guard let total = insights.rows.last(where: { $0.total != nil })?.total, let size = session.overflowWindowSize, size > 0 else { return nil }
         let earlier = max(0, total.count - (session.instructionsTokens ?? 0))
-        let percent = Int((Double(earlier) / Double(size) * 100).rounded())
+        let percent = TokenWording.wholePercent(Double(earlier) / Double(size))
         return OverflowCardViewModel.Advice(
             text: popoverLocalized("Earlier turns are \(percent)% of the window. Try:", locale: locale),
             tips: [

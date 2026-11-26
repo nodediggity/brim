@@ -36,7 +36,7 @@ final class SessionAggregatorGroupingTests: XCTestCase {
         _ = sut.apply(makeEvent(makeTranscriptMeasured("100-1"), origin: appA, timestamp: 60))
 
         XCTAssertEqual(sut.groupedBySimulator.map { $0.apps.map { $0.sessions.map(\.key.session) } }, before)
-        XCTAssertEqual(sut.groupedBySimulator.map(\.lastActivity), [40, 60])
+        XCTAssertEqual(sut.groupedBySimulator.flatMap(\.apps).flatMap(\.sessions).map(\.lastActivity).max(), 60, "Expected the activity applied")
     }
 
     func test_groupedBySimulator_keepsAnAppAndItsSimulatorInPlaceAsTheyStartMore() {

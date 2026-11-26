@@ -54,15 +54,6 @@ final class AppGroupTests: XCTestCase {
         XCTAssertEqual(sut.appInitials, "RR")
     }
 
-    func test_lastActivity_isTheMostRecentlyActiveSessions() {
-        let sut = AppGroup(processID: process, sessions: [
-            makeSession("100-2", lastActivity: 30),
-            makeSession("100-1", lastActivity: 20),
-        ])
-
-        XCTAssertEqual(sut.lastActivity, 30)
-    }
-
     // MARK: - Helpers
 
     private let process = ProcessID(udid: "SIM-A", pid: 100)

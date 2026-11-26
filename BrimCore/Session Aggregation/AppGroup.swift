@@ -27,9 +27,6 @@ public struct AppGroup: Sendable, Hashable, Identifiable {
         Session.appInitials(of: appName)
     }
 
-    /// The most recently active session's.
-    public var lastActivity: Double { sessions.map(\.lastActivity).max() ?? 0 }
-
     /// When the earliest session started.
     public var firstStart: Double { sessions.map(\.startedAt).min() ?? 0 }
 }
