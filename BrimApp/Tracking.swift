@@ -8,7 +8,7 @@ final class Tracking {
     private(set) lazy var popover = PopoverModel(tracker: tracker, naming: naming, calendar: calendar) { [weak self] in self?.changed() }
     private(set) lazy var simulators = SimulatorList { [weak self] in self?.changed() }
     private(set) lazy var intake = EventIntake(
-        policy: policy, now: now, isPaused: { [weak tracker] in tracker?.isPaused ?? false }, apply: { [weak self] in self?.apply($0) },
+        policy: policy, now: now, apply: { [weak self] in self?.apply($0) },
         record: { [weak recorder] in recorder?.save($0) }, healthChanged: { [weak self] in self?.changed() })
     var onChange: (@MainActor () -> Void)?
 
@@ -33,8 +33,10 @@ final class Tracking {
         self.calendar = calendar
     }
 
+    var isPaused: Bool { intake.isPaused }
+
     var popoverState: PopoverState {
-        popover.state(sourceHealth: intake.sourceHealth, latency: intake.latency, simulators: simulators.devices)
+        popover.state(pausedAt: intake.pausedAt, sourceHealth: intake.sourceHealth, latency: intake.latency, simulators: simulators.devices)
     }
 
     func start() {
@@ -56,7 +58,7 @@ final class Tracking {
     }
 
     func setPaused(_ paused: Bool) {
-        guard tracker.setPaused(paused) else { return }
+        guard intake.setPaused(paused) else { return }
         changed()
     }
 
@@ -67,7 +69,7 @@ final class Tracking {
 
     private func changed() {
         popover.sessionsChanged()
-        menuBar.present(sessions: tracker.shownSessions, isPaused: tracker.isPaused, sourceHealth: intake.sourceHealth)
+        menuBar.present(sessions: tracker.shownSessions, isPaused: intake.isPaused, sourceHealth: intake.sourceHealth)
         onChange?()
     }
 }

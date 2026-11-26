@@ -188,19 +188,19 @@ final class PopoverModelTests: XCTestCase {
         sut.rename(shown, to: "Checkout")
         sut.rename(other, to: "Payments")
         sut.startRenaming(shown)
-        tracker.setPaused(true)
         let devices = [makeDevice(state: "Booted")]
+        let pausedAt = Date(timeIntervalSince1970: 1_799_999_000)
         var latency = LatencyStatistics()
         latency.add(120)
 
-        let state = sut.state(sourceHealth: [.log: .running], latency: latency, simulators: devices)
+        let state = sut.state(pausedAt: pausedAt, sourceHealth: [.log: .running], latency: latency, simulators: devices)
 
         XCTAssertEqual(state.screen, sut.screen)
         XCTAssertEqual(state.names, [shown: "Checkout"], "Expected only the names of the sessions on the screen")
         XCTAssertEqual(state.numbers, tracker.aggregator.sessionNumbers)
         XCTAssertEqual(state.groups, tracker.aggregator.groupedBySimulator)
         XCTAssertEqual(state.time, tracker.time)
-        XCTAssertEqual(state.pausedAt, tracker.pausedAt)
+        XCTAssertEqual(state.pausedAt, pausedAt)
         XCTAssertEqual(state.renaming, shown)
         XCTAssertNil(state.filter)
         XCTAssertEqual(state.sourceHealth, [.log: .running])

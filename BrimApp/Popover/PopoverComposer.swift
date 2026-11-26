@@ -12,7 +12,7 @@ enum PopoverComposer {
         let presenter = PopoverPresenter(
             header: popover.header, banner: popover.banner, content: popover.content, menu: popover.menuRows, host: dependencies.hostModel)
 
-        popover.header.onTogglePause = { [weak tracking] in tracking.map { $0.setPaused(!$0.tracker.isPaused) } }
+        popover.header.onTogglePause = { [weak tracking] in tracking.map { $0.setPaused(!$0.isPaused) } }
         popover.banner.onResume = { [weak tracking] in tracking?.setPaused(false) }
         let model = tracking.popover
         popover.content.onSelect = { [weak model] in model?.select($0) }

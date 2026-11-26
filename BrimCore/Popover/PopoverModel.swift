@@ -26,12 +26,14 @@ public final class PopoverModel {
         return navigation.screen(sessions: aggregator.sessionsByRecentActivity, session: aggregator.session, now: tracker.time, startOfDay: startOfDay)
     }
 
-    public func state(sourceHealth: [Event.SourceKind: SourceHealth], latency: LatencyStatistics, simulators: [SimulatorDevice]) -> PopoverState {
+    public func state(
+        pausedAt: Date?, sourceHealth: [Event.SourceKind: SourceHealth], latency: LatencyStatistics, simulators: [SimulatorDevice]
+    ) -> PopoverState {
         let screen = screen
         let names = Dictionary(screen.sessions.compactMap { session in name(for: session.key).map { (session.key, $0) } }) { first, _ in first }
         return PopoverState(
             screen: screen, names: names, numbers: tracker.aggregator.sessionNumbers, groups: tracker.aggregator.groupedBySimulator,
-            time: tracker.time, pausedAt: tracker.pausedAt,
+            time: tracker.time, pausedAt: pausedAt,
             renaming: renamingSession, filter: sessionFilter, sourceHealth: sourceHealth, latency: latency, simulators: simulators)
     }
 

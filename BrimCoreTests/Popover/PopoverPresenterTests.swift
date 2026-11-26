@@ -29,7 +29,7 @@ final class PopoverPresenterTests: XCTestCase {
 
         XCTAssertTrue(sut.present(parts.state))
         XCTAssertFalse(sut.present(parts.state))
-        parts.tracker.setPaused(true)
+        parts.pausedAt = Date()
         XCTAssertTrue(sut.present(parts.state))
     }
 
@@ -37,7 +37,7 @@ final class PopoverPresenterTests: XCTestCase {
         let (sut, views, parts) = makeSUT()
         sut.present(parts.state)
 
-        parts.tracker.setPaused(true)
+        parts.pausedAt = Date()
         sut.present(parts.state)
 
         XCTAssertEqual([views.headers.count, views.banners.count, views.contents.count, views.menus.count], [2, 2, 1, 1])
@@ -112,11 +112,17 @@ final class PopoverPresenterTests: XCTestCase {
     private let nowMs: Double = 1_800_000_000_000
 
     @MainActor
-    private struct Parts {
+    private final class Parts {
         let tracker: SessionTracker
         let popover: PopoverModel
+        var pausedAt: Date?
 
-        var state: PopoverState { popover.state(sourceHealth: [:], latency: LatencyStatistics(), simulators: []) }
+        init(tracker: SessionTracker, popover: PopoverModel) {
+            self.tracker = tracker
+            self.popover = popover
+        }
+
+        var state: PopoverState { popover.state(pausedAt: pausedAt, sourceHealth: [:], latency: LatencyStatistics(), simulators: []) }
     }
 
     @MainActor

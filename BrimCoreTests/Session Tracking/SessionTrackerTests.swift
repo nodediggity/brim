@@ -4,11 +4,10 @@ import XCTest
 
 @MainActor
 final class SessionTrackerTests: XCTestCase {
-    func test_init_startsAtTheClocksTimeUnpaused() {
+    func test_init_startsAtTheClocksTime() {
         let (sut, _) = makeSUT()
 
         XCTAssertEqual(sut.time, nowMs)
-        XCTAssertFalse(sut.isPaused)
         XCTAssertTrue(sut.aggregator.sessionsByRecentActivity.isEmpty)
     }
 
@@ -48,21 +47,6 @@ final class SessionTrackerTests: XCTestCase {
         sut.apply(makeEvent(makeSessionStarted("s2"), timestamp: nowMs + elevenMinutesMs))
 
         XCTAssertEqual(sut.shownSessions.map(\.key.session), ["s2"], "Expected s1 idle at the later event's time")
-    }
-
-    func test_setPaused_keepsWhenItPausedAndSaysWhetherItChanged() {
-        let (sut, time) = makeSUT()
-        time.advance(by: .seconds(30))
-
-        XCTAssertTrue(sut.setPaused(true))
-        let pausedAt = time.now()
-        time.advance(by: .seconds(30))
-        XCTAssertFalse(sut.setPaused(true))
-        XCTAssertEqual(sut.pausedAt, pausedAt)
-
-        XCTAssertTrue(sut.setPaused(false))
-        XCTAssertNil(sut.pausedAt)
-        XCTAssertFalse(sut.setPaused(false))
     }
 
     // MARK: - Helpers
