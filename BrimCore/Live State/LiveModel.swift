@@ -17,7 +17,7 @@ public final class LiveModel {
     /// How long live, stored events took from their timestamps to arriving.
     public var latency: LatencyStatistics { intake.latency }
     /// The simulators, as last listed.
-    public private(set) var simulators: [SimulatorDevice] = []
+    public var simulators: [SimulatorDevice] { simulatorList.devices }
     /// Where the user has taken the popover.
     private var navigation = PopoverNavigation()
     /// The session the popover shows on its own, kept while the popover is closed.
@@ -39,7 +39,7 @@ public final class LiveModel {
     /// The model's time in milliseconds since 1970.
     private var nowMs: Double
     private var started = false
-    private var simulatorWatch: Task<Void, Never>?
+    private lazy var simulatorList = SimulatorList { [weak self] in self?.refresh() }
     private lazy var intake = EventIntake(
         now: now, isPaused: { [weak self] in self?.isPaused ?? false },
         apply: { [weak self] in
@@ -62,10 +62,6 @@ public final class LiveModel {
         self.now = now
         self.calendar = calendar
         nowMs = now().millisecondsSince1970
-    }
-
-    isolated deinit {
-        simulatorWatch?.cancel()
     }
 
     /// Loads the session names saved within the retention window and shows the menu bar's glyph. Only the first call
@@ -123,16 +119,7 @@ public final class LiveModel {
 
     /// Keeps the list each update gives; a failed poll leaves the last one. Replaces any updates watched before.
     public func watchSimulators(_ updates: AsyncStream<SimulatorMonitor.Update>) {
-        simulatorWatch?.cancel()
-        simulatorWatch = Task { [weak self] in
-            for await update in updates {
-                guard !Task.isCancelled else { return }
-                if case let .success(devices) = update {
-                    self?.simulators = devices
-                    self?.refresh()
-                }
-            }
-        }
+        simulatorList.watch(updates)
     }
 
     /// The name the user gave the session, or a copy of it folded into it.
