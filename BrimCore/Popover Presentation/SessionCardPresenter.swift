@@ -23,7 +23,7 @@ public enum SessionCardPresenter {
         for session: Session, number: Int?, name: String?, simulators: [SimulatorDevice], isRenaming: Bool, now: Double, locale: Locale,
         calendar: Calendar
     ) -> SessionHeaderViewModel {
-        let appName = SessionWording.appName(session.appName, pid: session.key.processID.pid, locale: locale)
+        let appName = AppNameWording.appName(session.appName, pid: session.key.processID.pid, locale: locale)
         return SessionHeaderViewModel(
             key: session.key,
             appName: appName,

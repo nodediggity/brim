@@ -54,10 +54,6 @@ public enum SessionWording {
         return Int(hash % UInt32(avatarColorCount))
     }
 
-    public static func appName(_ name: String?, pid: Int, locale: Locale) -> String {
-        name ?? popoverLocalized("pid \(String(pid))", locale: locale)
-    }
-
     public static func initials(of name: String) -> String {
         let capitals = name.filter(\.isUppercase)
         if capitals.count >= 2 { return String(capitals.prefix(2)) }

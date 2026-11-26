@@ -56,11 +56,6 @@ final class SessionWordingTests: XCTestCase {
         }
     }
 
-    func test_appName_isTheGivenNameElseThePID() {
-        XCTAssertEqual(SessionWording.appName("Notes", pid: 4242, locale: british), "Notes")
-        XCTAssertEqual(SessionWording.appName(nil, pid: 4242, locale: british), "pid 4242")
-    }
-
     func test_initials_areTheFirstTwoCapitalsElseTheFirstTwoWordStartsElseTheFirstTwoCharacters() {
         XCTAssertEqual(SessionWording.initials(of: "SignalSample"), "SS")
         XCTAssertEqual(SessionWording.initials(of: "Recipe Remix"), "RR")

@@ -99,7 +99,7 @@ private struct Reading: Equatable {
     let fill: Double?
 
     init(_ session: Session, budget: ContextBudget, locale: Locale) {
-        appName = session.appName ?? menuBarLocalized("pid \(String(session.key.processID.pid))", locale: locale)
+        appName = AppNameWording.appName(session.appName, pid: session.key.processID.pid, locale: locale)
         level = budget.level(for: session)
         fill = ContextBudget.fill(for: session)
     }

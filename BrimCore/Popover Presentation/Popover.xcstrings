@@ -1948,17 +1948,6 @@
         }
       }
     },
-    "pid %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "pid %@"
-          }
-        }
-      }
-    },
     "Can't read %@: %@": {
       "localizations": {
         "en": {
