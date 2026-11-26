@@ -82,19 +82,15 @@ final class LiveModelHistoryTests: XCTestCase {
         await assertEventually { store.insertedEvents == [requestWithoutText()] }
     }
 
-    func test_consume_neverSavesTheDemosEvents() async {
+    func test_consume_savesTheEventsOfAnyKindOfSource() async {
         let (sut, store, _) = makeSUT()
-        let demo = EventSourceSpy(kind: .demo)
-        let probe = EventSourceSpy(kind: .probe)
-        let probeEvent = makeEvent(makeSessionStarted("s2"), source: .probe, timestamp: nowMs)
+        let source = EventSourceSpy(kind: .trace)
+        let event = makeEvent(makeSessionStarted("s1"), source: .trace, timestamp: nowMs)
 
-        sut.consume(demo)
-        demo.send(makeEvent(makeSessionStarted("s1"), source: .demo, timestamp: nowMs))
-        await assertEventually { sut.aggregator.sessionsByRecentActivity.count == 1 }
-        sut.consume(probe)
-        probe.send(probeEvent)
+        sut.consume(source)
+        source.send(event)
 
-        await assertEventually { store.insertedEvents == [probeEvent] }
+        await assertEventually { store.insertedEvents == [event] }
     }
 
     func test_consume_whenASaveFailsReportsItAndSavesLaterEvents() async {

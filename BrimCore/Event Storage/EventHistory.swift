@@ -12,9 +12,9 @@ public actor EventHistory {
         self.now = now
     }
 
-    /// Stores the event as the policy allows it. Demo events are never stored.
+    /// Stores the event as the policy allows it.
     public func save(_ event: Event) throws {
-        guard event.source != .demo, let storable = policy.storable(event) else { return }
+        guard let storable = policy.storable(event) else { return }
         try store.insert([storable])
     }
 

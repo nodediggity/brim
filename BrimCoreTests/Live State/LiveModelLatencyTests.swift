@@ -15,15 +15,15 @@ final class LiveModelLatencyTests: XCTestCase {
         XCTAssertEqual(sut.latency.percentile(50), 120)
     }
 
-    func test_consume_neverCountsTheDemosEvents() async {
+    func test_consume_countsTheEventsOfAnyKindOfSource() async {
         let (sut, _) = makeSUT()
-        let demo = EventSourceSpy(kind: .demo)
+        let source = EventSourceSpy(kind: .trace)
 
-        sut.consume(demo)
-        demo.send(makeEvent(makeSessionStarted("s1"), source: .demo, timestamp: nowMs - 120))
+        sut.consume(source)
+        source.send(makeEvent(makeSessionStarted("s1"), source: .trace, timestamp: nowMs - 120))
 
-        await assertEventually { !sut.aggregator.sessionsByRecentActivity.isEmpty }
-        XCTAssertEqual(sut.latency.count, 0)
+        await assertEventually { sut.latency.count == 1 }
+        XCTAssertEqual(sut.latency.percentile(50), 120)
     }
 
     func test_consume_countsOnlyEventsItKeeps() async {

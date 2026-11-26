@@ -132,7 +132,7 @@ final class LiveModelTests: XCTestCase {
         XCTAssertTrue(arrived, "Got \(sut.sourceHealth)")
     }
 
-    func test_consume_marksTheMenuBarWhileASourceOtherThanTheDemoHasAProblem() async {
+    func test_consume_marksTheMenuBarWhileASourceHasAProblem() async {
         let problems: [SourceHealth] = [.reconnecting(attempt: 1), .degraded(.undecodableLines(count: 1, firstLine: 3)), .failed(.unreadableFile(name: "f", reason: "r"))]
         for problem in problems {
             let (sut, view, _) = makeSUT()
@@ -148,17 +148,16 @@ final class LiveModelTests: XCTestCase {
         }
     }
 
-    func test_consume_neverMarksTheMenuBarForTheDemosProblems() async {
+    func test_consume_marksTheMenuBarForAProblemFromAnyKindOfSource() async {
         let (sut, view, _) = makeSUT()
-        let demo = EventSourceSpy(kind: .demo)
+        let source = EventSourceSpy(kind: .trace)
         sut.apply(makeEvent(makeSessionStarted("s1"), origin: notes, timestamp: nowMs))
 
-        sut.consume(demo)
-        demo.send(.failed(.unreadableFile(name: "f", reason: "r")))
+        sut.consume(source)
+        source.send(.failed(.unreadableFile(name: "f", reason: "r")))
 
-        let arrived = await eventually { sut.sourceHealth[.demo] != nil }
-        XCTAssertTrue(arrived)
-        XCTAssertEqual(view.glyphs.map(\.sourceProblem), [false])
+        let glyphs = await collect(2, from: view.displays)
+        XCTAssertEqual(glyphs.map(\.sourceProblem), [false, true])
     }
 
     func test_start_showsTheIdleGlyph() {

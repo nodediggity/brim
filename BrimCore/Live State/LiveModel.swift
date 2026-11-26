@@ -203,7 +203,7 @@ public final class LiveModel {
         }
     }
 
-    /// Applies and saves the source's events and keeps its health as they arrive, and starts it. The history never keeps the demo's.
+    /// Applies and saves the source's events and keeps its health as they arrive, and starts it.
     /// Reading stops when the task is cancelled; a stream still hands over what it buffered, so each value checks first.
     public func consume(_ source: any EventSource) {
         let (kind, events, healthUpdates) = (source.kind, source.events, source.healthUpdates)
@@ -211,7 +211,7 @@ public final class LiveModel {
             Task { [weak self] in
                 for await event in events {
                     guard !Task.isCancelled else { return }
-                    self?.receive(event, from: kind)
+                    self?.receive(event)
                 }
             },
             Task { [weak self] in
@@ -225,10 +225,10 @@ public final class LiveModel {
         consumers[ObjectIdentifier(source)] = (source, readers, Task { await source.start() })
     }
 
-    /// Applies, saves and times a live event, or drops it while paused. The demo's events aren't timed.
-    private func receive(_ event: Event, from kind: Event.SourceKind) {
+    /// Applies, saves and times a live event, or drops it while paused.
+    private func receive(_ event: Event) {
         guard !isPaused else { return }
-        if kind != .demo, policy.storable(event) != nil {
+        if policy.storable(event) != nil {
             latency.add(now().millisecondsSince1970 - event.timestamp)
         }
         apply(event)
@@ -341,11 +341,10 @@ public final class LiveModel {
         }
     }
 
-    /// A source other than the demo is reconnecting, degraded or failed.
     private var hasSourceProblem: Bool {
-        sourceHealth.contains { kind, health in
+        sourceHealth.values.contains { health in
             switch health {
-            case .reconnecting, .degraded, .failed: kind != .demo
+            case .reconnecting, .degraded, .failed: true
             case .idle, .running, .finished: false
             }
         }
