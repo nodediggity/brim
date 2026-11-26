@@ -29,14 +29,8 @@ public final class LiveModel {
     public private(set) var renamingSession: Session.Key?
 
     private let menuBar: MenuBarPresenter
-    private let history: EventHistory?
     private let naming: SessionNaming
-    private let storeFailed: @MainActor (any Error) -> Void
-    /// Events waiting to be saved, in arrival order, and the task saving them one at a time.
-    private let unsaved: AsyncStream<Event>.Continuation
-    private let saver: Task<Void, Never>
-    /// When retention last ran; the restore at launch runs it first.
-    private var lastRetention: Date
+    private let recorder: EventRecorder
     private let policy = StoragePolicy()
     private let now: () -> Date
     /// Decides where today starts, for the sessions that ended today.
@@ -44,7 +38,6 @@ public final class LiveModel {
     /// The model's time in milliseconds since 1970.
     private var nowMs: Double
     private var started = false
-    private var restoreStarted = false
     private var simulatorWatch: Task<Void, Never>?
     /// Each consumed source, kept alive here since nothing else need hold it, with its tasks.
     private var consumed: [(source: any EventSource, tasks: [Task<Void, Never>])] = []
@@ -58,29 +51,14 @@ public final class LiveModel {
         storeFailed: @escaping @MainActor (any Error) -> Void = { _ in }
     ) {
         self.menuBar = MenuBarPresenter(view: menuBar)
-        self.history = history
         naming = SessionNaming(store: names)
-        self.storeFailed = storeFailed
-        let (events, unsaved) = AsyncStream<Event>.makeStream()
-        self.unsaved = unsaved
-        saver = Task { [weak history] in
-            for await event in events {
-                do {
-                    try await history?.save(event)
-                } catch {
-                    storeFailed(error)
-                }
-            }
-        }
+        recorder = EventRecorder(history: history, now: now, failed: storeFailed)
         self.now = now
         self.calendar = calendar
         nowMs = now().millisecondsSince1970
-        lastRetention = now()
     }
 
     isolated deinit {
-        unsaved.finish()
-        saver.cancel()
         simulatorWatch?.cancel()
         consumed.flatMap(\.tasks).forEach { $0.cancel() }
     }
@@ -97,17 +75,11 @@ public final class LiveModel {
     /// Applies retention, then applies the history's last day of events without saving them again. The app calls it
     /// before starting any live source; only the first call does anything.
     public func restore() async {
-        guard !restoreStarted, let history else { return }
-        restoreStarted = true
-        do {
-            let stored = try await history.restore(retentionDays: retentionDays)
-            // The history has already applied the storage policy.
-            stored.events.forEach(fold)
-            restored = (stored.events.count, stored.unreadable)
-            refresh()
-        } catch {
-            storeFailed(error)
-        }
+        guard let stored = await recorder.restore(retentionDays: retentionDays) else { return }
+        // The history has already applied the storage policy.
+        stored.events.forEach(fold)
+        restored = (stored.events.count, stored.unreadable)
+        refresh()
     }
 
     public var isPaused: Bool { pausedAt != nil }
@@ -134,25 +106,9 @@ public final class LiveModel {
     /// Sets the model's time to the clock's, even back from a later event's, so sessions go idle and ended ones stop lingering,
     /// and applies retention once a day. The app calls it every 5 seconds.
     public func tick() {
-        let date = now()
-        nowMs = date.millisecondsSince1970
+        nowMs = now().millisecondsSince1970
         refresh()
-        if date.timeIntervalSince(lastRetention) >= 86_400 {
-            lastRetention = date
-            applyRetention()
-        }
-    }
-
-    private func applyRetention() {
-        guard let history else { return }
-        let days = retentionDays
-        Task {
-            do {
-                try await history.applyRetention(days: days)
-            } catch {
-                storeFailed(error)
-            }
-        }
+        recorder.applyRetentionIfDue(days: retentionDays)
     }
 
     /// Applies and saves the source's events and keeps its health as they arrive, and starts it.
@@ -182,7 +138,7 @@ public final class LiveModel {
         latency.add(now().millisecondsSince1970 - event.timestamp)
         fold(storable)
         refresh()
-        unsaved.yield(event)
+        recorder.save(event)
     }
 
     /// Keeps the list each update gives; a failed poll leaves the last one. Replaces any updates watched before.

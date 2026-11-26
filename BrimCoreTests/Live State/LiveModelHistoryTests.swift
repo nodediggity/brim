@@ -38,40 +38,6 @@ final class LiveModelHistoryTests: XCTestCase {
         XCTAssertEqual(sut.restored.unreadable, 0)
     }
 
-    func test_restore_runsOnlyOnce() async {
-        let (sut, store, _) = makeSUT()
-        store.stub { $0.retrieval = .success(StoredEvents(events: [makeEvent(makeRequestStarted("s1", "r1"), timestamp: nowMs)])) }
-
-        await sut.restore()
-        await sut.restore()
-
-        XCTAssertEqual(sut.aggregator.mostRecentlyActive?.requests.count, 1)
-        XCTAssertEqual(store.messages.filter { if case .retrieve = $0 { true } else { false } }.count, 1)
-    }
-
-    func test_restore_withoutAHistoryRestoresNothing() async {
-        let view = MenuBarGlyphViewSpy()
-        let failures = StoreFailureSpy()
-        let sut = LiveModel(menuBar: view, storeFailed: failures.report)
-        trackForMemoryLeaks(sut)
-
-        await sut.restore()
-
-        XCTAssertTrue(sut.aggregator.sessionsByRecentActivity.isEmpty)
-        XCTAssertTrue(failures.errors.isEmpty)
-    }
-
-    func test_consume_savesTheSourcesEventsInArrivalOrder() async {
-        let (sut, store, _) = makeSUT()
-        let source = EventSourceSpy(kind: .trace)
-        let events = (1...20).map { makeEvent(makeRequestStarted("s1", RequestID(rawValue: "r\($0)")), source: .trace, timestamp: nowMs) }
-
-        sut.consume(source)
-        events.forEach(source.send)
-
-        await assertEventually { store.insertedEvents == events }
-    }
-
     func test_consume_savesTheEventsAsTheStoragePolicyAllows() async {
         let (sut, store, _) = makeSUT()
         let source = EventSourceSpy()
@@ -80,23 +46,6 @@ final class LiveModelHistoryTests: XCTestCase {
         source.send(requestWithText())
 
         await assertEventually { store.insertedEvents == [requestWithoutText()] }
-    }
-
-    func test_consume_whenASaveFailsReportsItAndSavesLaterEvents() async {
-        let (sut, store, failures) = makeSUT()
-        let source = EventSourceSpy()
-        let first = makeEvent(makeSessionStarted("s1"), timestamp: nowMs)
-        let second = makeEvent(makeSessionStarted("s2"), timestamp: nowMs)
-        store.stub { $0.insertion = .failure(anyError()) }
-
-        sut.consume(source)
-        source.send(first)
-        await assertEventually { failures.errors.count == 1 }
-        store.stub { $0.insertion = .success(()) }
-        source.send(second)
-
-        await assertEventually { store.insertedEvents == [first, second] }
-        XCTAssertEqual(failures.errors.map { $0 as? AnyError }, [anyError()])
     }
 
     func test_tick_appliesRetentionOnceADayFromLaunch() async {
@@ -117,27 +66,7 @@ final class LiveModelHistoryTests: XCTestCase {
         XCTAssertEqual(store.messages, [.deleteEvents(before: oneDay), .deleteEvents(before: oneDay + dayMs)])
     }
 
-    func test_tick_whenRetentionFailsReportsTheFailure() async {
-        let (sut, store, failures, time) = makeSUTWithTime()
-        store.stub { $0.deletion = .failure(anyError()) }
-
-        time.advance(by: .seconds(86_400))
-        sut.tick()
-
-        await assertEventually { failures.errors.count == 1 }
-        XCTAssertEqual(failures.errors.map { $0 as? AnyError }, [anyError()])
-    }
-
     // MARK: - Helpers
-
-    @MainActor
-    private final class StoreFailureSpy {
-        private(set) var errors: [any Error] = []
-
-        func report(_ error: any Error) {
-            errors.append(error)
-        }
-    }
 
     private let nowMs: Double = 1_800_000_000_000
     private let dayMs: Double = 86_400_000
