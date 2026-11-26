@@ -42,10 +42,10 @@ public enum PopoverHeaderPresenter {
     private static func problem(label: String, health: SourceHealth?, locale: Locale) -> SourceProblemViewModel? {
         switch health {
         case let .failed(problem):
-            SourceProblemViewModel(severity: .failed, text: popoverLocalized("\(label) failed: \(problem.description(locale: locale))", locale: locale))
+            SourceProblemViewModel(severity: .failed, text: popoverLocalized("\(label) failed: \(SourceProblemWording.description(of: problem, locale: locale))", locale: locale))
         case let .degraded(problem):
             SourceProblemViewModel(
-                severity: .degraded, text: popoverLocalized("\(label) degraded: \(problem.description(locale: locale))", locale: locale))
+                severity: .degraded, text: popoverLocalized("\(label) degraded: \(SourceProblemWording.description(of: problem, locale: locale))", locale: locale))
         case .idle, .running, .reconnecting, .finished, nil:
             nil
         }
@@ -60,9 +60,9 @@ public enum PopoverHeaderPresenter {
             (.reconnecting, popoverLocalized("\(label) reconnecting", locale: locale),
              popoverLocalized("reconnecting (attempt \(attempt))", locale: locale))
         case let .degraded(problem):
-            (.problem, label, popoverLocalized("degraded: \(problem.description(locale: locale))", locale: locale))
+            (.problem, label, popoverLocalized("degraded: \(SourceProblemWording.description(of: problem, locale: locale))", locale: locale))
         case let .failed(problem):
-            (.problem, label, popoverLocalized("failed: \(problem.description(locale: locale))", locale: locale))
+            (.problem, label, popoverLocalized("failed: \(SourceProblemWording.description(of: problem, locale: locale))", locale: locale))
         case .finished:
             (.off, label, popoverLocalized("finished", locale: locale))
         case .idle, nil:

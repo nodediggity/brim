@@ -220,7 +220,7 @@ final class SessionComparisonTests: XCTestCase {
         let sut = makeSUT(a: makeMeasuredSession(tokens: 900), b: makeMeasuredSession(tokens: 1200))
 
         XCTAssertNil(sut.banner)
-        XCTAssertEqual(sut.summary(locale: english), "Not enough requests with token counts to compare yet.")
+        XCTAssertEqual(SessionComparisonPresenter.summary(of: sut, locale: english), "Not enough requests with token counts to compare yet.")
     }
 
     func test_banner_statesASteadyChange() {
@@ -326,46 +326,46 @@ final class SessionComparisonTests: XCTestCase {
     func test_summary_saysWhatTheDesignShows() {
         let sut = makeSUT(a: run(tripPlanner, outputFormat: 341, setupMeasured: true), b: run(runB, setupMeasured: true))
 
-        XCTAssertEqual(sut.summary(locale: english),
+        XCTAssertEqual(SessionComparisonPresenter.summary(of: sut, locale: english),
             "From request 2 on, each compared request in run B reads 341 fewer input tokens, so it ends at 2,277 instead of 2,618. "
             + "Run B stays below the warning level. Output format changed by -341 tokens (341 \u{2192} 0).")
     }
 
     func test_summary_givesBothContextsWithoutASteadyChange() {
-        XCTAssertEqual(makeSUT(a: tripPlanner, b: varying).summary(locale: english),
+        XCTAssertEqual(SessionComparisonPresenter.summary(of: makeSUT(a: tripPlanner, b: varying), locale: english),
             "Run B uses 2,542 tokens after 5 requests, against 2,618 for run A.")
-        XCTAssertEqual(makeSUT(a: [exact(100, 20)], b: [exact(110, 20)]).summary(locale: english),
+        XCTAssertEqual(SessionComparisonPresenter.summary(of: makeSUT(a: [exact(100, 20)], b: [exact(110, 20)]), locale: english),
             "Run B uses 130 tokens after 1 request, against 120 for run A.")
     }
 
     func test_summary_saysWhenBothRunsUseTheSame() {
-        XCTAssertEqual(makeSUT(a: tripPlanner, b: tripPlanner).summary(locale: english), "Both runs use 2,618 tokens after 5 requests.")
+        XCTAssertEqual(SessionComparisonPresenter.summary(of: makeSUT(a: tripPlanner, b: tripPlanner), locale: english), "Both runs use 2,618 tokens after 5 requests.")
     }
 
     func test_summary_saysWhenEveryRequestDiffers() {
         let sut = makeSUT(a: [exact(100, 20), exact(130, 10)], b: [exact(110, 20), exact(140, 10)])
 
-        XCTAssertEqual(sut.summary(locale: english), "Every compared request in run B reads 10 more input tokens, so it ends at 150 instead of 140.")
+        XCTAssertEqual(SessionComparisonPresenter.summary(of: sut, locale: english), "Every compared request in run B reads 10 more input tokens, so it ends at 150 instead of 140.")
     }
 
     func test_summary_saysWhichLevelRunBCrossesAndWhichRunRanOut() {
         let overflowedPlanner = overflowed(tripPlanner)
 
-        XCTAssertEqual(makeSUT(a: runB, b: tripPlanner).summary(locale: english),
+        XCTAssertEqual(SessionComparisonPresenter.summary(of: makeSUT(a: runB, b: tripPlanner), locale: english),
             "From request 2 on, each compared request in run B reads 341 more input tokens, so it ends at 2,618 instead of 2,277. "
             + "Run B crosses the warning level.")
-        XCTAssertEqual(makeSUT(a: overflowedPlanner, b: run(runB)).summary(locale: english),
+        XCTAssertEqual(SessionComparisonPresenter.summary(of: makeSUT(a: overflowedPlanner, b: run(runB)), locale: english),
             "From request 2 on, each compared request in run B reads 341 fewer input tokens, so it ends at 2,277 instead of 2,618. "
             + "Run B doesn't run out of context.")
-        XCTAssertEqual(makeSUT(a: run(runB), b: overflowedPlanner).summary(locale: english),
+        XCTAssertEqual(SessionComparisonPresenter.summary(of: makeSUT(a: run(runB), b: overflowedPlanner), locale: english),
             "From request 2 on, each compared request in run B reads 341 more input tokens, so it ends at 2,618 instead of 2,277. "
             + "Run B runs out of context where run A didn't.")
     }
 
     func test_summary_namesTheCriticalLevel() {
-        XCTAssertEqual(makeSUT(a: [exact(3500, 100)], b: [exact(2200, 77)]).summary(locale: english),
+        XCTAssertEqual(SessionComparisonPresenter.summary(of: makeSUT(a: [exact(3500, 100)], b: [exact(2200, 77)]), locale: english),
             "Run B uses 2,277 tokens after 1 request, against 3,600 for run A. Run B stays below the critical level.")
-        XCTAssertEqual(makeSUT(a: [exact(2200, 77)], b: [exact(3500, 100)]).summary(locale: english),
+        XCTAssertEqual(SessionComparisonPresenter.summary(of: makeSUT(a: [exact(2200, 77)], b: [exact(3500, 100)]), locale: english),
             "Run B uses 3,600 tokens after 1 request, against 2,277 for run A. Run B crosses the critical level.")
     }
 
@@ -374,22 +374,22 @@ final class SessionComparisonTests: XCTestCase {
         let new = makeSUT(a: run(tripPlanner), b: run(tripPlanner, toolDefinitions: 50))
         let gone = makeSUT(a: run(tripPlanner, outputFormat: 30), b: run(tripPlanner))
 
-        XCTAssertEqual(grew.summary(locale: english),
+        XCTAssertEqual(SessionComparisonPresenter.summary(of: grew, locale: english),
             "Both runs use 2,618 tokens after 5 requests. Instructions changed by +50 tokens (400 \u{2192} 450).")
-        XCTAssertEqual(new.summary(locale: english),
+        XCTAssertEqual(SessionComparisonPresenter.summary(of: new, locale: english),
             "Both runs use 2,618 tokens after 5 requests. Tool descriptions changed by +50 tokens (not measured \u{2192} 50).")
-        XCTAssertEqual(gone.summary(locale: english),
+        XCTAssertEqual(SessionComparisonPresenter.summary(of: gone, locale: english),
             "Both runs use 2,618 tokens after 5 requests. Output format changed by -30 tokens (30 \u{2192} not measured).")
     }
 
     func test_summary_saysWhenThereIsNotEnoughToCompare() {
-        XCTAssertEqual(makeSUT(a: [], b: runB).summary(locale: english), "Not enough requests with token counts to compare yet.")
+        XCTAssertEqual(SessionComparisonPresenter.summary(of: makeSUT(a: [], b: runB), locale: english), "Not enough requests with token counts to compare yet.")
     }
 
     func test_summary_formatsNumbersForTheLocale() {
         let sut = makeSUT(a: run(tripPlanner, instructions: 1400), b: run(tripPlanner, instructions: 2450))
 
-        XCTAssertEqual(sut.summary(locale: Locale(identifier: "de_DE")),
+        XCTAssertEqual(SessionComparisonPresenter.summary(of: sut, locale: Locale(identifier: "de_DE")),
             "Both runs use 2.618 tokens after 5 requests. Instructions changed by +1.050 tokens (1.400 \u{2192} 2.450).")
     }
 

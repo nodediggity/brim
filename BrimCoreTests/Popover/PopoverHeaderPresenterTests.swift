@@ -30,7 +30,7 @@ final class PopoverHeaderPresenterTests: XCTestCase {
 
     func test_map_showsEachHealthWithItsMarkToneTextAndStatus() {
         let problem = SourceHealth.Problem.logFormatNotUnderstood
-        let detail = problem.description(locale: locale)
+        let detail = SourceProblemWording.description(of: problem, locale: locale)
         let cases: [(SourceHealth?, SourceStatusViewModel)] = [
             (.running, status(.running, "Log", "running")),
             (.reconnecting(attempt: 3), status(.reconnecting, "Log reconnecting", "reconnecting (attempt 3)")),
@@ -54,8 +54,8 @@ final class PopoverHeaderPresenterTests: XCTestCase {
         let sut = map(health: [.probe: .failed(unreadable), .log: .degraded(unknownFormat)])
 
         XCTAssertEqual(sut.problems, [
-            SourceProblemViewModel(severity: .degraded, text: "Log degraded: \(unknownFormat.description(locale: locale))"),
-            SourceProblemViewModel(severity: .failed, text: "Counter failed: \(unreadable.description(locale: locale))"),
+            SourceProblemViewModel(severity: .degraded, text: "Log degraded: \(SourceProblemWording.description(of: unknownFormat, locale: locale))"),
+            SourceProblemViewModel(severity: .failed, text: "Counter failed: \(SourceProblemWording.description(of: unreadable, locale: locale))"),
         ])
     }
 

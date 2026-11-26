@@ -1,9 +1,8 @@
 import Foundation
 
-extension SessionComparison {
-    /// The banner in the user's language, its numbers formatted for `locale`.
-    public func summary(locale: Locale) -> String {
-        guard let banner else { return localized("Not enough requests with token counts to compare yet.", locale: locale) }
+public enum SessionComparisonPresenter {
+    public static func summary(of comparison: SessionComparison, locale: Locale) -> String {
+        guard let banner = comparison.banner else { return localized("Not enough requests with token counts to compare yet.", locale: locale) }
         return banner.sentences(locale: locale).joined(separator: " ")
     }
 }
