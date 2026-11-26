@@ -5,25 +5,16 @@ import XCTest
 @MainActor
 final class LiveModelLatencyTests: XCTestCase {
     func test_consume_recordsEachLiveEventsLatencyFromItsTimestamp() async {
-        let (sut, _) = makeSUT()
-        let source = EventSourceSpy(kind: .log)
+        for kind in [Event.SourceKind.log, .trace] {
+            let (sut, _) = makeSUT()
+            let source = EventSourceSpy(kind: kind)
 
-        sut.consume(source)
-        source.send(makeEvent(makeSessionStarted("s1"), source: .log, timestamp: nowMs - 120))
+            sut.consume(source)
+            source.send(makeEvent(makeSessionStarted("s1"), source: kind, timestamp: nowMs - 120))
 
-        await assertEventually { sut.latency.count == 1 }
-        XCTAssertEqual(sut.latency.percentile(50), 120)
-    }
-
-    func test_consume_countsTheEventsOfAnyKindOfSource() async {
-        let (sut, _) = makeSUT()
-        let source = EventSourceSpy(kind: .trace)
-
-        sut.consume(source)
-        source.send(makeEvent(makeSessionStarted("s1"), source: .trace, timestamp: nowMs - 120))
-
-        await assertEventually { sut.latency.count == 1 }
-        XCTAssertEqual(sut.latency.percentile(50), 120)
+            await assertEventually { sut.latency.count == 1 }
+            XCTAssertEqual(sut.latency.percentile(50), 120, "For \(kind)")
+        }
     }
 
     func test_consume_countsOnlyEventsItKeeps() async {

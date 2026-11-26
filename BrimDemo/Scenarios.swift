@@ -63,6 +63,14 @@ enum Scenario: String, CaseIterable, Identifiable, Sendable {
     /// Whether a context-size error is the expected result.
     var expectsOverflow: Bool { self == .overflow || self == .demo }
 
+    func isExpected(_ outcome: ScenarioResult.Outcome) -> Bool {
+        switch outcome {
+        case .completed: !expectsOverflow
+        case .contextExceeded: expectsOverflow
+        case .failed: false
+        }
+    }
+
     func run(measureTranscripts: Bool = false) async -> ScenarioResult {
         let clock = ContinuousClock()
         let start = clock.now
@@ -159,11 +167,8 @@ enum Scenario: String, CaseIterable, Identifiable, Sendable {
             let response = try await session.respond(to: "A customer asks: can I return opened headphones after 20 days?", options: Self.options)
             record(response.content)
 
-        case .demo:
-            try await Self.demo(record: record, keep: keep)
-
         case .overflow:
-            let session = LanguageModelSession(instructions: "You are a meticulous archivist. Always answer in full detail.")
+            let session = LanguageModelSession(instructions: Self.archivistInstructions)
             keep(session)
             // Each turn adds a long prompt and asks for a long answer; the 4,096-token window fills in a few turns.
             for index in 1...20 {
@@ -171,6 +176,9 @@ enum Scenario: String, CaseIterable, Identifiable, Sendable {
                 let response = try await session.respond(to: prompt, options: GenerationOptions(temperature: 0.1, maximumResponseTokens: 400))
                 record("turn \(index): \(response.content.prefix(60))…")
             }
+
+        case .demo:
+            try await Self.demo(record: record, keep: keep)
         }
     }
 
@@ -180,54 +188,40 @@ enum Scenario: String, CaseIterable, Identifiable, Sendable {
     private static let demoPause = Duration.seconds(4)
 
     private static func demo(record: (String) -> Void, keep: @escaping @Sendable (LanguageModelSession) -> Void) async throws {
-        async let chat = demoChat(keep: keep)
-        async let tagging = demoTagging(keep: keep)
-        let archive = await demoArchive(keep: keep)
-        (try await chat + tagging + archive.turns).forEach(record)
-        if let error = archive.error { throw error }
-    }
-
-    private static func demoChat(keep: @Sendable (LanguageModelSession) -> Void) async throws -> [String] {
-        let session = LanguageModelSession(instructions: "You are a friendly cooking assistant. Keep answers under 60 words.")
-        keep(session)
-        var turns: [String] = []
-        for prompt in demoChatPrompts {
-            if !turns.isEmpty { try await Task.sleep(for: demoPause) }
-            let response = try await session.respond(to: prompt, options: options)
-            turns.append("chat: \(response.content.prefix(60))…")
+        async let chat = converse("chat", after: .zero, prompts: demoChatPrompts, keep: keep) {
+            LanguageModelSession(instructions: "You are a friendly cooking assistant. Keep answers under 60 words.")
         }
-        return turns
-    }
-
-    /// Ends partway through the run: the session is released once its last request returns.
-    private static func demoTagging(keep: @Sendable (LanguageModelSession) -> Void) async throws -> [String] {
-        try await Task.sleep(for: demoPause * 2)
-        let session = LanguageModelSession(
-            model: SystemLanguageModel(useCase: .contentTagging),
-            instructions: "Tag each review with up to three topics.")
-        keep(session)
-        var turns: [String] = []
-        for review in demoReviews {
-            if !turns.isEmpty { try await Task.sleep(for: demoPause) }
-            let response = try await session.respond(to: review, options: options)
-            turns.append("tagging: \(response.content.prefix(60))…")
+        // Released once its last request returns, so it ends partway through the run.
+        async let tagging = converse("tagging", after: demoPause * 2, prompts: demoReviews, keep: keep) {
+            LanguageModelSession(model: SystemLanguageModel(useCase: .contentTagging), instructions: "Tag each review with up to three topics.")
         }
-        return turns
+        // Grows through the warning and critical levels into an overflow, the run's expected outcome.
+        async let archive = converse(
+            "archive", after: demoPause * 3, prompts: demoArchivePrompts,
+            options: GenerationOptions(temperature: 0.1, maximumResponseTokens: 250), keep: keep
+        ) {
+            LanguageModelSession(instructions: archivistInstructions)
+        }
+        let results = await [chat, tagging, archive]
+        results.flatMap(\.turns).forEach(record)
+        if let error = results.lazy.compactMap(\.error).first { throw error }
     }
 
-    /// Grows through the warning and critical levels into an overflow, which it returns rather than throws so the
-    /// other sessions finish.
-    private static func demoArchive(keep: @Sendable (LanguageModelSession) -> Void) async -> (turns: [String], error: (any Error)?) {
+    /// Sends `prompts` in turn to a session made after `delay`, pausing between turns. An error ends it and is
+    /// returned with the answers so far, so the other sessions carry on.
+    private static func converse(
+        _ label: String, after delay: Duration, prompts: [String], options: GenerationOptions = options,
+        keep: @Sendable (LanguageModelSession) -> Void, session makeSession: () -> LanguageModelSession
+    ) async -> (turns: [String], error: (any Error)?) {
         var turns: [String] = []
         do {
-            try await Task.sleep(for: demoPause * 3)
-            let session = LanguageModelSession(instructions: "You are a meticulous archivist. Always answer in full detail.")
+            try await Task.sleep(for: delay)
+            let session = makeSession()
             keep(session)
-            for index in 1...30 {
-                if index > 1 { try await Task.sleep(for: demoPause) }
-                let prompt = "Entry \(index). Summarise this log, then restate every line verbatim:\n" + demoFiller
-                let response = try await session.respond(to: prompt, options: GenerationOptions(temperature: 0.1, maximumResponseTokens: 250))
-                turns.append("archive \(index): \(response.content.prefix(60))…")
+            for (index, prompt) in prompts.enumerated() {
+                if index > 0 { try await Task.sleep(for: demoPause) }
+                let response = try await session.respond(to: prompt, options: options)
+                turns.append("\(label) \(index + 1): \(response.content.prefix(60))…")
             }
             return (turns, nil)
         } catch {
@@ -250,7 +244,11 @@ enum Scenario: String, CaseIterable, Identifiable, Sendable {
         "Review: Too noisy for a quiet dinner, though the grilled fish was excellent value.",
     ]
 
-    private static let demoFiller = filler.split(separator: "\n").prefix(6).joined(separator: "\n")
+    private static let demoArchivePrompts = (1...30).map {
+        "Entry \($0). Summarise this log, then restate every line verbatim:\n" + filler.split(separator: "\n").prefix(6).joined(separator: "\n")
+    }
+
+    private static let archivistInstructions = "You are a meticulous archivist. Always answer in full detail."
 
     // MARK: Errors
 

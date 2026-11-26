@@ -63,8 +63,8 @@ final class LiveModelHistoryTests: XCTestCase {
 
     func test_consume_savesTheSourcesEventsInArrivalOrder() async {
         let (sut, store, _) = makeSUT()
-        let source = EventSourceSpy()
-        let events = (1...20).map { makeEvent(makeRequestStarted("s1", RequestID(rawValue: "r\($0)")), timestamp: nowMs) }
+        let source = EventSourceSpy(kind: .trace)
+        let events = (1...20).map { makeEvent(makeRequestStarted("s1", RequestID(rawValue: "r\($0)")), source: .trace, timestamp: nowMs) }
 
         sut.consume(source)
         events.forEach(source.send)
@@ -80,17 +80,6 @@ final class LiveModelHistoryTests: XCTestCase {
         source.send(requestWithText())
 
         await assertEventually { store.insertedEvents == [requestWithoutText()] }
-    }
-
-    func test_consume_savesTheEventsOfAnyKindOfSource() async {
-        let (sut, store, _) = makeSUT()
-        let source = EventSourceSpy(kind: .trace)
-        let event = makeEvent(makeSessionStarted("s1"), source: .trace, timestamp: nowMs)
-
-        sut.consume(source)
-        source.send(event)
-
-        await assertEventually { store.insertedEvents == [event] }
     }
 
     func test_consume_whenASaveFailsReportsItAndSavesLaterEvents() async {

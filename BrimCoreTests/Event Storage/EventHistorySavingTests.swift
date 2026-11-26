@@ -9,24 +9,17 @@ final class EventHistorySavingTests: XCTestCase {
         XCTAssertEqual(store.messages, [])
     }
 
-    func test_save_insertsEventsFromLiveSources() async throws {
+    func test_save_insertsEventsFromEverySource() async throws {
         let (sut, store) = makeEventHistory()
         let fromLog = makeEvent(makeSessionStarted("4242-1"), source: .log)
         let fromProbe = makeEvent(makeRequestStarted("4242-1", "4242-1-1"), source: .probe)
+        let fromTrace = makeEvent(makeRequestStarted("4242-1", "4242-1-2"), source: .trace)
 
         try await sut.save(fromLog)
         try await sut.save(fromProbe)
+        try await sut.save(fromTrace)
 
-        XCTAssertEqual(store.messages, [.insert([fromLog]), .insert([fromProbe])])
-    }
-
-    func test_save_insertsEventsFromAnyKindOfSource() async throws {
-        let (sut, store) = makeEventHistory()
-        let event = makeEvent(makeSessionStarted("4242-1"), source: .trace)
-
-        try await sut.save(event)
-
-        XCTAssertEqual(store.messages, [.insert([event])])
+        XCTAssertEqual(store.messages, [.insert([fromLog]), .insert([fromProbe]), .insert([fromTrace])])
     }
 
     func test_save_doesNotStoreUnknownTypes() async throws {

@@ -26,7 +26,18 @@ struct PopoverMenuRowsTests {
         #expect(sut.debugMenu.items.first?.isEnabled == false)
     }
 
-    private func menu() -> PopoverMenuViewModel {
-        PopoverMenuPresenter.map(latency: LatencyStatistics(), locale: Locale(identifier: "en_US"))
+    @Test("A new latency replaces the one shown") func debugLatencyUpdates() {
+        let sut = PopoverMenuRows()
+        var latency = LatencyStatistics()
+        latency.add(12)
+
+        sut.display(menu())
+        sut.display(menu(latency: latency))
+
+        #expect(sut.debugMenu.items.map(\.title) == ["Event latency p50 12 ms · p95 12 ms (n=1)"])
+    }
+
+    private func menu(latency: LatencyStatistics = LatencyStatistics()) -> PopoverMenuViewModel {
+        PopoverMenuPresenter.map(latency: latency, locale: Locale(identifier: "en_US"))
     }
 }

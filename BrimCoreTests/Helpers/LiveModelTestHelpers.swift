@@ -55,7 +55,6 @@ final class EventSourceSpy: EventSource {
     var startCount: Int { starts.withLock { $0 } }
 
     func start() async { starts.withLock { $0 += 1 } }
-    func stop() async {}
 
     func send(_ event: Event) { eventContinuation.yield(event) }
     func send(_ health: SourceHealth) { healthContinuation.yield(health) }

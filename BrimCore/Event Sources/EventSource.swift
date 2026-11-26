@@ -1,6 +1,6 @@
 /// Anything that produces events: the unified log, the probe. Sources fail and restart independently.
 ///
-/// Each stream has one consumer and finishes when the source is destroyed, not when it stops.
+/// Each stream has one consumer and finishes when the source is destroyed.
 public protocol EventSource: AnyObject, Sendable {
     var kind: Event.SourceKind { get }
     /// Events in the order the source produced them.
@@ -9,6 +9,4 @@ public protocol EventSource: AnyObject, Sendable {
 
     /// Starts producing events, or restarts when already running.
     func start() async
-    /// Stops producing events. Safe to call when not running.
-    func stop() async
 }

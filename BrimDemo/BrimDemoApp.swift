@@ -78,13 +78,13 @@ final class ScenarioRunner {
         let result = await scenario.run(measureTranscripts: UserDefaults.standard.bool(forKey: "measureTranscript"))
         status[scenario] = .finished(result.outcome, result.duration)
         output[scenario] = result.turns
-        let expected = scenario.expectsOverflow ? Self.isOverflow(result.outcome) : result.outcome == .completed
-        log("\(scenario.rawValue): \(Self.describe(result.outcome)) in \(result.duration.formatted(.units(allowed: [.seconds, .milliseconds], width: .narrow)))\(expected ? "" : " (UNEXPECTED)")")
+        let expected = scenario.isExpected(result.outcome)
+        log("\(scenario.rawValue): \(Self.describe(result.outcome)) in \(Self.describe(result.duration))\(expected ? "" : " (UNEXPECTED)")")
         for measurement in result.measurements { log("\(scenario.rawValue): \(measurement)") }
     }
 
-    static func isOverflow(_ outcome: ScenarioResult.Outcome) -> Bool {
-        if case .contextExceeded = outcome { true } else { false }
+    static func describe(_ duration: Duration) -> String {
+        duration.formatted(.units(allowed: [.seconds, .milliseconds], width: .narrow))
     }
 
     static func describe(_ outcome: ScenarioResult.Outcome) -> String {
@@ -167,7 +167,7 @@ private struct ScenarioRow: View {
             case .running:
                 ProgressView().controlSize(.small)
             case .finished(let outcome, let duration):
-                Text("\(ScenarioRunner.describe(outcome)) · \(duration.formatted(.units(allowed: [.seconds, .milliseconds], width: .narrow)))")
+                Text("\(ScenarioRunner.describe(outcome)) · \(ScenarioRunner.describe(duration))")
                     .font(.caption.weight(.medium))
                     .foregroundStyle(color(for: outcome))
                 ForEach(Array((runner.output[scenario] ?? []).enumerated()), id: \.offset) { _, turn in
@@ -179,10 +179,7 @@ private struct ScenarioRow: View {
     }
 
     private func color(for outcome: ScenarioResult.Outcome) -> Color {
-        switch outcome {
-        case .completed: scenario.expectsOverflow ? .orange : .green
-        case .contextExceeded: scenario.expectsOverflow ? .green : .red
-        case .failed: .red
-        }
+        if scenario.isExpected(outcome) { return .green }
+        return outcome == .completed ? .orange : .red
     }
 }

@@ -5,7 +5,8 @@ import Cocoa
 final class PopoverMenuRows: NSStackView, PopoverMenuView {
     var onQuit: () -> Void = {}
 
-    private(set) var debugMenu = NSMenu()
+    let debugMenu = NSMenu()
+    private let latency = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private let debugRow = MenuRow()
     private let quitRow = MenuRow()
 
@@ -17,6 +18,8 @@ final class PopoverMenuRows: NSStackView, PopoverMenuView {
         edgeInsets = NSEdgeInsets(top: 6, left: 6, bottom: 6, right: 6)
         debugRow.onPress = { [weak self] in self?.showDebugMenu() }
         quitRow.onPress = { [weak self] in self?.onQuit() }
+        latency.isEnabled = false
+        debugMenu.addItem(latency)
         for row in [debugRow, quitRow] {
             addArrangedSubview(row)
             row.widthAnchor.constraint(equalTo: widthAnchor, constant: -12).isActive = true
@@ -31,13 +34,7 @@ final class PopoverMenuRows: NSStackView, PopoverMenuView {
     func display(_ viewModel: PopoverMenuViewModel) {
         debugRow.show(title: viewModel.debugTitle, shortcut: nil, titleColor: .secondaryLabelColor)
         quitRow.show(title: viewModel.quitTitle, shortcut: "⌘Q", titleColor: .labelColor)
-
-        let menu = NSMenu()
-        menu.autoenablesItems = false
-        let latency = NSMenuItem(title: viewModel.latency, action: nil, keyEquivalent: "")
-        latency.isEnabled = false
-        menu.addItem(latency)
-        debugMenu = menu
+        latency.title = viewModel.latency
     }
 
     private func showDebugMenu() {

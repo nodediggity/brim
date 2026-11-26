@@ -26,10 +26,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ aNotification: Notification) {
         listenForSIGTERM()
-        let environment = ProcessInfo.processInfo.environment
         configure(
             statusItem: NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength),
-            dependencies: LiveComposer.dependencies(environment: environment, runner: runner))
+            dependencies: LiveComposer.dependencies(environment: ProcessInfo.processInfo.environment, runner: runner))
         start()
     }
 

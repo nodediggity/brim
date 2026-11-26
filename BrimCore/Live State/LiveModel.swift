@@ -49,9 +49,8 @@ public final class LiveModel {
     private var started = false
     private var restoreStarted = false
     private var simulatorWatch: Task<Void, Never>?
-    /// Each consumed source, kept alive here since nothing else need hold it, with its tasks: those reading its
-    /// streams, and the one starting it.
-    private var consumers: [ObjectIdentifier: (source: any EventSource, readers: [Task<Void, Never>], start: Task<Void, Never>)] = [:]
+    /// Each consumed source, kept alive here since nothing else need hold it, with its tasks.
+    private var consumed: [(source: any EventSource, tasks: [Task<Void, Never>])] = []
 
     /// - Parameters:
     ///   - history: keeps live events between launches; without one, nothing is kept.
@@ -86,10 +85,7 @@ public final class LiveModel {
         unsaved.finish()
         saver.cancel()
         simulatorWatch?.cancel()
-        for consumer in consumers.values {
-            consumer.readers.forEach { $0.cancel() }
-            consumer.start.cancel()
-        }
+        consumed.flatMap(\.tasks).forEach { $0.cancel() }
     }
 
     /// Loads the session names saved within the retention window and shows the menu bar's glyph. Only the first call
@@ -166,34 +162,32 @@ public final class LiveModel {
     }
 
     /// Applies and saves the source's events and keeps its health as they arrive, and starts it.
-    /// Reading stops when the task is cancelled; a stream still hands over what it buffered, so each value checks first.
     public func consume(_ source: any EventSource) {
         let (kind, events, healthUpdates) = (source.kind, source.events, source.healthUpdates)
-        let readers = [
+        let tasks = [
             Task { [weak self] in
                 for await event in events {
-                    guard !Task.isCancelled else { return }
                     self?.receive(event)
                 }
             },
             Task { [weak self] in
                 for await health in healthUpdates {
-                    guard !Task.isCancelled else { return }
                     self?.sourceHealth[kind] = health
                     self?.refresh()
                 }
             },
+            Task { await source.start() },
         ]
-        consumers[ObjectIdentifier(source)] = (source, readers, Task { await source.start() })
+        consumed.append((source, tasks))
     }
 
-    /// Applies, saves and times a live event, or drops it while paused.
+    /// Applies, times and saves an event the storage policy keeps, or drops it while paused. The history applies its
+    /// own policy to the event as it arrived.
     private func receive(_ event: Event) {
-        guard !isPaused else { return }
-        if policy.storable(event) != nil {
-            latency.add(now().millisecondsSince1970 - event.timestamp)
-        }
-        apply(event)
+        guard !isPaused, let storable = policy.storable(event) else { return }
+        latency.add(now().millisecondsSince1970 - event.timestamp)
+        fold(storable)
+        refresh()
         unsaved.yield(event)
     }
 
