@@ -23,6 +23,12 @@ enum AppComposer {
             openSimulator: { openSimulatorApp() })
     }
 
+    static func tracking(statusItem: NSStatusItem, dependencies: AppDependencies) -> Tracking {
+        Tracking(
+            menuBar: StatusItemGlyphView(statusItem: statusItem), history: dependencies.history, names: dependencies.sessionNames,
+            storeFailed: dependencies.storeFailed)
+    }
+
     /// `SIGNAL_EVENTS_DIR` moves the store for development and test runs. A relative path is taken from the home
     /// directory, which in the sandbox is the app's container, the only place the store can be written.
     static func eventStoreURL(environment: [String: String], applicationSupport: URL = .applicationSupportDirectory, home: URL = .homeDirectory) -> URL {

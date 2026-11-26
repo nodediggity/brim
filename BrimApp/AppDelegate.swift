@@ -12,7 +12,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     private(set) var statusItem: NSStatusItem?
     private(set) var panel: MenuBarPanelController?
-    private(set) var model: LiveModel?
+    private(set) var tracking: Tracking?
     private var ticks: Timer?
     private var dependencies = AppDependencies()
     private let runner: ProcessRunner
@@ -32,16 +32,16 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         start()
     }
 
-    /// Shows the live state, ticking every 5 seconds, watches the simulators, restores the history and then starts
+    /// Shows the sessions, ticking every 5 seconds, watches the simulators, restores the history and then starts
     /// the log source.
     func start() {
-        model?.start()
+        tracking?.start()
         guard ticks == nil else { return }
         if let simulatorUpdates = dependencies.simulatorUpdates {
-            model?.watchSimulators(simulatorUpdates())
+            tracking?.simulators.watch(simulatorUpdates())
         }
         let ticks = Timer(timeInterval: 5, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.model?.tick() }
+            MainActor.assumeIsolated { self?.tracking?.tick() }
         }
         // A second's leeway lets the system batch the wake-up; the common modes keep it ticking while a menu is open.
         ticks.tolerance = 1
@@ -54,10 +54,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         let makeLogSource = dependencies.makeLogSource
         let readHostContextSize = dependencies.readHostContextSize
         launching = Task { [weak self] in
-            await self?.model?.restore()
-            guard let makeLogSource, let model = self?.model else { return }
+            await self?.tracking?.restore()
+            guard let makeLogSource, let tracking = self?.tracking else { return }
             let source = makeLogSource()
-            model.consume(source)
+            tracking.intake.consume(source)
             guard let size = await readHostContextSize() else { return }
             await source.setHostContextSize(size)
         }
@@ -75,11 +75,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         self.statusItem = statusItem
         self.dependencies = dependencies
-        let model = LiveModel(
-            menuBar: StatusItemGlyphView(statusItem: statusItem), history: dependencies.history, names: dependencies.sessionNames,
-            storeFailed: dependencies.storeFailed)
-        self.model = model
-        panel = PopoverComposer.panel(model: model, dependencies: dependencies)
+        let tracking = AppComposer.tracking(statusItem: statusItem, dependencies: dependencies)
+        self.tracking = tracking
+        panel = PopoverComposer.panel(tracking: tracking, dependencies: dependencies)
     }
 
     isolated deinit {

@@ -36,6 +36,8 @@ final class EventRecorderTests: XCTestCase {
         let restored = await sut.restore(retentionDays: 2)
 
         XCTAssertEqual(restored, stored)
+        XCTAssertEqual(sut.restored.events, 1)
+        XCTAssertEqual(sut.restored.unreadable, 3)
         XCTAssertEqual(store.messages, [.deleteEvents(before: nowMs - 2 * dayMs), .removeCapturedText, .retrieve(since: nowMs - dayMs)])
     }
 
@@ -47,6 +49,8 @@ final class EventRecorderTests: XCTestCase {
 
         XCTAssertNil(restored)
         XCTAssertEqual(failures.errors.map { $0 as? AnyError }, [anyError()])
+        XCTAssertEqual(sut.restored.events, 0)
+        XCTAssertEqual(sut.restored.unreadable, 0)
     }
 
     func test_restore_givesTheEventsOnlyOnce() async {

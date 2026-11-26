@@ -1,19 +1,20 @@
 import BrimCore
 import Cocoa
 
-/// Builds the popover in the panel that hangs from the status item. The model is presented as the panel opens and
-/// while it's shown, and the popover's actions go to the model or the system.
+/// Builds the popover in the panel that hangs from the status item. It's presented as the panel opens and while it's
+/// shown, and its actions go to the popover's model, the tracker or the system.
 @MainActor
 enum PopoverComposer {
-    static func panel(model: LiveModel, dependencies: AppDependencies) -> MenuBarPanelController {
+    static func panel(tracking: Tracking, dependencies: AppDependencies) -> MenuBarPanelController {
         let popover = PopoverViewController()
         _ = popover.view
         let panel = MenuBarPanelController(content: popover)
         let presenter = PopoverPresenter(
             header: popover.header, banner: popover.banner, content: popover.content, menu: popover.menuRows, host: dependencies.hostModel)
 
-        popover.header.onTogglePause = { [weak model] in model.map { $0.setPaused(!$0.isPaused) } }
-        popover.banner.onResume = { [weak model] in model?.setPaused(false) }
+        popover.header.onTogglePause = { [weak tracking] in tracking.map { $0.setPaused(!$0.tracker.isPaused) } }
+        popover.banner.onResume = { [weak tracking] in tracking?.setPaused(false) }
+        let model = tracking.popover
         popover.content.onSelect = { [weak model] in model?.select($0) }
         popover.content.onShowEnded = { [weak model] in model?.showEndedSessions() }
         popover.content.onSessionAction = { [weak model] action, key in
@@ -33,16 +34,16 @@ enum PopoverComposer {
         }
 
         // The actions are in place before the first presentation builds the views that use them.
-        panel.onWillShow = { [weak model] room in
-            if let model {
+        panel.onWillShow = { [weak tracking] room in
+            if let tracking {
                 // Each opening lists every session; the panel isn't shown yet, so this change presents nothing.
-                model.filter(nil)
-                presenter.present(model.popoverState)
+                tracking.popover.filter(nil)
+                presenter.present(tracking.popoverState)
             }
             popover.releaseHeldHeight(within: room)
         }
-        model.onChange = { [weak model, weak panel] in
-            guard let model, let panel, panel.isShown, presenter.present(model.popoverState) else { return }
+        tracking.onChange = { [weak tracking, weak panel] in
+            guard let tracking, let panel, panel.isShown, presenter.present(tracking.popoverState) else { return }
             popover.fitContent()
             panel.fitToContent()
         }

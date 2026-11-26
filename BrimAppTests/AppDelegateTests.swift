@@ -79,7 +79,7 @@ struct AppDelegateTests {
         sut.start()
         let idle = try #require(button.image)
 
-        sut.model?.apply(makeSessionStarted("s1"))
+        sut.tracking?.apply(makeSessionStarted("s1"))
 
         #expect(button.image !== idle, "Expected a new image for the new glyph")
         #expect(button.accessibilityLabel() == "Notes, context use unknown.")
@@ -122,7 +122,7 @@ struct AppDelegateTests {
         #expect(recorder.calls == ["retrieve"])
     }
 
-    @Test("Start gives the model the session names its store kept, and renaming saves to it")
+    @Test("Start loads the session names its store kept, and renaming saves to it")
     func startLoadsTheSessionNames() {
         let key = Session.Key(pid: 1, session: "s1")
         let store = SessionNamesStoreStub()
@@ -131,8 +131,8 @@ struct AppDelegateTests {
         defer { cleanup() }
 
         sut.start()
-        #expect(sut.model?.name(for: key) == "Checkout")
-        sut.model?.rename(key, to: "Payments")
+        #expect(sut.tracking?.popover.name(for: key) == "Checkout")
+        sut.tracking?.popover.rename(key, to: "Payments")
 
         #expect(store.names.name(for: key) == "Payments")
     }
@@ -150,7 +150,7 @@ struct AppDelegateTests {
         sut.start()
         monitor.yield(.success(devices))
 
-        #expect(await eventually { sut.model?.simulators == devices })
+        #expect(await eventually { sut.tracking?.simulators.devices == devices })
         #expect(watched.withLock { $0 } == 1)
     }
 

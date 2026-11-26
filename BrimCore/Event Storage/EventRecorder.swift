@@ -2,6 +2,8 @@ import Foundation
 
 @MainActor
 public final class EventRecorder {
+    public private(set) var restored: (events: Int, unreadable: Int) = (0, 0)
+
     private let history: EventHistory?
     private let now: () -> Date
     private let failed: @MainActor (any Error) -> Void
@@ -42,7 +44,9 @@ public final class EventRecorder {
         guard !restoreStarted, let history else { return nil }
         restoreStarted = true
         do {
-            return try await history.restore(retentionDays: retentionDays)
+            let stored = try await history.restore(retentionDays: retentionDays)
+            restored = (stored.events.count, stored.unreadable)
+            return stored
         } catch {
             failed(error)
             return nil
