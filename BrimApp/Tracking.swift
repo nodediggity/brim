@@ -61,7 +61,7 @@ final class Tracking {
         intake.consume(source)
     }
 
-    func watchSimulators(_ updates: AsyncStream<SimulatorMonitor.Update>) {
+    func watchSimulators(_ updates: AsyncStream<[SimulatorDevice]>) {
         simulators.watch(updates)
     }
 

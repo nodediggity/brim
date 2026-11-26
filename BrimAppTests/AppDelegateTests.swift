@@ -127,6 +127,23 @@ struct AppDelegateTests {
         }
     }
 
+    @Test("The simulator updates are the monitor's lists, a failed poll leaving the last one standing")
+    func simulatorUpdatesAreTheMonitorsLists() async {
+        let (updates, monitor) = AsyncStream<SimulatorMonitor.Update>.makeStream()
+        let first = [device("iPhone")]
+        let second = [device("iPad")]
+        var lists = AppComposer.devices(in: updates).makeAsyncIterator()
+
+        monitor.yield(.success(first))
+        monitor.yield(.failure(CancellationError()))
+        monitor.yield(.success(second))
+        monitor.finish()
+
+        #expect(await lists.next() == first)
+        #expect(await lists.next() == second)
+        #expect(await lists.next() == nil)
+    }
+
     @Test("Start loads the session names its store kept, and renaming saves to it")
     func startLoadsTheSessionNames() {
         let key = Session.Key(pid: 1, session: "s1")
@@ -144,7 +161,7 @@ struct AppDelegateTests {
 
     @Test("Start watches the simulators once")
     func startWatchesTheSimulators() async {
-        let (updates, monitor) = AsyncStream<SimulatorMonitor.Update>.makeStream()
+        let (updates, monitor) = AsyncStream<[SimulatorDevice]>.makeStream()
         let watched = Mutex(0)
         let dependencies = AppDependencies(simulatorUpdates: { watched.withLock { $0 += 1 }; return updates })
         let (sut, _, cleanup) = makeSUT(dependencies: dependencies)
@@ -153,7 +170,7 @@ struct AppDelegateTests {
 
         sut.start()
         sut.start()
-        monitor.yield(.success(devices))
+        monitor.yield(devices)
 
         #expect(await eventually { sut.tracking?.popoverState.simulators == devices })
         #expect(watched.withLock { $0 } == 1)

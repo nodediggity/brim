@@ -18,7 +18,7 @@ enum AppComposer {
             storeFailed: storeFailed,
             makeSources: sourcesFactory(
                 environment: environment, runner: runner, monitor: monitor, readHostContextSize: { await readHostContextSize() }),
-            simulatorUpdates: { monitor.updates() },
+            simulatorUpdates: { devices(in: monitor.updates()) },
             hostModel: { HostModelReader.current() },
             openSettings: { openAppleIntelligenceSettings() },
             openSimulator: { openSimulatorApp() })
@@ -65,6 +65,19 @@ enum AppComposer {
             await source.setHostContextSize(size)
         }
         return source
+    }
+
+    /// A failed poll leaves the last list standing.
+    static func devices(in updates: AsyncStream<SimulatorMonitor.Update>) -> AsyncStream<[SimulatorDevice]> {
+        AsyncStream { continuation in
+            let task = Task {
+                for await update in updates {
+                    if case let .success(devices) = update { continuation.yield(devices) }
+                }
+                continuation.finish()
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
     }
 
     private static func makeLogSource(runner: ProcessRunner, monitor: SimulatorMonitor) -> LogStreamSource {

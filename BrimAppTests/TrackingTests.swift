@@ -121,7 +121,7 @@ struct TrackingTests {
     func everyChangeTellsOnChange() async {
         let (sut, _, _, _) = makeSUT()
         let source = SourceSpy()
-        let (updates, monitor) = AsyncStream<SimulatorMonitor.Update>.makeStream()
+        let (updates, monitor) = AsyncStream<[SimulatorDevice]>.makeStream()
         var changes = 0
         sut.onChange = { changes += 1 }
         let steps: [(String, () -> Void)] = [
@@ -140,7 +140,7 @@ struct TrackingTests {
         sut.consume(source)
         source.send(.running)
         sut.watchSimulators(updates)
-        monitor.yield(.success([device("iPhone")]))
+        monitor.yield([device("iPhone")])
         let before = changes
         #expect(await eventually { changes >= before + 2 }, "Expected a health and a simulator list to tell onChange")
     }
@@ -165,7 +165,7 @@ struct TrackingTests {
         do {
             let (sut, _, _, _) = makeSUT()
             let source = SourceSpy()
-            let (updates, _) = AsyncStream<SimulatorMonitor.Update>.makeStream()
+            let (updates, _) = AsyncStream<[SimulatorDevice]>.makeStream()
             sut.start()
             await sut.launch(makeSources: { [source] })
             sut.watchSimulators(updates)

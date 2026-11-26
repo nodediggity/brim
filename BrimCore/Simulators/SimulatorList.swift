@@ -13,15 +13,13 @@ public final class SimulatorList {
         watch?.cancel()
     }
 
-    public func watch(_ updates: AsyncStream<SimulatorMonitor.Update>) {
+    public func watch(_ updates: AsyncStream<[SimulatorDevice]>) {
         watch?.cancel()
         watch = Task { [weak self] in
-            for await update in updates {
+            for await devices in updates {
                 guard !Task.isCancelled else { return }
-                if case let .success(devices) = update {
-                    self?.devices = devices
-                    self?.changed()
-                }
+                self?.devices = devices
+                self?.changed()
             }
         }
     }
