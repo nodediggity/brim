@@ -28,7 +28,7 @@ enum AppComposer {
     static func tracking(statusItem: NSStatusItem, dependencies: AppDependencies) -> Tracking {
         Tracking(
             menuBar: StatusItemGlyphView(statusItem: statusItem), history: dependencies.history, names: dependencies.sessionNames,
-            policy: dependencies.storagePolicy, storeFailed: dependencies.storeFailed)
+            policy: dependencies.storagePolicy, budget: dependencies.budget, storeFailed: dependencies.storeFailed)
     }
 
     /// `SIGNAL_EVENTS_DIR` moves the store for development and test runs. A relative path is taken from the home

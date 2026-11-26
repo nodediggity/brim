@@ -150,7 +150,7 @@ struct AppDelegateTests {
         sut.start()
         monitor.yield(.success(devices))
 
-        #expect(await eventually { sut.tracking?.simulators.devices == devices })
+        #expect(await eventually { sut.tracking?.popoverState.simulators == devices })
         #expect(watched.withLock { $0 } == 1)
     }
 

@@ -13,6 +13,14 @@ final class MenuBarPresenterTests: XCTestCase {
         XCTAssertEqual(view.glyphs.first?.rows.map(\.level), [.ok])
     }
 
+    func test_present_measuresAgainstTheGivenBudget() throws {
+        let (sut, view) = makeSUT(budget: try XCTUnwrap(ContextBudget(warning: 0.1, critical: 0.2)))
+
+        sut.present(sessions: [makeMeasuredSession(tokens: 1_000)], isPaused: false, sourceHealth: [:])
+
+        XCTAssertEqual(view.glyphs.map(\.style), [.critical])
+    }
+
     func test_present_displaysOnlyWhenTheGlyphChanges() {
         let (sut, view) = makeSUT()
         let session = makeMeasuredSession(tokens: 1_000)
@@ -46,9 +54,9 @@ final class MenuBarPresenterTests: XCTestCase {
 
     // MARK: - Helpers
 
-    private func makeSUT(file: StaticString = #filePath, line: UInt = #line) -> (sut: MenuBarPresenter, view: MenuBarGlyphViewSpy) {
+    private func makeSUT(budget: ContextBudget = .default, file: StaticString = #filePath, line: UInt = #line) -> (sut: MenuBarPresenter, view: MenuBarGlyphViewSpy) {
         let view = MenuBarGlyphViewSpy()
-        let sut = MenuBarPresenter(view: view)
+        let sut = MenuBarPresenter(view: view, budget: budget)
         trackForMemoryLeaks(sut, file: file, line: line)
         trackForMemoryLeaks(view, file: file, line: line)
         return (sut, view)

@@ -38,7 +38,7 @@ public actor EventHistory {
         if !policy.captureText {
             _ = try store.removeCapturedText()
         }
-        let stored = try store.retrieve(since: Retention.cutoff(days: 1, before: now()))
+        let stored = try store.retrieve(since: Retention.cutoff(days: Retention.restoredDays, before: now()))
         let events = stored.events.compactMap(policy.storable)
         return StoredEvents(events: events, unreadable: stored.unreadable + stored.events.count - events.count)
     }

@@ -5,6 +5,7 @@ nonisolated struct AppDependencies {
     var history: EventHistory?
     var sessionNames: (any SessionNamesStore)?
     var storagePolicy = StoragePolicy()
+    var budget = ContextBudget.default
     var storeFailed: @MainActor (any Error) -> Void = { _ in }
     /// Makes the log source once, after the restore; `nil` when there is none.
     var makeLogSource: (@MainActor () -> any HostContextSizeReceiving)?

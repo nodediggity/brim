@@ -21,7 +21,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     init(runner: ProcessRunner = ProcessRunner()) {
         self.runner = runner
     }
-    /// The restore at launch and the start of the log source after it.
     private(set) var launching: Task<Void, Never>?
 
     func applicationDidFinishLaunching(_ aNotification: Notification) {
@@ -32,13 +31,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         start()
     }
 
-    /// Shows the sessions, ticking every 5 seconds, watches the simulators, restores the history and then starts
-    /// the log source.
     func start() {
         tracking?.start()
         guard ticks == nil else { return }
         if let simulatorUpdates = dependencies.simulatorUpdates {
-            tracking?.simulators.watch(simulatorUpdates())
+            tracking?.watchSimulators(simulatorUpdates())
         }
         let ticks = Timer(timeInterval: 5, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tracking?.tick() }
@@ -47,19 +44,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         ticks.tolerance = 1
         RunLoop.main.add(ticks, forMode: .common)
         self.ticks = ticks
-        launch()
-    }
-
-    private func launch() {
-        let makeLogSource = dependencies.makeLogSource
-        let readHostContextSize = dependencies.readHostContextSize
-        launching = Task { [weak self] in
-            await self?.tracking?.restore()
-            guard let makeLogSource, let tracking = self?.tracking else { return }
-            let source = makeLogSource()
-            tracking.intake.consume(source)
-            guard let size = await readHostContextSize() else { return }
-            await source.setHostContextSize(size)
+        let (makeLogSource, readHostContextSize) = (dependencies.makeLogSource, dependencies.readHostContextSize)
+        launching = Task { [weak tracking] in
+            await tracking?.launch(makeLogSource: makeLogSource, readHostContextSize: readHostContextSize)
         }
     }
 

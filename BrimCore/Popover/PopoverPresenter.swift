@@ -8,6 +8,7 @@ public final class PopoverPresenter {
     private let content: any PopoverContentView
     private let menu: any PopoverMenuView
     private let host: @MainActor () -> HostModel
+    private let budget: ContextBudget
     private let locale: Locale
     private let calendar: Calendar
 
@@ -21,13 +22,14 @@ public final class PopoverPresenter {
     ///   - calendar: gives the paused banner's and the session titles' time zone.
     public init(
         header: any PopoverHeaderView, banner: any PausedBannerView, content: any PopoverContentView, menu: any PopoverMenuView,
-        host: @escaping @MainActor () -> HostModel, locale: Locale = .current, calendar: Calendar = .current
+        host: @escaping @MainActor () -> HostModel, budget: ContextBudget = .default, locale: Locale = .current, calendar: Calendar = .current
     ) {
         self.header = header
         self.banner = banner
         self.content = content
         self.menu = menu
         self.host = host
+        self.budget = budget
         self.locale = locale
         self.calendar = calendar
     }
@@ -37,7 +39,7 @@ public final class PopoverPresenter {
     public func present(_ state: PopoverState) -> Bool {
         let host = host()
         let context = PopoverContext(
-            numbers: state.numbers, names: state.names, simulators: state.simulators, host: host, budget: .default,
+            numbers: state.numbers, names: state.names, simulators: state.simulators, host: host, budget: budget,
             now: state.time, locale: locale, calendar: calendar, renaming: state.renaming, filter: state.filter)
         let shown = [
             show(

@@ -3,17 +3,19 @@ import Foundation
 @MainActor
 public final class MenuBarPresenter {
     private let view: any MenuBarGlyphView
+    private let budget: ContextBudget
     private let locale: Locale
     private var shown: MenuBarGlyph?
 
-    public init(view: any MenuBarGlyphView, locale: Locale = .current) {
+    public init(view: any MenuBarGlyphView, budget: ContextBudget = .default, locale: Locale = .current) {
         self.view = view
+        self.budget = budget
         self.locale = locale
     }
 
     public func present(sessions: [Session], isPaused: Bool, sourceHealth: [Event.SourceKind: SourceHealth]) {
         let glyph = Self.map(
-            sessions: sessions, budget: .default, isPaused: isPaused, sourceProblem: sourceHealth.values.contains(where: \.needsAttention),
+            sessions: sessions, budget: budget, isPaused: isPaused, sourceProblem: sourceHealth.values.contains(where: \.needsAttention),
             locale: locale)
         guard glyph != shown else { return }
         shown = glyph

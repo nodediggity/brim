@@ -45,6 +45,17 @@ final class PopoverPresenterTests: XCTestCase {
         XCTAssertNotNil(views.banners.last ?? nil)
     }
 
+    func test_present_measuresAgainstTheGivenBudget() throws {
+        let (sut, views, parts) = makeSUT(budget: try XCTUnwrap(ContextBudget(warning: 0.1, critical: 0.2)))
+        let usage = Event.TokenUsage(input: 700, output: 300, total: 1_000, exactness: .exact)
+        parts.tracker.apply(makeEvent(makeRequestCompleted("s1", "r1", usage: usage, contextSize: 4096), timestamp: nowMs))
+
+        sut.present(parts.state)
+
+        guard case let .live(.overview(overview), _) = views.contents.last else { return XCTFail("Got \(String(describing: views.contents.last))") }
+        XCTAssertEqual(overview.groups.flatMap(\.apps).flatMap(\.sessions).map(\.level), [.critical])
+    }
+
     func test_present_showsTheScreenWithItsSessionNumbersAtTheTrackersTime() {
         let (sut, views, parts) = makeSUT()
         parts.tracker.apply(makeEvent(makeSessionStarted("s1"), origin: Event.Origin(pid: 4242, process: "Notes"), timestamp: nowMs - 180_000))
@@ -145,7 +156,7 @@ final class PopoverPresenterTests: XCTestCase {
 
     private func makeSUT(
         host: @escaping @MainActor () -> HostModel = { HostModel(majorVersion: 27, minorVersion: 1, availability: .available) },
-        file: StaticString = #filePath, line: UInt = #line
+        budget: ContextBudget = .default, file: StaticString = #filePath, line: UInt = #line
     ) -> (PopoverPresenter, ViewSpy, Parts) {
         let views = ViewSpy()
         let time = TimeSpy(now: Date(timeIntervalSince1970: nowMs / 1000))
@@ -154,7 +165,8 @@ final class PopoverPresenterTests: XCTestCase {
         let tracker = SessionTracker(now: { time.now() })
         let popover = PopoverModel(tracker: tracker, naming: SessionNaming(store: nil), calendar: calendar, changed: {})
         let sut = PopoverPresenter(
-            header: views, banner: views, content: views, menu: views, host: host, locale: Locale(identifier: "en_GB"), calendar: calendar)
+            header: views, banner: views, content: views, menu: views, host: host, budget: budget, locale: Locale(identifier: "en_GB"),
+            calendar: calendar)
         trackForMemoryLeaks(sut, file: file, line: line)
         trackForMemoryLeaks(popover, file: file, line: line)
         return (sut, views, Parts(tracker: tracker, popover: popover))

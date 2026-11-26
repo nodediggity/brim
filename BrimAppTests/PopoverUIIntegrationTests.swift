@@ -113,7 +113,7 @@ struct PopoverUIIntegrationTests {
         let (_, popover, tracking, open, cleanup) = makeSUT()
         defer { cleanup() }
         tracking.apply(makeSessionStarted("s1"))
-        let key = try #require(tracking.tracker.aggregator.sessionsByRecentActivity.first?.key)
+        let key = try #require(tracking.popoverState.screen.sessions.first?.key)
         tracking.popover.rename(key, to: "Checkout")
         tracking.popover.select(key)
         try open()
@@ -151,7 +151,7 @@ struct PopoverUIIntegrationTests {
         let (sut, popover, tracking, open, cleanup) = makeSUT()
         defer { cleanup() }
         tracking.apply(makeSessionStarted("s1"))
-        tracking.popover.select(try #require(tracking.tracker.aggregator.sessionsByRecentActivity.first).key)
+        tracking.popover.select(try #require(tracking.popoverState.screen.sessions.first).key)
         try open()
         try #require(focusView(in: popover)).onAction(.rename)
 
@@ -161,7 +161,7 @@ struct PopoverUIIntegrationTests {
 
         #expect(sut.isShown)
         #expect(tracking.popover.renamingSession == nil)
-        #expect(tracking.popover.name(for: try #require(tracking.tracker.aggregator.sessionsByRecentActivity.first).key) == nil)
+        #expect(tracking.popover.name(for: try #require(tracking.popoverState.screen.sessions.first).key) == nil)
         #expect(focusView(in: popover) != nil)
         #expect(renameField(in: popover) == nil)
     }

@@ -2,7 +2,7 @@ import BrimCore
 import Cocoa
 
 /// Builds the popover in the panel that hangs from the status item. It's presented as the panel opens and while it's
-/// shown, and its actions go to the popover's model, the tracker or the system.
+/// shown, and its actions go to the popover's model, the tracking or the system.
 @MainActor
 enum PopoverComposer {
     static func panel(tracking: Tracking, dependencies: AppDependencies) -> MenuBarPanelController {
@@ -10,9 +10,10 @@ enum PopoverComposer {
         _ = popover.view
         let panel = MenuBarPanelController(content: popover)
         let presenter = PopoverPresenter(
-            header: popover.header, banner: popover.banner, content: popover.content, menu: popover.menuRows, host: dependencies.hostModel)
+            header: popover.header, banner: popover.banner, content: popover.content, menu: popover.menuRows, host: dependencies.hostModel,
+            budget: dependencies.budget)
 
-        popover.header.onTogglePause = { [weak tracking] in tracking.map { $0.setPaused(!$0.isPaused) } }
+        popover.header.onTogglePause = { [weak tracking] in tracking?.togglePause() }
         popover.banner.onResume = { [weak tracking] in tracking?.setPaused(false) }
         let model = tracking.popover
         popover.content.onSelect = { [weak model] in model?.select($0) }
