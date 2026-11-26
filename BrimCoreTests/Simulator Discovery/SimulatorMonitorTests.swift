@@ -170,7 +170,7 @@ final class SimulatorMonitorTests: XCTestCase {
     func test_automatic_readsTheDeviceSetWithoutRunningSimctl() async throws {
         let root = try makeTemporaryDirectory()
         try writeDevicePlist(udid: "4AB3B4F5-1F00-42D4-A17D-480D089EDA41", name: "iPhone Duo", state: 3, in: root)
-        let list = SimulatorMonitor.automatic(deviceSet: root, simctl: "/nonexistent/simctl", runner: ProcessRunner())
+        let list = SimulatorMonitor.automatic(deviceSet: root) { _, _ in XCTFail("ran simctl"); return Data() }
 
         let devices = try await list()
 
@@ -178,11 +178,10 @@ final class SimulatorMonitorTests: XCTestCase {
     }
 
     func test_automatic_fallsBackToSimctlWhenTheDeviceSetCantBeListed() async throws {
-        let simctl = try makeSimctl(#"""
-        [ "$*" = "list devices -j" ] || exit 9
-        printf '%s' '{"devices":{"com.apple.CoreSimulator.SimRuntime.iOS-27-1":[{"udid":"u","name":"From simctl","state":"Booted"}]}}'
-        """#)
-        let list = SimulatorMonitor.automatic(deviceSet: try missingDirectory(), simctl: simctl, runner: ProcessRunner())
+        let list = SimulatorMonitor.automatic(deviceSet: try missingDirectory(), simctl: "/bin/simctl") { executable, arguments in
+            XCTAssertEqual([executable] + arguments, ["/bin/simctl", "list", "devices", "-j"])
+            return Data(#"{"devices":{"com.apple.CoreSimulator.SimRuntime.iOS-27-1":[{"udid":"u","name":"From simctl","state":"Booted"}]}}"#.utf8)
+        }
 
         let devices = try await list()
 
@@ -190,43 +189,24 @@ final class SimulatorMonitorTests: XCTestCase {
     }
 
     func test_automatic_throwsWhenSimctlFails() async throws {
-        let simctl = try makeSimctl("echo 'no simulators' >&2; exit 2")
-        let list = SimulatorMonitor.automatic(deviceSet: try missingDirectory(), simctl: simctl, runner: ProcessRunner())
+        let list = SimulatorMonitor.automatic(deviceSet: try missingDirectory()) { _, _ in throw anyError() }
 
         do {
             _ = try await list()
             XCTFail("Expected an error")
         } catch {
-            XCTAssertEqual(
-                error as? ProcessRunner.NonZeroExit,
-                ProcessRunner.NonZeroExit(command: [simctl, "list", "devices", "-j"], status: 2, endedBySignal: false, standardError: "no simulators\n"))
+            XCTAssertEqual(error as? AnyError, anyError())
         }
     }
 
     func test_automatic_throwsWhenSimctlsOutputIsMalformed() async throws {
-        let simctl = try makeSimctl("printf 'not json'")
-        let list = SimulatorMonitor.automatic(deviceSet: try missingDirectory(), simctl: simctl, runner: ProcessRunner())
+        let list = SimulatorMonitor.automatic(deviceSet: try missingDirectory()) { _, _ in Data("not json".utf8) }
 
         do {
             _ = try await list()
             XCTFail("Expected an error")
         } catch {
             XCTAssertTrue(error is DecodingError, "\(error)")
-        }
-    }
-
-    func test_automatic_givesUpOnSimctlAtTheTimeout() async throws {
-        let simctl = try makeSimctl("exec sleep 5")
-        let list = SimulatorMonitor.automatic(
-            deviceSet: try missingDirectory(), simctl: simctl, runner: ProcessRunner(), timeout: .milliseconds(100))
-
-        do {
-            _ = try await list()
-            XCTFail("Expected an error")
-        } catch {
-            XCTAssertEqual(
-                error as? ProcessRunner.TimedOut,
-                ProcessRunner.TimedOut(command: [simctl, "list", "devices", "-j"], timeout: .milliseconds(100)))
         }
     }
 
@@ -247,11 +227,6 @@ final class SimulatorMonitorTests: XCTestCase {
 
     private func missingDirectory() throws -> URL {
         try makeTemporaryDirectory().appendingPathComponent("missing")
-    }
-
-    /// An executable shell script standing in for `simctl`.
-    private func makeSimctl(_ body: String) throws -> String {
-        try makeExecutableScript(named: "simctl", body: body, in: makeTemporaryDirectory()).path
     }
 }
 

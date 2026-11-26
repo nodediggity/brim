@@ -25,8 +25,8 @@ final class LogPredicateCheckerTests: XCTestCase {
     }
 
     func test_check_rejectsAPredicateLogShowExitsNonZeroFor() async throws {
-        let sut = makeSUT(devices: [makeDevice(udid: "A", state: "Booted")]) { arguments in
-            throw ProcessRunner.NonZeroExit(command: arguments, status: 64, endedBySignal: false, standardError: "log: Invalid predicate: nonsense\n")
+        let sut = makeSUT(devices: [makeDevice(udid: "A", state: "Booted")]) { _ in
+            throw LogPredicateChecker.Rejected(reason: "log: Invalid predicate: nonsense\n")
         }
 
         let outcome = try await sut.check("nonsense")
@@ -66,9 +66,9 @@ final class LogPredicateCheckerTests: XCTestCase {
     }
 
     func test_check_endsWithCancellationWhenCancellingEndsLogShow() async {
-        let sut = makeSUT(devices: [makeDevice(udid: "A", state: "Booted")]) { arguments in
+        let sut = makeSUT(devices: [makeDevice(udid: "A", state: "Booted")]) { _ in
             try? await Task.sleep(for: .seconds(60))
-            throw ProcessRunner.NonZeroExit(command: arguments, status: 15, endedBySignal: true, standardError: "")
+            throw LogPredicateChecker.Rejected(reason: "")
         }
 
         await assertCancelled(sut)

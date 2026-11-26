@@ -13,12 +13,20 @@ public struct LogPredicateChecker: Sendable {
         case notChecked(reason: String)
     }
 
+    public struct Rejected: Error, Hashable {
+        public let reason: String
+
+        public init(reason: String) {
+            self.reason = reason
+        }
+    }
+
     private let devices: @Sendable () async throws -> [SimulatorDevice]
     private let run: @Sendable ([String]) async throws -> Void
 
     /// - Parameters:
     ///   - devices: The simulators there are.
-    ///   - run: Runs `simctl` with the arguments, throwing `ProcessRunner.NonZeroExit` when it exits non-zero.
+    ///   - run: Runs `simctl` with the arguments, throwing `Rejected` when it turns the predicate down.
     public init(devices: @escaping @Sendable () async throws -> [SimulatorDevice], run: @escaping @Sendable ([String]) async throws -> Void) {
         self.devices = devices
         self.run = run
@@ -36,8 +44,8 @@ public struct LogPredicateChecker: Sendable {
             if Task.isCancelled {
                 throw CancellationError()
             }
-            if let exit = error as? ProcessRunner.NonZeroExit {
-                return .rejected(reason: exit.standardError.trimmingCharacters(in: .whitespacesAndNewlines))
+            if let rejected = error as? Rejected {
+                return .rejected(reason: rejected.reason.trimmingCharacters(in: .whitespacesAndNewlines))
             }
             return .notChecked(reason: error.localizedDescription)
         }

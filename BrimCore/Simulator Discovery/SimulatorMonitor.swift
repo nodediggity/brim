@@ -132,17 +132,17 @@ public final class SimulatorMonitor: Sendable {
 
     /// Lists simulators from the device set, or with `simctl list devices -j` when the device set can't be listed.
     /// Listing with `simctl` costs too much CPU to do every few seconds unless it has to.
+    /// - Parameter output: Runs the executable with the arguments and gives its standard output.
     public static func automatic(
-        deviceSet: URL = CoreSimulator.deviceSet, simctl: String = CoreSimulator.simctl, runner: ProcessRunner,
-        timeout: Duration = .seconds(10)
+        deviceSet: URL = CoreSimulator.deviceSet, simctl: String = CoreSimulator.simctl,
+        output: @escaping @Sendable (_ executable: String, _ arguments: [String]) async throws -> Data
     ) -> List {
         let reader = DeviceSetReader(directory: deviceSet)
         return {
             do {
                 return try reader.devices()
             } catch {
-                let output = try await runner.output(simctl, ["list", "devices", "-j"], timeout: timeout)
-                return try SimctlDeviceList.decode(output)
+                return try SimctlDeviceList.decode(try await output(simctl, ["list", "devices", "-j"]))
             }
         }
     }

@@ -10,7 +10,7 @@ enum AppComposer {
         let storeFailed: @MainActor (any Error) -> Void = { error in
             logger.error("Event store failed: \(String(describing: error), privacy: .public)")
         }
-        let monitor = SimulatorMonitor(list: SimulatorMonitor.automatic(runner: runner))
+        let monitor = SimulatorMonitor(list: SimulatorMonitor.automatic { try await runner.output($0, $1, timeout: .seconds(10)) })
         let policy = StoragePolicy()
         return AppDependencies(
             history: makeHistory(at: eventStoreURL(environment: environment), policy: policy, storeFailed: storeFailed),
