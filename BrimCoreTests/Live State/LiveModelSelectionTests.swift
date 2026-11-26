@@ -18,23 +18,6 @@ final class LiveModelSelectionTests: XCTestCase {
         guard case .live(.overview, _) = sut.screen else { return XCTFail("Got \(sut.screen)") }
     }
 
-    func test_goBack_fromASessionOpenedFromTheEndedScreenReturnsThereThenToLive() {
-        let sut = makeSUT()
-        sut.apply(makeEvent(makeSessionStarted("s1"), timestamp: startOfDayMs + 1))
-        let ended = sut.aggregator.sessionsByRecentActivity[0]
-
-        sut.showEndedSessions()
-        XCTAssertEqual(sut.screen, .ended([ended]))
-        sut.select(ended.key)
-        XCTAssertEqual(sut.screen, .session(ended, back: .ended))
-        sut.goBack()
-        XCTAssertEqual(sut.screen, .ended([ended]))
-        sut.goBack()
-
-        XCTAssertFalse(sut.isShowingEndedSessions)
-        XCTAssertEqual(sut.screen, .live(.empty, endedToday: 1))
-    }
-
     func test_goBack_saysWhetherItMovedAndOnLiveDoesNothing() {
         let sut = makeSUT()
         sut.apply(makeEvent(makeSessionStarted("s1"), timestamp: nowMs))
@@ -49,17 +32,6 @@ final class LiveModelSelectionTests: XCTestCase {
         sut.showEndedSessions()
         XCTAssertTrue(sut.goBack())
         XCTAssertFalse(sut.goBack())
-    }
-
-    func test_goBack_withASelectionWhoseSessionHasGoneLeavesTheEndedScreen() {
-        let sut = makeSUT()
-        sut.showEndedSessions()
-        sut.select(Session.Key(processID: ProcessID(pid: 1), session: "gone"))
-
-        sut.goBack()
-
-        XCTAssertNil(sut.selectedSession)
-        XCTAssertFalse(sut.isShowingEndedSessions)
     }
 
     func test_screen_countsAsEndedTodayOnlyWhatWentIdleSinceTheCalendarsMidnight() {

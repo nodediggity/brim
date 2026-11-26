@@ -18,15 +18,16 @@ public final class LiveModel {
     public var latency: LatencyStatistics { intake.latency }
     /// The simulators, as last listed.
     public private(set) var simulators: [SimulatorDevice] = []
+    /// Where the user has taken the popover.
+    private var navigation = PopoverNavigation()
     /// The session the popover shows on its own, kept while the popover is closed.
-    public private(set) var selectedSession: Session.Key?
+    public var selectedSession: Session.Key? { navigation.selectedSession }
     /// Whether the popover lists today's ended sessions.
-    public private(set) var isShowingEndedSessions = false
+    public var isShowingEndedSessions: Bool { navigation.isShowingEndedSessions }
     /// Which shown sessions the overview lists, as chosen by a summary tile; `nil` lists them all.
-    public private(set) var sessionFilter: SessionFilter?
-    /// Being renamed, kept only while the screen shows it alone.
+    public var sessionFilter: SessionFilter? { navigation.sessionFilter }
     /// The session whose title is being edited: the one the screen shows alone.
-    public private(set) var renamingSession: Session.Key?
+    public var renamingSession: Session.Key? { navigation.renamingSession }
 
     private let menuBar: MenuBarPresenter
     private let naming: SessionNaming
@@ -144,10 +145,7 @@ public final class LiveModel {
     public func rename(_ key: Session.Key, to name: String) {
         let key = aggregator.session(key)?.key ?? key
         naming.rename(key, mergedKeys: aggregator.mergedKeys(into: key), to: name, at: nowMs)
-        // An edit open over the name ends, rather than saving a draft of the name it replaced.
-        if renamingSession == key {
-            renamingSession = nil
-        }
+        navigation.nameChanged(for: key)
         refresh()
     }
 
@@ -157,76 +155,53 @@ public final class LiveModel {
     /// What the popover shows at the model's time; only the user changes screens.
     public var screen: PopoverScreen {
         let startOfDay = calendar.startOfDay(for: Date(timeIntervalSince1970: nowMs / 1000)).millisecondsSince1970
-        return PopoverScreen(
-            aggregator: aggregator, selected: selectedSession, showingEnded: isShowingEndedSessions, now: nowMs, startOfDay: startOfDay)
+        return navigation.screen(of: aggregator, now: nowMs, startOfDay: startOfDay)
     }
 
     public func select(_ key: Session.Key) {
-        selectedSession = key
+        navigation.select(key)
         refresh()
     }
 
     /// Lists only the shown sessions `filter` keeps on the overview, or every one when `nil`.
     public func filter(_ filter: SessionFilter?) {
-        guard filter != sessionFilter else { return }
-        sessionFilter = filter
+        guard navigation.filter(filter) else { return }
         refresh()
     }
 
     public func showEndedSessions() {
-        isShowingEndedSessions = true
+        navigation.showEndedSessions()
         refresh()
     }
 
     /// Edits the session's title where the screen shows it alone, or opens it already editing.
     public func startRenaming(_ key: Session.Key) {
-        let key = aggregator.session(key)?.key ?? key
-        selectedSession = key
-        renamingSession = key
+        navigation.startRenaming(aggregator.session(key)?.key ?? key)
         refresh()
     }
 
     /// Names the session being renamed, a blank name restoring its default title, and stops editing.
     public func commitRenaming(to name: String) {
-        guard let key = renamingSession else { return }
-        renamingSession = nil
+        guard let key = navigation.stopRenaming() else { return }
         rename(key, to: name)
     }
 
     public func cancelRenaming() {
-        guard renamingSession != nil else { return }
-        renamingSession = nil
+        guard navigation.stopRenaming() != nil else { return }
         refresh()
     }
 
-    /// Leaves a shown session for the screen it was opened from, or the ended sessions for the live screen; on the
-    /// live screen there is nowhere to go back to.
     /// - Returns: whether it went back.
     @discardableResult
     public func goBack() -> Bool {
-        let screen = screen
-        selectedSession = nil
-        switch screen {
-        case .session: break
-        case .ended: isShowingEndedSessions = false
-        case .live: return false
-        }
+        guard navigation.goBack(from: screen) else { return false }
         refresh()
         return true
     }
 
-    private func focusedSession(on screen: PopoverScreen) -> Session.Key? {
-        switch screen {
-        case let .session(session, _): session.key
-        case .live, .ended: nil
-        }
-    }
-
-    /// Presents the menu bar and tells the observer. An edit ends once its session is no longer shown alone.
+    /// Presents the menu bar and tells the observer.
     private func refresh() {
-        if let renamingSession, focusedSession(on: screen) != renamingSession {
-            self.renamingSession = nil
-        }
+        navigation.endRenaming(unlessShowing: screen)
         menuBar.present(sessions: aggregator.shownSessions(now: nowMs), isPaused: isPaused, sourceHealth: sourceHealth)
         onChange?()
     }

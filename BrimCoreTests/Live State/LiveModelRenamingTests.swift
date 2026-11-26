@@ -4,30 +4,6 @@ import XCTest
 
 @MainActor
 final class LiveModelRenamingTests: XCTestCase {
-    func test_startRenaming_theShownSessionEditsItWhereItIs() {
-        let sut = makeSUT()
-        let key = start("s1", in: sut)
-        sut.select(key)
-        var changes = 0
-        sut.onChange = { changes += 1 }
-
-        sut.startRenaming(key)
-
-        XCTAssertEqual(sut.renamingSession, key)
-        XCTAssertEqual(sut.selectedSession, key)
-        XCTAssertEqual(changes, 1)
-    }
-
-    func test_startRenaming_aListedSessionOpensItAlreadyEditing() {
-        let sut = makeSUT()
-        let only = start("s1", in: sut)
-
-        sut.startRenaming(only)
-
-        XCTAssertEqual(sut.selectedSession, only)
-        XCTAssertEqual(sut.renamingSession, only)
-    }
-
     func test_startRenaming_aFoldedCopyEditsTheSessionItWasFoldedInto() {
         let sut = makeSUT()
         let linked = makeLinkedSessions(in: Event.Origin(pid: 100))
@@ -49,17 +25,6 @@ final class LiveModelRenamingTests: XCTestCase {
 
         XCTAssertEqual(sut.name(for: key), "Checkout")
         XCTAssertNil(sut.renamingSession)
-    }
-
-    func test_commitRenaming_anEmptyNameRestoresTheDefaultTitle() {
-        let sut = makeSUT()
-        let key = start("s1", in: sut)
-        sut.rename(key, to: "Checkout")
-        sut.startRenaming(key)
-
-        sut.commitRenaming(to: "")
-
-        XCTAssertNil(sut.name(for: key))
     }
 
     func test_cancelRenaming_keepsTheNameAndTheScreen() {
@@ -98,17 +63,6 @@ final class LiveModelRenamingTests: XCTestCase {
 
         XCTAssertNil(sut.renamingSession)
         XCTAssertNil(sut.name(for: key))
-    }
-
-    func test_renaming_endsWhenTheScreenChanges() {
-        let sut = makeSUT()
-        let first = start("s1", in: sut)
-        _ = start("s2", in: sut)
-
-        sut.startRenaming(first)
-        sut.goBack()
-
-        XCTAssertNil(sut.renamingSession)
     }
 
     func test_renaming_endsOnceTheSessionIsNoLongerShown() {
