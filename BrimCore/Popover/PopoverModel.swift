@@ -22,14 +22,16 @@ public final class PopoverModel {
 
     public var screen: PopoverScreen {
         let startOfDay = calendar.startOfDay(for: Date(timeIntervalSince1970: tracker.time / 1000)).millisecondsSince1970
-        return navigation.screen(of: tracker.aggregator, now: tracker.time, startOfDay: startOfDay)
+        let aggregator = tracker.aggregator
+        return navigation.screen(sessions: aggregator.sessionsByRecentActivity, session: aggregator.session, now: tracker.time, startOfDay: startOfDay)
     }
 
     public func state(sourceHealth: [Event.SourceKind: SourceHealth], latency: LatencyStatistics, simulators: [SimulatorDevice]) -> PopoverState {
         let screen = screen
         let names = Dictionary(screen.sessions.compactMap { session in name(for: session.key).map { (session.key, $0) } }) { first, _ in first }
         return PopoverState(
-            screen: screen, names: names, aggregator: tracker.aggregator, time: tracker.time, pausedAt: tracker.pausedAt,
+            screen: screen, names: names, numbers: tracker.aggregator.sessionNumbers, groups: tracker.aggregator.groupedBySimulator,
+            time: tracker.time, pausedAt: tracker.pausedAt,
             renaming: renamingSession, filter: sessionFilter, sourceHealth: sourceHealth, latency: latency, simulators: simulators)
     }
 

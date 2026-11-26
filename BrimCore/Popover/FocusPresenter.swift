@@ -17,7 +17,7 @@ public enum FocusPresenter {
             session: SessionCardPresenter.map(session: session, insights: insights, context: context),
             outlook: outlook,
             requests: insights.rows.isEmpty
-                ? nil : recentRequests(insights, isLive: SessionAggregator.isLive(session, now: context.now), locale: locale))
+                ? nil : recentRequests(insights, isLive: session.isLive(now: context.now), locale: locale))
     }
 
     private static func turnsLeftCard(turns: Int, locale: Locale) -> TurnsLeftCardViewModel {

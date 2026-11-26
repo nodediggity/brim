@@ -6,8 +6,15 @@ public struct PopoverNavigation: Equatable, Sendable {
 
     public init() {}
 
-    public func screen(of aggregator: SessionAggregator, now: Double, startOfDay: Double) -> PopoverScreen {
-        PopoverScreen(aggregator: aggregator, selected: selectedSession, showingEnded: isShowingEndedSessions, now: now, startOfDay: startOfDay)
+    /// - Parameters:
+    ///   - sessions: in recent-activity order.
+    ///   - session: the session under a key, or under the key of the session it was folded into.
+    public func screen(
+        sessions: [Session], session: (Session.Key) -> Session?, now: Double, startOfDay: Double
+    ) -> PopoverScreen {
+        PopoverScreen(
+            sessions: sessions, selected: selectedSession.flatMap(session), showingEnded: isShowingEndedSessions, now: now,
+            startOfDay: startOfDay)
     }
 
     public mutating func select(_ key: Session.Key) {

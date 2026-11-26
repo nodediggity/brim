@@ -68,30 +68,13 @@ public struct SessionAggregator: Sendable {
         mostRecentEntry()?.session
     }
 
-    /// How long a session that has not ended stays active without an event: ten minutes.
-    public static let idleTimeoutMs: Double = 600_000
-
-    /// The sessions that have not ended and had an event within `idleTimeout` of `now`, in recent-activity order.
-    public func activeSessions(now: Double, idleTimeout: Double = idleTimeoutMs) -> [Session] {
-        sessionsByRecentActivity.filter { Self.isActive($0, now: now, idleTimeout: idleTimeout) }
+    /// In recent-activity order.
+    public func activeSessions(now: Double, idleTimeout: Double = Session.idleTimeoutMs) -> [Session] {
+        sessionsByRecentActivity.filter { $0.isActive(now: now, idleTimeout: idleTimeout) }
     }
 
-    /// How long the most recently active session stays shown after it ends, when no session is active: eight seconds.
-    public static let endedLingerMs: Double = 8_000
-
-    /// The active sessions, else the most recently active session for under `linger` after it ended,
-    /// so a run of sessions carries on from one to the next instead of flashing idle between them.
-    public func shownSessions(now: Double, idleTimeout: Double = idleTimeoutMs, linger: Double = endedLingerMs) -> [Session] {
-        Self.shown(sessionsByRecentActivity, now: now, idleTimeout: idleTimeout, linger: linger)
-    }
-
-    /// `shownSessions` from sessions already sorted by recent activity.
-    static func shown(_ sessions: [Session], now: Double, idleTimeout: Double = idleTimeoutMs, linger: Double = endedLingerMs) -> [Session] {
-        let active = sessions.filter { isActive($0, now: now, idleTimeout: idleTimeout) }
-        guard active.isEmpty, let recent = sessions.first, let endedAt = recent.endedAt, now - endedAt < linger else {
-            return active
-        }
-        return [recent]
+    public func shownSessions(now: Double, idleTimeout: Double = Session.idleTimeoutMs, linger: Double = Session.endedLingerMs) -> [Session] {
+        sessionsByRecentActivity.shown(now: now, idleTimeout: idleTimeout, linger: linger)
     }
 
     /// The sessions grouped by simulator, then by app process, every level newest first by when it first appeared (a
@@ -205,20 +188,4 @@ public struct SessionAggregator: Sendable {
         entries.values.filter(predicate).max { $0.recency < $1.recency }
     }
 
-    static func isActive(_ session: Session, now: Double, idleTimeout: Double = idleTimeoutMs) -> Bool {
-        !session.hasEnded && now - session.lastActivity <= idleTimeout
-    }
-
-    /// Activity within the idle timeout, exclusive, so a request that never completed stops showing as in flight once its
-    /// session is that old. At exactly the timeout, a session is still active but no longer live.
-    static func isLive(_ session: Session, now: Double, idleTimeout: Double = idleTimeoutMs) -> Bool {
-        now - session.lastActivity < idleTimeout
-    }
-}
-
-extension Session {
-    /// A request is waiting for its response and the session is still live, so the wait isn't a request that never completed.
-    public func isResponding(now: Double) -> Bool {
-        isResponding && SessionAggregator.isLive(self, now: now)
-    }
 }

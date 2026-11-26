@@ -37,14 +37,14 @@ public final class PopoverPresenter {
     public func present(_ state: PopoverState) -> Bool {
         let host = host()
         let context = PopoverContext(
-            numbers: state.aggregator.sessionNumbers, names: state.names, simulators: state.simulators, host: host, budget: .default,
+            numbers: state.numbers, names: state.names, simulators: state.simulators, host: host, budget: .default,
             now: state.time, locale: locale, calendar: calendar, renaming: state.renaming, filter: state.filter)
         let shown = [
             show(
                 PopoverHeaderPresenter.map(host: host, sourceHealth: state.sourceHealth, isPaused: state.pausedAt != nil, locale: locale),
                 last: &shownHeader, in: header.display),
             show(PausedBannerPresenter.map(pausedAt: state.pausedAt, locale: locale, calendar: calendar), last: &shownBanner, in: banner.display),
-            show(PopoverContentPresenter.map(screen: state.screen, groups: state.aggregator.groupedBySimulator, context: context), last: &shownContent, in: content.display),
+            show(PopoverContentPresenter.map(screen: state.screen, groups: state.groups, context: context), last: &shownContent, in: content.display),
             show(
                 PopoverMenuPresenter.map(latency: state.latency, locale: locale),
                 last: &shownMenu, in: menu.display),

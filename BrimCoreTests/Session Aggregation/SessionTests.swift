@@ -27,8 +27,8 @@ final class SessionTests: XCTestCase {
     func test_isRespondingNow_needsARequestInFlightWithinTheIdleTimeout() {
         let waiting = makeSession(requests: [Session.Request(id: RequestID(rawValue: "r1"), startedAt: 10)])
 
-        XCTAssertTrue(waiting.isResponding(now: 10 + SessionAggregator.idleTimeoutMs - 1))
-        XCTAssertFalse(waiting.isResponding(now: 10 + SessionAggregator.idleTimeoutMs))
+        XCTAssertTrue(waiting.isResponding(now: 10 + Session.idleTimeoutMs - 1))
+        XCTAssertFalse(waiting.isResponding(now: 10 + Session.idleTimeoutMs))
         XCTAssertFalse(makeSession().isResponding(now: 10))
     }
 

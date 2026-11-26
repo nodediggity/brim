@@ -41,7 +41,7 @@ final class SessionAggregatorSelectionTests: XCTestCase {
             end(second, at: 3_000),
         ])
 
-        XCTAssertEqual(SessionAggregator.idleTimeoutMs, 600_000)
+        XCTAssertEqual(Session.idleTimeoutMs, 600_000)
         XCTAssertEqual(sut.activeSessions(now: 3_000).map(\.key), [otherProcess, first])
         XCTAssertEqual(sut.activeSessions(now: 601_000).map(\.key), [otherProcess, first], "exactly ten minutes")
         XCTAssertEqual(sut.activeSessions(now: 601_001).map(\.key), [otherProcess])
@@ -61,7 +61,7 @@ final class SessionAggregatorSelectionTests: XCTestCase {
             end(first, at: 1_000),
         ])
 
-        XCTAssertEqual(SessionAggregator.endedLingerMs, 8_000)
+        XCTAssertEqual(Session.endedLingerMs, 8_000)
         XCTAssertEqual(sut.activeSessions(now: 2_000).map(\.key), [])
         XCTAssertEqual(sut.shownSessions(now: 2_000).map(\.key), [first])
         XCTAssertEqual(sut.shownSessions(now: 8_999).map(\.key), [first])

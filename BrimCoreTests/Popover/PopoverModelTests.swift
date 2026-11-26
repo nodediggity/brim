@@ -197,7 +197,8 @@ final class PopoverModelTests: XCTestCase {
 
         XCTAssertEqual(state.screen, sut.screen)
         XCTAssertEqual(state.names, [shown: "Checkout"], "Expected only the names of the sessions on the screen")
-        XCTAssertEqual(state.aggregator.sessionsByRecentActivity, tracker.aggregator.sessionsByRecentActivity)
+        XCTAssertEqual(state.numbers, tracker.aggregator.sessionNumbers)
+        XCTAssertEqual(state.groups, tracker.aggregator.groupedBySimulator)
         XCTAssertEqual(state.time, tracker.time)
         XCTAssertEqual(state.pausedAt, tracker.pausedAt)
         XCTAssertEqual(state.renaming, shown)

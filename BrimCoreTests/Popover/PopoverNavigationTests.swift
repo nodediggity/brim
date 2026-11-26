@@ -110,6 +110,6 @@ final class PopoverNavigationTests: XCTestCase {
     private let key = Session.Key(pid: 1, session: "s1")
 
     private func screen(of navigation: PopoverNavigation, _ aggregator: SessionAggregator) -> PopoverScreen {
-        navigation.screen(of: aggregator, now: nowMs, startOfDay: startOfDayMs)
+        navigation.screen(sessions: aggregator.sessionsByRecentActivity, session: aggregator.session, now: nowMs, startOfDay: startOfDayMs)
     }
 }
