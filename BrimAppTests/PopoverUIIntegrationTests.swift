@@ -70,7 +70,7 @@ struct PopoverUIIntegrationTests {
 
         sut.panel.cancelOperation(nil)
 
-        #expect(!tracking.popover.isShowingEndedSessions)
+        #expect(!tracking.popover.navigation.isShowingEndedSessions)
         #expect(sut.isShown)
     }
 
@@ -102,10 +102,10 @@ struct PopoverUIIntegrationTests {
         try open()
 
         try #require(descendants(of: popover.content).compactMap { $0 as? SessionListRowView }.first).press()
-        #expect(tracking.popover.selectedSession != nil)
+        #expect(tracking.popover.navigation.selectedSession != nil)
 
         try #require(popover.content.arrangedSubviews.first as? NSButton).performClick(nil)
-        #expect(tracking.popover.selectedSession == nil)
+        #expect(tracking.popover.navigation.selectedSession == nil)
     }
 
     @Test("Clear Name in the shown session's menu clears the name the user gave it")
@@ -140,9 +140,9 @@ struct PopoverUIIntegrationTests {
         editor.insertText("Checkout", replacementRange: NSRange(location: 0, length: 0))
         editor.doCommand(by: #selector(NSResponder.insertNewline(_:)))
 
-        #expect(tracking.popover.selectedSession == row.key)
+        #expect(tracking.popover.navigation.selectedSession == row.key)
         #expect(tracking.popover.name(for: row.key) == "Checkout")
-        #expect(tracking.popover.renamingSession == nil)
+        #expect(tracking.popover.navigation.renamingSession == nil)
         #expect(renameField(in: popover) == nil)
     }
 
@@ -160,7 +160,7 @@ struct PopoverUIIntegrationTests {
         editor.doCommand(by: #selector(NSResponder.cancelOperation(_:)))
 
         #expect(sut.isShown)
-        #expect(tracking.popover.renamingSession == nil)
+        #expect(tracking.popover.navigation.renamingSession == nil)
         #expect(tracking.popover.name(for: try #require(tracking.popoverState.screen.sessions.first).key) == nil)
         #expect(focusView(in: popover) != nil)
         #expect(renameField(in: popover) == nil)
@@ -175,12 +175,12 @@ struct PopoverUIIntegrationTests {
         tracking.popover.filter(.critical)
 
         try #require(descendants(of: popover.content).compactMap { $0 as? SummaryTileView }.first).press()
-        #expect(tracking.popover.sessionFilter == nil)
+        #expect(tracking.popover.navigation.sessionFilter == nil)
 
         tracking.popover.filter(.critical)
         sut.close()
         try open()
-        #expect(tracking.popover.sessionFilter == nil)
+        #expect(tracking.popover.navigation.sessionFilter == nil)
     }
 
     @Test("The empty state's cards read the host model and hand their links to the system")

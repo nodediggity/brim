@@ -155,7 +155,7 @@ struct TrackingTests {
 
         sut.apply(event(.requestStarted(.init(session: "PROBE-S1", request: "PROBE-R1")), origin: origin, source: .probe, at: 1000))
 
-        #expect(sut.popover.renamingSession == nil, "Expected the edit ended once the log's session folded into the probe's")
+        #expect(sut.popover.navigation.renamingSession == nil, "Expected the edit ended once the log's session folded into the probe's")
     }
 
     @Test("Once let go, the tracking is released, with its sources and simulator watch")

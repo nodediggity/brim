@@ -6,7 +6,7 @@ public final class PopoverModel {
     private let naming: SessionNaming
     private let calendar: Calendar
     private let changed: @MainActor () -> Void
-    private var navigation = PopoverNavigation()
+    public private(set) var navigation = PopoverNavigation()
 
     public init(tracker: SessionTracker, naming: SessionNaming, calendar: Calendar = .current, changed: @escaping @MainActor () -> Void) {
         self.tracker = tracker
@@ -14,11 +14,6 @@ public final class PopoverModel {
         self.calendar = calendar
         self.changed = changed
     }
-
-    public var selectedSession: Session.Key? { navigation.selectedSession }
-    public var isShowingEndedSessions: Bool { navigation.isShowingEndedSessions }
-    public var sessionFilter: SessionFilter? { navigation.sessionFilter }
-    public var renamingSession: Session.Key? { navigation.renamingSession }
 
     public var screen: PopoverScreen {
         let startOfDay = calendar.startOfDay(for: Date(timeIntervalSince1970: tracker.time / 1000)).millisecondsSince1970
@@ -34,7 +29,7 @@ public final class PopoverModel {
         return PopoverState(
             screen: screen, names: names, numbers: tracker.aggregator.sessionNumbers, groups: Self.listsSessions(screen) ? tracker.aggregator.groupedBySimulator : [],
             time: tracker.time, pausedAt: pausedAt,
-            renaming: renamingSession, filter: sessionFilter, sourceHealth: sourceHealth, latency: latency, simulators: simulators)
+            renaming: navigation.renamingSession, filter: navigation.sessionFilter, sourceHealth: sourceHealth, latency: latency, simulators: simulators)
     }
 
     public func name(for key: Session.Key) -> String? {

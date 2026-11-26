@@ -14,7 +14,7 @@ final class PopoverModelTests: XCTestCase {
         XCTAssertEqual(sut.screen, .session(selected, back: .live))
         sut.goBack()
 
-        XCTAssertNil(sut.selectedSession)
+        XCTAssertNil(sut.navigation.selectedSession)
         guard case .live(.overview, _) = sut.screen else { return XCTFail("Got \(sut.screen)") }
     }
 
@@ -46,11 +46,11 @@ final class PopoverModelTests: XCTestCase {
 
         sut.filter(.critical)
         sut.filter(.critical)
-        XCTAssertEqual(sut.sessionFilter, .critical)
+        XCTAssertEqual(sut.navigation.sessionFilter, .critical)
         XCTAssertEqual(changes.count, 1, "Expected no change for the filter already in use")
 
         sut.filter(nil)
-        XCTAssertNil(sut.sessionFilter)
+        XCTAssertNil(sut.navigation.sessionFilter)
         XCTAssertEqual(changes.count, 2)
     }
 
@@ -104,8 +104,8 @@ final class PopoverModelTests: XCTestCase {
 
         sut.startRenaming(linked.log)
 
-        XCTAssertEqual(sut.renamingSession, linked.probe)
-        XCTAssertEqual(sut.selectedSession, linked.probe)
+        XCTAssertEqual(sut.navigation.renamingSession, linked.probe)
+        XCTAssertEqual(sut.navigation.selectedSession, linked.probe)
     }
 
     func test_commitRenaming_namesTheSessionAndStopsEditing() {
@@ -116,7 +116,7 @@ final class PopoverModelTests: XCTestCase {
         sut.commitRenaming(to: "  Checkout  ")
 
         XCTAssertEqual(sut.name(for: key), "Checkout")
-        XCTAssertNil(sut.renamingSession)
+        XCTAssertNil(sut.navigation.renamingSession)
     }
 
     func test_commitRenaming_withoutAnEditDoesNothing() {
@@ -138,9 +138,9 @@ final class PopoverModelTests: XCTestCase {
 
         sut.cancelRenaming()
 
-        XCTAssertNil(sut.renamingSession)
+        XCTAssertNil(sut.navigation.renamingSession)
         XCTAssertEqual(sut.name(for: first), "Checkout")
-        XCTAssertEqual(sut.selectedSession, first)
+        XCTAssertEqual(sut.navigation.selectedSession, first)
     }
 
     func test_renaming_endsWhenTheNameChangesUnderIt() {
@@ -151,7 +151,7 @@ final class PopoverModelTests: XCTestCase {
 
         sut.rename(key, to: "")
 
-        XCTAssertNil(sut.renamingSession)
+        XCTAssertNil(sut.navigation.renamingSession)
         XCTAssertNil(sut.name(for: key))
     }
 
@@ -162,10 +162,10 @@ final class PopoverModelTests: XCTestCase {
         sut.startRenaming(first)
 
         sut.select(second)
-        XCTAssertNil(sut.renamingSession)
+        XCTAssertNil(sut.navigation.renamingSession)
 
         sut.select(first)
-        XCTAssertNil(sut.renamingSession, "Still editing once the session is shown again")
+        XCTAssertNil(sut.navigation.renamingSession, "Still editing once the session is shown again")
     }
 
     func test_sessionsChanged_endsAnEditOnceItsSessionIsFoldedIntoAnother() {
@@ -177,7 +177,7 @@ final class PopoverModelTests: XCTestCase {
 
         sut.sessionsChanged()
 
-        XCTAssertNil(sut.renamingSession)
+        XCTAssertNil(sut.navigation.renamingSession)
         XCTAssertEqual(changes.count, 1, "Expected the caller to tell of the change")
     }
 
