@@ -28,7 +28,7 @@ public final class LiveModel {
     /// The session whose title is being edited: the one the screen shows alone.
     public private(set) var renamingSession: Session.Key?
 
-    private let menuBar: MenuBarGlyphView
+    private let menuBar: MenuBarPresenter
     private let history: EventHistory?
     private let namesStore: (any SessionNamesStore)?
     private let storeFailed: @MainActor (any Error) -> Void
@@ -43,7 +43,6 @@ public final class LiveModel {
     private let calendar: Calendar
     /// The model's time in milliseconds since 1970.
     private var nowMs: Double
-    private var shownGlyph: MenuBarGlyph?
     /// The names the user gave sessions.
     private var names = SessionNames()
     private var started = false
@@ -60,7 +59,7 @@ public final class LiveModel {
         menuBar: MenuBarGlyphView, history: EventHistory? = nil, names: (any SessionNamesStore)? = nil, now: @escaping () -> Date = Date.init, calendar: Calendar = .current,
         storeFailed: @escaping @MainActor (any Error) -> Void = { _ in }
     ) {
-        self.menuBar = menuBar
+        self.menuBar = MenuBarPresenter(view: menuBar)
         self.history = history
         namesStore = names
         self.storeFailed = storeFailed
@@ -297,26 +296,12 @@ public final class LiveModel {
         }
     }
 
-    private var hasSourceProblem: Bool {
-        sourceHealth.values.contains { health in
-            switch health {
-            case .reconnecting, .degraded, .failed: true
-            case .idle, .running, .finished: false
-            }
-        }
-    }
-
-    /// Shows the glyph when it changed, and tells the observer. An edit ends once its session is no longer shown alone.
+    /// Presents the menu bar and tells the observer. An edit ends once its session is no longer shown alone.
     private func refresh() {
         if let renamingSession, focusedSession(on: screen) != renamingSession {
             self.renamingSession = nil
         }
-        let glyph = MenuBarGlyph(
-            sessions: aggregator.shownSessions(now: nowMs), budget: .default, isPaused: isPaused, sourceProblem: hasSourceProblem)
-        if glyph != shownGlyph {
-            shownGlyph = glyph
-            menuBar.display(glyph)
-        }
+        menuBar.present(sessions: aggregator.shownSessions(now: nowMs), isPaused: isPaused, sourceHealth: sourceHealth)
         onChange?()
     }
 }

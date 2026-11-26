@@ -34,15 +34,6 @@ final class LiveModelTests: XCTestCase {
         XCTAssertEqual(view.glyphs.last?.rows.count, 1)
     }
 
-    func test_apply_tellsTheMenuBarOnlyWhenTheGlyphChanges() {
-        let (sut, view, _) = makeSUT()
-
-        sut.apply(makeEvent(makeSessionStarted("s1"), origin: notes, timestamp: nowMs))
-        sut.apply(makeEvent(makeRequestStarted("s1", "r1"), origin: notes, timestamp: nowMs + 1))
-
-        XCTAssertEqual(view.glyphs.count, 1)
-    }
-
     func test_consume_startsTheSourceAndAppliesItsEvents() async {
         let (sut, view, _) = makeSUT()
         let source = EventSourceSpy()
@@ -107,16 +98,6 @@ final class LiveModelTests: XCTestCase {
         XCTAssertEqual(view.glyphs.last?.style, .several, "Expected the first session active again at the clock's time")
     }
 
-    func test_tick_tellsTheMenuBarNothingWhenNothingChanged() {
-        let (sut, view, time) = makeSUT()
-        sut.apply(makeEvent(makeSessionStarted("s1"), origin: notes, timestamp: nowMs))
-
-        time.advance(by: .seconds(5))
-        sut.tick()
-
-        XCTAssertEqual(view.glyphs.count, 1)
-    }
-
     func test_consume_keepsEachSourcesLatestHealth() async {
         let (sut, _, _) = makeSUT()
         let probe = EventSourceSpy(kind: .probe)
@@ -132,22 +113,17 @@ final class LiveModelTests: XCTestCase {
         XCTAssertTrue(arrived, "Got \(sut.sourceHealth)")
     }
 
-    func test_consume_marksTheMenuBarWhileASourceHasAProblem() async {
-        let problems: [SourceHealth] = [.reconnecting(attempt: 1), .degraded(.undecodableLines(count: 1, firstLine: 3)), .failed(.unreadableFile(name: "f", reason: "r"))]
-        for kind in [Event.SourceKind.probe, .trace] {
-            for problem in problems {
-                let (sut, view, _) = makeSUT()
-                let source = EventSourceSpy(kind: kind)
-                sut.apply(makeEvent(makeSessionStarted("s1"), origin: notes, timestamp: nowMs))
+    func test_consume_marksTheMenuBarWhileTheSourceHasAProblem() async {
+        let (sut, view, _) = makeSUT()
+        let source = EventSourceSpy(kind: .log)
+        sut.apply(makeEvent(makeSessionStarted("s1"), origin: notes, timestamp: nowMs))
 
-                sut.consume(source)
-                source.send(problem)
-                source.send(.running)
+        sut.consume(source)
+        source.send(.reconnecting(attempt: 1))
+        source.send(.running)
 
-                let glyphs = await collect(3, from: view.displays)
-                XCTAssertEqual(glyphs.map(\.sourceProblem), [false, true, false], "For \(kind), \(problem)")
-            }
-        }
+        let glyphs = await collect(3, from: view.displays)
+        XCTAssertEqual(glyphs.map(\.sourceProblem), [false, true, false])
     }
 
     func test_start_showsTheIdleGlyph() {

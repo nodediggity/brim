@@ -1,0 +1,56 @@
+import BrimCore
+import XCTest
+
+@MainActor
+final class MenuBarPresenterTests: XCTestCase {
+    func test_present_displaysTheGlyphForTheSessionsAndPause() {
+        let (sut, view) = makeSUT()
+
+        sut.present(sessions: [makeMeasuredSession(tokens: 1_000)], isPaused: false, sourceHealth: [:])
+        sut.present(sessions: [], isPaused: true, sourceHealth: [:])
+
+        XCTAssertEqual(view.glyphs.map(\.style), [.ok, .paused])
+        XCTAssertEqual(view.glyphs.first?.rows.map(\.level), [.ok])
+    }
+
+    func test_present_displaysOnlyWhenTheGlyphChanges() {
+        let (sut, view) = makeSUT()
+        let session = makeMeasuredSession(tokens: 1_000)
+
+        sut.present(sessions: [session], isPaused: false, sourceHealth: [:])
+        sut.present(sessions: [session], isPaused: false, sourceHealth: [.log: .running])
+
+        XCTAssertEqual(view.glyphs.count, 1)
+    }
+
+    func test_present_marksASourceProblemFromAnySource() {
+        let problems: [SourceHealth] = [.reconnecting(attempt: 1), .degraded(.undecodableLines(count: 1, firstLine: 3)), .failed(.unreadableFile(name: "f", reason: "r"))]
+        for kind in [Event.SourceKind.probe, .log, .trace] {
+            for problem in problems {
+                let (sut, view) = makeSUT()
+
+                sut.present(sessions: [], isPaused: false, sourceHealth: [kind: problem])
+
+                XCTAssertEqual(view.glyphs.map(\.sourceProblem), [true], "For \(kind), \(problem)")
+            }
+        }
+    }
+
+    func test_present_marksNoProblemWhileEverySourceIsWell() {
+        let (sut, view) = makeSUT()
+
+        sut.present(sessions: [], isPaused: false, sourceHealth: [.probe: .idle, .log: .running, .trace: .finished])
+
+        XCTAssertEqual(view.glyphs.map(\.sourceProblem), [false])
+    }
+
+    // MARK: - Helpers
+
+    private func makeSUT(file: StaticString = #filePath, line: UInt = #line) -> (sut: MenuBarPresenter, view: MenuBarGlyphViewSpy) {
+        let view = MenuBarGlyphViewSpy()
+        let sut = MenuBarPresenter(view: view)
+        trackForMemoryLeaks(sut, file: file, line: line)
+        trackForMemoryLeaks(view, file: file, line: line)
+        return (sut, view)
+    }
+}
