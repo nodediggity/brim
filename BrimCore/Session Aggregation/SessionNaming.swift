@@ -1,17 +1,16 @@
 @MainActor
 public final class SessionNaming {
-    private let store: (any SessionNamesStore)?
+    private let store: any SessionNamesStore
     private var names = SessionNames()
     private var loaded = false
 
-    public init(store: (any SessionNamesStore)?) {
+    public init(store: any SessionNamesStore) {
         self.store = store
     }
 
     public func load(since cutoff: Double) {
         guard !loaded else { return }
         loaded = true
-        guard let store else { return }
         names = store.load()
         names.prune(before: cutoff)
     }
@@ -25,6 +24,6 @@ public final class SessionNaming {
             names.setName("", for: merged, at: now)
         }
         names.setName(name, for: key, at: now)
-        store?.save(names)
+        store.save(names)
     }
 }

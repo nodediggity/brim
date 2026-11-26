@@ -2,8 +2,8 @@ import BrimCore
 
 /// What Brim keeps its history in and listens to. By default, nothing.
 nonisolated struct AppDependencies {
-    var history: EventHistory?
-    var sessionNames: (any SessionNamesStore)?
+    var history: any EventArchive = NullEventArchive()
+    var sessionNames: any SessionNamesStore = NullSessionNamesStore()
     var storagePolicy = StoragePolicy()
     var budget = ContextBudget.default
     var storeFailed: @MainActor (any Error) -> Void = { _ in }

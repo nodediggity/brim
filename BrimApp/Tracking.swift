@@ -19,7 +19,7 @@ final class Tracking {
     private let policy: StoragePolicy
 
     init(
-        menuBar: any MenuBarGlyphView, history: EventHistory?, names: (any SessionNamesStore)?, policy: StoragePolicy = StoragePolicy(),
+        menuBar: any MenuBarGlyphView, history: any EventArchive, names: any SessionNamesStore, policy: StoragePolicy = StoragePolicy(),
         budget: ContextBudget = .default, now: @escaping () -> Date = Date.init, calendar: Calendar = .current,
         storeFailed: @escaping @MainActor (any Error) -> Void
     ) {

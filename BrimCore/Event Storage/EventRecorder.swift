@@ -4,7 +4,7 @@ import Foundation
 public final class EventRecorder {
     public private(set) var restored: (events: Int, unreadable: Int) = (0, 0)
 
-    private let history: EventHistory?
+    private let history: any EventArchive
     private let now: () -> Date
     private let failed: @MainActor (any Error) -> Void
     private let unsaved: AsyncStream<Event>.Continuation
@@ -13,7 +13,7 @@ public final class EventRecorder {
     private var lastRetention: Date
     private var restoreStarted = false
 
-    public init(history: EventHistory?, now: @escaping () -> Date = Date.init, failed: @escaping @MainActor (any Error) -> Void = { _ in }) {
+    public init(history: any EventArchive, now: @escaping () -> Date = Date.init, failed: @escaping @MainActor (any Error) -> Void = { _ in }) {
         self.history = history
         self.now = now
         self.failed = failed
@@ -41,7 +41,7 @@ public final class EventRecorder {
     }
 
     public func restore(retentionDays: Int) async -> StoredEvents? {
-        guard !restoreStarted, let history else { return nil }
+        guard !restoreStarted else { return nil }
         restoreStarted = true
         do {
             let stored = try await history.restore(retentionDays: retentionDays)
@@ -55,9 +55,9 @@ public final class EventRecorder {
 
     public func applyRetentionIfDue(days: Int) {
         let date = now()
-        guard let history, date.timeIntervalSince(lastRetention) >= 86_400 else { return }
+        guard date.timeIntervalSince(lastRetention) >= 86_400 else { return }
         lastRetention = date
-        let failed = failed
+        let (history, failed) = (history, failed)
         Task {
             do {
                 try await history.applyRetention(days: days)

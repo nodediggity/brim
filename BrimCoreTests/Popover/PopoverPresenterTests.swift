@@ -163,7 +163,7 @@ final class PopoverPresenterTests: XCTestCase {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC")!
         let tracker = SessionTracker(now: { time.now() })
-        let popover = PopoverModel(tracker: tracker, naming: SessionNaming(store: nil), calendar: calendar, changed: {})
+        let popover = PopoverModel(tracker: tracker, naming: SessionNaming(store: SessionNamesStoreSpy()), calendar: calendar, changed: {})
         let sut = PopoverPresenter(
             header: views, banner: views, content: views, menu: views, host: host, budget: budget, locale: Locale(identifier: "en_GB"),
             calendar: calendar)

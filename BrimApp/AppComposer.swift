@@ -39,13 +39,12 @@ enum AppComposer {
         return directory.appending(path: "events.sqlite")
     }
 
-    /// Without a store, Brim runs on and keeps nothing.
-    private static func makeHistory(at storeURL: URL, policy: StoragePolicy, storeFailed: @MainActor (any Error) -> Void) -> EventHistory? {
+    private static func makeHistory(at storeURL: URL, policy: StoragePolicy, storeFailed: @MainActor (any Error) -> Void) -> any EventArchive {
         do {
             return EventHistory(store: try CoreDataEventStore(storeURL: storeURL), policy: policy)
         } catch {
             storeFailed(error)
-            return nil
+            return NullEventArchive()
         }
     }
 

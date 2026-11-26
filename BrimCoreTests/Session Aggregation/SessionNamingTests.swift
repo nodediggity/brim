@@ -66,15 +66,6 @@ final class SessionNamingTests: XCTestCase {
         XCTAssertEqual(store.savedNames.last, SessionNames())
     }
 
-    func test_rename_withoutAStoreStillNamesTheSession() {
-        let sut = SessionNaming(store: nil)
-        trackForMemoryLeaks(sut)
-
-        sut.rename(key, to: "Checkout", at: nowMs)
-
-        XCTAssertEqual(sut.name(for: key), "Checkout")
-    }
-
     // MARK: - Helpers
 
     private let nowMs: Double = 1_800_000_000_000
