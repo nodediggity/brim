@@ -35,7 +35,9 @@ final class Tracking {
     var restored: (events: Int, unreadable: Int) { recorder.restored }
 
     var popoverState: PopoverState {
-        popover.state(pausedAt: intake.pausedAt, sourceHealth: intake.sourceHealth, latency: intake.latency, simulators: simulators.devices)
+        PopoverState(
+            sessions: popover.sessions, pausedAt: intake.pausedAt, sourceHealth: intake.sourceHealth, latency: intake.latency,
+            simulators: simulators.devices)
     }
 
     func start() {

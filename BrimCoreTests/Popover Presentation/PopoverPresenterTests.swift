@@ -133,7 +133,7 @@ final class PopoverPresenterTests: XCTestCase {
             self.popover = popover
         }
 
-        var state: PopoverState { popover.state(pausedAt: pausedAt, sourceHealth: [:], latency: LatencyStatistics(), simulators: []) }
+        var state: PopoverState { PopoverState(sessions: popover.sessions, pausedAt: pausedAt, sourceHealth: [:], latency: LatencyStatistics(), simulators: []) }
     }
 
     @MainActor

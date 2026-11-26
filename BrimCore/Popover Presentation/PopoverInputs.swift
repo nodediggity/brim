@@ -28,4 +28,10 @@ public struct PopoverInputs {
         self.renaming = renaming
         self.filter = filter
     }
+
+    public init(sessions: PopoverSessions, simulators: [SimulatorDevice], host: HostModel, budget: ContextBudget, locale: Locale, calendar: Calendar) {
+        self.init(
+            numbers: sessions.numbers, names: sessions.names, simulators: simulators, host: host, budget: budget, now: sessions.time,
+            locale: locale, calendar: calendar, renaming: sessions.renaming, filter: sessions.filter)
+    }
 }

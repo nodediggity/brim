@@ -15,7 +15,7 @@ struct TrackingTests {
         source.send(event(.sessionStarted(.init(session: "s1"))))
 
         #expect(await eventually { !store.inserted.isEmpty })
-        #expect(sut.popoverState.screen.sessions.map(\.key.session) == ["s1"])
+        #expect(sut.popoverState.sessions.screen.sessions.map(\.key.session) == ["s1"])
         #expect(glyphs.shown.last?.style == .ok)
         #expect(sut.popoverState.latency.count == 1)
     }
@@ -28,7 +28,7 @@ struct TrackingTests {
 
         source.send(event(.requestCompleted(.init(session: "s1", request: "r1", text: .init(prompt: "Hi")))))
 
-        #expect(await eventually { sut.popoverState.screen.sessions.first?.requests.first?.text?.prompt == "Hi" })
+        #expect(await eventually { sut.popoverState.sessions.screen.sessions.first?.requests.first?.text?.prompt == "Hi" })
     }
 
     @Test("While paused, a source's events are dropped and the menu bar shows the pause")
@@ -41,7 +41,7 @@ struct TrackingTests {
         source.send(event(.sessionStarted(.init(session: "s1"))))
         try await Task.sleep(for: .milliseconds(50))
 
-        #expect(sut.popoverState.screen.sessions.isEmpty)
+        #expect(sut.popoverState.sessions.screen.sessions.isEmpty)
         #expect(store.inserted.isEmpty)
         #expect(glyphs.shown.last?.style == .paused)
     }
@@ -65,7 +65,7 @@ struct TrackingTests {
 
         await sut.restore()
 
-        #expect(sut.popoverState.screen.sessions.map(\.key.session) == ["s1"])
+        #expect(sut.popoverState.sessions.screen.sessions.map(\.key.session) == ["s1"])
         #expect(sut.restored.events == 1)
         #expect(sut.restored.unreadable == 2)
         #expect(glyphs.shown.last?.style == .ok)
@@ -82,7 +82,7 @@ struct TrackingTests {
         await sut.launch(makeSources: { [source] })
         source.send(event(.sessionStarted(.init(session: "live"))))
 
-        #expect(await eventually { Set(sut.popoverState.screen.sessions.map(\.key.session)) == ["restored", "live"] })
+        #expect(await eventually { Set(sut.popoverState.sessions.screen.sessions.map(\.key.session)) == ["restored", "live"] })
         #expect(await eventually { store.inserted.map(\.payload) == [.sessionStarted(.init(session: "live"))] })
     }
 

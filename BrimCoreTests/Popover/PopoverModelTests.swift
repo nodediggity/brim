@@ -181,43 +181,36 @@ final class PopoverModelTests: XCTestCase {
         XCTAssertEqual(changes.count, 1, "Expected the caller to tell of the change")
     }
 
-    func test_state_carriesTheScreensNamesTheNumbersAndWhatItIsGiven() {
+    func test_sessions_carryTheScreenTheNamesTheNumbersAndTheNavigation() {
         let (sut, tracker, _, _) = makeSUT()
         let shown = start("s1", in: tracker)
         let other = start("s2", in: tracker)
         sut.rename(shown, to: "Checkout")
         sut.rename(other, to: "Payments")
         sut.startRenaming(shown)
-        let devices = [makeDevice(state: "Booted")]
-        let pausedAt = Date(timeIntervalSince1970: 1_799_999_000)
-        var latency = LatencyStatistics()
-        latency.add(120)
+        sut.filter(.critical)
 
-        let state = sut.state(pausedAt: pausedAt, sourceHealth: [.log: .running], latency: latency, simulators: devices)
+        let state = sut.sessions
 
         XCTAssertEqual(state.screen, sut.screen)
         XCTAssertEqual(state.names, [shown: "Checkout"], "Expected only the names of the sessions on the screen")
         XCTAssertEqual(state.numbers, tracker.aggregator.sessionNumbers)
         XCTAssertEqual(state.time, tracker.time)
-        XCTAssertEqual(state.pausedAt, pausedAt)
         XCTAssertEqual(state.renaming, shown)
-        XCTAssertNil(state.filter)
-        XCTAssertEqual(state.sourceHealth, [.log: .running])
-        XCTAssertEqual(state.latency, latency)
-        XCTAssertEqual(state.simulators, devices)
+        XCTAssertEqual(state.filter, .critical)
     }
 
-    func test_state_groupsTheSessionsOnlyForAScreenThatListsThem() {
+    func test_sessions_groupedOnlyForAScreenThatListsThem() {
         let (sut, tracker, _, _) = makeSUT()
         let key = start("s1", in: tracker)
-        XCTAssertEqual(sut.state(pausedAt: nil, sourceHealth: [:], latency: LatencyStatistics(), simulators: []).groups, tracker.aggregator.groupedBySimulator)
+        XCTAssertEqual(sut.sessions.groups, tracker.aggregator.groupedBySimulator)
 
         sut.select(key)
-        XCTAssertEqual(sut.state(pausedAt: nil, sourceHealth: [:], latency: LatencyStatistics(), simulators: []).groups, [])
+        XCTAssertEqual(sut.sessions.groups, [])
 
         sut.goBack()
         sut.showEndedSessions()
-        XCTAssertEqual(sut.state(pausedAt: nil, sourceHealth: [:], latency: LatencyStatistics(), simulators: []).groups, tracker.aggregator.groupedBySimulator)
+        XCTAssertEqual(sut.sessions.groups, tracker.aggregator.groupedBySimulator)
     }
 
     // MARK: - Helpers
