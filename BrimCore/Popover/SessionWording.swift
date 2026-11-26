@@ -54,7 +54,19 @@ public enum SessionWording {
         return Int(hash % UInt32(avatarColorCount))
     }
 
-    static func avatar(initials: String, bundleID: String?, appName: String) -> AvatarViewModel {
-        AvatarViewModel(initials: initials, colorIndex: avatarColorIndex(bundleID: bundleID, appName: appName))
+    public static func appName(_ name: String?, pid: Int, locale: Locale) -> String {
+        name ?? popoverLocalized("pid \(String(pid))", locale: locale)
+    }
+
+    public static func initials(of name: String) -> String {
+        let capitals = name.filter(\.isUppercase)
+        if capitals.count >= 2 { return String(capitals.prefix(2)) }
+        let words = name.split { !$0.isLetter && !$0.isNumber }
+        if words.count >= 2 { return String(words.prefix(2).compactMap(\.first)).uppercased() }
+        return name.prefix(2).uppercased()
+    }
+
+    static func avatar(bundleID: String?, appName: String) -> AvatarViewModel {
+        AvatarViewModel(initials: initials(of: appName), colorIndex: avatarColorIndex(bundleID: bundleID, appName: appName))
     }
 }

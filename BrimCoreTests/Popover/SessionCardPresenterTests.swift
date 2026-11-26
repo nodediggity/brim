@@ -3,6 +3,13 @@ import Foundation
 import XCTest
 
 final class SessionCardPresenterTests: XCTestCase {
+    func test_header_ofAnUnnamedAppNamesItsProcess() {
+        let header = map(makeSession(process: nil), number: 2, simulators: []).header
+
+        XCTAssertEqual(header.appName, "pid 100")
+        XCTAssertEqual(header.avatar, AvatarViewModel(initials: "P1", colorIndex: 3))
+    }
+
     func test_header_namesTheAppTheSessionAndItsDevice() {
         let session = makeSession(udid: "SIM-A", bundleID: "com.example.RecipeRemix", process: "RecipeRemix")
         let simulators = [makeDevice(udid: "SIM-A", name: "iPhone 17 Pro", state: "Booted")]

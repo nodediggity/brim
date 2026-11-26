@@ -23,10 +23,11 @@ public enum SessionCardPresenter {
         for session: Session, number: Int?, name: String?, simulators: [SimulatorDevice], isRenaming: Bool, now: Double, locale: Locale,
         calendar: Calendar
     ) -> SessionHeaderViewModel {
-        SessionHeaderViewModel(
+        let appName = SessionWording.appName(session.appName, pid: session.key.processID.pid, locale: locale)
+        return SessionHeaderViewModel(
             key: session.key,
-            appName: session.appName,
-            avatar: SessionWording.avatar(initials: session.appInitials, bundleID: session.bundleID, appName: session.appName),
+            appName: appName,
+            avatar: SessionWording.avatar(bundleID: session.bundleID, appName: appName),
             title: SessionWording.title(of: session, number: number, name: name, locale: locale, calendar: calendar),
             titleToolTip: popoverLocalized("Double-click to rename", locale: locale),
             name: name ?? "",

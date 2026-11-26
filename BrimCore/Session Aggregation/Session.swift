@@ -86,29 +86,14 @@ public struct Session: Sendable, Hashable {
         self.overflow = overflow
     }
 
-    public var appName: String {
-        Self.appName(process: process, bundleID: bundleID, pid: key.processID.pid)
+    public var appName: String? {
+        Self.appName(process: process, bundleID: bundleID)
     }
 
-    /// The process name, else the last part of the bundle id, else `pid <pid>`.
-    static func appName(process: String?, bundleID: String?, pid: Int) -> String {
+    /// The process name, else the last part of the bundle id.
+    static func appName(process: String?, bundleID: String?) -> String? {
         if let process, !process.isEmpty { return process }
-        if let last = bundleID?.split(separator: ".").last { return String(last) }
-        return "pid \(pid)"
-    }
-
-    public var appInitials: String {
-        Self.appInitials(of: appName)
-    }
-
-    /// `RR` for RecipeRemix or recipe-remix, `NO` for notes: the first two capitals, else the first letters of the first two words,
-    /// else the first two characters, uppercased.
-    static func appInitials(of name: String) -> String {
-        let capitals = name.filter(\.isUppercase)
-        if capitals.count >= 2 { return String(capitals.prefix(2)) }
-        let words = name.split { !$0.isLetter && !$0.isNumber }
-        if words.count >= 2 { return String(words.prefix(2).compactMap(\.first)).uppercased() }
-        return name.prefix(2).uppercased()
+        return bundleID?.split(separator: ".").last.map(String.init)
     }
 
     public var hasEnded: Bool { endedAt != nil }

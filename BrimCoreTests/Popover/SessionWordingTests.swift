@@ -56,6 +56,21 @@ final class SessionWordingTests: XCTestCase {
         }
     }
 
+    func test_appName_isTheGivenNameElseThePID() {
+        XCTAssertEqual(SessionWording.appName("Notes", pid: 4242, locale: british), "Notes")
+        XCTAssertEqual(SessionWording.appName(nil, pid: 4242, locale: british), "pid 4242")
+    }
+
+    func test_initials_areTheFirstTwoCapitalsElseTheFirstTwoWordStartsElseTheFirstTwoCharacters() {
+        XCTAssertEqual(SessionWording.initials(of: "SignalSample"), "SS")
+        XCTAssertEqual(SessionWording.initials(of: "Recipe Remix"), "RR")
+        XCTAssertEqual(SessionWording.initials(of: "recipe-remix"), "RR")
+        XCTAssertEqual(SessionWording.initials(of: "recipe remix 2"), "RR")
+        XCTAssertEqual(SessionWording.initials(of: "notes"), "NO")
+        XCTAssertEqual(SessionWording.initials(of: "n"), "N")
+        XCTAssertEqual(SessionWording.initials(of: "pid 100"), "P1")
+    }
+
     func test_avatarColorIndex_hashesTheBundleIDOrElseTheAppName() {
         XCTAssertEqual(SessionWording.avatarColorIndex(bundleID: "com.example.RecipeRemix", appName: "RecipeRemix"), 4)
         XCTAssertEqual(SessionWording.avatarColorIndex(bundleID: nil, appName: "RecipeRemix"), 3)

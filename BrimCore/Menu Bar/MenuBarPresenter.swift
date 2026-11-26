@@ -24,7 +24,7 @@ public final class MenuBarPresenter {
     public nonisolated static func map(
         sessions: [Session], budget: ContextBudget, isPaused: Bool, sourceProblem: Bool, locale: Locale
     ) -> MenuBarGlyph {
-        let readings = sessions.prefix(isPaused ? 1 : 2).map { Reading($0, budget: budget) }
+        let readings = sessions.prefix(isPaused ? 1 : 2).map { Reading($0, budget: budget, locale: locale) }
         let rows = readings.map { MenuBarGlyph.Row(text: $0.amount.text(locale: locale), level: $0.level) }
         let moreSessions = sessions.count - readings.count
         return MenuBarGlyph(
@@ -85,8 +85,8 @@ private struct Reading {
     let level: ContextBudget.Level
     let fill: Double?
 
-    init(_ session: Session, budget: ContextBudget) {
-        appName = session.appName
+    init(_ session: Session, budget: ContextBudget, locale: Locale) {
+        appName = session.appName ?? menuBarLocalized("pid \(String(session.key.processID.pid))", locale: locale)
         level = budget.level(for: session)
         fill = ContextBudget.fill(for: session)
     }

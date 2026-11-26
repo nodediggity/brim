@@ -125,6 +125,13 @@ final class SessionListPresenterTests: XCTestCase {
         XCTAssertEqual(app.avatar, AvatarViewModel(initials: "RR", colorIndex: 4))
     }
 
+    func test_groups_appCardOfAnUnnamedAppNamesItsProcess() {
+        let app = ended([makeSession("a", process: nil)])[0].apps[0]
+
+        XCTAssertEqual(app.appName, "pid 100")
+        XCTAssertEqual(app.avatar, AvatarViewModel(initials: "P1", colorIndex: 3))
+    }
+
     // MARK: Rows
 
     func test_row_showsTheSessionsTitleLevelCountsAndActivity() {
@@ -262,11 +269,11 @@ final class SessionListPresenterTests: XCTestCase {
     }
 
     private func makeSession(
-        _ id: SessionID, udid: String? = nil, pid: Int = 100, bundleID: String? = nil, tokens: Int? = nil, requests: Int = 0,
+        _ id: SessionID, udid: String? = nil, pid: Int = 100, bundleID: String? = nil, process: String? = "RecipeRemix", tokens: Int? = nil, requests: Int = 0,
         lastActivity: Double? = nil, endedAt: Double? = nil, overflow: Session.Overflow? = nil
     ) -> Session {
         var session = Session(
-            key: Session.Key(udid: udid, pid: pid, session: id), bundleID: bundleID, process: "RecipeRemix", contextSize: 4096, isImplicit: false,
+            key: Session.Key(udid: udid, pid: pid, session: id), bundleID: bundleID, process: process, contextSize: 4096, isImplicit: false,
             startedAt: tenFortyMs, lastActivity: lastActivity ?? nowMs, endedAt: endedAt,
             requests: (0..<requests).map { Session.Request(id: RequestID(rawValue: "r\($0)"), startedAt: nowMs - 5000 + Double($0), completedAt: nowMs - 4000) },
             overflow: overflow)

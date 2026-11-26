@@ -81,6 +81,7 @@ final class MenuBarPresenterMapTests: XCTestCase {
         XCTAssertEqual(label(makeMeasuredSession(process: "Notes", tokens: 3809)), "Notes, 93% of context used, critical.")
         XCTAssertEqual(label(makeMeasuredSession(process: "Notes", tokens: 3000, overflow: .init(timestamp: 0))), "Notes, context full.")
         XCTAssertEqual(label(makeMeasuredSession(process: "Notes", tokens: nil)), "Notes, context use unknown.")
+        XCTAssertEqual(label(makeMeasuredSession(tokens: 1556)), "pid 100, 38% of context used.")
     }
 
     func test_accessibilityLabel_withSeveralSessions_describesTheTwoRowsLatestFirst() {

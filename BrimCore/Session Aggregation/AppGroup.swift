@@ -17,14 +17,10 @@ public struct AppGroup: Sendable, Hashable, Identifiable {
         sessions.lazy.compactMap(\.bundleID).first { !$0.isEmpty }
     }
 
-    /// The first non-empty process name among the sessions, else the last part of the bundle id, else `pid <pid>`.
-    public var appName: String {
+    /// The first non-empty process name among the sessions, else the last part of the bundle id.
+    public var appName: String? {
         let process = sessions.lazy.compactMap(\.process).first { !$0.isEmpty }
-        return Session.appName(process: process, bundleID: bundleID, pid: processID.pid)
-    }
-
-    public var appInitials: String {
-        Session.appInitials(of: appName)
+        return Session.appName(process: process, bundleID: bundleID)
     }
 
     /// When the earliest session started.

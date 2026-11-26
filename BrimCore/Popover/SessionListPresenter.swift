@@ -54,9 +54,9 @@ public enum SessionListPresenter {
                     row(for: $0, isHighlighted: $0.key == highlighted, context: context)
                 }
                 guard !rows.isEmpty else { return nil }
+                let appName = SessionWording.appName(app.appName, pid: app.processID.pid, locale: context.locale)
                 return AppCardViewModel(
-                    id: app.id, appName: app.appName,
-                    avatar: SessionWording.avatar(initials: app.appInitials, bundleID: app.bundleID, appName: app.appName),
+                    id: app.id, appName: appName, avatar: SessionWording.avatar(bundleID: app.bundleID, appName: appName),
                     sessions: rows)
             }
             return apps.isEmpty ? nil : header(for: group.udid, apps: apps, context: context)

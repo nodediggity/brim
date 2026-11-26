@@ -143,6 +143,17 @@
           }
         }
       }
+    },
+    "pid %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pid %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
