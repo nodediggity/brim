@@ -3,9 +3,9 @@ import BrimCore
 
 final class SourceHealthTests: XCTestCase {
     func test_description_namesTheUnreadableFileAndWhy() {
-        let problem = SourceHealth.Problem.unreadableFile(name: "demo-session.ndjson", reason: "The file doesn't exist.")
+        let problem = SourceHealth.Problem.unreadableFile(name: "events.ndjson", reason: "The file doesn't exist.")
 
-        XCTAssertEqual(problem.description(locale: english), "Can't read demo-session.ndjson: The file doesn't exist.")
+        XCTAssertEqual(problem.description(locale: english), "Can't read events.ndjson: The file doesn't exist.")
     }
 
     func test_description_countsTheLinesThatDidNotDecodeAndWhereTheyStart() {

@@ -9,8 +9,6 @@ extension Event {
         public static let probe = SourceKind(rawValue: "probe")
         /// The unified log.
         public static let log = SourceKind(rawValue: "log")
-        /// The bundled demo file, or a replayed export.
-        public static let demo = SourceKind(rawValue: "demo")
         /// Reserved for an Instruments trace import.
         public static let trace = SourceKind(rawValue: "trace")
     }

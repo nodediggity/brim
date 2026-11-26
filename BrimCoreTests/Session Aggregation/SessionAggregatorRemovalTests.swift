@@ -3,16 +3,16 @@ import BrimCore
 
 final class SessionAggregatorRemovalTests: XCTestCase {
     func test_removeSessions_deletesTheMatchingSessionsAndKeepsTheOthers() {
-        let demoSession = Session.Key(pid: 100, session: "100-1")
+        let logSession = Session.Key(pid: 100, session: "100-1")
         let probeSession = Session.Key(pid: 100, session: "100-2")
         var sut = makeAggregator(applying: [
-            makeEvent(makeSessionStarted(demoSession.session), origin: Event.Origin(pid: 100), source: .demo, timestamp: 1),
+            makeEvent(makeSessionStarted(logSession.session), origin: Event.Origin(pid: 100), source: .log, timestamp: 1),
             makeEvent(makeSessionStarted(probeSession.session), origin: Event.Origin(pid: 100), source: .probe, timestamp: 2),
         ])
 
-        sut.removeSessions { $0.sources == [.demo] }
+        sut.removeSessions { $0.sources == [.log] }
 
-        XCTAssertNil(sut.session(demoSession))
+        XCTAssertNil(sut.session(logSession))
         XCTAssertEqual(sut.sessionsByRecentActivity.map(\.key), [probeSession])
     }
 

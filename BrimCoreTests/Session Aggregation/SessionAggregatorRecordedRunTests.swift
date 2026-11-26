@@ -1,11 +1,11 @@
 import XCTest
 import BrimCore
 
-/// A recorded demo run on iOS 27.1: one request without the probe (pid 34313), then the app relaunched with the probe
+/// A run recorded on iOS 27.1: one request without the probe (pid 34313), then the app relaunched with the probe
 /// (pid 34376) and a multi-turn conversation seen by both the log and the probe.
-final class SessionAggregatorDemoRunTests: XCTestCase {
-    func test_demoRun_showsTheRelaunchedConversationOnceWhicheverSourceArrivesFirst() throws {
-        let events = try demoEvents()
+final class SessionAggregatorRecordedRunTests: XCTestCase {
+    func test_recordedRun_showsTheRelaunchedConversationOnceWhicheverSourceArrivesFirst() throws {
+        let events = try recordedEvents()
         let orders = [
             ("as recorded", events),
             ("log first", events.filter { $0.source == .log } + events.filter { $0.source != .log }),
@@ -39,7 +39,7 @@ final class SessionAggregatorDemoRunTests: XCTestCase {
     private var logKey: Session.Key { Session.Key(udid: simulator, pid: 34376, session: "A4721AD9-47CC-47A7-B5F4-71F0167C9E4D") }
     private var firstRunKey: Session.Key { Session.Key(udid: simulator, pid: 34313, session: "D8BE75E8-0391-4284-A969-A389F75CBADA") }
 
-    private func demoEvents(file: StaticString = #filePath, line: UInt = #line) throws -> [Event] {
+    private func recordedEvents(file: StaticString = #filePath, line: UInt = #line) throws -> [Event] {
         let decoded = EventStreamMapper.map(try fixture("reconcile-ios27.1-multi-turn", file: file, line: line))
         XCTAssertEqual(decoded.errors, [], file: file, line: line)
         return decoded.events

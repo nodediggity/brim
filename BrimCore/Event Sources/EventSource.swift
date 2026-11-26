@@ -1,4 +1,4 @@
-/// Anything that produces events: the unified log, the probe, the demo. Sources fail and restart independently.
+/// Anything that produces events: the unified log, the probe. Sources fail and restart independently.
 ///
 /// Each stream has one consumer and finishes when the source is destroyed, not when it stops.
 public protocol EventSource: AnyObject, Sendable {
