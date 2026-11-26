@@ -28,7 +28,7 @@ enum TokenWording {
         case nil: popoverLocalized("No token count for this item.", locale: locale)
         }
         return ExactnessBadgeViewModel(
-            exactness: exactness, text: text, toolTip: toolTip, accessibilityLabel: popoverLocalized("Exactness: \(text)", locale: locale))
+            exactness: exactness, text: text.uppercased(with: locale), toolTip: toolTip, accessibilityLabel: popoverLocalized("Exactness: \(text)", locale: locale))
     }
 
     /// A number shown without a badge: its exactness follows `description` when spoken, and is its tooltip.

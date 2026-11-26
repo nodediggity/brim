@@ -52,9 +52,10 @@ final class PopoverContentStack: NSStackView, PopoverContentView {
             renameDraft = nil
             return
         }
+        // Read before focusing, as the field selects its text when it takes focus and reports that.
+        let selection = renameDraft?.selection ?? NSRange(location: field.stringValue.utf16.count, length: 0)
         guard let window, window.makeFirstResponder(field) else { return }
-        let end = NSRange(location: field.stringValue.utf16.count, length: 0)
-        field.currentEditor()?.selectedRange = renameDraft?.selection ?? end
+        field.currentEditor()?.selectedRange = selection
     }
 
     private func liveViews(_ live: PopoverContentViewModel.Live) -> [NSView] {

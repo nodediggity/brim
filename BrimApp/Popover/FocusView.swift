@@ -211,7 +211,7 @@ private final class RequestRowView: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    /// Shown at rest, as motion waits for its own slice.
+    /// Drawn at rest, without spinning.
     private static func spinner() -> NSView {
         let spinner = NSProgressIndicator()
         spinner.style = .spinning

@@ -63,6 +63,20 @@ struct RenameInPlaceTests {
         #expect(renameField(in: sut)?.stringValue == "Trip planner chat")
     }
 
+    @Test("The caret and the selection survive the screen being redrawn") func selection() throws {
+        let (sut, window) = inWindow(PopoverContentStack())
+        defer { window.close() }
+        sut.display(.session(back: "All sessions", session: PopoverSamples.focus(.tripPlanner, name: "Trip planner chat", renaming: true)))
+        let editor = try #require(window.firstResponder as? NSTextView)
+        editor.setSelectedRange(NSRange(location: 0, length: 4))
+
+        sut.display(.session(back: "All sessions", session: PopoverSamples.focus(.tripPlanner, name: "Trip planner", renaming: true)))
+
+        let redrawn = try #require(window.firstResponder as? NSTextView)
+        #expect(redrawn.string == "Trip planner chat")
+        #expect(redrawn.selectedRange() == NSRange(location: 0, length: 4))
+    }
+
     @Test("Committing or cancelling in the stack reports it and drops the draft") func commitAndCancel() throws {
         let sut = PopoverContentStack()
         var committed: [String] = []
@@ -85,6 +99,13 @@ struct RenameInPlaceTests {
     }
 
     // MARK: - Helpers
+
+    private func inWindow(_ stack: PopoverContentStack) -> (PopoverContentStack, NSWindow) {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 360, height: 600), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = stack
+        return (stack, window)
+    }
 
     private func renameField(in stack: PopoverContentStack) -> RenameField? {
         stack.arrangedSubviews.lazy.compactMap { ($0 as? FocusView)?.renameField }.first

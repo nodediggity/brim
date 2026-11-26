@@ -262,6 +262,10 @@ public final class LiveModel {
         }
         names.setName(name, for: key, at: nowMs)
         namesStore?.save(names)
+        // An edit open over the name ends, rather than saving a draft of the name it replaced.
+        if renaming == key {
+            renaming = nil
+        }
         refresh()
     }
 

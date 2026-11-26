@@ -103,7 +103,7 @@ final class ExactnessBadgeView: NSView {
     init(_ viewModel: ExactnessBadgeViewModel) {
         exactness = viewModel.exactness
         super.init(frame: .zero)
-        let label = NSTextField(labelWithString: viewModel.text.uppercased())
+        let label = NSTextField(labelWithString: viewModel.text)
         label.font = .systemFont(ofSize: 9, weight: .semibold)
         label.textColor = exactness == .exact ? .white : tint
         addPinned(label, insets: NSEdgeInsets(top: 1, left: 5, bottom: 1, right: 5))

@@ -16,7 +16,7 @@ final class FocusPresenterTests: XCTestCase {
 
         XCTAssertEqual(map(session).outlook, .turnsLeft(TurnsLeftCardViewModel(
             text: StyledText(text: "About 2 more turns at the current pace", bold: ["2 more turns"], italic: ["About"]),
-            badge: ExactnessBadgeViewModel(exactness: .estimated, text: "~ est.", toolTip: "Heuristic estimate.", accessibilityLabel: "Exactness: ~ est."),
+            badge: ExactnessBadgeViewModel(exactness: .estimated, text: "~ EST.", toolTip: "Heuristic estimate.", accessibilityLabel: "Exactness: ~ est."),
             toolTip: "Tokens left divided by the average growth per request after the first.",
             accessibilityLabel: "Estimate: about 2 more turns at the current pace")))
     }
@@ -64,6 +64,7 @@ final class FocusPresenterTests: XCTestCase {
 
         XCTAssertEqual(needed.text.text, "It needed 4,500 tokens; the window holds 8,192.")
         XCTAssertNil(needed.over)
+        XCTAssertEqual(try XCTUnwrap(overflowCard(map(session))?.advice?.text), "Earlier turns are 5% of the window. Try:")
     }
 
     func test_overflow_withoutANeededCountSaysSo() throws {

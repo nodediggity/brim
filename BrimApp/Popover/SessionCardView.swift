@@ -126,6 +126,12 @@ final class RenameField: NSTextField, NSTextFieldDelegate {
     func controlTextDidChange(_ notification: Notification) {
         onEdit(stringValue, currentEditor()?.selectedRange ?? NSRange(location: stringValue.utf16.count, length: 0))
     }
+
+    /// A moved caret or selection is reported too, so it is kept across a redraw.
+    @objc func textViewDidChangeSelection(_ notification: Notification) {
+        guard let editor = notification.object as? NSTextView else { return }
+        onEdit(editor.string, editor.selectedRange())
+    }
 }
 
 /// The `⋯` button that pops up the session's actions.
@@ -203,10 +209,14 @@ private final class FillView: NSView {
         let color = NSColor.number(viewModel.level)
         let amount: NSView
         switch viewModel.amount {
-        case let .percent(number):
-            let text = NSMutableAttributedString(
-                string: number, attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: 44, weight: .bold), .foregroundColor: color])
-            text.append(NSAttributedString(string: "%", attributes: [.font: NSFont.systemFont(ofSize: 20, weight: .bold), .foregroundColor: color]))
+        case let .percent(percent):
+            // The digits large and the sign, wherever the locale puts it, small.
+            let text = NSMutableAttributedString()
+            for character in percent {
+                let font: NSFont = character.isWholeNumber
+                    ? .monospacedDigitSystemFont(ofSize: 44, weight: .bold) : .systemFont(ofSize: 20, weight: .bold)
+                text.append(NSAttributedString(string: String(character), attributes: [.font: font, .foregroundColor: color]))
+            }
             amount = NSTextField(labelWithAttributedString: text)
         case let .unknown(text):
             let label = NSTextField(labelWithString: text)

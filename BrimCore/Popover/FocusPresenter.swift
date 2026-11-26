@@ -60,7 +60,8 @@ public enum FocusPresenter {
     }
 
     private static func advice(for session: Session, insights: SessionInsights, locale: Locale) -> OverflowCardViewModel.Advice? {
-        guard let total = insights.rows.last(where: { $0.total != nil })?.total, let size = session.contextSize, size > 0 else { return nil }
+        guard let total = insights.rows.last(where: { $0.total != nil })?.total, let size = session.overflow?.contextSize ?? session.contextSize,
+              size > 0 else { return nil }
         let earlier = max(0, total.count - (session.instructionsTokens ?? 0))
         let percent = Int((Double(earlier) / Double(size) * 100).rounded())
         return OverflowCardViewModel.Advice(

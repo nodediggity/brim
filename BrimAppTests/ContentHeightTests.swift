@@ -1,4 +1,5 @@
 @testable import BrimApp
+import BrimCore
 import CoreGraphics
 import Testing
 
@@ -13,24 +14,24 @@ struct ContentHeightTests {
         sut.fit(measured: 240, layout: .empty)
         #expect(sut.value == 240)
 
-        sut.fit(measured: 900, layout: .overview)
+        sut.fit(measured: 900, layout: .overview(chosenTile: nil))
         #expect(sut.value == 560)
     }
 
     @Test("An update to the same screen grows but never shrinks") func holdsWhileTheSame() {
         var sut = ContentHeight()
-        sut.fit(measured: 200, layout: .overview)
+        sut.fit(measured: 200, layout: .overview(chosenTile: nil))
 
-        sut.fit(measured: 320, layout: .overview)
+        sut.fit(measured: 320, layout: .overview(chosenTile: nil))
         #expect(sut.value == 320)
 
-        sut.fit(measured: 180, layout: .overview)
+        sut.fit(measured: 180, layout: .overview(chosenTile: nil))
         #expect(sut.value == 320)
     }
 
     @Test("A changed screen or Live form takes its height at once, smaller or not") func changedLayout() {
         var sut = ContentHeight()
-        sut.fit(measured: 400, layout: .overview)
+        sut.fit(measured: 400, layout: .overview(chosenTile: nil))
 
         sut.fit(measured: 180, layout: .session)
         #expect(sut.value == 180)
@@ -39,15 +40,24 @@ struct ContentHeightTests {
         #expect(sut.value == 90)
     }
 
+    @Test("Choosing another tile filter takes its height at once, as a changed form") func filter() {
+        var sut = ContentHeight()
+        sut.fit(measured: 500, layout: ContentHeight.Layout(.live(.overview(PopoverSamples.overview()), endedToday: nil)))
+
+        sut.fit(measured: 200, layout: ContentHeight.Layout(.live(.overview(PopoverSamples.overview(filter: .critical)), endedToday: nil)))
+
+        #expect(sut.value == 200)
+    }
+
     @Test("Reopening releases the held height") func release() {
         var sut = ContentHeight()
-        sut.fit(measured: 400, layout: .overview)
-        sut.fit(measured: 200, layout: .overview)
+        sut.fit(measured: 400, layout: .overview(chosenTile: nil))
+        sut.fit(measured: 200, layout: .overview(chosenTile: nil))
 
         sut.release(measured: 200)
         #expect(sut.value == 200)
 
-        sut.fit(measured: 150, layout: .overview)
+        sut.fit(measured: 150, layout: .overview(chosenTile: nil))
         #expect(sut.value == 200, "Expected the released height held again")
     }
 

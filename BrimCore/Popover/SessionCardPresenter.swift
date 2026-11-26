@@ -69,7 +69,7 @@ public enum SessionCardPresenter {
             spokenAmount = popoverLocalized("Context full", locale: locale)
         case let (_, fill?):
             let percent = percent(of: fill)
-            amount = .percent(percent)
+            amount = .percent(fill.formatted(.percent.precision(.fractionLength(0)).rounded(rule: .toNearestOrAwayFromZero).locale(locale)))
             spokenAmount = popoverLocalized("\(percent)% of context used", locale: locale)
         case (_, nil):
             amount = .unknown(TokenWording.missing)

@@ -13,14 +13,15 @@ struct ContentHeight {
     private var layout: Layout?
     private var limit = Self.maximum
 
-    /// The screen, and on Live its form.
+    /// The screen, and on Live its form and the chosen tile.
     enum Layout: Equatable {
-        case empty, overview, ended, session
+        case empty, ended, session
+        case overview(chosenTile: Int?)
 
         init(_ content: PopoverContentViewModel) {
             self = switch content {
             case .live(.empty, _): .empty
-            case .live(.overview, _): .overview
+            case let .live(.overview(overview), _): .overview(chosenTile: overview.tiles.firstIndex(where: \.isChosen))
             case .ended: .ended
             case .session: .session
             }

@@ -86,7 +86,7 @@ public struct AvatarViewModel: Equatable, Sendable {
 /// The big number and the counts beside it, one accessibility element.
 public struct FillViewModel: Equatable, Sendable {
     public enum Amount: Equatable, Sendable {
-        /// The whole percentage, shown with a `%` after it.
+        /// The whole percentage with its sign, as the locale writes it.
         case percent(String)
         /// Shown with a warning triangle.
         case full(String)
@@ -122,7 +122,7 @@ public struct FillViewModel: Equatable, Sendable {
 public struct ExactnessBadgeViewModel: Equatable, Sendable {
     /// None when there is no number; drawn like `estimated`.
     public let exactness: Event.Exactness?
-    /// Shown upper-cased.
+    /// Upper-cased for the locale.
     public let text: String
     public let toolTip: String
     public let accessibilityLabel: String

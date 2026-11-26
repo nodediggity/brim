@@ -65,15 +65,19 @@ final class SessionCardPresenterTests: XCTestCase {
     func test_fill_showsTheWholePercentTheCountsAndTheRoomLeft() {
         let fill = map(makeMeasuredSession()).fill
 
-        XCTAssertEqual(fill.amount, .percent("64"))
+        XCTAssertEqual(fill.amount, .percent("64%"))
         XCTAssertEqual(fill.level, .warning)
         XCTAssertEqual(fill.counts, "2,618 / 4,096 tokens")
         XCTAssertEqual(fill.countsEmphasis, "2,618")
         XCTAssertEqual(fill.badge, ExactnessBadgeViewModel(
-            exactness: .exact, text: "exact", toolTip: "Reported by the Foundation Models framework.", accessibilityLabel: "Exactness: exact"))
+            exactness: .exact, text: "EXACT", toolTip: "Reported by the Foundation Models framework.", accessibilityLabel: "Exactness: exact"))
         XCTAssertEqual(fill.tokensLeft, NumberViewModel(
             text: "1,478 tokens left", toolTip: "Exact: reported by the Foundation Models framework.", accessibilityLabel: "1,478 tokens left, exact"))
         XCTAssertEqual(fill.accessibilityLabel, "64% of context used, 2,618 of 4,096 tokens, exact, 1,478 tokens left")
+    }
+
+    func test_fill_writesThePercentAsTheLocaleDoes() {
+        XCTAssertEqual(map(makeMeasuredSession(), locale: Locale(identifier: "tr_TR")).fill.amount, .percent("%64"))
     }
 
     func test_fill_groupsTheCountsForTheLocale() {
@@ -88,11 +92,11 @@ final class SessionCardPresenterTests: XCTestCase {
         let estimated = map(makeMeasuredSession(exactness: .estimated)).fill
 
         XCTAssertEqual(counted.badge, ExactnessBadgeViewModel(
-            exactness: .counted, text: "counted", toolTip: "Measured with tokenCount(for:). May omit framework overhead.",
+            exactness: .counted, text: "COUNTED", toolTip: "Measured with tokenCount(for:). May omit framework overhead.",
             accessibilityLabel: "Exactness: counted"))
         XCTAssertEqual(counted.tokensLeft?.toolTip, "Counted: measured with tokenCount(for:). May omit framework overhead.")
         XCTAssertEqual(estimated.badge, ExactnessBadgeViewModel(
-            exactness: .estimated, text: "~ est.", toolTip: "Heuristic estimate.", accessibilityLabel: "Exactness: ~ est."))
+            exactness: .estimated, text: "~ EST.", toolTip: "Heuristic estimate.", accessibilityLabel: "Exactness: ~ est."))
         XCTAssertEqual(estimated.tokensLeft?.toolTip, "Estimated: a heuristic estimate.")
         XCTAssertEqual(estimated.tokensLeft?.accessibilityLabel, "1,478 tokens left, ~ est.")
     }
@@ -105,7 +109,7 @@ final class SessionCardPresenterTests: XCTestCase {
         XCTAssertEqual(fill.counts, "— / 4,096 tokens")
         XCTAssertEqual(fill.countsEmphasis, "—")
         XCTAssertEqual(fill.badge, ExactnessBadgeViewModel(
-            exactness: nil, text: "no data", toolTip: "No token count for this item.", accessibilityLabel: "Exactness: no data"))
+            exactness: nil, text: "NO DATA", toolTip: "No token count for this item.", accessibilityLabel: "Exactness: no data"))
         XCTAssertNil(fill.tokensLeft)
         XCTAssertEqual(fill.accessibilityLabel, "Context use unknown, unknown of 4,096 tokens, no data")
     }

@@ -88,6 +88,18 @@ final class LiveModelRenamingTests: XCTestCase {
         XCTAssertEqual(changes, 0)
     }
 
+    func test_renaming_endsWhenTheNameChangesUnderIt() {
+        let sut = makeSUT()
+        let key = start("s1", in: sut)
+        sut.rename(key, to: "Checkout")
+        sut.startRenaming(key)
+
+        sut.rename(key, to: "")
+
+        XCTAssertNil(sut.renamingSession)
+        XCTAssertNil(sut.name(for: key))
+    }
+
     func test_renaming_endsWhenTheScreenChanges() {
         let sut = makeSUT()
         let first = start("s1", in: sut)
