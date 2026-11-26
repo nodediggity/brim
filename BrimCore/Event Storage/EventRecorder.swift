@@ -40,11 +40,11 @@ public final class EventRecorder {
         unsaved.yield(event)
     }
 
-    public func restore(retentionDays: Int) async -> StoredEvents? {
+    public func restore() async -> StoredEvents? {
         guard !restoreStarted else { return nil }
         restoreStarted = true
         do {
-            let stored = try await history.restore(retentionDays: retentionDays)
+            let stored = try await history.restore()
             restored = (stored.events.count, stored.unreadable)
             return stored
         } catch {
@@ -53,14 +53,14 @@ public final class EventRecorder {
         }
     }
 
-    public func applyRetentionIfDue(days: Int) {
+    public func applyRetentionIfDue() {
         let date = now()
         guard date.timeIntervalSince(lastRetention) >= 86_400 else { return }
         lastRetention = date
         let (history, failed) = (history, failed)
         Task {
             do {
-                try await history.applyRetention(days: days)
+                try await history.applyRetention()
             } catch {
                 failed(error)
             }

@@ -41,7 +41,7 @@ final class Tracking {
     }
 
     func start() {
-        naming.load(since: Retention.cutoff(days: Retention.days, before: now()))
+        naming.load(since: Retention.cutoff(days: history.retention.days, before: now()))
         changed()
     }
 
@@ -52,7 +52,7 @@ final class Tracking {
     }
 
     func restore() async {
-        guard let stored = await recorder.restore(retentionDays: Retention.days) else { return }
+        guard let stored = await recorder.restore() else { return }
         stored.events.forEach(tracker.apply)
         changed()
     }
@@ -68,7 +68,7 @@ final class Tracking {
     func tick() {
         tracker.tick()
         changed()
-        recorder.applyRetentionIfDue(days: Retention.days)
+        recorder.applyRetentionIfDue()
     }
 
     func setPaused(_ paused: Bool) {

@@ -34,19 +34,19 @@ final class EventRecorderTests: XCTestCase {
         let stored = StoredEvents(events: [makeEvent(makeSessionStarted("s1"), timestamp: nowMs)], unreadable: 3)
         archive.restoreResult = .success(stored)
 
-        let restored = await sut.restore(retentionDays: 2)
+        let restored = await sut.restore()
 
         XCTAssertEqual(restored, stored)
         XCTAssertEqual(sut.restored.events, 1)
         XCTAssertEqual(sut.restored.unreadable, 3)
-        XCTAssertEqual(archive.messages, [.restore(retentionDays: 2)])
+        XCTAssertEqual(archive.messages, [.restore])
     }
 
     func test_restore_whenItFailsReportsTheFailureAndGivesNothing() async {
         let (sut, archive, failures, _) = makeSUT()
         archive.restoreResult = .failure(anyError())
 
-        let restored = await sut.restore(retentionDays: 7)
+        let restored = await sut.restore()
 
         XCTAssertNil(restored)
         XCTAssertEqual(failures.errors.map { $0 as? AnyError }, [anyError()])
@@ -58,28 +58,28 @@ final class EventRecorderTests: XCTestCase {
         let (sut, archive, _, _) = makeSUT()
         archive.restoreResult = .success(StoredEvents(events: [makeEvent(makeSessionStarted("s1"), timestamp: nowMs)]))
 
-        _ = await sut.restore(retentionDays: 7)
-        let second = await sut.restore(retentionDays: 7)
+        _ = await sut.restore()
+        let second = await sut.restore()
 
         XCTAssertNil(second)
-        XCTAssertEqual(archive.messages, [.restore(retentionDays: 7)])
+        XCTAssertEqual(archive.messages, [.restore])
     }
 
     func test_applyRetentionIfDue_appliesItOnceADayFromLaunch() async {
         let (sut, archive, _, time) = makeSUT()
 
         time.advance(by: .seconds(86_399))
-        sut.applyRetentionIfDue(days: 3)
+        sut.applyRetentionIfDue()
         time.advance(by: .seconds(1))
-        sut.applyRetentionIfDue(days: 3)
+        sut.applyRetentionIfDue()
         await assertEventually { archive.messages.count == 1 }
         time.advance(by: .seconds(86_399))
-        sut.applyRetentionIfDue(days: 3)
+        sut.applyRetentionIfDue()
         time.advance(by: .seconds(1))
-        sut.applyRetentionIfDue(days: 3)
+        sut.applyRetentionIfDue()
 
         await assertEventually { archive.messages.count == 2 }
-        XCTAssertEqual(archive.messages, [.applyRetention(days: 3), .applyRetention(days: 3)])
+        XCTAssertEqual(archive.messages, [.applyRetention, .applyRetention])
     }
 
     func test_applyRetentionIfDue_whenItFailsReportsTheFailure() async {
@@ -87,7 +87,7 @@ final class EventRecorderTests: XCTestCase {
         archive.retentionError = anyError()
 
         time.advance(by: .seconds(86_400))
-        sut.applyRetentionIfDue(days: 7)
+        sut.applyRetentionIfDue()
 
         await assertEventually { failures.errors.count == 1 }
         XCTAssertEqual(failures.errors.map { $0 as? AnyError }, [anyError()])
@@ -110,8 +110,8 @@ final class EventRecorderTests: XCTestCase {
     private final class ArchiveSpy: EventArchive {
         enum Message: Equatable {
             case save(Event)
-            case restore(retentionDays: Int)
-            case applyRetention(days: Int)
+            case restore
+            case applyRetention
         }
 
         private struct State {
@@ -123,6 +123,7 @@ final class EventRecorderTests: XCTestCase {
 
         private let state = Mutex(State())
         let storagePolicy = StoragePolicy()
+        let retention = Retention()
 
         var messages: [Message] { state.withLock { $0.messages } }
         var saveError: AnyError? {
@@ -147,16 +148,16 @@ final class EventRecorderTests: XCTestCase {
 
         func setCaptureText(_ captureText: Bool) -> Int { 0 }
 
-        func restore(retentionDays: Int) throws -> StoredEvents {
+        func restore() throws -> StoredEvents {
             try state.withLock {
-                $0.messages.append(.restore(retentionDays: retentionDays))
+                $0.messages.append(.restore)
                 return try $0.restoreResult.get()
             }
         }
 
-        func applyRetention(days: Int) throws {
+        func applyRetention() throws {
             try state.withLock {
-                $0.messages.append(.applyRetention(days: days))
+                $0.messages.append(.applyRetention)
                 if let error = $0.retentionError { throw error }
             }
         }

@@ -1,11 +1,15 @@
 import Foundation
 
-public enum Retention {
+public struct Retention: Sendable, Hashable {
     /// How long the history keeps events and session names.
-    public static let days = 7
-
+    public let days: Int
     /// What a launch gives back of the history.
-    public static let restoredDays = 1
+    public let restoredDays: Int
+
+    public init(days: Int = 7, restoredDays: Int = 1) {
+        self.days = days
+        self.restoredDays = restoredDays
+    }
 
     /// The timestamp `days` before `now`, keeping at least a day.
     public static func cutoff(days: Int, before now: Date) -> Double {

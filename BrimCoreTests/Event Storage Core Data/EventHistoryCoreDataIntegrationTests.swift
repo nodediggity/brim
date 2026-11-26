@@ -19,7 +19,7 @@ final class EventHistoryCoreDataIntegrationTests: XCTestCase {
         }
 
         let secondLaunch = EventHistory(store: try CoreDataEventStore(storeURL: url), now: { now })
-        let restored = try await secondLaunch.restore(retentionDays: Retention.days)
+        let restored = try await secondLaunch.restore()
 
         XCTAssertEqual(restored, StoredEvents(events: [todayWithoutText]))
         let kept = try CoreDataEventStore(storeURL: url).retrieve(since: 0)

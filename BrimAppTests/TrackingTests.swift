@@ -117,6 +117,22 @@ struct TrackingTests {
         #expect(glyphs.shown.map(\.style) == [.idle])
     }
 
+    @Test("Start keeps the names for as long as the history keeps events")
+    func startKeepsTheNamesAsTheHistorysRetention() {
+        let kept = Session.Key(pid: 1, session: "kept")
+        let dropped = Session.Key(pid: 1, session: "dropped")
+        let names = NamesStoreStub()
+        names.names.setName("Kept", for: kept, at: nowMs - 3 * dayMs)
+        names.names.setName("Dropped", for: dropped, at: nowMs - 3 * dayMs - 1)
+        let history = EventHistory(store: StoreSpy(), retention: Retention(days: 3), now: { Date(timeIntervalSince1970: nowMs / 1000) })
+        let sut = Tracking(menuBar: GlyphViewSpy(), history: history, names: names, now: { Date(timeIntervalSince1970: nowMs / 1000) }, storeFailed: { _ in })
+
+        sut.start()
+
+        #expect(sut.popover.name(for: kept) == "Kept")
+        #expect(sut.popover.name(for: dropped) == nil)
+    }
+
     @Test("A tick moves the time on, and applies retention once a day")
     func tickMovesTheTimeAndAppliesRetention() async {
         let (sut, store, glyphs, clock) = makeSUT()

@@ -6,10 +6,15 @@ public actor EventHistory {
     private let store: EventStore
     private let policy: Mutex<StoragePolicy>
     private let now: @Sendable () -> Date
+    public nonisolated let retention: Retention
 
-    public init(store: EventStore, policy: StoragePolicy = StoragePolicy(), now: @escaping @Sendable () -> Date = Date.init) {
+    public init(
+        store: EventStore, policy: StoragePolicy = StoragePolicy(), retention: Retention = Retention(),
+        now: @escaping @Sendable () -> Date = Date.init
+    ) {
         self.store = store
         self.policy = Mutex(policy)
+        self.retention = retention
         self.now = now
     }
 
@@ -31,20 +36,20 @@ public actor EventHistory {
         return captureText ? 0 : try store.removeCapturedText()
     }
 
-    /// Deletes the events older than `days`, by exact age; less than a day counts as one.
-    public func applyRetention(days: Int) throws {
-        try store.deleteEvents(before: Retention.cutoff(days: days, before: now()))
+    /// Deletes the events older than the retention's days, by exact age; less than a day counts as one.
+    public func applyRetention() throws {
+        try store.deleteEvents(before: Retention.cutoff(days: retention.days, before: now()))
     }
 
     /// Applies retention, removes stored text while capture is off (in case an earlier removal failed),
     /// then gives back the last day's events as the policy allows them now. Events the policy drops count as unreadable.
-    public func restore(retentionDays: Int) throws -> StoredEvents {
-        try applyRetention(days: retentionDays)
+    public func restore() throws -> StoredEvents {
+        try applyRetention()
         let policy = storagePolicy
         if !policy.captureText {
             _ = try store.removeCapturedText()
         }
-        let stored = try store.retrieve(since: Retention.cutoff(days: Retention.restoredDays, before: now()))
+        let stored = try store.retrieve(since: Retention.cutoff(days: retention.restoredDays, before: now()))
         let events = stored.events.compactMap(policy.storable)
         return StoredEvents(events: events, unreadable: stored.unreadable + stored.events.count - events.count)
     }
