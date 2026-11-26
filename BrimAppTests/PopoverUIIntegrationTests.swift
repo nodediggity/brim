@@ -201,6 +201,26 @@ struct PopoverUIIntegrationTests {
         #expect(popover.header.hostModel.stringValue == "macOS 27.1 model")
     }
 
+    @Test("Once closed and let go, the panel, its popover and the tracking are released")
+    func releasesEverythingOnceLetGo() throws {
+        weak var weakPanel: MenuBarPanelController?
+        weak var weakPopover: PopoverViewController?
+        weak var weakTracking: Tracking?
+        try autoreleasepool {
+            let (sut, popover, tracking, open, cleanup) = makeSUT()
+            try open()
+            tracking.apply(makeSessionStarted("s1"))
+            tracking.popover.select(try #require(tracking.popoverState.screen.sessions.first).key)
+            popover.content.onBack()
+            cleanup()
+            (weakPanel, weakPopover, weakTracking) = (sut, popover, tracking)
+        }
+
+        #expect(weakPanel == nil, "Expected the panel released")
+        #expect(weakPopover == nil, "Expected the popover released")
+        #expect(weakTracking == nil, "Expected the tracking released")
+    }
+
     // MARK: - Helpers
 
     private func makeSUT(dependencies: AppDependencies = AppDependencies()) -> (

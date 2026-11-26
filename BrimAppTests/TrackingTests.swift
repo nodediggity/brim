@@ -158,6 +158,26 @@ struct TrackingTests {
         #expect(sut.popover.renamingSession == nil, "Expected the edit ended once the log's session folded into the probe's")
     }
 
+    @Test("Once let go, the tracking is released, with its sources and simulator watch")
+    func releasedOnceLetGo() async {
+        weak var weakTracking: Tracking?
+        weak var weakSource: SourceSpy?
+        do {
+            let (sut, _, _, _) = makeSUT()
+            let source = SourceSpy()
+            let (updates, _) = AsyncStream<SimulatorMonitor.Update>.makeStream()
+            sut.start()
+            await sut.launch(makeSources: { [source] })
+            sut.watchSimulators(updates)
+            source.send(event(.sessionStarted(.init(session: "s1"))))
+            sut.tick()
+            _ = sut.popoverState
+            (weakTracking, weakSource) = (sut, source)
+        }
+
+        #expect(await eventually { weakTracking == nil && weakSource == nil })
+    }
+
     // MARK: - Helpers
 
     private let nowMs: Double = 1_800_000_000_000

@@ -14,6 +14,22 @@ import Testing
 @MainActor
 struct AppDelegateTests {
 
+    @Test("Once started, cleaned up and let go, the delegate, its panel and its tracking are released")
+    func releasedOnceLetGo() async {
+        weak var weakDelegate: AppDelegate?
+        weak var weakPanel: MenuBarPanelController?
+        weak var weakTracking: Tracking?
+        await {
+            let (sut, _, cleanup) = makeSUT()
+            sut.start()
+            await sut.launching?.value
+            cleanup()
+            (weakDelegate, weakPanel, weakTracking) = (sut, sut.panel, sut.tracking)
+        }()
+
+        #expect(await eventually { weakDelegate == nil && weakPanel == nil && weakTracking == nil })
+    }
+
     @Test("Configure status item wires the button action to the delegate")
     func configuresStatusItemAction() throws {
         let (sut, statusItem, cleanup) = makeSUT()
