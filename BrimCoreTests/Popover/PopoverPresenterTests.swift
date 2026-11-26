@@ -49,10 +49,11 @@ final class PopoverPresenterTests: XCTestCase {
         let (sut, views, model) = makeSUT()
         model.apply(makeEvent(makeSessionStarted("s1"), origin: Event.Origin(pid: 4242, process: "Notes"), timestamp: nowMs - 180_000))
         model.tick()
+        model.select(model.aggregator.sessionsByRecentActivity[0].key)
 
         sut.present(model)
 
-        guard case let .live(.focus(focus), _) = views.contents.last else { return XCTFail("Got \(String(describing: views.contents.last))") }
+        guard case let .session(_, focus) = views.contents.last else { return XCTFail("Got \(String(describing: views.contents.last))") }
         XCTAssertEqual(focus.session.header.title, "Session 1 · 7:57")
         XCTAssertEqual(focus.session.header.status, .text("3m ago"))
     }
@@ -61,10 +62,11 @@ final class PopoverPresenterTests: XCTestCase {
         let (sut, views, model) = makeSUT()
         model.apply(makeEvent(makeSessionStarted("s1"), timestamp: nowMs))
         model.rename(model.aggregator.sessionsByRecentActivity[0].key, to: "Checkout")
+        model.select(model.aggregator.sessionsByRecentActivity[0].key)
 
         sut.present(model)
 
-        guard case let .live(.focus(focus), _) = views.contents.last else { return XCTFail("Got \(String(describing: views.contents.last))") }
+        guard case let .session(_, focus) = views.contents.last else { return XCTFail("Got \(String(describing: views.contents.last))") }
         XCTAssertEqual(focus.session.header.title, "Checkout")
     }
 
@@ -75,7 +77,7 @@ final class PopoverPresenterTests: XCTestCase {
 
         sut.present(model)
 
-        guard case let .live(.focus(focus), _) = views.contents.last else { return XCTFail("Got \(String(describing: views.contents.last))") }
+        guard case let .session(_, focus) = views.contents.last else { return XCTFail("Got \(String(describing: views.contents.last))") }
         XCTAssertTrue(focus.session.header.isRenaming)
     }
 

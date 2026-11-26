@@ -59,7 +59,6 @@ final class PopoverContentStack: NSStackView, PopoverContentView {
     private func liveViews(_ live: PopoverContentViewModel.Live) -> [NSView] {
         switch live {
         case let .empty(cards): cards.map { EmptyStateCardViews.make($0, actions: emptyStateActions) }
-        case let .focus(focus): [focusView(focus)]
         case let .overview(overview): [list(tiles: overview.tiles, groups: overview.groups)]
         }
     }

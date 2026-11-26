@@ -1,7 +1,7 @@
 import Foundation
 
-/// Words the popover's content for a screen: the empty states' cards, the focus layout, or the listed sessions in their
-/// groups, with the ways back and the row that opens today's ended sessions.
+/// Words the popover's content for a screen: the empty states' cards, the listed sessions in their groups, or a session
+/// in the focus layout, with the ways back and the row that opens today's ended sessions.
 public enum PopoverContentPresenter {
     /// `groups` are every session's, in the order the lists keep.
     public static func map(screen: PopoverScreen, groups: [SimulatorGroup], context: PopoverContext) -> PopoverContentViewModel {
@@ -10,7 +10,6 @@ public enum PopoverContentPresenter {
         case let .live(live, endedToday):
             let content: PopoverContentViewModel.Live = switch live {
             case .empty: .empty(EmptyStatePresenter.map(host: context.host, simulators: context.simulators, locale: locale))
-            case let .focus(session): .focus(FocusPresenter.map(session: session, context: context))
             case let .overview(sessions): .overview(SessionListPresenter.overview(sessions: sessions, groups: groups, context: context))
             }
             return .live(content, endedToday: endedToday > 0 ? endedTodayRow(count: endedToday, locale: locale) : nil)

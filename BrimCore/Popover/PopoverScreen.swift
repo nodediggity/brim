@@ -4,10 +4,9 @@ public enum PopoverScreen: Equatable, Sendable {
     case ended([Session])
     case session(Session, back: Back)
 
-    /// The live screen's form, from the sessions shown now.
+    /// The live screen's form, from the sessions shown now: the list whenever there is one.
     public enum Live: Equatable, Sendable {
         case empty
-        case focus(Session)
         case overview([Session])
     }
 
@@ -35,12 +34,7 @@ public enum PopoverScreen: Equatable, Sendable {
             self = .ended(endedToday)
             return
         }
-        let live: Live = switch shown.count {
-        case 0: .empty
-        case 1: .focus(shown[0])
-        default: .overview(shown)
-        }
-        self = .live(live, endedToday: endedToday.count)
+        self = .live(shown.isEmpty ? .empty : .overview(shown), endedToday: endedToday.count)
     }
 }
 
@@ -48,7 +42,7 @@ extension PopoverScreen {
     /// Every session the screen shows.
     public var sessions: [Session] {
         switch self {
-        case let .live(.focus(session), _), let .session(session, _): [session]
+        case let .session(session, _): [session]
         case let .live(.overview(sessions), _), let .ended(sessions): sessions
         case .live(.empty, _): []
         }

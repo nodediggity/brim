@@ -330,8 +330,8 @@ public final class LiveModel {
 
     private func focusedSession(on screen: PopoverScreen) -> Session.Key? {
         switch screen {
-        case let .live(.focus(session), _), let .session(session, _): session.key
-        case .live(.empty, _), .live(.overview, _), .ended: nil
+        case let .session(session, _): session.key
+        case .live, .ended: nil
         }
     }
 

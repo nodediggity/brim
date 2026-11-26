@@ -4,28 +4,28 @@ import XCTest
 
 @MainActor
 final class LiveModelRenamingTests: XCTestCase {
-    func test_startRenaming_theSessionInFocusEditsItWhereItIs() {
+    func test_startRenaming_theShownSessionEditsItWhereItIs() {
         let sut = makeSUT()
         let key = start("s1", in: sut)
+        sut.select(key)
         var changes = 0
         sut.onChange = { changes += 1 }
 
         sut.startRenaming(key)
 
         XCTAssertEqual(sut.renamingSession, key)
-        XCTAssertNil(sut.selectedSession)
+        XCTAssertEqual(sut.selectedSession, key)
         XCTAssertEqual(changes, 1)
     }
 
     func test_startRenaming_aListedSessionOpensItAlreadyEditing() {
         let sut = makeSUT()
-        let first = start("s1", in: sut)
-        _ = start("s2", in: sut)
+        let only = start("s1", in: sut)
 
-        sut.startRenaming(first)
+        sut.startRenaming(only)
 
-        XCTAssertEqual(sut.selectedSession, first)
-        XCTAssertEqual(sut.renamingSession, first)
+        XCTAssertEqual(sut.selectedSession, only)
+        XCTAssertEqual(sut.renamingSession, only)
     }
 
     func test_startRenaming_aFoldedCopyEditsTheSessionItWasFoldedInto() {
@@ -95,25 +95,21 @@ final class LiveModelRenamingTests: XCTestCase {
 
         sut.startRenaming(first)
         sut.goBack()
-        XCTAssertNil(sut.renamingSession)
 
-        let focused = makeSUT()
-        let only = start("s1", in: focused)
-        focused.startRenaming(only)
-        focused.showEndedSessions()
-        XCTAssertNil(focused.renamingSession)
+        XCTAssertNil(sut.renamingSession)
     }
 
-    func test_renaming_endsOnceTheSessionIsNoLongerInFocus() {
+    func test_renaming_endsOnceTheSessionIsNoLongerShown() {
         let sut = makeSUT()
-        let key = start("s1", in: sut)
-        sut.startRenaming(key)
+        let first = start("s1", in: sut)
+        let second = start("s2", in: sut)
+        sut.startRenaming(first)
 
-        _ = start("s2", in: sut)
+        sut.select(second)
         XCTAssertNil(sut.renamingSession)
 
-        sut.select(key)
-        XCTAssertNil(sut.renamingSession, "Still editing once the session is shown alone again")
+        sut.select(first)
+        XCTAssertNil(sut.renamingSession, "Still editing once the session is shown again")
     }
 
     // MARK: - Helpers

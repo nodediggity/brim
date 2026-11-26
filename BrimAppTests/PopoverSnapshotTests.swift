@@ -3,8 +3,8 @@ import BrimCore
 import Cocoa
 import XCTest
 
-/// The whole popover with nothing to watch, listening on a simulator, focused on a session, and paused, so its parts are
-/// seen together.
+/// The whole popover with nothing to watch, listening on a simulator, listing sessions, showing one, and paused, so its
+/// parts are seen together.
 @MainActor
 final class PopoverSnapshotTests: XCTestCase {
     func test_nothingToWatch() {
@@ -18,13 +18,13 @@ final class PopoverSnapshotTests: XCTestCase {
     func test_paused() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC")!
-        let sut = popover(content: .live(.focus(PopoverSamples.focus(.tripPlanner, name: "Trip planner chat")), endedToday: nil), isPaused: true)
+        let sut = popover(content: .live(.overview(PopoverSamples.overview()), endedToday: nil), isPaused: true)
         sut.banner.display(PausedBannerPresenter.map(pausedAt: Date(timeIntervalSince1970: 29_940), locale: locale, calendar: calendar))
         assert(sut, named: "popover-paused")
     }
 
-    func test_focus() {
-        assert(popover(content: .live(.focus(PopoverSamples.focus(.tripPlanner, name: "Trip planner chat")), endedToday: nil), isPaused: false), named: "popover-focus")
+    func test_session() {
+        assert(popover(content: .session(back: "All sessions", session: PopoverSamples.focus(.tripPlanner, name: "Trip planner chat")), isPaused: false), named: "popover-session")
     }
 
     func test_overviewWithAFailingSource() {
@@ -37,7 +37,7 @@ final class PopoverSnapshotTests: XCTestCase {
     }
 
     func test_overflow() {
-        assert(popover(content: .live(.focus(PopoverSamples.focus(.overflowed)), endedToday: nil), isPaused: false), named: "popover-overflow")
+        assert(popover(content: .session(back: "All sessions", session: PopoverSamples.focus(.overflowed)), isPaused: false), named: "popover-overflow")
     }
 
     // MARK: - Helpers

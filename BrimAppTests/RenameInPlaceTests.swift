@@ -50,16 +50,16 @@ struct RenameInPlaceTests {
     @Test("What's typed survives the screen being redrawn, and goes once renaming ends") func draft() throws {
         let sut = PopoverContentStack()
         let renaming = PopoverSamples.focus(.tripPlanner, name: "Trip planner chat", renaming: true)
-        sut.display(.live(.focus(renaming), endedToday: nil))
+        sut.display(.session(back: "All sessions", session: renaming))
         let field = try #require(renameField(in: sut))
         field.stringValue = "Trip to Rome"
         field.controlTextDidChange(Notification(name: NSControl.textDidChangeNotification, object: field))
 
-        sut.display(.live(.focus(renaming), endedToday: nil))
+        sut.display(.session(back: "All sessions", session: renaming))
         #expect(renameField(in: sut)?.stringValue == "Trip to Rome")
 
-        sut.display(.live(.focus(PopoverSamples.focus(.tripPlanner, name: "Trip planner chat")), endedToday: nil))
-        sut.display(.live(.focus(renaming), endedToday: nil))
+        sut.display(.session(back: "All sessions", session: PopoverSamples.focus(.tripPlanner, name: "Trip planner chat")))
+        sut.display(.session(back: "All sessions", session: renaming))
         #expect(renameField(in: sut)?.stringValue == "Trip planner chat")
     }
 
@@ -70,13 +70,13 @@ struct RenameInPlaceTests {
         sut.onCommitRename = { committed.append($0) }
         sut.onCancelRename = { cancels += 1 }
         let renaming = PopoverSamples.focus(.tripPlanner, renaming: true)
-        sut.display(.live(.focus(renaming), endedToday: nil))
+        sut.display(.session(back: "All sessions", session: renaming))
         let field = try #require(renameField(in: sut))
         field.stringValue = "Checkout"
         field.controlTextDidChange(Notification(name: NSControl.textDidChangeNotification, object: field))
 
         field.onCommit(field.stringValue)
-        sut.display(.live(.focus(renaming), endedToday: nil))
+        sut.display(.session(back: "All sessions", session: renaming))
         try #require(renameField(in: sut)).onCancel()
 
         #expect(committed == ["Checkout"])

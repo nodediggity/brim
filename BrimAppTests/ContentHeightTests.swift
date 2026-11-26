@@ -32,7 +32,7 @@ struct ContentHeightTests {
         var sut = ContentHeight()
         sut.fit(measured: 400, layout: .overview)
 
-        sut.fit(measured: 180, layout: .focus)
+        sut.fit(measured: 180, layout: .session)
         #expect(sut.value == 180)
 
         sut.fit(measured: 90, layout: .ended)
@@ -56,7 +56,7 @@ struct ContentHeightTests {
 
         sut.release(measured: 500, limit: 300)
         #expect(sut.value == 300)
-        sut.fit(measured: 450, layout: .focus)
+        sut.fit(measured: 450, layout: .session)
         #expect(sut.value == 300)
 
         sut.release(measured: 500)

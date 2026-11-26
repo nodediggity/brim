@@ -8,12 +8,15 @@ final class PopoverContentPresenterTests: XCTestCase {
         XCTAssertEqual(sut, .live(.empty(EmptyStatePresenter.map(host: host, simulators: [], locale: locale)), endedToday: nil))
     }
 
-    func test_map_showsTheSessionInFocusAndTheEndedRow() {
+    func test_map_listsASingleShownSessionWithTheEndedRow() {
         let notes = makeSession("s1", process: "Notes")
+        let groups = [SimulatorGroup(udid: nil, apps: [AppGroup(processID: notes.key.processID, sessions: [notes])])]
 
-        let sut = map(.live(.focus(notes), endedToday: 1), numbers: [notes.key: 2])
+        let sut = map(.live(.overview([notes]), endedToday: 1), groups: groups, numbers: [notes.key: 2])
 
-        XCTAssertEqual(sut, .live(.focus(FocusPresenter.map(session: notes, context: context(numbers: [notes.key: 2]))), endedToday: EndedTodayRowViewModel(
+        XCTAssertEqual(sut, .live(
+            .overview(SessionListPresenter.overview(sessions: [notes], groups: groups, context: context(numbers: [notes.key: 2]))),
+            endedToday: EndedTodayRowViewModel(
             title: "Ended today", count: "1 session", accessibilityLabel: "Ended today, 1 session", accessibilityHint: "Lists today's ended sessions")))
     }
 

@@ -6,7 +6,6 @@ public enum PopoverContentViewModel: Equatable, Sendable {
 
     public enum Live: Equatable, Sendable {
         case empty([EmptyStateCard])
-        case focus(FocusViewModel)
         case overview(OverviewViewModel)
     }
 }

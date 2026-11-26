@@ -8,19 +8,19 @@ final class PopoverScreenTests: XCTestCase {
         XCTAssertEqual(sut, .live(.empty, endedToday: 0))
     }
 
-    func test_init_withOneShownSessionFocusesOnIt() {
+    func test_init_withOneShownSessionListsIt() {
         let aggregator = makeAggregator(started: ["s1"])
 
         let sut = makeScreen(aggregator)
 
-        XCTAssertEqual(sut, .live(.focus(session("s1", in: aggregator)), endedToday: 0))
+        XCTAssertEqual(sut, .live(.overview([session("s1", in: aggregator)]), endedToday: 0))
     }
 
-    func test_init_keepsAJustEndedSessionInFocusWhileItLingersWithoutCountingItAsEnded() {
+    func test_init_keepsAJustEndedSessionListedWhileItLingersWithoutCountingItAsEnded() {
         var aggregator = makeAggregator(started: ["s1"])
         _ = aggregator.apply(makeEvent(.sessionEnded(.init(session: "s1")), timestamp: nowMs - 1_000))
 
-        XCTAssertEqual(makeScreen(aggregator), .live(.focus(session("s1", in: aggregator)), endedToday: 0))
+        XCTAssertEqual(makeScreen(aggregator), .live(.overview([session("s1", in: aggregator)]), endedToday: 0))
         XCTAssertEqual(makeScreen(aggregator, showingEnded: true), .ended([]))
     }
 
@@ -49,7 +49,7 @@ final class PopoverScreenTests: XCTestCase {
 
         let sut = makeScreen(aggregator)
 
-        XCTAssertEqual(sut, .live(.focus(session("active", in: aggregator)), endedToday: 2))
+        XCTAssertEqual(sut, .live(.overview([session("active", in: aggregator)]), endedToday: 2))
     }
 
     func test_init_whileShowingEndedSessionsListsTodaysInRecentActivityOrder() {
@@ -76,7 +76,7 @@ final class PopoverScreenTests: XCTestCase {
         let aggregator = makeAggregator(started: ["s1"])
         let gone = Session.Key(processID: ProcessID(udid: nil, pid: 1), session: "gone")
 
-        XCTAssertEqual(makeScreen(aggregator, selected: gone), .live(.focus(session("s1", in: aggregator)), endedToday: 0))
+        XCTAssertEqual(makeScreen(aggregator, selected: gone), .live(.overview([session("s1", in: aggregator)]), endedToday: 0))
         XCTAssertEqual(makeScreen(aggregator, selected: gone, showingEnded: true), .ended([]))
     }
 
@@ -85,7 +85,6 @@ final class PopoverScreenTests: XCTestCase {
         let (s1, s2) = (session("s1", in: aggregator), session("s2", in: aggregator))
 
         XCTAssertEqual(PopoverScreen.live(.empty, endedToday: 1).sessions, [])
-        XCTAssertEqual(PopoverScreen.live(.focus(s1), endedToday: 0).sessions, [s1])
         XCTAssertEqual(PopoverScreen.live(.overview([s2, s1]), endedToday: 0).sessions, [s2, s1])
         XCTAssertEqual(PopoverScreen.ended([s1]).sessions, [s1])
         XCTAssertEqual(PopoverScreen.session(s2, back: .live).sessions, [s2])

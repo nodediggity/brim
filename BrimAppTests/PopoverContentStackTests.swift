@@ -51,15 +51,15 @@ struct PopoverContentStackTests {
         #expect(keys == [row.key])
     }
 
-    @Test("The session in focus shows its layout, whose actions menu names the session") func focus() throws {
+    @Test("The session screen shows its layout, whose actions menu names the session") func focus() throws {
         let sut = PopoverContentStack()
         var actions: [SessionMenuItem.Action] = []
         var keys: [Session.Key] = []
         sut.onSessionAction = { actions.append($0); keys.append($1) }
         let focus = PopoverSamples.focus(.tripPlanner, name: "Trip planner chat")
 
-        sut.display(.live(.focus(focus), endedToday: nil))
-        let view = try #require(sut.arrangedSubviews.first as? FocusView)
+        sut.display(.session(back: "All sessions", session: focus))
+        let view = try #require(sut.arrangedSubviews.lazy.compactMap { $0 as? FocusView }.first)
         view.onAction(.clearName)
 
         #expect(actions == [.clearName])

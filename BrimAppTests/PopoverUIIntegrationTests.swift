@@ -15,7 +15,7 @@ struct PopoverUIIntegrationTests {
         #expect(popover.content.arrangedSubviews.count == 1, "Expected the nothing to watch card")
         model.apply(makeSessionStarted("s1"))
 
-        #expect(focusedApp(in: popover) == "Notes")
+        #expect(listedApps(in: popover) == ["Notes"])
     }
 
     @Test("While closed the popover isn't presented; opening catches it up")
@@ -32,7 +32,7 @@ struct PopoverUIIntegrationTests {
         }
 
         try open()
-        #expect(focusedApp(in: popover) == "Notes")
+        #expect(listedApps(in: popover) == ["Notes"])
     }
 
     @Test("An open panel grows with its content, its top edge staying under the status item")
@@ -108,16 +108,17 @@ struct PopoverUIIntegrationTests {
         #expect(model.selectedSession == nil)
     }
 
-    @Test("Clear Name in the focused session's menu clears the name the user gave it")
+    @Test("Clear Name in the shown session's menu clears the name the user gave it")
     func clearName() throws {
         let (_, popover, model, open, cleanup) = makeSUT()
         defer { cleanup() }
         model.apply(makeSessionStarted("s1"))
         let key = try #require(model.aggregator.sessionsByRecentActivity.first?.key)
         model.rename(key, to: "Checkout")
+        model.select(key)
         try open()
 
-        let focus = try #require(popover.content.arrangedSubviews.first as? FocusView)
+        let focus = try #require(focusView(in: popover))
         let menu = try #require(descendants(of: focus).compactMap { $0 as? SessionActionsButton }.first).actionsMenu()
         menu.performActionForItem(at: try #require(menu.items.firstIndex { $0.title == "Clear Name" }))
 
@@ -150,9 +151,9 @@ struct PopoverUIIntegrationTests {
         let (sut, popover, model, open, cleanup) = makeSUT()
         defer { cleanup() }
         model.apply(makeSessionStarted("s1"))
+        model.select(try #require(model.aggregator.sessionsByRecentActivity.first).key)
         try open()
-        let focus = try #require(popover.content.arrangedSubviews.first as? FocusView)
-        focus.onAction(.rename)
+        try #require(focusView(in: popover)).onAction(.rename)
 
         let editor = try #require(sut.panel.firstResponder as? NSTextView)
         editor.insertText("Draft", replacementRange: NSRange(location: 0, length: 0))
@@ -161,7 +162,7 @@ struct PopoverUIIntegrationTests {
         #expect(sut.isShown)
         #expect(model.renamingSession == nil)
         #expect(model.name(for: try #require(model.aggregator.sessionsByRecentActivity.first).key) == nil)
-        #expect(popover.content.arrangedSubviews.first is FocusView)
+        #expect(focusView(in: popover) != nil)
         #expect(renameField(in: popover) == nil)
     }
 
@@ -221,10 +222,14 @@ struct PopoverUIIntegrationTests {
         popover.content.arrangedSubviews.lazy.compactMap { ($0 as? FocusView)?.renameField }.first
     }
 
-    /// The app name in the focus layout's card.
-    private func focusedApp(in popover: PopoverViewController) -> String? {
-        guard case let .live(.focus(focus), _) = popover.content.shown, popover.content.arrangedSubviews.first is FocusView else { return nil }
-        return focus.session.header.appName
+    /// The app names of the listed sessions' cards.
+    private func listedApps(in popover: PopoverViewController) -> [String] {
+        guard case let .live(.overview(overview), _) = popover.content.shown, popover.content.arrangedSubviews.first is SessionListView else { return [] }
+        return overview.groups.flatMap(\.apps).map(\.appName)
+    }
+
+    private func focusView(in popover: PopoverViewController) -> FocusView? {
+        popover.content.arrangedSubviews.lazy.compactMap { $0 as? FocusView }.first
     }
 }
 
