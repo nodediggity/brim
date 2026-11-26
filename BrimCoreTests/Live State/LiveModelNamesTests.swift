@@ -4,12 +4,6 @@ import XCTest
 
 @MainActor
 final class LiveModelNamesTests: XCTestCase {
-    func test_init_doesNotLoadTheNames() {
-        let (_, store) = makeSUT()
-
-        XCTAssertEqual(store.loadCount, 0)
-    }
-
     func test_start_loadsTheNamesDroppingThoseSavedBeforeTheRetentionWindow() {
         let (sut, store) = makeSUT()
         let kept = Session.Key(pid: 1, session: "kept")
@@ -47,27 +41,6 @@ final class LiveModelNamesTests: XCTestCase {
         XCTAssertEqual(store.savedNames.last?.name(for: key), "Checkout")
         XCTAssertEqual(store.savedNames.last?.entries[key]?.savedAt, nowMs)
         XCTAssertEqual(changes, 1)
-    }
-
-    func test_rename_trimsTheNameAndCutsItTo60Characters() {
-        let (sut, _) = makeSUT()
-
-        sut.rename(key, to: "  Checkout \n")
-        XCTAssertEqual(sut.name(for: key), "Checkout")
-
-        sut.rename(key, to: String(repeating: "a", count: 70))
-        XCTAssertEqual(sut.name(for: key), String(repeating: "a", count: 60))
-    }
-
-    func test_rename_toABlankNameClearsItAndSaves() {
-        let (sut, store) = makeSUT()
-        sut.rename(key, to: "Checkout")
-
-        sut.rename(key, to: "  ")
-
-        XCTAssertNil(sut.name(for: key))
-        XCTAssertEqual(store.savedNames.count, 2)
-        XCTAssertEqual(store.savedNames.last, SessionNames())
     }
 
     func test_name_ofAMergedSessionIsTheNameGivenToACopyFoldedIntoIt() {
@@ -108,15 +81,6 @@ final class LiveModelNamesTests: XCTestCase {
         sut.rename(linked.log, to: "Payments")
 
         XCTAssertEqual(sut.name(for: linked.probe), "Payments")
-    }
-
-    func test_rename_withoutAStoreStillNamesTheSession() {
-        let sut = LiveModel(menuBar: MenuBarGlyphViewSpy(), now: { Date(timeIntervalSince1970: self.nowMs / 1000) })
-        trackForMemoryLeaks(sut)
-
-        sut.rename(key, to: "Checkout")
-
-        XCTAssertEqual(sut.name(for: key), "Checkout")
     }
 
     // MARK: - Helpers

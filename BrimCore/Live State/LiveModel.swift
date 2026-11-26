@@ -30,7 +30,7 @@ public final class LiveModel {
 
     private let menuBar: MenuBarPresenter
     private let history: EventHistory?
-    private let namesStore: (any SessionNamesStore)?
+    private let naming: SessionNaming
     private let storeFailed: @MainActor (any Error) -> Void
     /// Events waiting to be saved, in arrival order, and the task saving them one at a time.
     private let unsaved: AsyncStream<Event>.Continuation
@@ -43,8 +43,6 @@ public final class LiveModel {
     private let calendar: Calendar
     /// The model's time in milliseconds since 1970.
     private var nowMs: Double
-    /// The names the user gave sessions.
-    private var names = SessionNames()
     private var started = false
     private var restoreStarted = false
     private var simulatorWatch: Task<Void, Never>?
@@ -61,7 +59,7 @@ public final class LiveModel {
     ) {
         self.menuBar = MenuBarPresenter(view: menuBar)
         self.history = history
-        namesStore = names
+        naming = SessionNaming(store: names)
         self.storeFailed = storeFailed
         let (events, unsaved) = AsyncStream<Event>.makeStream()
         self.unsaved = unsaved
@@ -92,10 +90,7 @@ public final class LiveModel {
     public func start() {
         guard !started else { return }
         started = true
-        if let namesStore {
-            names = namesStore.load()
-            names.prune(before: Retention.cutoff(days: retentionDays, before: now()))
-        }
+        naming.load(since: Retention.cutoff(days: retentionDays, before: now()))
         refresh()
     }
 
@@ -206,18 +201,14 @@ public final class LiveModel {
 
     /// The name the user gave the session, or a copy of it folded into it.
     public func name(for key: Session.Key) -> String? {
-        names.name(for: key, mergedKeys: aggregator.mergedKeys(into: key))
+        naming.name(for: key, mergedKeys: aggregator.mergedKeys(into: key))
     }
 
     /// Names the session, trimmed and cut to the longest kept, replacing any name given to a copy folded into it; a
     /// blank name clears it. Saves the names.
     public func rename(_ key: Session.Key, to name: String) {
         let key = aggregator.session(key)?.key ?? key
-        for merged in aggregator.mergedKeys(into: key) {
-            names.setName("", for: merged, at: nowMs)
-        }
-        names.setName(name, for: key, at: nowMs)
-        namesStore?.save(names)
+        naming.rename(key, mergedKeys: aggregator.mergedKeys(into: key), to: name, at: nowMs)
         // An edit open over the name ends, rather than saving a draft of the name it replaced.
         if renamingSession == key {
             renamingSession = nil
