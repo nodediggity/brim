@@ -13,7 +13,7 @@ public final class MenuBarPresenter {
 
     public func present(sessions: [Session], isPaused: Bool, sourceHealth: [Event.SourceKind: SourceHealth]) {
         let glyph = Self.map(
-            sessions: sessions, budget: .default, isPaused: isPaused, sourceProblem: sourceHealth.values.contains(where: Self.isProblem),
+            sessions: sessions, budget: .default, isPaused: isPaused, sourceProblem: sourceHealth.values.contains(where: \.needsAttention),
             locale: locale)
         guard glyph != shown else { return }
         shown = glyph
@@ -32,13 +32,6 @@ public final class MenuBarPresenter {
             sourceProblem: sourceProblem,
             accessibilityLabel: accessibilityLabel(
                 describing: readings, moreSessions: moreSessions, isPaused: isPaused, sourceProblem: sourceProblem, locale: locale))
-    }
-
-    private static func isProblem(_ health: SourceHealth) -> Bool {
-        switch health {
-        case .reconnecting, .degraded, .failed: true
-        case .idle, .running, .finished: false
-        }
     }
 
     private nonisolated static func style(of rows: [MenuBarGlyph.Row], isPaused: Bool) -> MenuBarGlyph.Style {

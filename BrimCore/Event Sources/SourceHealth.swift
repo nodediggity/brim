@@ -26,4 +26,12 @@ public enum SourceHealth: Sendable, Hashable {
     case finished
     /// Gave up.
     case failed(Problem)
+
+    /// Reconnecting counts, though it has no problem to describe.
+    public var needsAttention: Bool {
+        switch self {
+        case .reconnecting, .degraded, .failed: true
+        case .idle, .running, .finished: false
+        }
+    }
 }
