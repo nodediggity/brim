@@ -10,16 +10,16 @@ final class Tracking {
     private let recorder: EventRecorder
     private lazy var simulators = SimulatorList { [weak self] in self?.changed() }
     private lazy var intake = EventIntake(
-        policy: policy, now: now, apply: { [weak self] in self?.apply($0) },
+        policy: { [history] in history.storagePolicy }, now: now, apply: { [weak self] in self?.apply($0) },
         record: { [weak recorder] in recorder?.save($0) }, healthChanged: { [weak self] in self?.changed() })
     private let naming: SessionNaming
     private let menuBar: MenuBarPresenter
     private let now: () -> Date
     private let calendar: Calendar
-    private let policy: StoragePolicy
+    private let history: any EventArchive
 
     init(
-        menuBar: any MenuBarGlyphView, history: any EventArchive, names: any SessionNamesStore, policy: StoragePolicy = StoragePolicy(),
+        menuBar: any MenuBarGlyphView, history: any EventArchive, names: any SessionNamesStore,
         budget: ContextBudget = .default, now: @escaping () -> Date = Date.init, calendar: Calendar = .current,
         storeFailed: @escaping @MainActor (any Error) -> Void
     ) {
@@ -27,7 +27,7 @@ final class Tracking {
         recorder = EventRecorder(history: history, now: now, failed: storeFailed)
         naming = SessionNaming(store: names)
         self.menuBar = MenuBarPresenter(view: menuBar, budget: budget)
-        self.policy = policy
+        self.history = history
         self.now = now
         self.calendar = calendar
     }

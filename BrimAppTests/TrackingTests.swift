@@ -31,6 +31,21 @@ struct TrackingTests {
         #expect(await eventually { sut.popoverState.sessions.screen.sessions.first?.requests.first?.text?.prompt == "Hi" })
     }
 
+    @Test("Once the history captures text, later events are shown and stored with it")
+    func followsTheHistorysCaptureSwitch() async throws {
+        let store = StoreSpy()
+        let history = EventHistory(store: store, now: { Date(timeIntervalSince1970: nowMs / 1000) })
+        let sut = Tracking(menuBar: GlyphViewSpy(), history: history, names: NamesStoreStub(), storeFailed: { _ in })
+        let source = SourceSpy()
+        sut.consume(source)
+
+        try await history.setCaptureText(true)
+        source.send(event(.requestCompleted(.init(session: "s1", request: "r1", text: .init(prompt: "Hi")))))
+
+        #expect(await eventually { sut.popoverState.sessions.screen.sessions.first?.requests.first?.text?.prompt == "Hi" })
+        #expect(await eventually { store.inserted.map(\.payload) == [.requestCompleted(.init(session: "s1", request: "r1", text: .init(prompt: "Hi")))] })
+    }
+
     @Test("While paused, a source's events are dropped and the menu bar shows the pause")
     func pauseDropsEvents() async throws {
         let (sut, store, glyphs, _) = makeSUT()
@@ -193,7 +208,7 @@ struct TrackingTests {
         let store = StoreSpy()
         let glyphs = GlyphViewSpy()
         let sut = Tracking(
-            menuBar: glyphs, history: EventHistory(store: store, now: { clock.now }), names: names, policy: policy, now: { clock.now }, storeFailed: { _ in })
+            menuBar: glyphs, history: EventHistory(store: store, policy: policy, now: { clock.now }), names: names, now: { clock.now }, storeFailed: { _ in })
         return (sut, store, glyphs, clock)
     }
 

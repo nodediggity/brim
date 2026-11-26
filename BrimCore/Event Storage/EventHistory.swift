@@ -1,20 +1,25 @@
 import Foundation
+import Synchronization
 
 /// Decides what of the live events is kept between launches, and what is given back.
 public actor EventHistory {
     private let store: EventStore
-    private var policy: StoragePolicy
+    private let policy: Mutex<StoragePolicy>
     private let now: @Sendable () -> Date
 
     public init(store: EventStore, policy: StoragePolicy = StoragePolicy(), now: @escaping @Sendable () -> Date = Date.init) {
         self.store = store
-        self.policy = policy
+        self.policy = Mutex(policy)
         self.now = now
+    }
+
+    public nonisolated var storagePolicy: StoragePolicy {
+        policy.withLock { $0 }
     }
 
     /// Stores the event as the policy allows it.
     public func save(_ event: Event) throws {
-        guard let storable = policy.storable(event) else { return }
+        guard let storable = storagePolicy.storable(event) else { return }
         try store.insert([storable])
     }
 
@@ -22,7 +27,7 @@ public actor EventHistory {
     /// after any save already made and before any later one, and returns how many events had text.
     @discardableResult
     public func setCaptureText(_ captureText: Bool) throws -> Int {
-        policy = StoragePolicy(captureText: captureText)
+        policy.withLock { $0 = StoragePolicy(captureText: captureText) }
         return captureText ? 0 : try store.removeCapturedText()
     }
 
@@ -35,6 +40,7 @@ public actor EventHistory {
     /// then gives back the last day's events as the policy allows them now. Events the policy drops count as unreadable.
     public func restore(retentionDays: Int) throws -> StoredEvents {
         try applyRetention(days: retentionDays)
+        let policy = storagePolicy
         if !policy.captureText {
             _ = try store.removeCapturedText()
         }

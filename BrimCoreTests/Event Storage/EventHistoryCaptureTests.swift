@@ -3,6 +3,15 @@ import BrimCore
 
 @MainActor
 final class EventHistoryCaptureTests: XCTestCase {
+    func test_storagePolicy_isTheOneGivenUntilCaptureIsSwitched() async throws {
+        let (sut, _) = makeEventHistory(policy: StoragePolicy(captureText: true))
+        XCTAssertEqual(sut.storagePolicy, StoragePolicy(captureText: true))
+
+        try await sut.setCaptureText(false)
+
+        XCTAssertEqual(sut.storagePolicy, StoragePolicy(captureText: false))
+    }
+
     func test_setCaptureTextOff_removesStoredTextAfterEarlierSavesAndLeavesItOutOfLaterOnes() async throws {
         let (sut, store) = makeEventHistory(policy: StoragePolicy(captureText: true))
         let withText = requestWithText()

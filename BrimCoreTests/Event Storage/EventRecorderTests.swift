@@ -122,6 +122,7 @@ final class EventRecorderTests: XCTestCase {
         }
 
         private let state = Mutex(State())
+        let storagePolicy = StoragePolicy()
 
         var messages: [Message] { state.withLock { $0.messages } }
         var saveError: AnyError? {
@@ -143,6 +144,8 @@ final class EventRecorderTests: XCTestCase {
                 if let error = $0.saveError { throw error }
             }
         }
+
+        func setCaptureText(_ captureText: Bool) -> Int { 0 }
 
         func restore(retentionDays: Int) throws -> StoredEvents {
             try state.withLock {

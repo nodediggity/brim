@@ -19,25 +19,40 @@ final class EventIntakeTests: XCTestCase {
         XCTAssertNotNil(weakSource, "Expected the intake to keep the source it consumes")
     }
 
-    func test_consume_appliesEachEventAsThePolicyAllowsAndRecordsItAsItArrived() async {
+    func test_consume_appliesAndRecordsEachEventAsThePolicyAllows() async {
         let (sut, output, _) = makeSUT()
         let source = EventSourceSpy()
         sut.consume(source)
 
         source.send(requestWithText())
 
-        await assertEventually { output.recorded == [requestWithText()] }
+        await assertEventually { output.recorded == [requestWithoutText()] }
         XCTAssertEqual(output.applied, [requestWithoutText()])
     }
 
     func test_consume_appliesTheEventsAsTheGivenPolicyAllows() async {
-        let (sut, output, _) = makeSUT(policy: StoragePolicy(captureText: true))
+        let (sut, output, _) = makeSUT(policy: { StoragePolicy(captureText: true) })
         let source = EventSourceSpy()
         sut.consume(source)
 
         source.send(requestWithText())
 
         await assertEventually { output.applied == [requestWithText()] }
+    }
+
+    func test_consume_readsThePolicyAsEachEventArrives() async {
+        let policy = PolicyStub()
+        let (sut, output, _) = makeSUT(policy: policy.current)
+        let source = EventSourceSpy()
+        sut.consume(source)
+
+        source.send(requestWithText())
+        await assertEventually { output.recorded == [requestWithoutText()] }
+        policy.captureText = true
+        source.send(requestWithText())
+
+        await assertEventually { output.recorded == [requestWithoutText(), requestWithText()] }
+        XCTAssertEqual(output.applied, [requestWithoutText(), requestWithText()])
     }
 
     func test_consume_dropsTheEventsThePolicyDrops() async {
@@ -143,7 +158,14 @@ final class EventIntakeTests: XCTestCase {
 
     private let nowMs: Double = 1_800_000_000_000
 
-    private func makeSUT(policy: StoragePolicy = StoragePolicy(), file: StaticString = #filePath, line: UInt = #line) -> (sut: EventIntake, output: OutputSpy, time: TimeSpy) {
+    @MainActor
+    private final class PolicyStub {
+        var captureText = false
+
+        func current() -> StoragePolicy { StoragePolicy(captureText: captureText) }
+    }
+
+    private func makeSUT(policy: @escaping @MainActor () -> StoragePolicy = { StoragePolicy() }, file: StaticString = #filePath, line: UInt = #line) -> (sut: EventIntake, output: OutputSpy, time: TimeSpy) {
         let time = TimeSpy(now: Date(timeIntervalSince1970: nowMs / 1000))
         let output = OutputSpy()
         let sut = EventIntake(

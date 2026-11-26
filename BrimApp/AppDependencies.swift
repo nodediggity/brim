@@ -4,7 +4,6 @@ import BrimCore
 nonisolated struct AppDependencies {
     var history: any EventArchive = NullEventArchive()
     var sessionNames: any SessionNamesStore = NullSessionNamesStore()
-    var storagePolicy = StoragePolicy()
     var budget = ContextBudget.default
     var storeFailed: @MainActor (any Error) -> Void = { _ in }
     /// Makes the sources once, after the restore.

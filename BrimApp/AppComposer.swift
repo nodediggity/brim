@@ -10,11 +10,9 @@ enum AppComposer {
             logger.error("Event store failed: \(String(describing: error), privacy: .public)")
         }
         let monitor = SimulatorMonitor(list: SimulatorMonitor.automatic { try await runner.output($0, $1, timeout: .seconds(10)) })
-        let policy = StoragePolicy()
         return AppDependencies(
-            history: makeHistory(at: eventStoreURL(environment: environment), policy: policy, storeFailed: storeFailed),
+            history: makeHistory(at: eventStoreURL(environment: environment), storeFailed: storeFailed),
             sessionNames: UserDefaultsSessionNamesStore(),
-            storagePolicy: policy,
             storeFailed: storeFailed,
             makeSources: sourcesFactory(
                 environment: environment, runner: runner, monitor: monitor, readHostContextSize: { await readHostContextSize() }),
@@ -27,7 +25,7 @@ enum AppComposer {
     static func tracking(statusItem: NSStatusItem, dependencies: AppDependencies) -> Tracking {
         Tracking(
             menuBar: StatusItemGlyphView(statusItem: statusItem), history: dependencies.history, names: dependencies.sessionNames,
-            policy: dependencies.storagePolicy, budget: dependencies.budget, storeFailed: dependencies.storeFailed)
+            budget: dependencies.budget, storeFailed: dependencies.storeFailed)
     }
 
     /// `SIGNAL_EVENTS_DIR` moves the store for development and test runs. A relative path is taken from the home
@@ -38,9 +36,9 @@ enum AppComposer {
         return directory.appending(path: "events.sqlite")
     }
 
-    private static func makeHistory(at storeURL: URL, policy: StoragePolicy, storeFailed: @MainActor (any Error) -> Void) -> any EventArchive {
+    private static func makeHistory(at storeURL: URL, storeFailed: @MainActor (any Error) -> Void) -> any EventArchive {
         do {
-            return EventHistory(store: try CoreDataEventStore(storeURL: storeURL), policy: policy)
+            return EventHistory(store: try CoreDataEventStore(storeURL: storeURL))
         } catch {
             storeFailed(error)
             return NullEventArchive()

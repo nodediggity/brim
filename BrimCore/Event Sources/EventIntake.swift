@@ -10,13 +10,12 @@ public final class EventIntake {
     private let apply: @MainActor (Event) -> Void
     private let record: @MainActor (Event) -> Void
     private let healthChanged: @MainActor () -> Void
-    private let policy: StoragePolicy
+    private let policy: @MainActor () -> StoragePolicy
     /// Nothing else holds the sources.
     private var consumed: [(source: any EventSource, tasks: [Task<Void, Never>])] = []
 
-    /// `record` gets each event as it arrived, since the history applies the policy itself.
     public init(
-        policy: StoragePolicy = StoragePolicy(), now: @escaping () -> Date = Date.init, apply: @escaping @MainActor (Event) -> Void,
+        policy: @escaping @MainActor () -> StoragePolicy = { StoragePolicy() }, now: @escaping () -> Date = Date.init, apply: @escaping @MainActor (Event) -> Void,
         record: @escaping @MainActor (Event) -> Void, healthChanged: @escaping @MainActor () -> Void
     ) {
         self.policy = policy
@@ -60,9 +59,9 @@ public final class EventIntake {
     }
 
     private func receive(_ event: Event) {
-        guard !isPaused, let storable = policy.storable(event) else { return }
+        guard !isPaused, let storable = policy().storable(event) else { return }
         latency.add(now().millisecondsSince1970 - event.timestamp)
         apply(storable)
-        record(event)
+        record(storable)
     }
 }
