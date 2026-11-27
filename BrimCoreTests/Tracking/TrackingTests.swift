@@ -1,0 +1,282 @@
+import BrimCore
+import Foundation
+import Synchronization
+import XCTest
+
+@MainActor
+final class TrackingTests: XCTestCase {
+    func test_consume_bringsASourcesEventsToTheSessionsTheHistoryAndTheMenuBar() async {
+        let (sut, store, glyphs, _, _) = makeSUT()
+        let source = EventSourceSpy(kind: .log)
+        sut.consume(source)
+
+        source.send(event(makeSessionStarted("s1")))
+
+        await assertEventually { !store.insertedEvents.isEmpty }
+        XCTAssertEqual(sut.popoverState.sessions.screen.sessions.map(\.key.session), ["s1"])
+        XCTAssertEqual(glyphs.glyphs.last?.style, .ok)
+        XCTAssertEqual(sut.popoverState.latency.count, 1)
+    }
+
+    func test_consume_showsTheEventsAsTheHistorysPolicyAllows() async {
+        let (sut, _, _, _, _) = makeSUT(policy: StoragePolicy(captureText: true))
+        let source = EventSourceSpy(kind: .log)
+        sut.consume(source)
+
+        source.send(event(makeRequestCompleted("s1", "r1", text: .init(prompt: "Hi"))))
+
+        await assertEventually { sut.popoverState.sessions.screen.sessions.first?.requests.first?.text?.prompt == "Hi" }
+    }
+
+    func test_consume_showsAndStoresTextOnceTheHistoryCapturesIt() async throws {
+        let (sut, store, _, _, history) = makeSUT()
+        let source = EventSourceSpy(kind: .log)
+        sut.consume(source)
+
+        try await history.setCaptureText(true)
+        source.send(event(makeRequestCompleted("s1", "r1", text: .init(prompt: "Hi"))))
+
+        await assertEventually { sut.popoverState.sessions.screen.sessions.first?.requests.first?.text?.prompt == "Hi" }
+        await assertEventually { store.insertedEvents.map(\.payload) == [makeRequestCompleted("s1", "r1", text: .init(prompt: "Hi"))] }
+    }
+
+    func test_setPaused_dropsASourcesEventsAndShowsThePauseInTheMenuBar() async throws {
+        let (sut, store, glyphs, _, _) = makeSUT()
+        let source = EventSourceSpy(kind: .log)
+        sut.consume(source)
+
+        sut.setPaused(true)
+        source.send(event(makeSessionStarted("s1")))
+        try await Task.sleep(for: .milliseconds(50))
+
+        XCTAssertTrue(sut.popoverState.sessions.screen.sessions.isEmpty)
+        XCTAssertTrue(store.insertedEvents.isEmpty)
+        XCTAssertEqual(glyphs.glyphs.last?.style, .paused)
+    }
+
+    func test_togglePause_pausesThenResumes() {
+        let (sut, _, _, _, _) = makeSUT()
+
+        sut.togglePause()
+        XCTAssertNotNil(sut.popoverState.pausedAt)
+        sut.togglePause()
+
+        XCTAssertNil(sut.popoverState.pausedAt)
+    }
+
+    func test_consume_marksASourcesProblemInTheMenuBarAndThePopoversState() async {
+        let (sut, _, glyphs, _, _) = makeSUT()
+        let source = EventSourceSpy(kind: .log)
+        sut.consume(source)
+
+        source.send(.reconnecting(attempt: 1))
+
+        await assertEventually { glyphs.glyphs.last?.sourceProblem == true }
+        XCTAssertEqual(sut.popoverState.sourceHealth, [.log: .reconnecting(attempt: 1)])
+    }
+
+    func test_restore_appliesTheStoredEventsWithoutSavingThemAgainAndKeepsTheirCounts() async {
+        let (sut, store, glyphs, _, _) = makeSUT()
+        store.stub { $0.retrieval = .success(StoredEvents(events: [self.event(makeSessionStarted("s1"))], unreadable: 2)) }
+
+        await sut.restore()
+
+        XCTAssertEqual(sut.popoverState.sessions.screen.sessions.map(\.key.session), ["s1"])
+        XCTAssertEqual(sut.restored.events, 1)
+        XCTAssertEqual(sut.restored.unreadable, 2)
+        XCTAssertEqual(glyphs.glyphs.last?.style, .ok)
+        XCTAssertEqual(deletions(in: store), [nowMs - 7 * dayMs], "Expected seven days kept")
+        XCTAssertTrue(store.insertedEvents.isEmpty)
+    }
+
+    func test_launch_restoresTheHistoryThenConsumesTheSourcesItMakes() async {
+        let (sut, store, _, _, _) = makeSUT()
+        store.stub { $0.retrieval = .success(StoredEvents(events: [self.event(makeSessionStarted("restored"))])) }
+        let source = EventSourceSpy(kind: .log)
+
+        await sut.launch(makeSources: { [source] })
+        source.send(event(makeSessionStarted("live")))
+
+        await assertEventually { Set(sut.popoverState.sessions.screen.sessions.map(\.key.session)) == ["restored", "live"] }
+        await assertEventually { store.insertedEvents.map(\.payload) == [makeSessionStarted("live")] }
+    }
+
+    func test_launch_consumesNoSourceUntilTheHistoryIsRestored() async throws {
+        let archive = HeldRestoreArchive()
+        let sut = Tracking(menuBar: MenuBarGlyphViewSpy(), history: archive, names: SessionNamesStoreSpy(), storeFailed: { _ in })
+        let source = EventSourceSpy(kind: .log)
+        let launching = Task { await sut.launch(makeSources: { [source] }) }
+        await assertEventually { archive.isRestoring }
+
+        source.send(event(makeSessionStarted("live")))
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertEqual(archive.saved, [], "Expected nothing saved while restoring")
+        archive.finishRestoring()
+        await launching.value
+
+        await assertEventually { archive.saved.map(\.payload) == [makeSessionStarted("live")] }
+    }
+
+    func test_start_loadsTheNamesSavedInTheLastSevenDays() {
+        let kept = Session.Key(pid: 1, session: "kept")
+        let dropped = Session.Key(pid: 1, session: "dropped")
+        let names = SessionNamesStoreSpy()
+        names.stubbedNames.setName("Kept", for: kept, at: nowMs - 7 * dayMs)
+        names.stubbedNames.setName("Dropped", for: dropped, at: nowMs - 7 * dayMs - 1)
+        let (sut, _, glyphs, _, _) = makeSUT(names: names)
+
+        sut.start()
+
+        XCTAssertEqual(sut.popover.name(for: kept), "Kept")
+        XCTAssertNil(sut.popover.name(for: dropped))
+        XCTAssertEqual(glyphs.glyphs.map(\.style), [.idle])
+    }
+
+    func test_start_keepsTheNamesForAsLongAsTheHistoryKeepsEvents() {
+        let kept = Session.Key(pid: 1, session: "kept")
+        let dropped = Session.Key(pid: 1, session: "dropped")
+        let names = SessionNamesStoreSpy()
+        names.stubbedNames.setName("Kept", for: kept, at: nowMs - 3 * dayMs)
+        names.stubbedNames.setName("Dropped", for: dropped, at: nowMs - 3 * dayMs - 1)
+        let (sut, _, _, _, _) = makeSUT(names: names, retention: Retention(days: 3))
+
+        sut.start()
+
+        XCTAssertEqual(sut.popover.name(for: kept), "Kept")
+        XCTAssertNil(sut.popover.name(for: dropped))
+    }
+
+    func test_tick_movesTheTimeOnAndAppliesRetentionOnceADay() async {
+        let (sut, store, glyphs, time, _) = makeSUT()
+        sut.apply(event(makeSessionStarted("s1")))
+
+        time.advance(by: .seconds(601))
+        sut.tick()
+        XCTAssertEqual(glyphs.glyphs.last?.style, .idle)
+        XCTAssertTrue(deletions(in: store).isEmpty)
+
+        time.advance(by: .seconds(86_400))
+        sut.tick()
+        await assertEventually { self.deletions(in: store) == [self.nowMs + 601_000 + self.dayMs - 7 * self.dayMs] }
+    }
+
+    func test_onChange_isToldOfEveryChange() async {
+        let (sut, _, _, _, _) = makeSUT()
+        let source = EventSourceSpy(kind: .log)
+        let (updates, monitor) = AsyncStream<[SimulatorDevice]>.makeStream()
+        var changes = 0
+        sut.onChange = { changes += 1 }
+        let steps: [(String, () -> Void)] = [
+            ("start", { sut.start() }),
+            ("apply", { sut.apply(self.event(makeSessionStarted("s1"))) }),
+            ("tick", { sut.tick() }),
+            ("setPaused", { sut.setPaused(true) }),
+            ("the popover", { sut.popover.showEndedSessions() }),
+        ]
+        for (name, step) in steps {
+            let before = changes
+            step()
+            XCTAssertGreaterThan(changes, before, "Expected \(name) to tell onChange")
+        }
+
+        sut.consume(source)
+        source.send(.running)
+        sut.watchSimulators(updates)
+        monitor.yield([makeDevice(state: "Booted")])
+        let before = changes
+        await assertEventually { changes >= before + 2 }
+    }
+
+    func test_watchSimulators_bringsTheListsToThePopoversState() async {
+        let (sut, _, _, _, _) = makeSUT()
+        let (updates, monitor) = AsyncStream<[SimulatorDevice]>.makeStream()
+        let devices = [makeDevice(state: "Booted")]
+
+        sut.watchSimulators(updates)
+        monitor.yield(devices)
+
+        await assertEventually { sut.popoverState.simulators == devices }
+    }
+
+    func test_apply_endsAnEditWhoseSessionIsNoLongerShownAlone() {
+        let (sut, _, _, _, _) = makeSUT()
+        let origin = Event.Origin(pid: 100)
+        let log = Session.Key(processID: origin.processID, session: "LOG-S1")
+        sut.apply(event(makeRequestStarted("LOG-S1", "LOG-R1"), origin: origin, source: .log, at: 1010))
+        sut.popover.startRenaming(log)
+
+        sut.apply(event(makeRequestStarted("PROBE-S1", "PROBE-R1"), origin: origin, source: .probe, at: 1000))
+
+        XCTAssertNil(sut.popover.navigation.renamingSession, "Expected the edit ended once the log's session folded into the probe's")
+    }
+
+    func test_deinit_releasesTheSourcesItConsumes() async {
+        weak var weakSource: EventSourceSpy?
+        do {
+            let (sut, _, _, _, _) = makeSUT()
+            let source = EventSourceSpy(kind: .log)
+            let (updates, _) = AsyncStream<[SimulatorDevice]>.makeStream()
+            sut.start()
+            await sut.launch(makeSources: { [source] })
+            sut.watchSimulators(updates)
+            source.send(event(makeSessionStarted("s1")))
+            sut.tick()
+            weakSource = source
+        }
+
+        await assertEventually { weakSource == nil }
+    }
+
+    // MARK: - Helpers
+
+    /// Holds a restore open until the test finishes it.
+    private final class HeldRestoreArchive: EventArchive {
+        let storagePolicy = StoragePolicy()
+        let retention = Retention()
+        private let state = Mutex<(saved: [Event], restore: CheckedContinuation<Void, Never>?)>(([], nil))
+
+        var saved: [Event] { state.withLock { $0.saved } }
+        var isRestoring: Bool { state.withLock { $0.restore != nil } }
+
+        func save(_ event: Event) { state.withLock { $0.saved.append(event) } }
+        func setCaptureText(_ captureText: Bool) -> Int { 0 }
+        func applyRetention() {}
+
+        func restore() async -> StoredEvents {
+            await withCheckedContinuation { continuation in state.withLock { $0.restore = continuation } }
+            return StoredEvents(events: [])
+        }
+
+        func finishRestoring() {
+            state.withLock { $0.restore }?.resume()
+        }
+    }
+
+    private let nowMs: Double = 1_800_000_000_000
+    private let dayMs: Double = 86_400_000
+
+    private func event(
+        _ payload: Event.Payload, origin: Event.Origin = Event.Origin(pid: 4242, process: "Notes"), source: Event.SourceKind = .log,
+        at timestamp: Double? = nil
+    ) -> Event {
+        makeEvent(payload, origin: origin, source: source, timestamp: timestamp ?? nowMs)
+    }
+
+    private func makeSUT(
+        names: SessionNamesStoreSpy = SessionNamesStoreSpy(), policy: StoragePolicy = StoragePolicy(), retention: Retention = Retention(),
+        file: StaticString = #filePath, line: UInt = #line
+    ) -> (sut: Tracking, store: EventStoreSpy, glyphs: MenuBarGlyphViewSpy, time: TimeSpy, history: EventHistory) {
+        let time = TimeSpy(now: Date(timeIntervalSince1970: nowMs / 1000))
+        let store = EventStoreSpy()
+        let glyphs = MenuBarGlyphViewSpy()
+        let history = EventHistory(store: store, policy: policy, retention: retention, now: { time.now() })
+        let sut = Tracking(menuBar: glyphs, history: history, names: names, now: { time.now() }, storeFailed: { _ in })
+        trackForMemoryLeaks(sut, file: file, line: line)
+        trackForMemoryLeaks(history, file: file, line: line)
+        return (sut, store, glyphs, time, history)
+    }
+
+    private func deletions(in store: EventStoreSpy) -> [Double] {
+        store.messages.compactMap { if case let .deleteEvents(before) = $0 { before } else { nil } }
+    }
+}

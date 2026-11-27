@@ -1,10 +1,9 @@
-import BrimCore
 import Foundation
 
 @MainActor
-final class Tracking {
-    private(set) lazy var popover = PopoverModel(tracker: tracker, naming: naming, calendar: calendar) { [weak self] in self?.present() }
-    var onChange: (@MainActor () -> Void)?
+public final class Tracking {
+    public private(set) lazy var popover = PopoverModel(tracker: tracker, naming: naming, calendar: calendar) { [weak self] in self?.present() }
+    public var onChange: (@MainActor () -> Void)?
 
     private let tracker: SessionTracker
     private let recorder: EventRecorder
@@ -18,7 +17,7 @@ final class Tracking {
     private let calendar: Calendar
     private let history: any EventArchive
 
-    init(
+    public init(
         menuBar: any MenuBarGlyphView, history: any EventArchive, names: any SessionNamesStore,
         budget: ContextBudget = .default, now: @escaping () -> Date = Date.init, calendar: Calendar = .current,
         storeFailed: @escaping @MainActor (any Error) -> Void
@@ -32,55 +31,55 @@ final class Tracking {
         self.calendar = calendar
     }
 
-    var restored: (events: Int, unreadable: Int) { recorder.restored }
+    public var restored: (events: Int, unreadable: Int) { recorder.restored }
 
-    var popoverState: PopoverState {
+    public var popoverState: PopoverState {
         PopoverState(
             sessions: popover.sessions, pausedAt: intake.pausedAt, sourceHealth: intake.sourceHealth, latency: intake.latency,
             simulators: simulators.devices)
     }
 
-    func start() {
+    public func start() {
         naming.load(since: Retention.cutoff(days: history.retention.days, before: now()))
         changed()
     }
 
     /// Restores the history before any source starts, so restored events are never saved again.
-    func launch(makeSources: @MainActor () -> [any EventSource]) async {
+    public func launch(makeSources: @MainActor () -> [any EventSource]) async {
         await restore()
         makeSources().forEach(consume)
     }
 
-    func restore() async {
+    public func restore() async {
         guard let stored = await recorder.restore() else { return }
         stored.events.forEach(tracker.apply)
         changed()
     }
 
-    func consume(_ source: any EventSource) {
+    public func consume(_ source: any EventSource) {
         intake.consume(source)
     }
 
-    func watchSimulators(_ updates: AsyncStream<[SimulatorDevice]>) {
+    public func watchSimulators(_ updates: AsyncStream<[SimulatorDevice]>) {
         simulators.watch(updates)
     }
 
-    func tick() {
+    public func tick() {
         tracker.tick()
         changed()
         recorder.applyRetentionIfDue()
     }
 
-    func setPaused(_ paused: Bool) {
+    public func setPaused(_ paused: Bool) {
         guard intake.setPaused(paused) else { return }
         changed()
     }
 
-    func togglePause() {
+    public func togglePause() {
         setPaused(!intake.isPaused)
     }
 
-    func apply(_ event: Event) {
+    public func apply(_ event: Event) {
         tracker.apply(event)
         changed()
     }
