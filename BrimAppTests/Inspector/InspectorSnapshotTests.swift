@@ -33,7 +33,22 @@ final class InspectorSnapshotTests: XCTestCase {
         assert(timingTable(of: .overflowed), width: 492, named: "inspector-timing-table")
     }
 
+    func test_content_afterRunningOutOfContext() {
+        assert(content(of: .overflowed, view: .tokens), width: 1040, named: "inspector-content-overflow")
+    }
+
+    func test_content_inTheTimingView() {
+        assert(content(of: .tripPlanner, view: .timing), width: 1040, named: "inspector-content-timing")
+    }
+
     // MARK: - Helpers
+
+    /// The window's default width.
+    private func content(of sample: PopoverSamples.Sample, view: InspectorView) -> NSView {
+        let content = InspectorContentStack()
+        content.display(InspectorContentPresenter.map(session: session(sample), view: view, budget: .default, locale: locale))
+        return content
+    }
 
     private func assert(
         _ view: @autoclosure () -> NSView, width: CGFloat, named name: String, record: Bool = false, file: StaticString = #filePath, line: UInt = #line

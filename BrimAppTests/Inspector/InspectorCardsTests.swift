@@ -35,7 +35,26 @@ final class InspectorCardsTests: XCTestCase {
         XCTAssertEqual(toolTips, viewModel.rows.map(\.mark?.toolTip) + [viewModel.total.mark.toolTip])
     }
 
+    func test_content_showsOnlyTheChartOfTheView() {
+        let content = InspectorContentStack()
+        let session = session(.tripPlanner)
+
+        content.display(InspectorContentPresenter.map(session: session, view: .tokens, budget: .default, locale: locale))
+        XCTAssertEqual(shownCharts(in: content), ["ContextChartView"])
+
+        content.display(InspectorContentPresenter.map(session: session, view: .timing, budget: .default, locale: locale))
+        XCTAssertEqual(shownCharts(in: content), ["TimingChartView"])
+    }
+
     // MARK: - Helpers
+
+    private func shownCharts(in view: NSView) -> [String] {
+        view.subviews.flatMap { subview -> [String] in
+            guard !subview.isHidden else { return [] }
+            if subview is ContextChartView || subview is TimingChartView { return [String(describing: type(of: subview))] }
+            return shownCharts(in: subview)
+        }
+    }
 
     private let locale = Locale(identifier: "en_US")
 
