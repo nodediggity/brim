@@ -313,6 +313,7 @@ private extension AppDelegateTests {
         }
 
         func start() async {}
+        func stop() async {}
 
         func setHostContextSize(_ size: Int?) async {
             recorder.record("host context size \(size.map(String.init) ?? "nil")")

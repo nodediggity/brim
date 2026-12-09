@@ -3,7 +3,7 @@ public struct Settings: Sendable, Equatable {
     /// Whole percentages, so thresholds a step apart never compare equal by rounding.
     public private(set) var warningPercent: Int
     public private(set) var criticalPercent: Int
-    public let logSourceEnabled: Bool
+    public private(set) var logSourceEnabled: Bool
     public let predicateOverride: String?
     public private(set) var retentionDays: Int
 
@@ -39,6 +39,10 @@ public struct Settings: Sendable, Equatable {
     public mutating func restoreDefaultThresholds() {
         warningPercent = 60
         criticalPercent = 85
+    }
+
+    public mutating func setLogSourceEnabled(_ enabled: Bool) {
+        logSourceEnabled = enabled
     }
 
     public mutating func setRetentionDays(_ days: Int) {

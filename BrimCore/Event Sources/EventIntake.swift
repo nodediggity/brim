@@ -14,6 +14,9 @@ public final class EventIntake {
     private let policy: @MainActor () -> StoragePolicy
     /// Nothing else holds the sources.
     private var consumed: [(source: any EventSource, tasks: [Task<Void, Never>])] = []
+    private var turnedOff: Set<Event.SourceKind> = []
+    /// The latest start or stop, which the next one waits for, so they reach the sources in the order asked.
+    private var control: Task<Void, Never>?
 
     public init(
         policy: @escaping @MainActor () -> StoragePolicy = { StoragePolicy() }, now: @escaping () -> Date = Date.init, apply: @escaping @MainActor (Event) -> Void,
@@ -38,6 +41,7 @@ public final class EventIntake {
 
     isolated deinit {
         consumed.flatMap(\.tasks).forEach { $0.cancel() }
+        control?.cancel()
     }
 
     public func consume(_ source: any EventSource) {
@@ -54,9 +58,26 @@ public final class EventIntake {
                     self?.healthChanged()
                 }
             },
-            Task { await source.start() },
         ]
         consumed.append((source, tasks))
+        if !turnedOff.contains(kind) { run { await source.start() } }
+    }
+
+    /// A source of a kind turned off is stopped, and isn't started when consumed.
+    public func setEnabled(_ enabled: Bool, for kind: Event.SourceKind) {
+        guard enabled == turnedOff.contains(kind) else { return }
+        if enabled { turnedOff.remove(kind) } else { turnedOff.insert(kind) }
+        for source in consumed.map(\.source) where source.kind == kind {
+            run { enabled ? await source.start() : await source.stop() }
+        }
+    }
+
+    private func run(_ operation: @escaping @Sendable () async -> Void) {
+        let previous = control
+        control = Task {
+            await previous?.value
+            await operation()
+        }
     }
 
     private func receive(_ event: Event) {

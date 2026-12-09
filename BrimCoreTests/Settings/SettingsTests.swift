@@ -53,6 +53,16 @@ final class SettingsTests: XCTestCase {
         XCTAssertEqual(settings.retentionDays, 90)
     }
 
+    func test_setLogSourceEnabled_turnsTheLogOffAndOn() {
+        var settings = Settings()
+
+        settings.setLogSourceEnabled(false)
+        XCTAssertFalse(settings.logSourceEnabled)
+
+        settings.setLogSourceEnabled(true)
+        XCTAssertTrue(settings.logSourceEnabled)
+    }
+
     func test_init_keepsAPredicateTrimmed() {
         XCTAssertEqual(Settings(predicateOverride: "  subsystem == \"x\"\n").predicateOverride, "subsystem == \"x\"")
     }

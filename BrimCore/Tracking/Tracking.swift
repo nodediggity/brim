@@ -41,6 +41,7 @@ public final class Tracking {
         let before = settings
         settingsModel.update(change)
         if settings.retention != before.retention { recorder.setRetention(settings.retention) }
+        if settings.logSourceEnabled != before.logSourceEnabled { intake.setEnabled(settings.logSourceEnabled, for: .log) }
     }
 
     public var restored: (events: Int, unreadable: Int) { recorder.restored }
@@ -59,6 +60,7 @@ public final class Tracking {
     /// Restores the history before any source starts, so restored events are never saved again.
     public func launch(makeSources: @MainActor () -> [any EventSource]) async {
         await restore()
+        intake.setEnabled(settings.logSourceEnabled, for: .log)
         makeSources().forEach(consume)
     }
 

@@ -36,7 +36,11 @@ final class EventSourceSpy: EventSource {
     let healthUpdates: AsyncStream<SourceHealth>
     private let eventContinuation: AsyncStream<Event>.Continuation
     private let healthContinuation: AsyncStream<SourceHealth>.Continuation
-    private let starts = Mutex(0)
+    private let recorded = Mutex<[Control]>([])
+
+    enum Control: Equatable {
+        case start, stop
+    }
 
     init(kind: Event.SourceKind = .probe) {
         self.kind = kind
@@ -44,9 +48,11 @@ final class EventSourceSpy: EventSource {
         (healthUpdates, healthContinuation) = AsyncStream.makeStream()
     }
 
-    var startCount: Int { starts.withLock { $0 } }
+    var controls: [Control] { recorded.withLock { $0 } }
+    var startCount: Int { controls.filter { $0 == .start }.count }
 
-    func start() async { starts.withLock { $0 += 1 } }
+    func start() async { recorded.withLock { $0.append(.start) } }
+    func stop() async { recorded.withLock { $0.append(.stop) } }
 
     func send(_ event: Event) { eventContinuation.yield(event) }
     func send(_ health: SourceHealth) { healthContinuation.yield(health) }

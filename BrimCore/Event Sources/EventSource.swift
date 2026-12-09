@@ -7,4 +7,7 @@ public protocol EventSource: AnyObject, Sendable {
 
     /// Starts producing events, or restarts when already running.
     func start() async
+
+    /// Stops producing events until started again; its health goes idle.
+    func stop() async
 }

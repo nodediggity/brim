@@ -19,6 +19,36 @@ final class EventIntakeTests: XCTestCase {
         XCTAssertNotNil(weakSource, "Expected the intake to keep the source it consumes")
     }
 
+    func test_consume_leavesASourceOfAKindTurnedOffUnstarted() async throws {
+        let (sut, _, _) = makeSUT()
+        let log = EventSourceSpy(kind: .log)
+        let probe = EventSourceSpy(kind: .probe)
+
+        sut.setEnabled(false, for: .log)
+        sut.consume(log)
+        sut.consume(probe)
+
+        await assertEventually { probe.startCount == 1 }
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertEqual(log.controls, [])
+    }
+
+    func test_setEnabled_stopsAndStartsTheSourcesOfThatKindInTheOrderAsked() async {
+        let (sut, _, _) = makeSUT()
+        let log = EventSourceSpy(kind: .log)
+        let probe = EventSourceSpy(kind: .probe)
+        sut.consume(log)
+        sut.consume(probe)
+
+        sut.setEnabled(false, for: .log)
+        sut.setEnabled(true, for: .log)
+        sut.setEnabled(true, for: .log)
+        sut.setEnabled(false, for: .log)
+
+        await assertEventually { log.controls == [.start, .stop, .start, .stop] }
+        XCTAssertEqual(probe.controls, [.start])
+    }
+
     func test_consume_appliesAndRecordsEachEventAsThePolicyAllows() async {
         let (sut, output, _) = makeSUT()
         let source = EventSourceSpy()

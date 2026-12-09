@@ -89,6 +89,32 @@ final class TrackingTests: XCTestCase {
         XCTAssertTrue(store.insertedEvents.isEmpty)
     }
 
+    func test_launch_leavesTheLogSourceUnstartedWhenItIsTurnedOff() async throws {
+        let settings = SettingsStoreSpy()
+        settings.stubbedSettings = Settings(logSourceEnabled: false)
+        let (sut, _, _, _, _) = makeSUT(settings: settings)
+        let source = EventSourceSpy(kind: .log)
+
+        await sut.launch(makeSources: { [source] })
+        try await Task.sleep(for: .milliseconds(50))
+
+        XCTAssertEqual(source.controls, [])
+    }
+
+    func test_updateSettings_stopsAndStartsTheLogSourceAndKeepsTheSessionsShown() async {
+        let (sut, _, _, _, _) = makeSUT()
+        let source = EventSourceSpy(kind: .log)
+        await sut.launch(makeSources: { [source] })
+        sut.apply(event(makeSessionStarted("s1")))
+
+        sut.updateSettings { $0.setLogSourceEnabled(false) }
+        await assertEventually { source.controls == [.start, .stop] }
+        XCTAssertEqual(sut.popoverState.sessions.screen.sessions.map(\.key.session), ["s1"])
+
+        sut.updateSettings { $0.setLogSourceEnabled(true) }
+        await assertEventually { source.controls == [.start, .stop, .start] }
+    }
+
     func test_launch_restoresTheHistoryThenConsumesTheSourcesItMakes() async {
         let (sut, store, _, _, _) = makeSUT()
         store.stub { $0.retrieval = .success(StoredEvents(events: [self.event(makeSessionStarted("restored"))])) }
