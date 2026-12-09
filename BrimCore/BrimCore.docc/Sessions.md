@@ -53,6 +53,6 @@ Each process's sessions are numbered from 1 by when they started, then by key.
 
 ### The context budget
 
-The fill is the context's tokens over its size; it goes past 1 when the context overflows, and is unknown when either is unknown or the size isn't positive. ``ContextBudget`` maps the fill to a ``ContextBudget/Level``: `warning` from 60%, `critical` from 85%, and `exceeded` past 100% or once the session has overflowed, whatever the numbers.
+The fill is the context's tokens over its size; it goes past 1 when the context overflows, and is unknown when either is unknown or the size isn't positive. ``ContextBudget`` maps the fill to a ``ContextBudget/Level``: `warning` from 60% and `critical` from 85% unless the settings move them, and `exceeded` past 100% or once the session has overflowed, whatever the numbers.
 
 ``ThresholdAlerts`` decides when a session is worth a notification, though Brim doesn't post notifications yet: when it reaches `critical`, and when it overflows, each at most once per session and only as the level rises. A session that overflows straight past critical alerts once. History restored at launch is acknowledged without alerting, what a folded copy had reached moves to the session it was folded into, and a session that goes away and comes back alerts again.

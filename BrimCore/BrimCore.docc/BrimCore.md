@@ -109,6 +109,18 @@ Brim watches apps that use Foundation Models in the iOS Simulator. It reads thei
 - ``SessionNamesStore``
 - ``UserDefaultsSessionNamesStore``
 
+### Settings
+
+- ``Settings``
+- ``SettingsModel``
+- ``SettingsStore``
+- ``UserDefaultsSettingsStore``
+- ``LogPredicateEditor``
+- ``LogPredicateReceiving``
+- ``SettingsPresenter``
+- ``SettingsView``
+- ``SettingsViewModel``
+
 ### Menu bar
 
 - ``MenuBarPresenter``

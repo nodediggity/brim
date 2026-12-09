@@ -1,6 +1,6 @@
 # Presentation
 
-How state becomes what the menu bar and the popover show.
+How state becomes what the menu bar, the popover and Settings show.
 
 ## Overview
 
@@ -10,7 +10,7 @@ So the views hold no rules, and everything a user reads is tested in the core.
 
 ### Wording and localisation
 
-The text presenters word comes from string catalogs in `BrimCore`: one for the menu bar, one for the popover, one for the comparison's banner, and a shared one for wording both use, such as an app's `pid N` fallback. The app's own catalog holds its main menu. Presenters take the `Locale` and `Calendar` they word with, so tests fix both.
+The text presenters word comes from string catalogs in `BrimCore`: one for the menu bar, one for the popover, one for the comparison's banner, one for Settings, and a shared one for wording both use, such as an app's `pid N` fallback. The app's own catalog holds its main menu. Presenters take the `Locale` and `Calendar` they word with, so tests fix both.
 
 - Token counts are grouped for the locale, and `—` when unknown. Each count's ``Event/Exactness`` shows as a small badge (`exact`, `counted`, `~ est.`), or in its tooltip and spoken label when the number has no badge.
 - A session's title is the user's name for it, else `Session <number> · <start time>`, in the locale's short time style.
@@ -48,6 +48,14 @@ Renaming happens in place. An edit ends when its session is no longer shown alon
 - **The empty state** shows cards when no session is shown: problems first (the Mac's model unavailable, a simulator whose major version differs from the Mac's), then what Brim is listening on, or that no simulator is booted.
 - **The overview** has three summary tiles over the sessions grouped by simulator and app. The tiles count the shown sessions, the critical ones, and those that ran out of context. The last two filter the list while their count is above 0 or while chosen, and choosing the chosen one, or the first tile, lists every session again. Each row has a small bar, the menu bar's glyph for that session alone, and a caption: `<tokens> / <size> · <N> requests`, or what an overflow needed and by how much.
 - **The focus layout** shows one session: its card (the title, the big number, the context bar and its parts' legend), then either the overflow card with what to try or the turns left, then the 8 newest requests with how each grew the context. A request still waiting shows a spinner while its session is live; the largest growth is highlighted, and the setup row captioned.
-- **The menu** has the Debug menu's latency line, and Quit.
+- **The menu** has Settings…, the Debug menu's latency line, and Quit.
+
+### Settings
+
+``SettingsPresenter`` words the ``Settings``, the predicate editor's state and what the launch restored as a ``SettingsViewModel`` for a ``SettingsView``, in three tabs:
+
+- **Context budget.** The warning and critical sliders in steps of 5 with their percentages, and Restore defaults naming 60% and 85%. The menu bar and the popover read the thresholds from the settings.
+- **Sources.** The log source's switch, and the predicate in use (the built-in one when there's none) with Use default and Apply. Apply is offered once the text differs from the predicate in use; while a check runs a spinner shows, and a predicate that wasn't applied shows why under it.
+- **Privacy & data.** The retention in days, where the history is (from the home directory as `~`, revealed in Finder when clicked), what the launch restored (with the lines it couldn't read, when there were any) once it restored anything, and Delete all data, which asks first.
 
 The context bar shows the parts other than the free space as shares of the whole, or one fill without parts, or stripes once the context ran out, with the warning and critical thresholds marked.
