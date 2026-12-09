@@ -1,0 +1,42 @@
+import Foundation
+
+/// Words the inspector's bar and its window's title and toolbar.
+public enum InspectorHeaderPresenter {
+    public static func map(session: Session, inputs: PopoverInputs) -> InspectorHeaderViewModel {
+        let locale = inputs.locale
+        let appName = AppNameWording.appName(session.appName, pid: session.key.processID.pid, locale: locale)
+        let title = SessionWording.title(
+            of: session, number: inputs.numbers[session.key], name: inputs.names[session.key], locale: locale, calendar: inputs.calendar)
+        let device = session.key.processID.udid.flatMap { udid in inputs.simulators.first { $0.udid == udid } }
+        let simulator = device.map { SessionWording.deviceName($0, locale: locale) }
+        let requests = inspectorLocalized("\(session.requests.count) requests", locale: locale)
+        let hostModel = popoverLocalized("macOS \(inputs.host.majorVersion).\(inputs.host.minorVersion) model", locale: locale)
+        return InspectorHeaderViewModel(
+            avatar: SessionWording.avatar(bundleID: session.bundleID, appName: appName),
+            title: inspectorLocalized("\(appName) — \(title)", locale: locale),
+            subtitle: [simulator, requests].compactMap(\.self).joined(separator: " · "),
+            windowSubtitle: [simulator, hostModel, requests].compactMap(\.self).joined(separator: " · "),
+            fill: fill(of: session, budget: inputs.budget, locale: locale),
+            backTitle: inspectorLocalized("Back", locale: locale),
+            backToolTip: inspectorLocalized("Back to the session", locale: locale),
+            viewTitle: inspectorLocalized("View", locale: locale),
+            tokensTitle: inspectorLocalized("Tokens", locale: locale),
+            timingTitle: inspectorLocalized("Timing", locale: locale),
+            openInWindowTitle: inspectorLocalized("Open in Window", locale: locale),
+            openInWindowToolTip: inspectorLocalized(
+                "Open the inspector in its own window, which stays open while you use the Simulator", locale: locale))
+    }
+
+    private static func fill(of session: Session, budget: ContextBudget, locale: Locale) -> InspectorHeaderViewModel.Fill {
+        let level = budget.level(for: session)
+        let tokens = TokenWording.count(session.contextTokens, locale: locale)
+        let size = TokenWording.count(session.contextSize, locale: locale)
+        let exactness = session.contextMeasurement?.exactness
+        return InspectorHeaderViewModel.Fill(
+            glyph: MenuBarPresenter.map(sessions: [session], budget: budget, isPaused: false, sourceProblem: false, locale: locale),
+            counts: inspectorLocalized("· \(tokens) / \(size)", locale: locale),
+            level: level,
+            toolTip: exactness.map { TokenWording.toolTip(for: $0, locale: locale) } ?? TokenWording.badge(for: nil, locale: locale).toolTip,
+            accessibilityLabel: TokenWording.spokenFill(of: session, fill: ContextBudget.fill(for: session), level: level, locale: locale))
+    }
+}

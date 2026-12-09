@@ -16,6 +16,17 @@ enum TokenWording {
         return popoverLocalized("\(tokens) of \(size) tokens", locale: locale)
     }
 
+    /// How full the context is, its counts and their exactness, as spoken.
+    static func spokenFill(of session: Session, fill: Double?, level: ContextBudget.Level, locale: Locale) -> String {
+        let amount = switch (level, fill) {
+        case (.exceeded, _): popoverLocalized("Context full", locale: locale)
+        case let (_, fill?): popoverLocalized("\(wholePercent(fill))% of context used", locale: locale)
+        case (_, nil): popoverLocalized("Context use unknown", locale: locale)
+        }
+        let exactness = text(for: session.contextMeasurement?.exactness, locale: locale)
+        return [amount, spokenCounts(of: session, locale: locale), exactness].joined(separator: ", ")
+    }
+
     /// The fraction as a whole percentage, rounded to the nearest.
     static func wholePercent(_ fraction: Double) -> Int {
         Int((fraction * 100).rounded())

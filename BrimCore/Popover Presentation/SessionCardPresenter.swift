@@ -54,21 +54,12 @@ public enum SessionCardPresenter {
             let text = popoverLocalized("\(TokenWording.count(left.count, locale: locale)) tokens left", locale: locale)
             return TokenWording.number(text, describing: text, exactness: left.exactness, locale: locale)
         }
-        let amount: FillViewModel.Amount
-        let spokenAmount: String
-        switch (level, fill) {
-        case (.exceeded, _):
-            amount = .full(popoverLocalized("Full", locale: locale))
-            spokenAmount = popoverLocalized("Context full", locale: locale)
-        case let (_, fill?):
-            let percent = TokenWording.wholePercent(fill)
-            amount = .percent(TokenWording.percent(fill, locale: locale))
-            spokenAmount = popoverLocalized("\(percent)% of context used", locale: locale)
-        case (_, nil):
-            amount = .unknown(TokenWording.missing)
-            spokenAmount = popoverLocalized("Context use unknown", locale: locale)
+        let amount: FillViewModel.Amount = switch (level, fill) {
+        case (.exceeded, _): .full(popoverLocalized("Full", locale: locale))
+        case let (_, fill?): .percent(TokenWording.percent(fill, locale: locale))
+        case (_, nil): .unknown(TokenWording.missing)
         }
-        let spoken = [spokenAmount, TokenWording.spokenCounts(of: session, locale: locale), TokenWording.text(for: exactness, locale: locale)] + (left.map { [$0.text] } ?? [])
+        let spoken = [TokenWording.spokenFill(of: session, fill: fill, level: level, locale: locale)] + (left.map { [$0.text] } ?? [])
         return FillViewModel(
             amount: amount, level: level, counts: popoverLocalized("\(tokens) / \(size) tokens", locale: locale), countsEmphasis: tokens,
             badge: TokenWording.badge(for: exactness, locale: locale), tokensLeft: left, accessibilityLabel: spoken.joined(separator: ", "))
