@@ -28,7 +28,6 @@ func assertThrowsAnyError(_ operation: () async throws -> Void, file: StaticStri
     }
 }
 
-/// Fails unless `operation` throws `expected`.
 func assertThrows<T, E: Error & Equatable>(
     _ operation: @autoclosure () async throws -> T, _ expected: E, file: StaticString = #filePath, line: UInt = #line
 ) async {

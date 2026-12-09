@@ -245,7 +245,6 @@ struct PopoverUIIntegrationTests {
         popover.content.arrangedSubviews.lazy.compactMap { ($0 as? FocusView)?.renameField }.first
     }
 
-    /// The app names of the listed sessions' cards.
     private func listedApps(in popover: PopoverViewController) -> [String] {
         guard case let .live(.overview(overview), _) = popover.content.shown, popover.content.arrangedSubviews.first is SessionListView else { return [] }
         return overview.groups.flatMap(\.apps).map(\.appName)

@@ -3,7 +3,7 @@ import BrimCore
 import Cocoa
 import XCTest
 
-/// The focus layout as the POC renders it: a named chat answering, renamed, and a session that ran out of context.
+/// The focus layout: a named chat answering, renamed, and a session that ran out of context.
 @MainActor
 final class FocusSnapshotTests: XCTestCase {
     func test_respondingChatWithItsParts() {

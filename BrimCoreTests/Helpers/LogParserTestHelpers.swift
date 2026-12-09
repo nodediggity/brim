@@ -81,7 +81,6 @@ func signpostLine(
         signpostName: "PromptCompletion", signpostType: type)
 }
 
-/// The completed requests among `events`, in order.
 func completedRequests(_ events: [Event]) -> [Event.RequestCompleted] {
     events.compactMap { if case let .requestCompleted(completed) = $0.payload { completed } else { nil } }
 }

@@ -1,7 +1,7 @@
 import BrimCore
 import Foundation
 
-/// The sessions the POC renders the popover with, built from events at a fixed time, and their layouts.
+/// The sessions the popover's snapshots show, built from events at a fixed time, and their layouts.
 enum PopoverSamples {
     static let now: Double = 1_800_000_000_000
     static let phone = device("iPhone 17 Pro")
