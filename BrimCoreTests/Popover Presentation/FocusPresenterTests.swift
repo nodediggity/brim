@@ -169,6 +169,12 @@ final class FocusPresenterTests: XCTestCase {
         XCTAssertEqual(card.rows.map(\.time), [.duration("2,7 s"), .duration("1,0 s"), .duration("999 ms")])
     }
 
+    func test_requests_durationThatRoundsToASecondReadsInSeconds() throws {
+        let card = try XCTUnwrap(map(makeSession(requests: [completed(1, total: 450, durationMs: 999.6)])).requests)
+
+        XCTAssertEqual(card.rows.map(\.time), [.duration("1.0 s")])
+    }
+
     func test_requests_areLeftOutWithoutARequest() {
         XCTAssertNil(map(makeSession()).requests)
     }

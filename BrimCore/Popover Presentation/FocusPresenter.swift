@@ -94,7 +94,7 @@ public enum FocusPresenter {
         let counts = (
             input: TokenWording.count(usage?.input, locale: locale), cached: TokenWording.count(usage?.cached, locale: locale),
             output: TokenWording.count(usage?.output, locale: locale))
-        let duration = self.duration(request.timing?.durationMs, locale: locale)
+        let duration = DurationWording.duration(request.timing?.durationMs, locale: locale)
         let growth: RecentRequestsViewModel.Row.Growth = switch (row.growth, row.isSetup, isLargest) {
         case (nil, _, _): .unknown(TokenWording.missing)
         case let (growth?, true, _): .setup(signed(growth, locale: locale), caption: popoverLocalized("setup", locale: locale))
@@ -141,14 +141,5 @@ public enum FocusPresenter {
 
     private static func signed(_ count: Int, locale: Locale) -> String {
         count.formatted(.number.sign(strategy: .always(includingZero: true)).locale(locale))
-    }
-
-    private static func duration(_ milliseconds: Double?, locale: Locale) -> String {
-        guard let milliseconds else { return TokenWording.missing }
-        if milliseconds < 1000 {
-            return popoverLocalized("\(Int(milliseconds.rounded())) ms", locale: locale)
-        }
-        let seconds = (milliseconds / 1000).formatted(.number.precision(.fractionLength(1)).locale(locale))
-        return popoverLocalized("\(seconds) s", locale: locale)
     }
 }
