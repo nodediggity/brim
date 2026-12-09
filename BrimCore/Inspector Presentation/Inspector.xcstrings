@@ -1,6 +1,17 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "#": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "#"
+          }
+        }
+      }
+    },
     "%@ — %@": {
       "extractionState": "manual",
       "localizations": {
@@ -89,6 +100,17 @@
         }
       }
     },
+    "Duration": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duration"
+          }
+        }
+      }
+    },
     "Earlier turns": {
       "extractionState": "manual",
       "localizations": {
@@ -100,6 +122,17 @@
         }
       }
     },
+    "First token": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First token"
+          }
+        }
+      }
+    },
     "Free": {
       "extractionState": "manual",
       "localizations": {
@@ -107,6 +140,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Free"
+          }
+        }
+      }
+    },
+    "Input cached": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Input cached"
           }
         }
       }
@@ -140,6 +184,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "needed %@"
+          }
+        }
+      }
+    },
+    "No completed request with timing yet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No completed request with timing yet."
           }
         }
       }
@@ -276,6 +331,17 @@
         }
       }
     },
+    "Request %lld, %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request %1$lld, %2$@"
+          }
+        }
+      }
+    },
     "Request %lld, %@ tokens, %@; %@": {
       "extractionState": "manual",
       "localizations": {
@@ -283,6 +349,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Request %1$lld, %2$@ tokens, %3$@; %4$@"
+          }
+        }
+      }
+    },
+    "Request %lld, %@, first token after %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request %1$lld, %2$@, first token after %3$@"
           }
         }
       }
@@ -309,6 +386,17 @@
         }
       }
     },
+    "Rest of the response": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest of the response"
+          }
+        }
+      }
+    },
     "This session's runtime logs no token counts per request.": {
       "extractionState": "manual",
       "localizations": {
@@ -316,6 +404,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "This session's runtime logs no token counts per request."
+          }
+        }
+      }
+    },
+    "Time per request": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time per request"
+          }
+        }
+      }
+    },
+    "Time to first token comes from the unified log (tier A); the probe doesn't measure it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time to first token comes from the unified log (tier A); the probe doesn't measure it."
           }
         }
       }
