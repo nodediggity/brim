@@ -1,5 +1,6 @@
 import Foundation
 
+/// The sessions folded so far and the model's time.
 @MainActor
 public final class SessionTracker {
     public private(set) var aggregator = SessionAggregator()

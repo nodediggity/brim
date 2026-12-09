@@ -1,5 +1,6 @@
 import Foundation
 
+/// The application service the app talks to: it owns the use cases and the rules between them.
 @MainActor
 public final class Tracking {
     public private(set) lazy var popover = PopoverModel(tracker: tracker, naming: naming, calendar: calendar) { [weak self] in self?.present() }
