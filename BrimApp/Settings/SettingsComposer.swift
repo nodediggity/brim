@@ -57,7 +57,7 @@ private final class SettingsPresentationAdapter {
 
     func present() {
         guard let tracking else { return }
-        presenter.present(settings: tracking.settings, isChecking: editor.isChecking, predicateProblem: editor.problem, restored: tracking.restored)
+        presenter.present(settings: tracking.settings, notificationAuthorization: nil, isChecking: editor.isChecking, predicateProblem: editor.problem, restored: tracking.restored)
     }
 }
 

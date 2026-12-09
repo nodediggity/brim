@@ -19,6 +19,26 @@ final class SettingsPresenterTests: XCTestCase {
         XCTAssertEqual(map(locale: Locale(identifier: "fr_FR")).budget.warning.value, "60\u{00A0}%", "French puts a no-break space before the sign")
     }
 
+    func test_map_wordsTheNotificationsSwitch() {
+        let notifications = map(Settings(notificationsEnabled: false)).budget.notifications
+
+        XCTAssertEqual(notifications.title, "Notifications")
+        XCTAssertEqual(notifications.switchTitle, "Notify when a session reaches critical or runs out of context")
+        XCTAssertEqual(notifications.description, "At most one notification per session for each. Click one to open the session.")
+        XCTAssertFalse(notifications.enabled)
+        XCTAssertTrue(map().budget.notifications.enabled)
+    }
+
+    func test_map_saysNotificationsAreOffInSystemSettingsOnlyWhileTheSwitchIsOnAndTheyAreDenied() {
+        let caption = "Notifications are turned off for Brim in System Settings → Notifications."
+
+        XCTAssertEqual(map(notificationAuthorization: .denied).budget.notifications.deniedCaption, caption)
+        XCTAssertNil(map(Settings(notificationsEnabled: false), notificationAuthorization: .denied).budget.notifications.deniedCaption)
+        for authorization in [nil, NotificationAuthorization.undecided, .authorized, .provisional] {
+            XCTAssertNil(map(notificationAuthorization: authorization).budget.notifications.deniedCaption, "\(String(describing: authorization))")
+        }
+    }
+
     func test_map_wordsTheLogSourceAndThePredicateInUse() {
         let sources = map(Settings(logSourceEnabled: false, predicateOverride: "subsystem == \"x\"")).sources
 
@@ -93,9 +113,9 @@ final class SettingsPresenterTests: XCTestCase {
         let view = SettingsViewSpy()
         let sut = SettingsPresenter(view: view, storeDirectory: URL(fileURLWithPath: "/tmp/events"), home: URL(fileURLWithPath: "/Users/me"), locale: Locale(identifier: "en_US"))
 
-        sut.present(settings: Settings(), isChecking: false, predicateProblem: nil, restored: (0, 0))
-        sut.present(settings: Settings(), isChecking: false, predicateProblem: nil, restored: (0, 0))
-        sut.present(settings: Settings(retentionDays: 3), isChecking: false, predicateProblem: nil, restored: (0, 0))
+        sut.present(settings: Settings(), notificationAuthorization: nil, isChecking: false, predicateProblem: nil, restored: (0, 0))
+        sut.present(settings: Settings(), notificationAuthorization: nil, isChecking: false, predicateProblem: nil, restored: (0, 0))
+        sut.present(settings: Settings(retentionDays: 3), notificationAuthorization: nil, isChecking: false, predicateProblem: nil, restored: (0, 0))
 
         XCTAssertEqual(view.viewModels.map(\.data.retention.days), [7, 3])
     }
@@ -114,12 +134,12 @@ final class SettingsPresenterTests: XCTestCase {
     }
 
     private func map(
-        _ settings: Settings = Settings(), isChecking: Bool = false, predicateProblem: LogPredicateEditor.Problem? = nil,
-        restored: (events: Int, unreadable: Int) = (0, 0), storeDirectory: URL = URL(fileURLWithPath: "/tmp/events"),
+        _ settings: Settings = Settings(), notificationAuthorization: NotificationAuthorization? = nil, isChecking: Bool = false,
+        predicateProblem: LogPredicateEditor.Problem? = nil, restored: (events: Int, unreadable: Int) = (0, 0), storeDirectory: URL = URL(fileURLWithPath: "/tmp/events"),
         home: URL = URL(fileURLWithPath: "/Users/me"), locale: Locale = Locale(identifier: "en_US")
     ) -> SettingsViewModel {
         SettingsPresenter.map(
-            settings: settings, isChecking: isChecking, predicateProblem: predicateProblem, restored: restored, storeDirectory: storeDirectory,
-            home: home, locale: locale)
+            settings: settings, notificationAuthorization: notificationAuthorization, isChecking: isChecking, predicateProblem: predicateProblem,
+            restored: restored, storeDirectory: storeDirectory, home: home, locale: locale)
     }
 }

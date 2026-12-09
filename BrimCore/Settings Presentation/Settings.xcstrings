@@ -111,6 +111,17 @@
         }
       }
     },
+    "At most one notification per session for each. Click one to open the session.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At most one notification per session for each. Click one to open the session."
+          }
+        }
+      }
+    },
     "Boot a simulator to check the predicate.": {
       "extractionState": "manual",
       "localizations": {
@@ -250,6 +261,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Log predicate (advanced)"
+          }
+        }
+      }
+    },
+    "Notifications": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications"
+          }
+        }
+      }
+    },
+    "Notifications are turned off for Brim in System Settings → Notifications.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications are turned off for Brim in System Settings → Notifications."
+          }
+        }
+      }
+    },
+    "Notify when a session reaches critical or runs out of context": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notify when a session reaches critical or runs out of context"
           }
         }
       }

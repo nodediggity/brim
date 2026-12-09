@@ -16,11 +16,13 @@ public final class SettingsPresenter {
         self.locale = locale
     }
 
+    /// `notificationAuthorization` is `nil` until it's been read.
     public func present(
-        settings: Settings, isChecking: Bool, predicateProblem: LogPredicateEditor.Problem?, restored: (events: Int, unreadable: Int)
+        settings: Settings, notificationAuthorization: NotificationAuthorization?, isChecking: Bool, predicateProblem: LogPredicateEditor.Problem?,
+        restored: (events: Int, unreadable: Int)
     ) {
         let viewModel = Self.map(
-            settings: settings, isChecking: isChecking, predicateProblem: predicateProblem, restored: restored, storeDirectory: storeDirectory,
+            settings: settings, notificationAuthorization: notificationAuthorization, isChecking: isChecking, predicateProblem: predicateProblem, restored: restored, storeDirectory: storeDirectory,
             home: home, locale: locale)
         guard viewModel != shown else { return }
         shown = viewModel
@@ -28,7 +30,7 @@ public final class SettingsPresenter {
     }
 
     public nonisolated static func map(
-        settings: Settings, isChecking: Bool, predicateProblem: LogPredicateEditor.Problem?, restored: (events: Int, unreadable: Int),
+        settings: Settings, notificationAuthorization: NotificationAuthorization?, isChecking: Bool, predicateProblem: LogPredicateEditor.Problem?, restored: (events: Int, unreadable: Int),
         storeDirectory: URL, home: URL, locale: Locale
     ) -> SettingsViewModel {
         SettingsViewModel(
@@ -36,12 +38,14 @@ public final class SettingsPresenter {
                 settingsLocalized("Context budget", locale: locale), settingsLocalized("Sources", locale: locale),
                 settingsLocalized("Privacy & data", locale: locale),
             ],
-            budget: budget(settings, locale: locale),
+            budget: budget(settings, notificationAuthorization: notificationAuthorization, locale: locale),
             sources: sources(settings, isChecking: isChecking, problem: predicateProblem, locale: locale),
             data: data(settings, restored: restored, storeDirectory: storeDirectory, home: home, locale: locale))
     }
 
-    private nonisolated static func budget(_ settings: Settings, locale: Locale) -> SettingsViewModel.Budget {
+    private nonisolated static func budget(
+        _ settings: Settings, notificationAuthorization: NotificationAuthorization?, locale: Locale
+    ) -> SettingsViewModel.Budget {
         let defaults = Settings()
         return SettingsViewModel.Budget(
             warning: .init(
@@ -53,7 +57,14 @@ public final class SettingsPresenter {
             restoreDefaultsTitle: settingsLocalized(
                 "Restore defaults (\(percent(defaults.warningPercent, locale: locale)) / \(percent(defaults.criticalPercent, locale: locale)))",
                 locale: locale),
-            footer: settingsLocalized("The menu bar shows “Full” once a session has run out of context, whatever the thresholds.", locale: locale))
+            footer: settingsLocalized("The menu bar shows “Full” once a session has run out of context, whatever the thresholds.", locale: locale),
+            notifications: .init(
+                title: settingsLocalized("Notifications", locale: locale),
+                switchTitle: settingsLocalized("Notify when a session reaches critical or runs out of context", locale: locale),
+                description: settingsLocalized("At most one notification per session for each. Click one to open the session.", locale: locale),
+                enabled: settings.notificationsEnabled,
+                deniedCaption: settings.notificationsEnabled && notificationAuthorization == .denied
+                    ? settingsLocalized("Notifications are turned off for Brim in System Settings → Notifications.", locale: locale) : nil))
     }
 
     private nonisolated static func sources(

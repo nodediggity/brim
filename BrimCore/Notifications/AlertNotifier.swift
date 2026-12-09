@@ -10,6 +10,8 @@ public final class AlertNotifier {
     private let delivery: any NotificationDelivery
     private let dropped: @MainActor (AlertNotification, Drop) -> Void
     private var request: Task<Bool, Never>?
+    /// What the user last decided, as last read; `nil` until then.
+    public private(set) var authorization: NotificationAuthorization?
 
     public init(delivery: any NotificationDelivery, dropped: @escaping @MainActor (AlertNotification, Drop) -> Void) {
         self.delivery = delivery
@@ -25,16 +27,24 @@ public final class AlertNotifier {
         }
     }
 
+    public func refreshAuthorization() async {
+        authorization = await delivery.currentAuthorization()
+    }
+
     /// Asks only while the user hasn't decided.
     public func requestAuthorization() async {
         _ = await isAllowed()
     }
 
     private func isAllowed() async -> Bool {
-        switch await delivery.currentAuthorization() {
+        await refreshAuthorization()
+        switch authorization {
         case .authorized, .provisional: return true
         case .denied: return false
-        case .undecided: return await ask()
+        case .undecided, nil:
+            let allowed = await ask()
+            await refreshAuthorization()
+            return allowed
         }
     }
 

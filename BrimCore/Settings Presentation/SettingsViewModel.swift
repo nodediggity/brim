@@ -15,12 +15,23 @@ public struct SettingsViewModel: Equatable, Sendable {
         }
     }
 
+    /// The notifications section's switch.
+    public struct Notifications: Equatable, Sendable {
+        public let title: String
+        public let switchTitle: String
+        public let description: String
+        public let enabled: Bool
+        /// Shown while the switch is on and the user denied Brim notifications in System Settings.
+        public let deniedCaption: String?
+    }
+
     /// The Context budget tab.
     public struct Budget: Equatable, Sendable {
         public let warning: Threshold
         public let critical: Threshold
         public let restoreDefaultsTitle: String
         public let footer: String
+        public let notifications: Notifications
     }
 
     /// The editor for the log predicate.

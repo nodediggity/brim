@@ -81,6 +81,23 @@ final class AlertNotifierTests: XCTestCase {
         }
     }
 
+    func test_refreshAuthorization_keepsWhatTheUserLastDecided() async {
+        let (sut, _, _) = makeSUT(authorization: .denied)
+        XCTAssertNil(sut.authorization)
+
+        await sut.refreshAuthorization()
+
+        XCTAssertEqual(sut.authorization, .denied)
+    }
+
+    func test_requestAuthorization_keepsTheUsersAnswer() async {
+        let (sut, _, _) = makeSUT(authorization: .undecided, granted: true)
+
+        await sut.requestAuthorization()
+
+        XCTAssertEqual(sut.authorization, .authorized)
+    }
+
     // MARK: - Helpers
 
     private let notification = AlertNotification(
