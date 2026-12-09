@@ -1,0 +1,163 @@
+@testable import BrimApp
+import BrimCore
+import Cocoa
+import Testing
+
+@MainActor
+struct BudgetSettingsViewTests {
+    @Test("Shows each threshold on its slider with its percentage") func thresholds() {
+        let sut = BudgetSettingsView()
+
+        sut.display(makeSettingsViewModel(Settings(warningPercent: 55, criticalPercent: 90)).budget)
+
+        #expect(sut.warning.slider.integerValue == 55)
+        #expect(sut.warning.slider.minValue == 30)
+        #expect(sut.warning.slider.maxValue == 95)
+        #expect(sut.warning.slider.numberOfTickMarks == 14)
+        #expect(sut.warning.value.stringValue == "55%")
+        #expect(sut.critical.slider.integerValue == 90)
+        #expect(sut.critical.value.stringValue == "90%")
+        #expect(sut.restoreDefaults.title == "Restore defaults (60% / 85%)")
+    }
+
+    @Test("Moving a slider and restoring the defaults ask for the change") func actions() {
+        let sut = BudgetSettingsView()
+        sut.display(makeSettingsViewModel().budget)
+        var asked: [String] = []
+        sut.onWarningChange = { asked.append("warning \($0)") }
+        sut.onCriticalChange = { asked.append("critical \($0)") }
+        sut.onRestoreDefaults = { asked.append("defaults") }
+
+        sut.warning.slider.integerValue = 70
+        sut.warning.slider.sendAction(sut.warning.slider.action, to: sut.warning.slider.target)
+        sut.critical.slider.integerValue = 95
+        sut.critical.slider.sendAction(sut.critical.slider.action, to: sut.critical.slider.target)
+        sut.restoreDefaults.performClick(nil)
+
+        #expect(asked == ["warning 70", "critical 95", "defaults"])
+    }
+}
+
+@MainActor
+struct SourcesSettingsViewTests {
+    @Test("Shows the log's switch and fills the editor with the predicate in use") func display() {
+        let sut = SourcesSettingsView()
+
+        sut.display(makeSettingsViewModel(Settings(logSourceEnabled: false, predicateOverride: "subsystem == \"x\"")).sources)
+
+        #expect(sut.logSwitch.state == .off)
+        #expect(sut.editor.string == "subsystem == \"x\"")
+        #expect(!sut.apply.isEnabled)
+        #expect(sut.problem.isHidden)
+        #expect(sut.spinner.isHidden)
+    }
+
+    @Test("Apply is enabled once the draft differs, and asks to apply it") func apply() {
+        let sut = SourcesSettingsView()
+        sut.display(makeSettingsViewModel().sources)
+        var applied: [String] = []
+        sut.onApplyPredicate = { applied.append($0) }
+
+        sut.editor.string = "subsystem == \"x\""
+        sut.textDidChange(Notification(name: NSText.didChangeNotification, object: sut.editor))
+        #expect(sut.apply.isEnabled)
+        sut.apply.performClick(nil)
+
+        #expect(applied == ["subsystem == \"x\""])
+    }
+
+    @Test("A draft is kept while the predicate in use stays the same") func draftKept() {
+        let sut = SourcesSettingsView()
+        sut.display(makeSettingsViewModel().sources)
+
+        sut.editor.string = "draft"
+        sut.display(makeSettingsViewModel(isChecking: true).sources)
+
+        #expect(sut.editor.string == "draft")
+        #expect(!sut.apply.isEnabled)
+        #expect(!sut.spinner.isHidden)
+    }
+
+    @Test("Use default puts the built-in predicate in the editor and asks for it") func useDefault() {
+        let sut = SourcesSettingsView()
+        sut.display(makeSettingsViewModel().sources)
+        var asked = 0
+        sut.onUseDefault = { asked += 1 }
+
+        sut.editor.string = "draft"
+        sut.useDefault.performClick(nil)
+
+        #expect(sut.editor.string == LogStreamCommand.defaultPredicate)
+        #expect(asked == 1)
+    }
+
+    @Test("Shows what stopped a predicate") func problem() {
+        let sut = SourcesSettingsView()
+
+        sut.display(makeSettingsViewModel(predicateProblem: .noSimulatorBooted).sources)
+
+        #expect(!sut.problem.isHidden)
+        #expect(sut.problemText.stringValue == "Boot a simulator to check the predicate.")
+    }
+
+    @Test("The switch asks to turn the log off and on") func logSwitch() {
+        let sut = SourcesSettingsView()
+        sut.display(makeSettingsViewModel().sources)
+        var asked: [Bool] = []
+        sut.onLogSourceEnabled = { asked.append($0) }
+
+        sut.logSwitch.performClick(nil)
+        sut.logSwitch.performClick(nil)
+
+        #expect(asked == [false, true])
+    }
+}
+
+@MainActor
+struct DataSettingsViewTests {
+    @Test("Shows the retention, where the history is and what was restored") func display() {
+        let sut = DataSettingsView()
+
+        sut.display(makeSettingsViewModel(Settings(retentionDays: 30)).data)
+
+        #expect(sut.retentionValue.stringValue == "30 days")
+        #expect(sut.stepper.integerValue == 30)
+        #expect(sut.storedAt.stringValue == "~/Library/Containers/sh.brim.BrimApp/Data/Library/Application Support/Brim/events")
+        #expect(sut.storedAt.toolTip == "Show in Finder")
+        #expect(sut.restoredValue.stringValue == "1,204 events")
+        #expect(!sut.restoredRow.isHidden)
+
+        sut.display(makeSettingsViewModel(restored: (0, 0)).data)
+        #expect(sut.restoredRow.isHidden)
+    }
+
+    @Test("The stepper and the folder ask for their actions") func actions() {
+        let sut = DataSettingsView()
+        sut.display(makeSettingsViewModel().data)
+        var asked: [String] = []
+        sut.onRetentionDays = { asked.append("days \($0)") }
+        sut.onShowStore = { asked.append("show") }
+
+        sut.stepper.integerValue = 8
+        sut.stepper.sendAction(sut.stepper.action, to: sut.stepper.target)
+        sut.storedAt.onPress()
+
+        #expect(asked == ["days 8", "show"])
+    }
+
+    @Test("Delete all data asks to confirm, and deletes only once confirmed") func delete() {
+        let sut = DataSettingsView()
+        sut.display(makeSettingsViewModel().data)
+        var confirmations: [(SettingsViewModel.Confirmation, () -> Void)] = []
+        var deletes = 0
+        sut.confirm = { confirmations.append(($0, $1)) }
+        sut.onDeleteAll = { deletes += 1 }
+
+        sut.deleteAll.performClick(nil)
+        #expect(confirmations.map(\.0.title) == ["Delete all stored events?"])
+        #expect(deletes == 0)
+
+        confirmations.first?.1()
+        #expect(deletes == 1)
+    }
+}

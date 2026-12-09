@@ -60,12 +60,14 @@ public final class SettingsPresenter {
         _ settings: Settings, isChecking: Bool, problem: LogPredicateEditor.Problem?, locale: Locale
     ) -> SettingsViewModel.Sources {
         SettingsViewModel.Sources(
+            title: settingsLocalized("Sources", locale: locale),
             logTitle: settingsLocalized("Unified log (tier A)", locale: locale),
             logDescription: settingsLocalized("Streams each booted simulator's log. Exact token counts on iOS 27+.", locale: locale),
             logEnabled: settings.logSourceEnabled,
             predicate: SettingsViewModel.Predicate(
                 title: settingsLocalized("Log predicate (advanced)", locale: locale),
                 inUse: LogStreamCommand.predicate(override: settings.predicateOverride),
+                builtIn: LogStreamCommand.defaultPredicate,
                 useDefaultTitle: settingsLocalized("Use default", locale: locale),
                 applyTitle: settingsLocalized("Apply", locale: locale),
                 isChecking: isChecking,
@@ -86,6 +88,7 @@ public final class SettingsPresenter {
         _ settings: Settings, restored: (events: Int, unreadable: Int), storeDirectory: URL, home: URL, locale: Locale
     ) -> SettingsViewModel.Data {
         SettingsViewModel.Data(
+            title: settingsLocalized("Data", locale: locale),
             retention: .init(
                 title: settingsLocalized("Keep history for", locale: locale), days: settings.retentionDays, range: Settings.retentionRange,
                 value: settingsLocalized("\(settings.retentionDays) days", locale: locale)),

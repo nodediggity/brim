@@ -27,6 +27,8 @@ public struct SettingsViewModel: Equatable, Sendable {
     public struct Predicate: Equatable, Sendable {
         public let title: String
         public let inUse: String
+        /// What Use default puts in the editor.
+        public let builtIn: String
         public let useDefaultTitle: String
         public let applyTitle: String
         public let isChecking: Bool
@@ -41,6 +43,7 @@ public struct SettingsViewModel: Equatable, Sendable {
 
     /// The Sources tab.
     public struct Sources: Equatable, Sendable {
+        public let title: String
         public let logTitle: String
         public let logDescription: String
         public let logEnabled: Bool
@@ -90,6 +93,7 @@ public struct SettingsViewModel: Equatable, Sendable {
 
     /// The Privacy & data tab.
     public struct Data: Equatable, Sendable {
+        public let title: String
         public let retention: Retention
         public let storedAtTitle: String
         public let storedAt: String

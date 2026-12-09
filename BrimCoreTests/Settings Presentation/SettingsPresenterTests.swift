@@ -22,11 +22,13 @@ final class SettingsPresenterTests: XCTestCase {
     func test_map_wordsTheLogSourceAndThePredicateInUse() {
         let sources = map(Settings(logSourceEnabled: false, predicateOverride: "subsystem == \"x\"")).sources
 
+        XCTAssertEqual(sources.title, "Sources")
         XCTAssertEqual(sources.logTitle, "Unified log (tier A)")
         XCTAssertEqual(sources.logDescription, "Streams each booted simulator's log. Exact token counts on iOS 27+.")
         XCTAssertFalse(sources.logEnabled)
         XCTAssertEqual(sources.predicate.title, "Log predicate (advanced)")
         XCTAssertEqual(sources.predicate.inUse, "subsystem == \"x\"")
+        XCTAssertEqual(sources.predicate.builtIn, LogStreamCommand.defaultPredicate)
         XCTAssertEqual(sources.predicate.useDefaultTitle, "Use default")
         XCTAssertEqual(sources.predicate.applyTitle, "Apply")
         XCTAssertFalse(sources.predicate.isChecking)
@@ -62,6 +64,7 @@ final class SettingsPresenterTests: XCTestCase {
     func test_map_wordsTheDataTab() {
         let data = map(Settings(retentionDays: 1), storeDirectory: URL(fileURLWithPath: "/Users/me/Library/Containers/sh.brim.BrimApp/Data/Library/Application Support/Brim/events"), home: URL(fileURLWithPath: "/Users/me")).data
 
+        XCTAssertEqual(data.title, "Data")
         XCTAssertEqual(data.retention, .init(title: "Keep history for", days: 1, range: 1...90, value: "1 day"))
         XCTAssertEqual(map(Settings(retentionDays: 30)).data.retention.value, "30 days")
         XCTAssertEqual(data.storedAtTitle, "Stored at")
