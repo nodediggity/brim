@@ -27,12 +27,12 @@ It is given only ports: the menu bar's ``MenuBarGlyphView``, the ``EventArchive`
 ### The flow of an event
 
 1. A source, in practice ``LogStreamSource``, yields an ``Event``.
-2. ``EventIntake`` drops it while paused, times it for the latency statistics, applies the ``StoragePolicy``, and hands what is left to ``SessionTracker`` to fold into its session and to ``EventRecorder`` to save in arrival order.
+2. ``EventIntake`` drops it while paused, applies the ``StoragePolicy``, times what is left for the latency statistics, and hands it to ``SessionTracker`` to fold into its session and to ``EventRecorder`` to save in arrival order.
 3. ``Tracking`` tells the ``MenuBarPresenter`` and the ``PopoverModel``, which present only if what they show has changed.
 
 ### Ports and null objects
 
-Each piece of infrastructure the core can't avoid sits behind a protocol in the core, with the real implementation built by the app. When a store can't be opened, the app hands over a null one instead (`NullEventArchive`, `NullSessionNamesStore`), so Brim runs on and keeps nothing, and the core never checks for a missing store.
+Each piece of infrastructure the core can't avoid sits behind a protocol in the core, with the real implementation built by the app. When the event store can't be opened, the app hands over a null archive instead (`NullEventArchive`), so Brim runs on and keeps no history, and the core never checks for a missing store.
 
 ### Composition
 

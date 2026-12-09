@@ -9,9 +9,9 @@ Every source reports what it sees as ``Event`` values. An event is an envelope (
 ### The envelope
 
 - `timestamp` is in milliseconds since the Unix epoch, and may be fractional.
-- `source` is an ``Event/SourceKind``: `probe` for the probe injected into the app under test, `log` for the unified log, and `trace`, kept for an Instruments trace import. The set is open, so a kind this build doesn't know is kept as it is.
+- `source` is an ``Event/SourceKind``: `probe` for a probe injected into the app under test (planned, not yet built), `log` for the unified log, and `trace`, kept for an Instruments trace import. The set is open, so a kind this build doesn't know is kept as it is.
 - `origin` is the process the event is about: its pid, the simulator's UDID (absent for a process on the Mac itself), and the executable's name when known. ``ProcessID`` identifies a process the same way, and describes itself as `<udid>/<pid>`, or `host/<pid>` on the Mac.
-- `sessionID` is the session the payload names, if any. An event about a process that names no session belongs to the process's implicit session, `<pid>-implicit`.
+- `sessionID` is the session the payload names, if any. A process's implicit session, `<pid>-implicit`, takes what can't be put in a named one.
 
 ### Payloads
 
@@ -23,17 +23,17 @@ Every source reports what it sees as ``Event`` values. An event is an envelope (
 - `transcript.measured`: the token count of the session's whole transcript, and how many entries were measured.
 - `setup.measured`: the fixed parts of the context in tokens, each absent when not measured: the instructions, the tool definitions, and the output format, which is what a structured response's schema adds to a prompt.
 - `context.exceeded`: a request failed because the context overflowed, with the tokens the framework said it needed. Its session is absent when the source couldn't attribute the overflow.
-- `probe.status`: the probe's own health (loaded, hooked, degraded or disabled), the simulator runtime, and how many events it dropped from its buffer since its last report.
+- `probe.status`: a probe's own health (loaded, hooked, degraded or disabled), the simulator runtime, and how many events it dropped from its buffer since its last report.
 
 ### Exactness
 
-Each token count says how it was obtained, as an ``Event/Exactness``: `estimated` is not a direct reading, `counted` was measured by Brim with Apple's tokenizer, and `exact` was reported by the framework itself. They are ordered from least to most trustworthy, so a value derived from several counts is as exact as the least exact of them.
+Each token count says how it was obtained, as an ``Event/Exactness``: `estimated` is not a direct reading, `counted` was measured in the app with `tokenCount(for:)`, which may leave out the framework's overhead, and `exact` was reported by the framework itself. They are ordered from least to most trustworthy, so a value derived from several counts is as exact as the least exact of them.
 
 A request's effective total is its `total`, or `input + output` when the producer left the total out but sent both parts. The counts come from an untrusted producer, so a sum that would overflow gives no total at all. Cached input tokens are shown with each request, but no derived value uses them.
 
 ### The privacy gate
 
-``StoragePolicy`` decides what of each event Brim keeps, before it is shown, stored or restored. It drops unknown types, since a newer producer might put the app's text in a type this build can't vet, and removes captured text unless the user turned capture on, which is off by default.
+``StoragePolicy`` decides what of each event Brim keeps, before it is shown, stored or restored. It drops unknown types, since a newer producer might put the app's text in a type this build can't vet, and removes captured text unless capture is on. Capture is off by default, and this build has no setting to turn it on yet.
 
 Captured text (``Event/RequestText``) holds a request's prompt and response, each cut to 4,096 characters so a captured request stays small, and marked truncated when either was cut. Only `request.completed` carries text.
 

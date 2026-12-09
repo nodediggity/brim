@@ -22,7 +22,6 @@ public actor EventHistory {
         policy.withLock { $0 }
     }
 
-    /// Stores the event as the policy allows it.
     public func save(_ event: Event) throws {
         guard let storable = storagePolicy.storable(event) else { return }
         try store.insert([storable])
@@ -41,8 +40,8 @@ public actor EventHistory {
         try store.deleteEvents(before: Retention.cutoff(days: retention.days, before: now()))
     }
 
-    /// Applies retention, removes stored text while capture is off (in case an earlier removal failed),
-    /// then gives back the last day's events as the policy allows them now. Events the policy drops count as unreadable.
+    /// Applies retention, removes stored text while capture is off (in case an earlier removal failed), then gives back
+    /// the events of the retention's restored days as the policy allows them now. Events it drops count as unreadable.
     public func restore() throws -> StoredEvents {
         try applyRetention()
         let policy = storagePolicy

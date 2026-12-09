@@ -4,7 +4,7 @@ How events become sessions, and how full a session's context is.
 
 ## Overview
 
-``SessionAggregator`` folds events, one at a time in arrival order, into ``Session`` values. It is pure: the caller runs the ``StoragePolicy`` first, and gives it the time when it asks which sessions to show. ``ContextBudget`` then says how full each session's context is, and ``ThresholdAlerts`` which notifications are due.
+``SessionAggregator`` folds events, one at a time in arrival order, into ``Session`` values. It is pure: the caller runs the ``StoragePolicy`` first, and gives it the time when it asks which sessions to show. ``ContextBudget`` then says how full each session's context is, and ``ThresholdAlerts`` which notifications would be due.
 
 All times are milliseconds since the Unix epoch.
 
@@ -12,7 +12,7 @@ All times are milliseconds since the Unix epoch.
 
 A ``Session`` is one language model session of one app process. Session ids are unique only within the process that created them, so a session's ``Session/Key`` is the id with its process. The key's text, `<udid>/<pid>/<session>` (`host` in place of the udid on the Mac), breaks ties when sorting and keys the names the user gives sessions.
 
-An event that names no session belongs to the process's implicit session. A session created by any event other than `session.started` is implicit until a `session.started` arrives.
+An overflow that names no session can fall to the process's implicit session (see below); an event of another type that names no session touches none. A session created by any event other than `session.started` is implicit until a `session.started` arrives.
 
 A session keeps:
 
@@ -41,9 +41,9 @@ A simulator runs one instance of an app, so when a new process of an app appears
 
 ### Two sources, one session
 
-The log and the probe can both report one real session, under different ids. Two reports of a request are the same request when no source reported both, they started or completed within 300 milliseconds of each other, and their totals don't disagree. When the request just reported matches exactly one request of exactly one other session of the process, one that no source of this session reported, the two sessions are folded into one.
+Two sources can report one real session under different ids, as the log and a probe would. Two reports of a request are the same request when no source reported both, they started or completed within 300 milliseconds of each other, and their totals don't disagree. When the request just reported matches exactly one request of exactly one other session of the process, one that no source of this session reported, the two sessions are folded into one.
 
-The session kept is the one the probe reported, else the one a `session.started` announced, else the one that started first, else the one whose key sorts first. It keeps what it holds and fills what it lacks from the other. Requests are merged the same way, and a matched request is stored under the id reported under the kept session's own key, so stored ids don't depend on arrival order; the other id becomes an alias. The aggregator remembers which keys it folded into which, so later events under either key reach the same session.
+The session kept is the one the probe reported, else the one a `session.started` announced, else the one that started first, else the one whose key sorts first. It keeps what it holds and fills what it lacks from the other. When two reports of a request merge, the earlier start is kept, what's missing is filled, and the other report's usage replaces the kept one's when it is strictly more exact. A matched request is stored under the id reported under the kept session's own key, so stored ids don't depend on arrival order; the other id becomes an alias. The aggregator remembers which keys it folded into which, so later events under either key reach the same session.
 
 ### Grouping and numbering
 
@@ -55,4 +55,4 @@ Each process's sessions are numbered from 1 by when they started, then by key.
 
 The fill is the context's tokens over its size; it goes past 1 when the context overflows, and is unknown when either is unknown or the size isn't positive. ``ContextBudget`` maps the fill to a ``ContextBudget/Level``: `warning` from 60%, `critical` from 85%, and `exceeded` past 100% or once the session has overflowed, whatever the numbers.
 
-``ThresholdAlerts`` decides when a session is worth a notification: when it reaches `critical`, and when it overflows, each at most once per session and only as the level rises. A session that overflows straight past critical alerts once. History restored at launch is acknowledged without alerting, what a folded copy had reached moves to the session it was folded into, and a session that goes away and comes back alerts again.
+``ThresholdAlerts`` decides when a session is worth a notification, though Brim doesn't post notifications yet: when it reaches `critical`, and when it overflows, each at most once per session and only as the level rises. A session that overflows straight past critical alerts once. History restored at launch is acknowledged without alerting, what a folded copy had reached moves to the session it was folded into, and a session that goes away and comes back alerts again.

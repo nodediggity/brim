@@ -6,7 +6,6 @@ public protocol EventStore: Sendable {
     /// The stored events with a timestamp at or after `timestamp`, in the order they were inserted.
     func retrieve(since timestamp: Double) throws -> StoredEvents
 
-    /// Deletes the stored events with a timestamp before `timestamp`.
     func deleteEvents(before timestamp: Double) throws
 
     /// Deletes every stored event. The store stays usable.

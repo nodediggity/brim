@@ -32,7 +32,7 @@ Degraded and failed carry a ``SourceHealth/Problem``, as data a view can word in
 
 - **Restarts.** A stream that ends, cleanly or not, starts again with a new parser for as long as its simulator stays booted. It waits 1, 2, 4, 8 and 16 seconds, then 30 for every later attempt (``LogStreamBackoff``). A run of at least 10 seconds counts as having worked, so the attempts start again from the first. A restarted stream stays reconnecting until it gives a line.
 - **Health.** The source's health is a failure to list the simulators first, then any stream's problem, then the highest reconnecting attempt.
-- **The predicate.** ``LogStreamCommand`` picks the Foundation Models lines the parser reads and the lines that give the model's context size. The user can replace it. ``LogPredicateChecker`` checks a replacement by running a booted simulator's `log` with it, the same tool the streams use. A changed predicate restarts every stream from the first attempt.
+- **The predicate.** ``LogStreamCommand`` picks the Foundation Models lines the parser reads and the lines that give the model's context size. The source accepts a replacement, though the app doesn't offer one yet. ``LogPredicateChecker`` checks a replacement by running a booted simulator's `log` with it, the same tool the streams use. A changed predicate restarts every stream from the first attempt.
 - **Context size.** A simulator's requests run against the Mac's model. Its context size, read through ``HostContextSizeReader``, is preferred over the size a process logs, which can be the model's full window rather than a session's. The model reads 0 until its metadata loads, so the reader tries up to 20 times.
 
 ### Reading the log
@@ -70,7 +70,7 @@ In the App Sandbox, `xcrun` refuses to run, so Brim runs CoreSimulator's own `si
 
 ### Simulators
 
-``SimulatorMonitor`` polls for simulators every 2 seconds and emits the list when it changes; all its subscribers share one poll, which runs while any of them listens. A subscriber can see only the booted simulators, so only boots and shutdowns reach it. A run of failed polls emits one failure, and ``SimulatorList`` keeps the last list through it.
+``SimulatorMonitor`` polls for simulators every 2 seconds and emits the list when it changes; all its subscribers share one poll, which runs while any of them listens. A subscriber can see only the booted simulators, so only boots and shutdowns reach it. A run of failed polls emits one failure. The app passes only the lists to ``SimulatorList``, so it keeps the last list through failures.
 
 Listing with `simctl` costs too much CPU to poll, so ``DeviceSetReader`` reads each simulator's `device.plist` from CoreSimulator's device set, under the real home directory rather than the sandbox's container, re-reading only the files that changed. The format is private to CoreSimulator. When the device set can't be read, the monitor falls back to `simctl list devices -j`.
 

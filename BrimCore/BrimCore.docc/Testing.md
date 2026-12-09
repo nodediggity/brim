@@ -22,9 +22,9 @@ Run them all with the `CI_macOS` scheme, as `CONTRIBUTING.md` shows.
 
 ### Fixtures
 
-- **Real captures.** The log and probe fixtures were recorded from the demo app's scenarios on real runtimes, iOS 26.5 and 27.1, with what Instruments recorded for the same runs, so the parser is tested against what the system actually writes.
+- **Real captures.** The log and probe fixtures were recorded from `SignalSample`, the app `BrimDemo` was carried over from, running its scenarios: logs on iOS 26.5 and 27.1, and the probe's events and what Instruments recorded on 27.1. So the parser is tested against what the system actually writes.
 - **The stored form.** One stored line per payload is pinned, so a change to what the history writes or reads fails a test. Such a change needs a migration.
-- **Localisation.** Each string catalog is checked so that every key in one language exists in every other, plain or plural.
+- **Localisation.** Each string catalog is checked so that every key in one language exists in every other, plain or plural, ready for a second language.
 
 ### Integration
 

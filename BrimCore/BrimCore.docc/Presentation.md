@@ -10,7 +10,7 @@ So the views hold no rules, and everything a user reads is tested in the core.
 
 ### Wording and localisation
 
-All user-facing text comes from string catalogs in `BrimCore`: one for the menu bar, one for the popover, one for the comparison's banner, and a shared one for wording both use, such as an app's `pid N` fallback. Presenters take the `Locale` and `Calendar` they word with, so tests fix both.
+The text presenters word comes from string catalogs in `BrimCore`: one for the menu bar, one for the popover, one for the comparison's banner, and a shared one for wording both use, such as an app's `pid N` fallback. The app's own catalog holds its main menu. Presenters take the `Locale` and `Calendar` they word with, so tests fix both.
 
 - Token counts are grouped for the locale, and `—` when unknown. Each count's ``Event/Exactness`` shows as a small badge (`exact`, `counted`, `~ est.`), or in its tooltip and spoken label when the number has no badge.
 - A session's title is the user's name for it, else `Session <number> · <start time>`, in the locale's short time style.
@@ -25,7 +25,7 @@ All user-facing text comes from string catalogs in `BrimCore`: one for the menu 
 - **Styles.** Idle with no session, then ok, warning, critical or exceeded for one session's level (ok also when the fill is unknown), paused with the last numbers dimmed, and several when more than one session is shown. Every style differs in shape as well as colour, so the glyph reads without colour.
 - **Rows.** The latest session's, and the second latest's when there are several; a count of the sessions without a row.
 - **Tones.** With one session, the pane and its row take the level's tone, and an exceeded session sits on a solid red capsule. With several, each row has its own level's tone and the pane stays neutral. When everything is neutral, the glyph is a template image the menu bar tints.
-- **Source problems.** A failing or reconnecting source marks the glyph.
+- **Source problems.** A failed, degraded or reconnecting source marks the glyph.
 
 The presenter compares what the glyph is made from before wording it, so an unchanged glyph costs nothing.
 

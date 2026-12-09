@@ -1,10 +1,10 @@
-/// The popover's parts. The popover presenter calls each only when what it shows changes.
+/// Displays the popover's header; the presenter calls it only when the header changes.
 @MainActor
 public protocol PopoverHeaderView: AnyObject {
     func display(_ viewModel: PopoverHeaderViewModel)
 }
 
-/// No banner while tracking.
+/// Displays the paused banner; `nil` hides it while tracking.
 @MainActor
 public protocol PausedBannerView: AnyObject {
     func display(_ viewModel: PausedBannerViewModel?)

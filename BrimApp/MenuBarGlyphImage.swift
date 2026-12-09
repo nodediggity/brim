@@ -38,7 +38,6 @@ private struct Drawing {
     static let levelLineOverhang: CGFloat = 1.5
     /// How far the ring reaches past the pane's trailing edge.
     static let ringOverhang: CGFloat = 2
-    /// How much two rows of text overlap.
     static let rowOverlap: CGFloat = 2
     static let rowFont = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .semibold)
     static let severalFont = NSFont.monospacedDigitSystemFont(ofSize: 8.5, weight: .bold)

@@ -1,7 +1,7 @@
 import XCTest
 import BrimCore
 
-/// Real captures of the demo app's scenarios, recorded by a probe on iOS 27.1.
+/// Real captures of `SignalSample`, the app `BrimDemo` was carried over from, recorded by a probe on iOS 27.1.
 final class EventNDJSONFixtureTests: XCTestCase {
     func test_probeCaptures_decodeWithoutErrorsAndEncodeBackToTheSameBytes() throws {
         for name in ["probe-ios27.1-multi-turn", "probe-ios27.1-overflow"] {

@@ -10,7 +10,7 @@ public actor LogStreamSource: EventSource {
 
     public nonisolated let kind = Event.SourceKind.log
     public nonisolated let events: AsyncStream<Event>
-    /// Keeps the newest 16 values.
+    /// Keeps the newest 16 values, so a consumer that falls behind loses the older ones.
     public nonisolated let healthUpdates: AsyncStream<SourceHealth>
     public private(set) var health = SourceHealth.idle
 
@@ -30,7 +30,7 @@ public actor LogStreamSource: EventSource {
 
     private struct Stream {
         let task: Task<Void, Never>
-        /// 0 while the stream runs.
+        /// Above 0 from a restart until the stream gives its first line.
         var attempt = 0
         var problem: SourceHealth.Problem?
     }

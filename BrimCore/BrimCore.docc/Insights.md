@@ -4,9 +4,9 @@ What a session's requests did to its context, over time, and against another run
 
 ## Overview
 
-Three values are derived from a ``Session`` on demand, and none of them is stored: ``SessionInsights`` says how each request grew the context, ``SessionTimeline`` draws the context after each request, and ``SessionComparison`` sets two runs side by side.
+Three values are derived from a ``Session`` on demand, and none of them is stored: ``SessionInsights`` says how each request grew the context, ``SessionTimeline`` draws the context after each request, and ``SessionComparison`` sets two runs side by side. The popover shows the insights; no surface shows the timeline or a comparison yet.
 
-Every token count keeps its ``Event/Exactness``. A value derived from several counts is as exact as the least exact of them. The counts come from an untrusted producer, so any sum or estimate that wouldn't fit in an `Int` is left out rather than trapping.
+Every token count carries an ``Event/Exactness``. The setup parts are always `counted`, as they're measured in the app. A value derived from several counts is as exact as the least exact of them. The counts come from an untrusted producer, so any sum or estimate that wouldn't fit in an `Int` is left out rather than trapping.
 
 ### Rows and growth
 
@@ -36,7 +36,7 @@ Once the session has overflowed, the whole context counts as used, whatever it l
 
 ### The timeline
 
-``SessionTimeline`` holds what a session's chart draws:
+``SessionTimeline`` holds what a chart of the session would draw:
 
 - a ``SessionTimeline/Bar`` for each completed, measured request: its total, split bottom to top into the setup parts (each capped by the room the response leaves), the earlier turns (which hold this prompt and any unmeasured setup), and the response. Bars keep their request's number, so the numbers skip requests without one;
 - a ``SessionTimeline/Turn`` for each completed request in the conversation list. A failed one has no counts. A turn's prompt is what the request added, its prompt and the framework's per-turn overhead; for the setup row, its input less the setup parts known so far. While the setup is unmeasured, the setup row's prompt may still hold setup;
@@ -47,9 +47,9 @@ Once the session has overflowed, the whole context counts as used, whatever it l
 
 ``SessionComparison`` compares run A, the baseline, with run B, the change. They are compared after the same number of measured requests, the shorter run's count, so a longer run doesn't look worse for being longer.
 
-- Each ``SessionComparison/Row`` is one compared request: each run's input, and B's minus A's.
-- Each ``SessionComparison/Side`` describes one run at the compared request: its context (the compared request's total, or the session's newest measurement when no request is compared), fill, level and turns left. With no request compared, a side describes the whole run, and only then says whether the run overflowed.
-- Each ``SessionComparison/PartChange`` is a setup part either run has: each run's tokens, none when that run's setup isn't measured, and the delta, counting a part not measured as 0. A part a run's measured setup doesn't have counts as 0.
+- There is a ``SessionComparison/Row`` for each measured request of either run: each run's input, and B's minus A's. Only the first rows, up to the shorter run's count, are compared.
+- Each ``SessionComparison/Side`` describes one run at the compared request: its context (the compared request's total, or the session's newest measurement when no request is compared), fill, level and turns left. With no request compared, a side describes the whole run. A side says whether the run overflowed only when every measured request of that run is compared.
+- Each ``SessionComparison/PartChange`` is a setup part either run has: each run's tokens, none when the run has no value for it and its setup isn't measured, and the delta, counting a part not measured as 0.
 - A ``SessionComparison/SteadyChange`` is a run of equal deltas that ends at the last compared request, at least two long, with a last delta that's known and not 0.
 
 The ``SessionComparison/Banner`` says the outcome as data, so a view can word it in any language. There's no banner until both runs have a measured request to compare. Its statement is one of:
