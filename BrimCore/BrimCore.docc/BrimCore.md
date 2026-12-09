@@ -1,0 +1,177 @@
+# ``BrimCore``
+
+Everything Brim knows about on-device model sessions, without AppKit.
+
+## Overview
+
+Brim watches apps that use Foundation Models in the iOS Simulator. It reads their activity from the simulator's log, folds it into sessions, and shows how full each session's context window is, in the menu bar and in a popover.
+
+`BrimCore` holds the domain, the use cases, the infrastructure behind its ports, and the presenters that turn state into localised view models. The app, `BrimApp`, composes it and draws the views.
+
+## Topics
+
+### Tracking
+
+- ``Tracking``
+- ``SessionTracker``
+
+### Events
+
+- ``Event``
+- ``SessionID``
+- ``RequestID``
+- ``ProcessID``
+- ``StoragePolicy``
+
+### The wire format
+
+- ``EventMapper``
+- ``EventStreamMapper``
+- ``EventEncoder``
+
+### Sessions
+
+- ``Session``
+- ``SessionAggregator``
+- ``AppGroup``
+- ``SimulatorGroup``
+
+### Context budget
+
+- ``ContextBudget``
+- ``ThresholdAlerts``
+
+### Insights
+
+- ``SessionInsights``
+- ``SessionTimeline``
+- ``SessionComparison``
+
+### Event sources
+
+- ``EventSource``
+- ``EventIntake``
+- ``SourceHealth``
+- ``LatencyStatistics``
+
+### The log source
+
+- ``LogStreamSource``
+- ``LogStreamCommand``
+- ``LogStreamBackoff``
+- ``LogStreamProblem``
+- ``LogPredicateChecker``
+- ``LogTimestamp``
+- ``FoundationModelsLogParser``
+- ``HostContextSizeReader``
+- ``HostContextSizeReceiving``
+- ``ProcessRunner``
+
+### Simulators
+
+- ``SimulatorDevice``
+- ``SimulatorRuntime``
+- ``RuntimeNote``
+- ``HostModel``
+- ``SimulatorList``
+- ``SimulatorMonitor``
+- ``SimctlDeviceList``
+- ``DeviceSetReader``
+- ``DeviceSetPlist``
+- ``CoreSimulator``
+- ``BundleIdentifierResolver``
+
+### Storage
+
+- ``EventArchive``
+- ``EventHistory``
+- ``EventRecorder``
+- ``EventStore``
+- ``StoredEvents``
+- ``Retention``
+- ``CoreDataEventStore``
+
+### Session names
+
+- ``SessionNaming``
+- ``SessionNames``
+- ``SessionNamesStore``
+- ``UserDefaultsSessionNamesStore``
+
+### Menu bar
+
+- ``MenuBarPresenter``
+- ``MenuBarGlyph``
+- ``MenuBarGlyphView``
+
+### Popover state
+
+- ``PopoverModel``
+- ``PopoverNavigation``
+- ``PopoverScreen``
+- ``PopoverSessions``
+- ``PopoverState``
+- ``SessionFilter``
+
+### Popover presentation
+
+- ``PopoverPresenter``
+- ``PopoverInputs``
+- ``PopoverHeaderPresenter``
+- ``PopoverContentPresenter``
+- ``PopoverMenuPresenter``
+- ``PausedBannerPresenter``
+- ``EmptyStatePresenter``
+- ``FocusPresenter``
+- ``SessionListPresenter``
+- ``SessionCardPresenter``
+- ``SessionComparisonPresenter``
+
+### Popover views
+
+- ``PopoverHeaderView``
+- ``PopoverContentView``
+- ``PopoverMenuView``
+- ``PausedBannerView``
+
+### Popover view models
+
+- ``PopoverHeaderViewModel``
+- ``PopoverContentViewModel``
+- ``PopoverMenuViewModel``
+- ``PausedBannerViewModel``
+- ``EmptyStateCard``
+- ``FocusViewModel``
+- ``OverviewViewModel``
+- ``SessionCardViewModel``
+- ``SessionHeaderViewModel``
+- ``SessionListRowViewModel``
+- ``SessionMenuItem``
+- ``SessionStatus``
+- ``AppCardViewModel``
+- ``AvatarViewModel``
+- ``EndedTodayRowViewModel``
+- ``ExactnessBadgeViewModel``
+- ``FillViewModel``
+- ``ListeningViewModel``
+- ``ModelUnavailableViewModel``
+- ``NothingToWatchViewModel``
+- ``NumberViewModel``
+- ``OverflowCardViewModel``
+- ``PartsLegendViewModel``
+- ``PauseButtonViewModel``
+- ``RecentRequestsViewModel``
+- ``SegmentedContextBarViewModel``
+- ``SimulatorGroupViewModel``
+- ``SourceProblemViewModel``
+- ``SourceStatusViewModel``
+- ``StyledText``
+- ``SummaryTileViewModel``
+- ``TurnsLeftCardViewModel``
+- ``VersionMismatchViewModel``
+
+### Wording
+
+- ``SessionWording``
+- ``SourceProblemWording``
+- ``AppNameWording``
