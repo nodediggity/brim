@@ -1,0 +1,53 @@
+# Presentation
+
+How state becomes what the menu bar and the popover show.
+
+## Overview
+
+Presentation follows one pattern throughout. A presenter in the core takes values (sessions, names, health, the time) and maps them to a view model: plain values with every string already worded for the locale. It hands the view model to a view protocol, such as ``MenuBarGlyphView`` or ``PopoverHeaderView``, only when it differs from the last one. The app's AppKit views implement those protocols and only draw.
+
+So the views hold no rules, and everything a user reads is tested in the core.
+
+### Wording and localisation
+
+All user-facing text comes from string catalogs in `BrimCore`: one for the menu bar, one for the popover, one for the comparison's banner, and a shared one for wording both use, such as an app's `pid N` fallback. Presenters take the `Locale` and `Calendar` they word with, so tests fix both.
+
+- Token counts are grouped for the locale, and `—` when unknown. Each count's ``Event/Exactness`` shows as a small badge (`exact`, `counted`, `~ est.`), or in its tooltip and spoken label when the number has no badge.
+- A session's title is the user's name for it, else `Session <number> · <start time>`, in the locale's short time style.
+- The time since a session's activity is `now` under 5 seconds, then whole seconds, minutes or hours, rounded down.
+- An app's avatar takes one of five colours from a hash of its bundle id, else its name, so it's the same across launches.
+- Latency is whole milliseconds, formatted rather than converted, since a timestamp from the wire can give a latency too large for an `Int`.
+
+### The menu bar
+
+``MenuBarPresenter`` turns the shown sessions, pause and the sources' health into a ``MenuBarGlyph``: a pane that fills from the bottom, and rows of text.
+
+- **Styles.** Idle with no session, then ok, warning, critical or exceeded for one session's level (ok also when the fill is unknown), paused with the last numbers dimmed, and several when more than one session is shown. Every style differs in shape as well as colour, so the glyph reads without colour.
+- **Rows.** The latest session's, and the second latest's when there are several; a count of the sessions without a row.
+- **Tones.** With one session, the pane and its row take the level's tone, and an exceeded session sits on a solid red capsule. With several, each row has its own level's tone and the pane stays neutral. When everything is neutral, the glyph is a template image the menu bar tints.
+- **Source problems.** A failing or reconnecting source marks the glyph.
+
+The presenter compares what the glyph is made from before wording it, so an unchanged glyph costs nothing.
+
+### The popover's state
+
+``PopoverModel`` keeps the navigation (``PopoverNavigation``) over the tracked sessions and their names, and builds the ``PopoverState`` the presenters read. Its ``PopoverScreen`` is the selected session while it exists, else today's ended sessions while they're asked for, else what is live:
+
+- **Live.** The overview whenever a session is shown, else the empty state's cards.
+- **Ended today.** Sessions not shown whose last activity is today. A session lingering after it ended joins them once it leaves the focus.
+- **A session.** One session in the focus layout, with a way back to where it was opened from.
+
+Renaming happens in place. An edit ends when its session is no longer shown alone, and when its name changes from elsewhere, such as Clear Name, so a typed draft never saves over that change. A name given under a folded copy's key renames the session it was folded into.
+
+### The popover's parts
+
+``PopoverPresenter`` tells each part only when what it shows changes. The host's model is read at each presentation, since its availability can change while Brim runs.
+
+- **The header** shows the Mac's model, each source's status (its accessibility label is also its tooltip), and the pause button. Under it, one line for each failed or degraded source's problem, in red or amber.
+- **The paused banner** shows while tracking is paused, with the time it paused.
+- **The empty state** shows cards when no session is shown: problems first (the Mac's model unavailable, a simulator whose major version differs from the Mac's), then what Brim is listening on, or that no simulator is booted.
+- **The overview** has three summary tiles over the sessions grouped by simulator and app. The tiles count the shown sessions, the critical ones, and those that ran out of context. The last two filter the list while their count is above 0 or while chosen, and choosing the chosen one, or the first tile, lists every session again. Each row has a small bar, the menu bar's glyph for that session alone, and a caption: `<tokens> / <size> · <N> requests`, or what an overflow needed and by how much.
+- **The focus layout** shows one session: its card (the title, the big number, the context bar and its parts' legend), then either the overflow card with what to try or the turns left, then the 8 newest requests with how each grew the context. A request still waiting shows a spinner while its session is live; the largest growth is highlighted, and the setup row captioned.
+- **The menu** has the Debug menu's latency line, and Quit.
+
+The context bar shows the parts other than the free space as shares of the whole, or one fill without parts, or stripes once the context ran out, with the warning and critical thresholds marked.

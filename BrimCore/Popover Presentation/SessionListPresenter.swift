@@ -2,8 +2,7 @@ import Foundation
 
 /// Words the overview and the Ended list: the summary tiles, and the sessions grouped by simulator and app.
 public enum SessionListPresenter {
-    /// `sessions` are the shown ones, most recently active first, which is highlighted; `groups` are every session's, whose
-    /// order the list keeps. The tiles count every shown session; the list has those the inputs' filter keeps.
+    /// `sessions` are the shown ones, most recently active first; `groups` are every session's, whose order the list keeps.
     public static func overview(sessions: [Session], groups: [SimulatorGroup], inputs: PopoverInputs) -> OverviewViewModel {
         let listed = inputs.filter.map { filter in sessions.filter { filter.keeps(inputs.budget.level(for: $0)) } } ?? sessions
         return OverviewViewModel(
@@ -15,9 +14,6 @@ public enum SessionListPresenter {
         list(sessions, groups: groups, highlighted: nil, inputs: inputs)
     }
 
-    /// The shown sessions, the critical ones, and those whose context is exceeded, overflowed or not, as `Full` shows them.
-    /// The last two filter the list while their count is above 0 or while chosen, and the chosen one, or the first tile,
-    /// lists every session again.
     private static func tiles(for sessions: [Session], inputs: PopoverInputs) -> [SummaryTileViewModel] {
         let levels = sessions.map(inputs.budget.level(for:))
         let locale = inputs.locale
@@ -43,7 +39,6 @@ public enum SessionListPresenter {
         ]
     }
 
-    /// The groups with the listed sessions, in the groups' order, leaving out those with none.
     private static func list(
         _ sessions: [Session], groups: [SimulatorGroup], highlighted: Session.Key?, inputs: PopoverInputs
     ) -> [SimulatorGroupViewModel] {
@@ -112,8 +107,6 @@ public enum SessionListPresenter {
             accessibilityHint: popoverLocalized("Shows this session", locale: locale))
     }
 
-    /// `<tokens> / <size> · <N> requests`, or, once an overflow reported what it needed against a known window, what it needed
-    /// and by how much it was over; spoken with the token numbers' exactness.
     private static func caption(for session: Session, locale: Locale) -> (shown: String, spoken: String, exactness: Event.Exactness?) {
         if let needed = session.overflow?.tokenCount, session.overflowWindowSize != nil {
             let neededText = TokenWording.count(needed, locale: locale)

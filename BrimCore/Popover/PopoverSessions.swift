@@ -1,3 +1,4 @@
+/// The popover model's part of what the popover shows.
 public struct PopoverSessions {
     public var screen: PopoverScreen
     public var names: [Session.Key: String]

@@ -4,6 +4,7 @@ public enum PopoverContentViewModel: Equatable, Sendable {
     case ended(back: String, groups: [SimulatorGroupViewModel], emptyText: String?)
     case session(back: String, session: FocusViewModel)
 
+    /// The empty states' cards, or the overview.
     public enum Live: Equatable, Sendable {
         case empty([EmptyStateCard])
         case overview(OverviewViewModel)

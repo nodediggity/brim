@@ -1,7 +1,6 @@
 import Foundation
 
-/// Words the popover's content for a screen: the empty states' cards, the listed sessions in their groups, or a session
-/// in the focus layout, with the ways back and the row that opens today's ended sessions.
+/// Words the popover's content for a screen.
 public enum PopoverContentPresenter {
     /// `groups` are every session's, in the order the lists keep.
     public static func map(

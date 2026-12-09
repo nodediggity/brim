@@ -3,7 +3,6 @@ public enum SessionFilter: Equatable, Sendable {
     case critical
     case ranOutOfContext
 
-    /// Whether a session at `level` is listed.
     public func keeps(_ level: ContextBudget.Level) -> Bool {
         switch self {
         case .critical: level == .critical

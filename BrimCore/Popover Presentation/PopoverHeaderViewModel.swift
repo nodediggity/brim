@@ -10,6 +10,7 @@ public struct PopoverHeaderViewModel: Equatable, Sendable {
 
 /// Why a source failed or is degraded.
 public struct SourceProblemViewModel: Equatable, Sendable {
+    /// How bad the problem is.
     public enum Severity: Equatable, Sendable {
         /// Shown in red.
         case failed
@@ -28,6 +29,7 @@ public struct SourceProblemViewModel: Equatable, Sendable {
 
 /// A source's status; its accessibility label is also its tooltip.
 public struct SourceStatusViewModel: Equatable, Sendable {
+    /// The status's kind, which picks its colour.
     public enum State: Equatable, Sendable {
         case running
         case reconnecting
@@ -46,6 +48,7 @@ public struct SourceStatusViewModel: Equatable, Sendable {
     }
 }
 
+/// The header's pause or resume button.
 public struct PauseButtonViewModel: Equatable, Sendable {
     /// What pressing the button does.
     public enum Action: Equatable, Sendable {

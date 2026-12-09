@@ -1,17 +1,14 @@
 /// What the menu bar item shows: a pane that fills from the bottom, and the fill as text.
-/// Every state differs in shape as well as colour. The app draws it.
 public struct MenuBarGlyph: Sendable, Hashable {
+    /// Every style differs in shape as well as colour.
     public enum Style: Sendable, Hashable {
-        /// No session shown.
         case idle
-        /// One session, its fill ok or unknown.
+        /// Also when the fill is unknown.
         case ok
         case warning
         case critical
         case exceeded
-        /// The last numbers, dimmed.
         case paused
-        /// More than one session shown.
         case several
     }
 
@@ -33,7 +30,7 @@ public struct MenuBarGlyph: Sendable, Hashable {
     public let rows: [Row]
     /// How many shown sessions have no row.
     public let moreSessions: Int
-    /// A source is failing or reconnecting.
+    /// Failing or reconnecting.
     public let sourceProblem: Bool
     public let accessibilityLabel: String
 

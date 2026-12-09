@@ -81,6 +81,7 @@ public struct AppCardViewModel: Equatable, Sendable {
 
 /// A session in the overview or the Ended list; clicking it shows the session.
 public struct SessionListRowViewModel: Equatable, Sendable {
+    /// The row's small bar.
     public enum Bar: Equatable, Sendable {
         /// The fill, 0 when unknown, in the level's colour; drawn clamped to the bar.
         case fill(Double)

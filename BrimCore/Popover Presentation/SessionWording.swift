@@ -11,7 +11,6 @@ public enum SessionWording {
         return popoverLocalized("Session \(number) · \(time)", locale: locale)
     }
 
-    /// The session's simulator, or the Mac.
     public static func deviceLine(of session: Session, simulators: [SimulatorDevice], locale: Locale) -> String {
         guard let udid = session.key.processID.udid else { return popoverLocalized("This Mac", locale: locale) }
         return simulatorTitle(udid: udid, device: simulators.first { $0.udid == udid }, locale: locale)
@@ -45,7 +44,6 @@ public enum SessionWording {
         }
     }
 
-    /// How many colours an avatar can take.
     public static let avatarColorCount = 5
 
     /// The avatar's colour, stable across launches: a 32-bit DJB2 hash of the bundle id, else the app name, by Unicode scalar.

@@ -39,7 +39,6 @@ public enum SessionCardPresenter {
             actions: menu(named: name != nil, locale: locale))
     }
 
-    /// `Rename Session…`, and `Clear Name` for a named session.
     static func menu(named: Bool, locale: Locale) -> [SessionMenuItem] {
         let rename = SessionMenuItem(action: .rename, title: popoverLocalized("Rename Session…", locale: locale))
         return named ? [rename, SessionMenuItem(action: .clearName, title: popoverLocalized("Clear Name", locale: locale))] : [rename]
@@ -75,7 +74,6 @@ public enum SessionCardPresenter {
             badge: TokenWording.badge(for: exactness, locale: locale), tokensLeft: left, accessibilityLabel: spoken.joined(separator: ", "))
     }
 
-    /// Stripes once exceeded; else the parts other than the free space as shares of the whole, or one fill without parts.
     private static func bar(
         shares: [SessionInsights.Share], fill: Double?, level: ContextBudget.Level, budget: ContextBudget, locale: Locale
     ) -> SegmentedContextBarViewModel {
@@ -97,7 +95,6 @@ public enum SessionCardPresenter {
             fill: barFill, level: level, markers: markers, accessibilityLabel: contextAccessibilityLabel(fill: fill, level: level, locale: locale))
     }
 
-    /// `Context <N>%, <level>`, or `Context —, unknown` without a fill.
     static func contextAccessibilityLabel(fill: Double?, level: ContextBudget.Level, locale: Locale) -> String {
         let amount = fill.map { popoverLocalized("\(TokenWording.wholePercent($0))%", locale: locale) } ?? TokenWording.missing
         return popoverLocalized("Context \(amount), \(levelDescription(level, locale: locale))", locale: locale)
@@ -113,8 +110,6 @@ public enum SessionCardPresenter {
         }
     }
 
-    /// The parts as the insights give them: the setup parts with tokens, the earlier turns, the latest response when it has
-    /// tokens, and the free space. The note says the setup parts were counted.
     private static func legend(of shares: [SessionInsights.Share], locale: Locale) -> PartsLegendViewModel? {
         guard !shares.isEmpty else { return nil }
         let entries = shares.map { share in

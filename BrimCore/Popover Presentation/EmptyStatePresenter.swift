@@ -1,6 +1,6 @@
 import Foundation
 
-/// Words the cards the live screen shows when no session is shown: problems first, then what Brim is watching.
+/// Words the live screen's cards when no session is shown.
 public enum EmptyStatePresenter {
     public static func map(host: HostModel, simulators: [SimulatorDevice], locale: Locale) -> [EmptyStateCard] {
         let booted = simulators.filter(\.isBooted).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }

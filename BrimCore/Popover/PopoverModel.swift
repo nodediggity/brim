@@ -1,5 +1,6 @@
 import Foundation
 
+/// The popover's navigation and renaming, over the tracked sessions and their names.
 @MainActor
 public final class PopoverModel {
     private let tracker: SessionTracker

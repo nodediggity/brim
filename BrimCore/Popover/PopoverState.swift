@@ -1,5 +1,6 @@
 import Foundation
 
+/// Everything the popover shows, as values.
 public struct PopoverState {
     public var sessions: PopoverSessions
     public var pausedAt: Date?

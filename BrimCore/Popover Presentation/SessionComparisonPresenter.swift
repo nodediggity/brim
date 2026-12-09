@@ -1,5 +1,6 @@
 import Foundation
 
+/// Words a comparison's banner as whole sentences.
 public enum SessionComparisonPresenter {
     public static func summary(of comparison: SessionComparison, locale: Locale) -> String {
         guard let banner = comparison.banner else { return localized("Not enough requests with token counts to compare yet.", locale: locale) }

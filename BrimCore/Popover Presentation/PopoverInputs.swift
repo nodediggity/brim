@@ -1,5 +1,6 @@
 import Foundation
 
+/// What the popover's presenters word from, beyond the sessions.
 public struct PopoverInputs {
     public let numbers: [Session.Key: Int]
     public let names: [Session.Key: String]

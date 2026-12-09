@@ -20,6 +20,7 @@ public enum SessionStatus: Equatable, Sendable {
     case text(String)
 }
 
+/// The card's header: the app, the avatar, the title and its rename field.
 public struct SessionHeaderViewModel: Equatable, Sendable {
     public let key: Session.Key
     public let appName: String
@@ -57,6 +58,7 @@ public struct SessionHeaderViewModel: Equatable, Sendable {
 
 /// An item of a session's actions menu or context menu.
 public struct SessionMenuItem: Equatable, Sendable {
+    /// What choosing the item does.
     public enum Action: Equatable, Sendable {
         case rename
         case clearName
@@ -85,6 +87,7 @@ public struct AvatarViewModel: Equatable, Sendable {
 
 /// The big number and the counts beside it, one accessibility element.
 public struct FillViewModel: Equatable, Sendable {
+    /// The big number.
     public enum Amount: Equatable, Sendable {
         /// The whole percentage with its sign, as the locale writes it.
         case percent(String)
@@ -96,7 +99,6 @@ public struct FillViewModel: Equatable, Sendable {
     public let amount: Amount
     /// Colours the amount.
     public let level: ContextBudget.Level
-    /// `<tokens> / <size> tokens`.
     public let counts: String
     /// The token count within `counts`, shown in semibold.
     public let countsEmphasis: String
@@ -150,6 +152,7 @@ public struct NumberViewModel: Equatable, Sendable {
 
 /// The focus card's context bar: the parts, one fill or stripes, with the thresholds marked.
 public struct SegmentedContextBarViewModel: Equatable, Sendable {
+    /// What the bar is filled with.
     public enum Fill: Equatable, Sendable {
         /// The parts other than the free space, each its share of the whole context.
         case parts([Part])
@@ -159,6 +162,7 @@ public struct SegmentedContextBarViewModel: Equatable, Sendable {
         case stripes
     }
 
+    /// A part and its share of the whole context.
     public struct Part: Equatable, Sendable {
         public let part: SessionInsights.Part
         public let fraction: Double
@@ -169,6 +173,7 @@ public struct SegmentedContextBarViewModel: Equatable, Sendable {
         }
     }
 
+    /// A threshold's mark on the bar.
     public struct Marker: Equatable, Sendable {
         /// Coloured amber for `warning`, red for `critical`.
         public let level: ContextBudget.Level
@@ -197,6 +202,7 @@ public struct SegmentedContextBarViewModel: Equatable, Sendable {
 
 /// The context's parts with their counts, in two columns, and how the setup parts were counted.
 public struct PartsLegendViewModel: Equatable, Sendable {
+    /// A part with its count.
     public struct Entry: Equatable, Sendable {
         public let part: SessionInsights.Part
         public let label: String

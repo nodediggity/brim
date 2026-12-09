@@ -1,3 +1,4 @@
+/// What the popover is showing: the selected session, the ended list, the filter and any rename in progress.
 public struct PopoverNavigation: Equatable, Sendable {
     public private(set) var selectedSession: Session.Key?
     public private(set) var isShowingEndedSessions = false
@@ -6,9 +7,6 @@ public struct PopoverNavigation: Equatable, Sendable {
 
     public init() {}
 
-    /// - Parameters:
-    ///   - sessions: in recent-activity order.
-    ///   - session: the session under a key, or under the key of the session it was folded into.
     public func screen(
         sessions: @autoclosure () -> [Session], session: (Session.Key) -> Session?, now: Double, startOfDay: Double
     ) -> PopoverScreen {

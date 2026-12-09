@@ -2,7 +2,6 @@ import Foundation
 
 /// Words the focus layout: the session card, the overflow or turns left, and the recent requests.
 public enum FocusPresenter {
-    /// How many of the newest requests are listed.
     static let recentRequestCount = 8
 
     public static func map(session: Session, inputs: PopoverInputs) -> FocusViewModel {
@@ -30,8 +29,6 @@ public enum FocusPresenter {
             accessibilityLabel: popoverLocalized("Estimate: about \(turns) more turns at the current pace", locale: locale))
     }
 
-    /// The needed count against the overflow's window, else the session's; the earlier turns' share of the window from the
-    /// last request total, less the instructions.
     private static func overflowCard(for session: Session, insights: SessionInsights, locale: Locale) -> OverflowCardViewModel {
         let title = insights.overflowRequest.map { popoverLocalized("Request \($0) ran out of context", locale: locale) }
             ?? popoverLocalized("Ran out of context", locale: locale)
@@ -112,8 +109,6 @@ public enum FocusPresenter {
             accessibilityLabel: rowAccessibilityLabel(row, counts: counts, duration: duration, isLargest: isLargest, locale: locale))
     }
 
-    /// `Request <N>, input <i>, cached <c>, output <o>, <duration>, [setup | grew] <g> tokens, [largest growth], <exactness>`, or
-    /// what a request without counts is doing.
     private static func rowAccessibilityLabel(
         _ row: SessionInsights.Row, counts: (input: String, cached: String, output: String), duration: String, isLargest: Bool, locale: Locale
     ) -> String {
@@ -144,12 +139,10 @@ public enum FocusPresenter {
             "Request \(largest.number) grew the context most: its prompt added \(TokenWording.count(added, locale: locale)) tokens.", locale: locale)
     }
 
-    /// `+` before zero and positive counts.
     private static func signed(_ count: Int, locale: Locale) -> String {
         count.formatted(.number.sign(strategy: .always(includingZero: true)).locale(locale))
     }
 
-    /// Whole milliseconds below a second, else seconds to one decimal; `—` when unknown.
     private static func duration(_ milliseconds: Double?, locale: Locale) -> String {
         guard let milliseconds else { return TokenWording.missing }
         if milliseconds < 1000 {

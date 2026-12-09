@@ -1,5 +1,6 @@
 /// One session on its own: the session card, then the overflow or the turns left, then the recent requests.
 public struct FocusViewModel: Equatable, Sendable {
+    /// The overflow, or the turns left.
     public enum Outlook: Equatable, Sendable {
         case overflow(OverflowCardViewModel)
         case turnsLeft(TurnsLeftCardViewModel)
@@ -64,6 +65,7 @@ public struct OverflowCardViewModel: Equatable, Sendable {
         }
     }
 
+    /// What to try after an overflow.
     public struct Advice: Equatable, Sendable {
         public let text: String
         public let tips: [String]
@@ -90,13 +92,16 @@ public struct OverflowCardViewModel: Equatable, Sendable {
 
 /// The newest requests, newest first, with how each grew the context.
 public struct RecentRequestsViewModel: Equatable, Sendable {
+    /// One request.
     public struct Row: Equatable, Sendable {
+        /// How long it took, or that it's still waiting.
         public enum Time: Equatable, Sendable {
             case duration(String)
             /// Shown as a spinner.
             case responding
         }
 
+        /// How the request grew the context.
         public enum Growth: Equatable, Sendable {
             /// The first measured request's total, captioned.
             case setup(String, caption: String)
@@ -130,6 +135,7 @@ public struct RecentRequestsViewModel: Equatable, Sendable {
         }
     }
 
+    /// The table's exactness badge and note.
     public struct Footer: Equatable, Sendable {
         /// Labels the table's token numbers: the exactness of the newest request with counts.
         public let badge: ExactnessBadgeViewModel

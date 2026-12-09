@@ -18,6 +18,7 @@ Brim watches apps that use Foundation Models in the iOS Simulator. It reads thei
 - <doc:Insights>
 - <doc:Sources>
 - <doc:Storage>
+- <doc:Presentation>
 
 ### Tracking
 

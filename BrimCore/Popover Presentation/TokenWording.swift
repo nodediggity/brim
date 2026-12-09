@@ -9,7 +9,6 @@ enum TokenWording {
         count.map { $0.formatted(.number.locale(locale)) } ?? missing
     }
 
-    /// `<tokens> of <size> tokens`, each `unknown` when missing.
     static func spokenCounts(of session: Session, locale: Locale) -> String {
         let unknown = popoverLocalized("unknown", locale: locale)
         let tokens = session.contextTokens == nil ? unknown : count(session.contextTokens, locale: locale)
@@ -22,7 +21,6 @@ enum TokenWording {
         Int((fraction * 100).rounded())
     }
 
-    /// `exact`, `counted` or `~ est.`, and `no data` without a number.
     static func text(for exactness: Event.Exactness?, locale: Locale) -> String {
         switch exactness {
         case .exact: popoverLocalized("exact", locale: locale)
@@ -51,7 +49,6 @@ enum TokenWording {
             accessibilityLabel: popoverLocalized("\(description), \(Self.text(for: exactness, locale: locale))", locale: locale))
     }
 
-    /// The tooltip of a number shown without a badge.
     static func toolTip(for exactness: Event.Exactness, locale: Locale) -> String {
         switch exactness {
         case .exact: popoverLocalized("Exact: reported by the Foundation Models framework.", locale: locale)

@@ -1,5 +1,6 @@
 import Foundation
 
+/// Words a source's problem for the header.
 public enum SourceProblemWording {
     public static func description(of problem: SourceHealth.Problem, locale: Locale) -> String {
         switch problem {

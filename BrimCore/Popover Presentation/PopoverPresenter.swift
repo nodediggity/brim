@@ -17,9 +17,7 @@ public final class PopoverPresenter {
     private var shownContent: PopoverContentViewModel?
     private var shownMenu: PopoverMenuViewModel?
 
-    /// - Parameters:
-    ///   - host: read at each presentation, since the model's availability can change while Brim runs.
-    ///   - calendar: gives the paused banner's and the session titles' time zone.
+    /// `host` is read at each presentation, since the model's availability can change while Brim runs.
     public init(
         header: any PopoverHeaderView, banner: any PausedBannerView, content: any PopoverContentView, menu: any PopoverMenuView,
         host: @escaping @MainActor () -> HostModel, budget: ContextBudget = .default, locale: Locale = .current, calendar: Calendar = .current
@@ -34,7 +32,7 @@ public final class PopoverPresenter {
         self.calendar = calendar
     }
 
-    /// - Returns: whether any part was shown anew.
+    /// Whether any part was shown anew.
     @discardableResult
     public func present(_ state: PopoverState) -> Bool {
         let host = host()

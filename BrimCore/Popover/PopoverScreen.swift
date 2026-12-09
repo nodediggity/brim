@@ -17,9 +17,7 @@ public enum PopoverScreen: Equatable, Sendable {
     }
 
     /// A selected session while it exists, else today's ended sessions while they're asked for, else what is live.
-    /// Ended today means not shown, with a last activity at or after `startOfDay`: a session lingering
-    /// after it ended joins them once it leaves the focus.
-    /// - Parameter sessions: in recent-activity order.
+    /// `sessions` are in recent-activity order.
     public init(sessions: @autoclosure () -> [Session], selected: Session?, showingEnded: Bool, now: Double, startOfDay: Double) {
         if let selected {
             self = .session(selected, back: showingEnded ? .ended : .live)
@@ -38,7 +36,6 @@ public enum PopoverScreen: Equatable, Sendable {
 }
 
 extension PopoverScreen {
-    /// Every session the screen shows.
     public var sessions: [Session] {
         switch self {
         case let .session(session, _): [session]

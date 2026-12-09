@@ -1,5 +1,6 @@
 import Foundation
 
+/// Turns the shown sessions, pause and the sources' health into the glyph, displaying it only when it changes.
 @MainActor
 public final class MenuBarPresenter {
     private let view: any MenuBarGlyphView
@@ -22,7 +23,7 @@ public final class MenuBarPresenter {
         view.display(Self.glyph(for: inputs, locale: locale))
     }
 
-    /// - Parameter sessions: the shown sessions, most recently active first.
+    /// `sessions` are the shown ones, most recently active first.
     public nonisolated static func map(
         sessions: [Session], budget: ContextBudget, isPaused: Bool, sourceProblem: Bool, locale: Locale
     ) -> MenuBarGlyph {
