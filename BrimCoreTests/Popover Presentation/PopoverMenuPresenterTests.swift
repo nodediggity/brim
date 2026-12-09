@@ -5,6 +5,7 @@ final class PopoverMenuPresenterTests: XCTestCase {
     func test_map_namesTheRows() {
         let sut = map()
 
+        XCTAssertEqual(sut.settingsTitle, "Settings…")
         XCTAssertEqual(sut.debugTitle, "Debug")
         XCTAssertEqual(sut.quitTitle, "Quit Brim")
     }

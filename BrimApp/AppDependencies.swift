@@ -1,4 +1,5 @@
 import BrimCore
+import Foundation
 
 /// What Brim keeps its history in and listens to. By default, nothing.
 nonisolated struct AppDependencies {
@@ -12,6 +13,10 @@ nonisolated struct AppDependencies {
     var simulatorUpdates: (@MainActor () -> AsyncStream<[SimulatorDevice]>)?
     /// Read at each presentation of the popover.
     var hostModel: @MainActor () -> HostModel = { HostModel(majorVersion: 27, minorVersion: 0, availability: .available) }
-    var openSettings: @MainActor () -> Void = {}
+    /// The folder the history is stored in, shown in Settings.
+    var storeDirectory: URL = .applicationSupportDirectory.appending(path: "Brim/events", directoryHint: .isDirectory)
+    var checkPredicate: @MainActor (String) async throws(CancellationError) -> LogPredicateChecker.Outcome = { _ in .accepted }
+    var revealInFinder: @MainActor (URL) -> Void = { _ in }
+    var openAppleIntelligenceSettings: @MainActor () -> Void = {}
     var openSimulator: @MainActor () -> Void = {}
 }

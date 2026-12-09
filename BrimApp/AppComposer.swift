@@ -9,9 +9,12 @@ enum AppComposer {
         let storeFailed: @MainActor (any Error) -> Void = { error in
             logger.error("Event store failed: \(String(describing: error), privacy: .public)")
         }
-        let monitor = SimulatorMonitor(list: SimulatorMonitor.automatic { try await runner.output($0, $1, timeout: .seconds(10)) })
+        let listSimulators = SimulatorMonitor.automatic { try await runner.output($0, $1, timeout: .seconds(10)) }
+        let monitor = SimulatorMonitor(list: listSimulators)
+        let storeURL = eventStoreURL(environment: environment)
+        let checker = predicateChecker(runner: runner, listSimulators: listSimulators)
         return AppDependencies(
-            history: makeHistory(at: eventStoreURL(environment: environment), storeFailed: storeFailed),
+            history: makeHistory(at: storeURL, storeFailed: storeFailed),
             sessionNames: UserDefaultsSessionNamesStore(),
             settings: UserDefaultsSettingsStore(),
             storeFailed: storeFailed,
@@ -19,7 +22,10 @@ enum AppComposer {
                 environment: environment, runner: runner, monitor: monitor, readHostContextSize: { await readHostContextSize() }),
             simulatorUpdates: { devices(in: monitor.updates()) },
             hostModel: { HostModelReader.current() },
-            openSettings: { openAppleIntelligenceSettings() },
+            storeDirectory: storeURL.deletingLastPathComponent(),
+            checkPredicate: { text throws(CancellationError) in try await checker.check(text) },
+            revealInFinder: { NSWorkspace.shared.activateFileViewerSelecting([$0]) },
+            openAppleIntelligenceSettings: { openAppleIntelligenceSettings() },
             openSimulator: { openSimulatorApp() })
     }
 
@@ -85,6 +91,17 @@ enum AppComposer {
             deviceUpdates: { monitor.updates() },
             lines: { udid, predicate in runner.lines(CoreSimulator.simctl, LogStreamCommand.arguments(udid: udid, predicate: predicate)) },
             bundleIdentifier: { resolver.bundleIdentifier(forExecutable: $0) })
+    }
+
+    /// The log tool's non-zero exit is its verdict on the predicate; ended by a signal, it gave none.
+    nonisolated static func predicateChecker(runner: ProcessRunner, listSimulators: @escaping SimulatorMonitor.List) -> LogPredicateChecker {
+        LogPredicateChecker(devices: listSimulators) { arguments in
+            do {
+                _ = try await runner.output(CoreSimulator.simctl, arguments, timeout: .seconds(10))
+            } catch let exit as ProcessRunner.NonZeroExit where !exit.endedBySignal {
+                throw LogPredicateChecker.Rejected(reason: exit.standardError)
+            }
+        }
     }
 
     private static func openAppleIntelligenceSettings() {

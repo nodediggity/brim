@@ -56,6 +56,17 @@
         }
       }
     },
+    "Settings…" : {
+      "comment" : "Opens the Settings window.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings…"
+          }
+        }
+      }
+    },
     "Quit Brim" : {
       "comment" : "Quits the app.",
       "localizations" : {

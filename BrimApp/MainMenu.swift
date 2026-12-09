@@ -6,6 +6,8 @@ enum MainMenu {
     static func make() -> NSMenu {
         let menu = NSMenu()
         let app = NSMenu()
+        app.addItem(withTitle: String(localized: "Settings…", comment: "Opens the Settings window."), action: #selector(AppDelegate.showSettings(_:)), keyEquivalent: ",")
+        app.addItem(.separator())
         app.addItem(withTitle: String(localized: "Quit Brim", comment: "Quits the app."), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         menu.addItem(withSubmenu: app)
 

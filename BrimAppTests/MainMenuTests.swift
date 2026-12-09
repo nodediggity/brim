@@ -9,11 +9,22 @@ struct MainMenuTests {
     func quits() throws {
         let appMenu = try #require(MainMenu.make().items.first?.submenu)
 
-        let quit = try #require(appMenu.items.first)
+        let quit = try #require(appMenu.items.last)
         #expect(quit.title == "Quit Brim")
         #expect(quit.keyEquivalent == "q")
         #expect(quit.keyEquivalentModifierMask == .command)
         #expect(quit.action == #selector(NSApplication.terminate(_:)))
+    }
+
+    @Test("The app menu opens Settings with Command-comma")
+    func settings() throws {
+        let appMenu = try #require(MainMenu.make().items.first?.submenu)
+
+        let settings = try #require(appMenu.items.first)
+        #expect(settings.title == "Settings…")
+        #expect(settings.keyEquivalent == ",")
+        #expect(settings.keyEquivalentModifierMask == .command)
+        #expect(settings.action == #selector(AppDelegate.showSettings(_:)))
     }
 
     @Test("The Edit menu gives text fields undo, redo, cut, copy, paste and select all")
@@ -42,6 +53,6 @@ struct MainMenuTests {
 
         AppDelegate().configure(statusItem: statusItem)
 
-        #expect(NSApp.mainMenu?.items.first?.submenu?.items.first?.title == "Quit Brim")
+        #expect(NSApp.mainMenu?.items.first?.submenu?.items.last?.title == "Quit Brim")
     }
 }

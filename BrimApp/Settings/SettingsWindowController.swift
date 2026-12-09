@@ -7,6 +7,8 @@ final class SettingsWindowController: NSWindowController, SettingsView {
     let budget = BudgetSettingsView()
     let sources = SourcesSettingsView()
     let data = DataSettingsView()
+    var onWillShow: () -> Void = {}
+    private var shownBefore = false
 
     var onWarningChange: (Int) -> Void {
         get { budget.onWarningChange }
@@ -63,6 +65,14 @@ final class SettingsWindowController: NSWindowController, SettingsView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    /// Centred the first time; later it opens where the user left it, on the tab they left.
+    override func showWindow(_ sender: Any?) {
+        onWillShow()
+        if !shownBefore { window?.center() }
+        shownBefore = true
+        super.showWindow(sender)
+    }
 
     func display(_ viewModel: SettingsViewModel) {
         for (item, title) in zip(tabs.tabViewItems, viewModel.tabTitles) {

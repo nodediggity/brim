@@ -5,7 +5,7 @@ import Cocoa
 /// shown, and its actions go to the popover's model, the tracking or the system.
 @MainActor
 enum PopoverComposer {
-    static func panel(tracking: Tracking, dependencies: AppDependencies) -> MenuBarPanelController {
+    static func panel(tracking: Tracking, dependencies: AppDependencies, showSettings: @escaping () -> Void = {}) -> MenuBarPanelController {
         let popover = PopoverViewController()
         _ = popover.view
         let panel = MenuBarPanelController(content: popover)
@@ -27,7 +27,8 @@ enum PopoverComposer {
         popover.content.onCancelRename = { [weak model] in model?.cancelRenaming() }
         popover.content.onBack = { [weak model] in model?.goBack() }
         popover.content.onFilter = { [weak model] in model?.filter($0) }
-        popover.content.emptyStateActions = EmptyStateActions(openSettings: dependencies.openSettings, openSimulator: dependencies.openSimulator)
+        popover.content.emptyStateActions = EmptyStateActions(openSettings: dependencies.openAppleIntelligenceSettings, openSimulator: dependencies.openSimulator)
+        popover.menuRows.onShowSettings = showSettings
         popover.menuRows.onQuit = { NSApp.terminate(nil) }
         panel.onEscape = { [weak model, weak panel] in
             if model?.goBack() != true { panel?.close() }

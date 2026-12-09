@@ -188,7 +188,7 @@ struct PopoverUIIntegrationTests {
         let opened = Mutex<[String]>([])
         let dependencies = AppDependencies(
             hostModel: { HostModel(majorVersion: 27, minorVersion: 1, availability: .unavailable(.modelNotReady)) },
-            openSettings: { opened.withLock { $0.append("settings") } },
+            openAppleIntelligenceSettings: { opened.withLock { $0.append("settings") } },
             openSimulator: { opened.withLock { $0.append("simulator") } })
         let (_, popover, _, open, cleanup) = makeSUT(dependencies: dependencies)
         defer { cleanup() }

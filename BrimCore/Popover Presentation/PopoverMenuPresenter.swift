@@ -4,6 +4,7 @@ import Foundation
 public enum PopoverMenuPresenter {
     public static func map(latency: LatencyStatistics, locale: Locale) -> PopoverMenuViewModel {
         PopoverMenuViewModel(
+            settingsTitle: popoverLocalized("Settings…", locale: locale),
             debugTitle: popoverLocalized("Debug", locale: locale),
             latency: latencyLine(latency, locale: locale),
             quitTitle: popoverLocalized("Quit Brim", locale: locale))

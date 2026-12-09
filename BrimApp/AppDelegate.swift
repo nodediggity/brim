@@ -6,6 +6,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private(set) var statusItem: NSStatusItem?
     private(set) var panel: MenuBarPanelController?
     private(set) var tracking: Tracking?
+    /// Made the first time Settings opens, then kept for the run.
+    private(set) var settingsWindow: SettingsWindowController?
     private var ticks: Timer?
     private var dependencies = AppDependencies()
     private let runner: ProcessRunner
@@ -57,7 +59,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         self.dependencies = dependencies
         let tracking = AppComposer.tracking(statusItem: statusItem, dependencies: dependencies)
         self.tracking = tracking
-        panel = PopoverComposer.panel(tracking: tracking, dependencies: dependencies)
+        panel = PopoverComposer.panel(tracking: tracking, dependencies: dependencies) { [weak self] in self?.showSettings(nil) }
     }
 
     isolated deinit {
@@ -84,6 +86,15 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool {
         return true
+    }
+
+    /// Brim has no Dock icon, so it's activated first to bring the window in front of the app in use.
+    @objc func showSettings(_ sender: Any?) {
+        guard let tracking else { return }
+        let window = settingsWindow ?? SettingsComposer.window(tracking: tracking, dependencies: dependencies)
+        settingsWindow = window
+        NSApp.activate()
+        window.showWindow(sender)
     }
 
     @objc func togglePanel(_ sender: NSStatusBarButton) {

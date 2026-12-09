@@ -7,20 +7,22 @@ import Testing
 @MainActor
 struct AppDelegateTests {
 
-    @Test("Once started, cleaned up and let go, the delegate, its panel and its tracking are released")
+    @Test("Once started, cleaned up and let go, the delegate, its panel, its settings window and its tracking are released")
     func releasedOnceLetGo() async {
         weak var weakDelegate: AppDelegate?
         weak var weakPanel: MenuBarPanelController?
         weak var weakTracking: Tracking?
+        weak var weakSettings: SettingsWindowController?
         await {
             let (sut, _, cleanup) = makeSUT()
             sut.start()
+            sut.showSettings(nil)
             await sut.launching?.value
             cleanup()
-            (weakDelegate, weakPanel, weakTracking) = (sut, sut.panel, sut.tracking)
+            (weakDelegate, weakPanel, weakTracking, weakSettings) = (sut, sut.panel, sut.tracking, sut.settingsWindow)
         }()
 
-        #expect(await eventually { weakDelegate == nil && weakPanel == nil && weakTracking == nil })
+        #expect(await eventually { weakDelegate == nil && weakPanel == nil && weakTracking == nil && weakSettings == nil })
     }
 
     @Test("Configure status item wires the button action to the delegate")
@@ -66,6 +68,30 @@ struct AppDelegateTests {
         let panel = try #require(sut.panel)
         #expect(panel.panel.frame.width == 360)
         #expect(panel.panel.frame.height == panel.content.view.fittingSize.height)
+    }
+
+    @Test("Settings opens one window, kept for the run")
+    func settingsWindow() throws {
+        let (sut, _, cleanup) = makeSUT()
+        defer { cleanup() }
+
+        sut.showSettings(nil)
+        let window = try #require(sut.settingsWindow)
+        sut.showSettings(nil)
+
+        #expect(sut.settingsWindow === window)
+        #expect(window.window?.isVisible == true)
+    }
+
+    @Test("The popover's Settings… row opens Settings")
+    func settingsFromThePopover() throws {
+        let (sut, _, cleanup) = makeSUT()
+        defer { cleanup() }
+        let popover = try #require(sut.panel?.content as? PopoverViewController)
+
+        popover.menuRows.rows[0].press()
+
+        #expect(sut.settingsWindow?.window?.isVisible == true)
     }
 
     @Test("Start shows the idle glyph's image and label on the status item")
@@ -242,6 +268,7 @@ private extension AppDelegateTests {
         placeUnderTheMenuBar(statusItem)
         sut.configure(statusItem: statusItem, dependencies: dependencies)
         return (sut, statusItem, {
+            sut.settingsWindow?.close()
             sut.panel?.close()
             NSStatusBar.system.removeStatusItem(statusItem)
         })

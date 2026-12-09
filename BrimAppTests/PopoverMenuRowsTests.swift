@@ -5,16 +5,18 @@ import Testing
 
 @MainActor
 struct PopoverMenuRowsTests {
-    @Test("Quit quits") func quit() {
+    @Test("Settings… opens Settings, and Quit quits") func settingsAndQuit() {
         let sut = PopoverMenuRows()
-        var quits = 0
-        sut.onQuit = { quits += 1 }
+        var pressed: [String] = []
+        sut.onShowSettings = { pressed.append("settings") }
+        sut.onQuit = { pressed.append("quit") }
         sut.display(menu())
 
-        sut.rows[1].press()
+        sut.rows[0].press()
+        sut.rows[2].press()
 
-        #expect(quits == 1)
-        #expect(sut.rows.map { $0.accessibilityLabel() } == ["Debug", "Quit Brim"])
+        #expect(pressed == ["settings", "quit"])
+        #expect(sut.rows.map { $0.accessibilityLabel() } == ["Settings…", "Debug", "Quit Brim"])
     }
 
     @Test("Debug shows the latency alone") func debugLatency() {
