@@ -41,7 +41,7 @@ The stored line is the wire format, and fixtures pin it: a change that would cha
 
 ### Settings
 
-``Settings`` holds what the user chose: the warning and critical thresholds as whole percentages, whether the log source runs, a predicate to read the log with instead of the built-in one, and the retention's days. It's always valid:
+``Settings`` holds what the user chose: the warning and critical thresholds as whole percentages, whether to notify, whether the log source runs, a predicate to read the log with instead of the built-in one, and the retention's days. It's always valid:
 
 - Warning runs from 30% to 95% and critical from 35% to 100%. Moving one into the other pushes the other 5 points along. Thresholds out of their ranges, or that don't make a ``ContextBudget``, both go back to 60% and 85%.
 - The retention is kept within 1 to 90 days.

@@ -1,6 +1,6 @@
 # Presentation
 
-How state becomes what the menu bar, the popover and Settings show.
+How state becomes what the menu bar, the popover, Settings and notifications show.
 
 ## Overview
 
@@ -10,7 +10,7 @@ So the views hold no rules, and everything a user reads is tested in the core.
 
 ### Wording and localisation
 
-The text presenters word comes from string catalogs in `BrimCore`: one for the menu bar, one for the popover, one for the comparison's banner, one for Settings, and a shared one for wording both use, such as an app's `pid N` fallback. The app's own catalog holds its main menu. Presenters take the `Locale` and `Calendar` they word with, so tests fix both.
+The text presenters word comes from string catalogs in `BrimCore`: one for the menu bar, one for the popover, one for the comparison's banner, one for Settings, one for notifications, and a shared one for wording both use, such as an app's `pid N` fallback. The app's own catalog holds its main menu. Presenters take the `Locale` and `Calendar` they word with, so tests fix both.
 
 - Token counts are grouped for the locale, and `—` when unknown. Each count's ``Event/Exactness`` shows as a small badge (`exact`, `counted`, `~ est.`), or in its tooltip and spoken label when the number has no badge.
 - A session's title is the user's name for it, else `Session <number> · <start time>`, in the locale's short time style.
@@ -54,8 +54,19 @@ Renaming happens in place. An edit ends when its session is no longer shown alon
 
 ``SettingsPresenter`` words the ``Settings``, the predicate editor's state and what the launch restored as a ``SettingsViewModel`` for a ``SettingsView``, in three tabs:
 
-- **Context budget.** The warning and critical sliders in steps of 5 with their percentages, and Restore defaults naming 60% and 85%. The menu bar and the popover read the thresholds from the settings.
+- **Context budget.** The warning and critical sliders in steps of 5 with their percentages, and Restore defaults naming 60% and 85%. The menu bar and the popover read the thresholds from the settings. Under them, the notifications switch, with a caption while it's on and the user has turned Brim's notifications off in System Settings; the permission is read again as the window shows and as a tab is chosen, and turning the switch on asks for it while the user hasn't decided.
 - **Sources.** The log source's switch, and the predicate in use (the built-in one when there's none) with Use default and Apply. Apply is offered once the text differs from the predicate in use; while a check runs a spinner shows, and a predicate that wasn't applied shows why under it.
 - **Privacy & data.** The retention in days, where the history is (from the home directory as `~`, revealed in Finder when clicked), what the launch restored (with the lines it couldn't read, when there were any) once it restored anything, and Delete all data, which asks first.
 
 The context bar shows the parts other than the free space as shares of the whole, or one fill without parts, or stripes once the context ran out, with the warning and critical thresholds marked.
+
+### Notifications
+
+``AlertNotificationPresenter`` words an alert as an ``AlertNotification``:
+
+- **Critical.** `<app> is at <N%> of its context`, then the session's title as the popover shows it, `<tokens> / <size> tokens. It's past the critical level.`
+- **Out of context.** `<app> ran out of context`, then what the request needed and what the window holds, or the window's size, or "the context window" when the size is unknown.
+
+A count from an estimated measurement reads "about"; the others carry no exactness, unlike the popover's. The identifier is the session's key and the kind, so the system replaces rather than repeats one, and the notification carries the key, so a click finds its session, folded or restored, after a relaunch.
+
+``AlertNotifier`` shows one only when the user allows: it asks the first time one is due while the user hasn't decided, and notifications due meanwhile wait for that one answer. One the user hasn't allowed is dropped, not kept for later. It's shown as a banner with sound even while Brim is active, and a click opens its session in the popover, or the popover as it was once the session is gone.

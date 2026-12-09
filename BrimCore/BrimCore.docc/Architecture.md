@@ -9,9 +9,9 @@ Brim follows Clean Architecture, with the domain at the centre and everything th
 The layers, from the inside out:
 
 - **Domain.** Values and the rules over them: ``Event``, ``Session`` and ``SessionAggregator``, ``ContextBudget``, ``SessionInsights``, ``SessionTimeline`` and ``SessionComparison``, ``StoragePolicy`` and ``Retention``. No tasks, no I/O, no clock of their own.
-- **Use cases.** Each with one reason to change: ``SessionTracker`` holds the sessions and the time, ``EventIntake`` consumes the sources, ``EventRecorder`` saves and restores, ``SessionNaming`` keeps the names, ``SettingsModel`` the settings, ``LogPredicateEditor`` checks a predicate before it's applied, ``SimulatorList`` the booted simulators, and ``PopoverModel`` the popover's navigation.
+- **Use cases.** Each with one reason to change: ``SessionTracker`` holds the sessions and the time, ``EventIntake`` consumes the sources, ``EventRecorder`` saves and restores, ``SessionNaming`` keeps the names, ``SettingsModel`` the settings, ``LogPredicateEditor`` checks a predicate before it's applied, ``AlertNotifier`` shows notifications as the user allows, ``SimulatorList`` the booted simulators, and ``PopoverModel`` the popover's navigation.
 - **Presentation.** Presenters such as ``MenuBarPresenter`` and ``PopoverPresenter`` turn state into view models with localised text and hand them to a view protocol, only when they change. The views are AppKit, in the app.
-- **Infrastructure.** Behind ports: the Core Data store behind ``EventStore``, the names and the settings in `UserDefaults` behind ``SessionNamesStore`` and ``SettingsStore``, the log stream and `simctl` behind ``ProcessRunner`` and closures.
+- **Infrastructure.** Behind ports: the Core Data store behind ``EventStore``, the names and the settings in `UserDefaults` behind ``SessionNamesStore`` and ``SettingsStore``, the system's notification centre behind ``NotificationDelivery``, the log stream and `simctl` behind ``ProcessRunner`` and closures.
 
 ### Tracking
 
@@ -21,7 +21,8 @@ The layers, from the inside out:
 - Each tick moves the model's time on to the clock's, so sessions go idle and ended ones stop lingering, and applies retention once a day.
 - The names are loaded once, dropping any older than the history keeps.
 - A change of settings reaches what it affects: the thresholds the menu bar and the popover, the retention the history, and the log source's switch and predicate the intake.
-- Deleting all data empties the history and the sessions shown from it, and keeps the names and the settings.
+- Each live event's session is checked for a context alert, which `onAlert` is told of while notifications are on; one reached while they're off is used up all the same. The sessions a launch restores are acknowledged without alerting.
+- Deleting all data empties the history, the sessions shown from it and what was alerted, and keeps the names and the settings.
 - Any change refreshes the popover's state and the menu bar, then tells `onChange`.
 
 It is given only ports: the menu bar's ``MenuBarGlyphView``, the ``EventArchive``, the ``SessionNamesStore`` and the ``SettingsStore``. The use cases it builds itself, since nothing needs to swap them.
@@ -39,6 +40,8 @@ Each piece of infrastructure the core can't avoid sits behind a protocol in the 
 ### Composition
 
 `AppComposer` builds the real dependencies: the Core Data history, the names store, the log source with its simulator monitor, and the host's model. `AppDelegate` keeps only the life cycle: it starts the 5-second tick, launches the restore and then the sources, and ends any `log stream` children when Brim quits. `PopoverComposer` sends each of the popover's actions to the part that owns it, and `SettingsComposer` does the same for the Settings window, which is made the first time it opens and kept for the run.
+
+Each alert is worded through ``Tracking/notification(for:locale:)`` and posted through an ``AlertNotifier`` over `UserNotificationDelivery`, the app's adapter of `UNUserNotificationCenter`; a notification that isn't shown is logged. The adapter becomes the centre's delegate as the dependencies are made, before launch ends, so a click that launches Brim isn't lost. A click opens its session through ``PopoverModel/open(_:)`` and shows the panel, which Brim can do since the popover is its own panel.
 
 Changes reach the presenters through closures, not an observer framework: each part tells one `onChange`, and ``Tracking`` fans it out.
 

@@ -121,6 +121,14 @@ Brim watches apps that use Foundation Models in the iOS Simulator. It reads thei
 - ``SettingsView``
 - ``SettingsViewModel``
 
+### Notifications
+
+- ``AlertNotifier``
+- ``AlertNotification``
+- ``AlertNotificationPresenter``
+- ``NotificationDelivery``
+- ``NotificationAuthorization``
+
 ### Menu bar
 
 - ``MenuBarPresenter``
