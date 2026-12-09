@@ -16,6 +16,7 @@ public protocol EventStore: Sendable {
     func removeCapturedText() throws -> Int
 }
 
+/// What a store gave back, and how many records it couldn't read.
 public struct StoredEvents: Sendable, Hashable {
     public var events: [Event]
     /// Records in the range that could not be read back as events.

@@ -1,9 +1,9 @@
 import Foundation
 
+/// How many days the history keeps, and how many a launch gives back.
 public struct Retention: Sendable, Hashable {
     /// How long the history keeps events and session names.
     public let days: Int
-    /// What a launch gives back of the history.
     public let restoredDays: Int
 
     public init(days: Int = 7, restoredDays: Int = 1) {

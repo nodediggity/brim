@@ -1,5 +1,6 @@
 import Foundation
 
+/// Saves events in arrival order, restores the history once and applies retention daily; failures are told, not thrown.
 @MainActor
 public final class EventRecorder {
     public private(set) var restored: (events: Int, unreadable: Int) = (0, 0)

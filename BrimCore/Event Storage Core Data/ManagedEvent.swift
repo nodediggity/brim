@@ -63,7 +63,6 @@ extension ManagedEvent {
 }
 
 extension NSManagedObject {
-    /// The name of this class's entity in the loaded model.
     static var entityName: String {
         entity().name ?? String(describing: self)
     }

@@ -1,0 +1,39 @@
+# Storage
+
+What Brim keeps between launches, how it keeps it private, and how long.
+
+## Overview
+
+Brim keeps two things: the events it received, in the event history, and the names the user gave sessions. Sessions themselves are never stored; a launch folds them again from the restored events.
+
+### The event history
+
+``EventHistory`` is an actor over an ``EventStore``. It holds the one ``StoragePolicy`` and the ``Retention``, and the app sees it through the ``EventArchive`` port.
+
+- **Saving.** Each event is stored as the policy allows it. ``EventRecorder`` saves events one at a time in the order they arrived, off the main actor.
+- **The policy.** The intake reads the history's policy as each event arrives, so what is shown and what is stored follow the same rules. The history applies it again on save, so any caller gets the privacy gate.
+- **Turning capture off.** Switching the policy and removing the stored text are one ordered operation: after any save already made and before any later one. Afterwards the text is in none of the store's files.
+- **Restoring.** A launch restores once, before any source starts, so restored events are never saved again. It applies retention, removes any stored text left while capture is off (in case an earlier removal failed), and gives back the last day's events as the current policy allows them. A stored event that no longer decodes, or that the policy now drops, counts as unreadable.
+- **Retention.** Events older than the retention's days are deleted, by exact age; less than a day counts as one. It runs at launch and then once every 24 hours while Brim runs. The history keeps 7 days and a launch gives back 1.
+- **Failures.** A failed save, restore or retention is written to the unified log and Brim carries on. When the store can't be opened at all, the app hands over a null archive and Brim runs without a history.
+
+### The Core Data store
+
+``CoreDataEventStore`` keeps events in a SQLite store, `events.sqlite`, in `Application Support/Brim/events/`, which in the App Sandbox is inside the app's container. `/dev/null` keeps them in memory, for tests.
+
+- Each event is stored as its wire-format line without its captured text, which is kept in a record of its own, so it can be removed alone. Deleting an event deletes its text.
+- A sequence number records arrival order. It's read from the store each time, so two stores on the same file can't hand out the same number.
+- Removed text must not survive on disk. The store uses SQLite's secure delete, which zeroes deleted content even in freed pages, and a rollback journal, deleted at each commit, rather than a write-ahead log, which would keep old pages around.
+- The model is loaded once and shared by every store, since two loaded copies would both claim its classes.
+- Every operation runs on the context's queue, saves or rolls back, and resets the context, so it holds no objects between calls.
+
+The stored line is the wire format, and fixtures pin it: a change that would change what's stored fails a test, and is made on purpose, with a migration.
+
+### Session names
+
+``SessionNaming`` holds the names the user gives sessions, as ``SessionNames``.
+
+- A name is trimmed of whitespace and newlines and cut to 60 characters; a blank name removes it.
+- Names are keyed by the session's key text. When a session has copies folded into it, a name given to a copy applies to it, and renaming the session clears its copies' names.
+- Each name keeps when it was saved, and names saved before the history's retention days are dropped when they load, so a name never outlives the history it describes.
+- ``UserDefaultsSessionNamesStore`` saves them as JSON in the user's defaults, under `sessionNames`, on every rename. The saved form has its own types, so it changes only on purpose. Names that can't be read load as none.

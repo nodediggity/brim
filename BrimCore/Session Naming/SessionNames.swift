@@ -2,9 +2,9 @@ import Foundation
 
 /// The names the user gave sessions, each with when it was saved, so names can be pruned with the event history.
 public struct SessionNames: Sendable, Equatable {
+    /// A name and when it was saved.
     public struct Entry: Sendable, Hashable {
         public var name: String
-        /// When it was named, for pruning.
         public var savedAt: Double
 
         public init(name: String, savedAt: Double) {

@@ -6,6 +6,7 @@ public final class CoreDataEventStore: EventStore, @unchecked Sendable {
     private let container: NSPersistentContainer
     private let context: NSManagedObjectContext
 
+    /// Why the store couldn't be opened.
     public enum LoadingError: Error {
         case modelNotFound
         case storeNotLoaded(any Error)

@@ -1,3 +1,4 @@
+/// Loads, gives and saves the names the user gives sessions.
 @MainActor
 public final class SessionNaming {
     private let store: any SessionNamesStore

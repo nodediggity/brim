@@ -1,3 +1,4 @@
+/// The history as the app sees it: saving, restoring, retention and the storage policy.
 public protocol EventArchive: AnyObject, Sendable {
     /// Read as each event arrives, so what is shown and what is stored follow one policy.
     var storagePolicy: StoragePolicy { get }
