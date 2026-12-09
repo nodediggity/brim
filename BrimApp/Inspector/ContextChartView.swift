@@ -162,7 +162,7 @@ final class ContextPlotView: NSView {
         let total = bar.layers.reduce(0) { $0 + $1.height }
         let top = y(total)
         NSGraphicsContext.saveGraphicsState()
-        Self.topRounded(NSRect(x: column.minX, y: bottom, width: column.width, height: top - bottom), radius: 3).addClip()
+        NSBezierPath.topRounded(NSRect(x: column.minX, y: bottom, width: column.width, height: top - bottom), radius: 3).addClip()
         var y = bottom
         for layer in bar.layers {
             let height = max(1, Self.plotHeight * CGFloat(min(layer.height, 1)) - 1)
@@ -223,19 +223,6 @@ final class ContextPlotView: NSView {
             if case let .bar(bar) = slot { return bar.toolTip }
         }
         return ""
-    }
-
-    private static func topRounded(_ rect: NSRect, radius: CGFloat) -> NSBezierPath {
-        let path = NSBezierPath()
-        let radius = min(radius, rect.width / 2, rect.height)
-        path.move(to: NSPoint(x: rect.minX, y: rect.minY))
-        path.line(to: NSPoint(x: rect.maxX, y: rect.minY))
-        path.line(to: NSPoint(x: rect.maxX, y: rect.maxY - radius))
-        path.appendArc(withCenter: NSPoint(x: rect.maxX - radius, y: rect.maxY - radius), radius: radius, startAngle: 0, endAngle: 90)
-        path.line(to: NSPoint(x: rect.minX + radius, y: rect.maxY))
-        path.appendArc(withCenter: NSPoint(x: rect.minX + radius, y: rect.maxY - radius), radius: radius, startAngle: 90, endAngle: 180)
-        path.close()
-        return path
     }
 
     private static func accessibilityLabel(of slot: ContextChartViewModel.Slot) -> String {

@@ -19,6 +19,8 @@ enum PopoverSamples {
         var responding = false
         var overflow: Int?
         var endedMinutesAgo: Double?
+        /// Each request's time to its first token, in order.
+        var firstTokens: [Double] = []
     }
 
     static let overviewSamples: [Sample] = [.tripPlanner, .secondSession, .recipeRemix, .overflowed]
@@ -91,7 +93,7 @@ enum PopoverSamples {
             send(.requestCompleted(.init(
                 session: id, request: request,
                 usage: .init(input: input, cached: cached, output: output, total: input + output, exactness: .exact),
-                timing: .init(durationMs: Double(1400 + 300 * index)))))
+                timing: .init(durationMs: Double(1400 + 300 * index), ttftMs: sample.firstTokens.indices.contains(index) ? sample.firstTokens[index] : nil))))
         }
         let next = RequestID(rawValue: "\(id)-r\(sample.usage.count + 1)")
         if let overflow = sample.overflow {
@@ -124,4 +126,8 @@ extension PopoverSamples.Sample {
     static let overflowed = Self(
         device: PopoverSamples.pad, pid: 6161, process: "SignalSample", id: "s1", startMinutesAgo: 1,
         usage: [(738, 0, 400), (1817, 1138, 400), (2896, 2217, 400)], overflow: 4308)
+    /// A session on the Mac whose requests' first tokens were measured.
+    static let firstTokens = Self(
+        device: nil, pid: 7171, process: "SignalSample", id: "s1", startMinutesAgo: 1,
+        usage: [(600, 0, 90), (850, 600, 110), (1100, 850, 120)], firstTokens: [420, 610, 380])
 }
