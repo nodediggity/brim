@@ -179,7 +179,7 @@ struct SettingsUIIntegrationTests {
     }
 
     private func makeTracking(archive: any EventArchive = NullEventArchive(), store: any SettingsStore = NullSettingsStore()) -> Tracking {
-        Tracking(menuBar: MenuBarGlyphViewDummy(), history: archive, names: NullSessionNamesStore(), settings: store, storeFailed: { _ in })
+        Tracking(menuBar: MenuBarGlyphViewDummy(), history: archive, names: NullSessionNamesStore(), settings: store, inspectorView: NullInspectorViewStore(), storeFailed: { _ in })
     }
 
 }

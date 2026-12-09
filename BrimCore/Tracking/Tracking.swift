@@ -4,11 +4,13 @@ import Foundation
 @MainActor
 public final class Tracking {
     public private(set) lazy var popover = PopoverModel(tracker: tracker, naming: naming, calendar: calendar) { [weak self] in self?.present() }
+    public private(set) lazy var inspector = InspectorModel(tracker: tracker, store: inspectorViewStore) { [weak self] in self?.present() }
     public var onChange: (@MainActor () -> Void)?
     /// Told of each alert while notifications are on.
     public var onAlert: (@MainActor (ThresholdAlerts.Alert) -> Void)?
     private lazy var settingsModel = SettingsModel(store: settingsStore) { [weak self] in self?.changed() }
     private let settingsStore: any SettingsStore
+    private let inspectorViewStore: any InspectorViewStore
 
     private let tracker: SessionTracker
     private let recorder: EventRecorder
@@ -25,6 +27,7 @@ public final class Tracking {
 
     public init(
         menuBar: any MenuBarGlyphView, history: any EventArchive, names: any SessionNamesStore, settings: any SettingsStore,
+        inspectorView: any InspectorViewStore,
         now: @escaping () -> Date = Date.init, calendar: Calendar = .current,
         storeFailed: @escaping @MainActor (any Error) -> Void
     ) {
@@ -33,6 +36,7 @@ public final class Tracking {
         naming = SessionNaming(store: names)
         self.menuBar = MenuBarPresenter(view: menuBar)
         settingsStore = settings
+        inspectorViewStore = inspectorView
         self.history = history
         self.now = now
         self.calendar = calendar
@@ -134,6 +138,7 @@ public final class Tracking {
 
     private func changed() {
         popover.sessionsChanged()
+        inspector.sessionsChanged()
         present()
     }
 

@@ -37,3 +37,11 @@ final class NullNotificationDelivery: NotificationDelivery {
     func requestAuthorization() async -> Bool { false }
     func deliver(_ notification: AlertNotification) async throws {}
 }
+
+@MainActor
+final class NullInspectorViewStore: InspectorViewStore {
+    nonisolated init() {}
+
+    func load() -> InspectorView { .tokens }
+    func save(_ view: InspectorView) {}
+}

@@ -6,6 +6,7 @@ nonisolated struct AppDependencies {
     var history: any EventArchive = NullEventArchive()
     var sessionNames: any SessionNamesStore = NullSessionNamesStore()
     var settings: any SettingsStore = NullSettingsStore()
+    var inspectorView: any InspectorViewStore = NullInspectorViewStore()
     var storeFailed: @MainActor (any Error) -> Void = { _ in }
     /// Makes the sources once, after the restore.
     var makeSources: @MainActor () -> [any EventSource] = { [] }

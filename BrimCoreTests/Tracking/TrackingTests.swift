@@ -150,7 +150,7 @@ final class TrackingTests: XCTestCase {
 
     func test_launch_consumesNoSourceUntilTheHistoryIsRestored() async throws {
         let archive = HeldRestoreArchive()
-        let sut = Tracking(menuBar: MenuBarGlyphViewSpy(), history: archive, names: SessionNamesStoreSpy(), settings: SettingsStoreSpy(), storeFailed: { _ in })
+        let sut = Tracking(menuBar: MenuBarGlyphViewSpy(), history: archive, names: SessionNamesStoreSpy(), settings: SettingsStoreSpy(), inspectorView: InspectorViewStoreSpy(), storeFailed: { _ in })
         let source = EventSourceSpy(kind: .log)
         let launching = Task { await sut.launch(makeSources: { [source] }) }
         await assertEventually { archive.isRestoring }
@@ -398,6 +398,26 @@ final class TrackingTests: XCTestCase {
         XCTAssertEqual(alerts.received.map(\.session), [Session.Key(processID: origin.processID, session: "LOG-S1")])
     }
 
+    func test_deleteAllData_closesTheInspectorsPane() {
+        let (sut, _, _, _, _) = makeSUT()
+        sut.apply(event(makeSessionStarted("s1")))
+        sut.inspector.open(preferring: nil)
+
+        sut.deleteAllData()
+
+        XCTAssertFalse(sut.inspector.isInPopover)
+    }
+
+    func test_inspector_tellsOfItsChanges() {
+        let (sut, _, _, _, _) = makeSUT()
+        var changes = 0
+        sut.onChange = { changes += 1 }
+
+        sut.inspector.setView(.timing)
+
+        XCTAssertEqual(changes, 1)
+    }
+
     func test_deleteAllData_forgetsWhatWasAlerted() {
         let (sut, _, _, _, _) = makeSUT()
         let alerts = alerts(from: sut)
@@ -536,7 +556,9 @@ final class TrackingTests: XCTestCase {
         let store = EventStoreSpy()
         let glyphs = MenuBarGlyphViewSpy()
         let history = EventHistory(store: store, policy: policy, now: { time.now() })
-        let sut = Tracking(menuBar: glyphs, history: history, names: names, settings: settings, now: { time.now() }, storeFailed: { _ in })
+        let sut = Tracking(
+            menuBar: glyphs, history: history, names: names, settings: settings, inspectorView: InspectorViewStoreSpy(), now: { time.now() },
+            storeFailed: { _ in })
         trackForMemoryLeaks(sut, file: file, line: line)
         trackForMemoryLeaks(history, file: file, line: line)
         return (sut, store, glyphs, time, history)
