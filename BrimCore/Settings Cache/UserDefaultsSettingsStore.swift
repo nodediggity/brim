@@ -26,6 +26,7 @@ public final class UserDefaultsSettingsStore: SettingsStore {
     private struct StoredSettings: Codable {
         var warningPercent: Int?
         var criticalPercent: Int?
+        var notificationsEnabled: Bool?
         var logSourceEnabled: Bool?
         var logPredicateOverride: String?
         var retentionDays: Int?
@@ -33,6 +34,7 @@ public final class UserDefaultsSettingsStore: SettingsStore {
         init(_ settings: Settings) {
             warningPercent = settings.warningPercent
             criticalPercent = settings.criticalPercent
+            notificationsEnabled = settings.notificationsEnabled
             logSourceEnabled = settings.logSourceEnabled
             logPredicateOverride = settings.predicateOverride
             retentionDays = settings.retentionDays
@@ -43,6 +45,7 @@ public final class UserDefaultsSettingsStore: SettingsStore {
             return Settings(
                 warningPercent: warningPercent ?? defaults.warningPercent,
                 criticalPercent: criticalPercent ?? defaults.criticalPercent,
+                notificationsEnabled: notificationsEnabled ?? defaults.notificationsEnabled,
                 logSourceEnabled: logSourceEnabled ?? defaults.logSourceEnabled,
                 predicateOverride: logPredicateOverride,
                 retentionDays: retentionDays ?? defaults.retentionDays

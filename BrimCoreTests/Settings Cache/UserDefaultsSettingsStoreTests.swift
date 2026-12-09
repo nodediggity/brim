@@ -10,7 +10,7 @@ final class UserDefaultsSettingsStoreTests: XCTestCase {
 
     func test_load_givesTheSettingsLastSaved() {
         let sut = makeSUT()
-        let last = Settings(warningPercent: 50, criticalPercent: 70, logSourceEnabled: false, predicateOverride: "subsystem == \"x\"", retentionDays: 30)
+        let last = Settings(warningPercent: 50, criticalPercent: 70, notificationsEnabled: false, logSourceEnabled: false, predicateOverride: "subsystem == \"x\"", retentionDays: 30)
 
         sut.save(Settings(retentionDays: 2))
         sut.save(last)
@@ -27,8 +27,10 @@ final class UserDefaultsSettingsStoreTests: XCTestCase {
     }
 
     func test_load_givesMissingKeysTheirDefaults() {
-        defaults.set(Data(#"{"retentionDays": 30}"#.utf8), forKey: "settings")
+        defaults.set(Data(#"{"notificationsEnabled": false, "retentionDays": 30}"#.utf8), forKey: "settings")
+        XCTAssertEqual(makeSUT().load(), Settings(notificationsEnabled: false, retentionDays: 30))
 
+        defaults.set(Data(#"{"retentionDays": 30}"#.utf8), forKey: "settings")
         XCTAssertEqual(makeSUT().load(), Settings(retentionDays: 30))
     }
 
@@ -45,12 +47,12 @@ final class UserDefaultsSettingsStoreTests: XCTestCase {
     }
 
     func test_save_writesTheSavedForm() throws {
-        makeSUT().save(Settings(warningPercent: 50, criticalPercent: 70, logSourceEnabled: false, predicateOverride: "subsystem == \"x\"", retentionDays: 30))
+        makeSUT().save(Settings(warningPercent: 50, criticalPercent: 70, notificationsEnabled: false, logSourceEnabled: false, predicateOverride: "subsystem == \"x\"", retentionDays: 30))
 
         let data = try XCTUnwrap(defaults.data(forKey: "settings"))
         let saved = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? NSDictionary)
         XCTAssertEqual(saved, [
-            "warningPercent": 50, "criticalPercent": 70, "logSourceEnabled": false,
+            "warningPercent": 50, "criticalPercent": 70, "notificationsEnabled": false, "logSourceEnabled": false,
             "logPredicateOverride": "subsystem == \"x\"", "retentionDays": 30,
         ])
     }

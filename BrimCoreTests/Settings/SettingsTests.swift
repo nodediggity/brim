@@ -2,12 +2,13 @@ import XCTest
 import BrimCore
 
 final class SettingsTests: XCTestCase {
-    func test_init_defaultsToTheDefaultBudgetTheLogOnTheBuiltInPredicateAndSevenDays() {
+    func test_init_defaultsToTheDefaultBudgetNotificationsOnTheLogOnTheBuiltInPredicateAndSevenDays() {
         let settings = Settings()
 
         XCTAssertEqual(settings.warningPercent, 60)
         XCTAssertEqual(settings.criticalPercent, 85)
         XCTAssertEqual(settings.budget, .default)
+        XCTAssertTrue(settings.notificationsEnabled)
         XCTAssertTrue(settings.logSourceEnabled)
         XCTAssertNil(settings.predicateOverride)
         XCTAssertEqual(settings.retentionDays, 7)
@@ -51,6 +52,16 @@ final class SettingsTests: XCTestCase {
 
         settings.setRetentionDays(91)
         XCTAssertEqual(settings.retentionDays, 90)
+    }
+
+    func test_setNotificationsEnabled_turnsNotificationsOffAndOn() {
+        var settings = Settings()
+
+        settings.setNotificationsEnabled(false)
+        XCTAssertFalse(settings.notificationsEnabled)
+
+        settings.setNotificationsEnabled(true)
+        XCTAssertTrue(settings.notificationsEnabled)
     }
 
     func test_setLogSourceEnabled_turnsTheLogOffAndOn() {
@@ -131,10 +142,10 @@ final class SettingsThresholdTests: XCTestCase {
     }
 
     func test_restoreDefaultThresholds_setsBothAndKeepsTheRest() {
-        var settings = Settings(warningPercent: 40, criticalPercent: 50, logSourceEnabled: false, retentionDays: 30)
+        var settings = Settings(warningPercent: 40, criticalPercent: 50, notificationsEnabled: false, logSourceEnabled: false, retentionDays: 30)
 
         settings.restoreDefaultThresholds()
 
-        XCTAssertEqual(settings, Settings(logSourceEnabled: false, retentionDays: 30))
+        XCTAssertEqual(settings, Settings(notificationsEnabled: false, logSourceEnabled: false, retentionDays: 30))
     }
 }

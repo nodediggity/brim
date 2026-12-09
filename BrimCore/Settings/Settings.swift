@@ -3,6 +3,7 @@ public struct Settings: Sendable, Equatable {
     /// Whole percentages, so thresholds a step apart never compare equal by rounding.
     public private(set) var warningPercent: Int
     public private(set) var criticalPercent: Int
+    public private(set) var notificationsEnabled: Bool
     public private(set) var logSourceEnabled: Bool
     public private(set) var predicateOverride: String?
     public private(set) var retentionDays: Int
@@ -15,13 +16,14 @@ public struct Settings: Sendable, Equatable {
 
     /// Thresholds out of their ranges, or that don't make a budget, both go back to the defaults.
     public init(
-        warningPercent: Int = defaultWarningPercent, criticalPercent: Int = defaultCriticalPercent, logSourceEnabled: Bool = true,
-        predicateOverride: String? = nil, retentionDays: Int = 7
+        warningPercent: Int = defaultWarningPercent, criticalPercent: Int = defaultCriticalPercent, notificationsEnabled: Bool = true,
+        logSourceEnabled: Bool = true, predicateOverride: String? = nil, retentionDays: Int = 7
     ) {
         let valid = Self.warningRange.contains(warningPercent) && Self.criticalRange.contains(criticalPercent)
             && Self.budget(warningPercent, criticalPercent) != nil
         self.warningPercent = valid ? warningPercent : Self.defaultWarningPercent
         self.criticalPercent = valid ? criticalPercent : Self.defaultCriticalPercent
+        self.notificationsEnabled = notificationsEnabled
         self.logSourceEnabled = logSourceEnabled
         self.predicateOverride = predicateOverride.flatMap(LogStreamCommand.override(for:))
         self.retentionDays = retentionDays.clamped(to: Self.retentionRange)
@@ -42,6 +44,10 @@ public struct Settings: Sendable, Equatable {
     public mutating func restoreDefaultThresholds() {
         warningPercent = Self.defaultWarningPercent
         criticalPercent = Self.defaultCriticalPercent
+    }
+
+    public mutating func setNotificationsEnabled(_ enabled: Bool) {
+        notificationsEnabled = enabled
     }
 
     public mutating func setLogSourceEnabled(_ enabled: Bool) {
