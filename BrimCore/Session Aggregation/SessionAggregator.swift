@@ -1,5 +1,4 @@
-/// Folds events, one at a time in arrival order, into sessions.
-/// The caller runs the storage policy first.
+/// Folds events, in arrival order, into sessions; the caller runs the storage policy first.
 public struct SessionAggregator: Sendable {
     private struct Entry: Sendable {
         var session: Session
@@ -26,13 +25,12 @@ public struct SessionAggregator: Sendable {
     }
 
     private var entries: [Session.Key: Entry] = [:]
-    /// The key of a session folded into another, to the key of the session it was folded into.
     private var folds: [Session.Key: Session.Key] = [:]
     private var arrivalCount = 0
 
     public init() {}
 
-    /// Applies one event, and returns the key of the session it changed, or `nil` when it changed none.
+    /// The key of the session the event changed, or `nil`.
     public mutating func apply(_ event: Event) -> Session.Key? {
         guard let key = targetKey(for: event) else { return nil }
 
@@ -47,13 +45,12 @@ public struct SessionAggregator: Sendable {
         return foldCopy(of: key, request: requestID)
     }
 
-    /// The session under `key`, or under the key of the session it was folded into.
+    /// Also finds a session by the key of a copy folded into it.
     public func session(_ key: Session.Key) -> Session? {
         entries[canonicalKey(key)]?.session
     }
 
-    /// The keys of the sessions folded into the session under `key`, or under the key of the session it was folded into,
-    /// sorted by their text.
+    /// Sorted by their text.
     public func foldedKeys(into key: Session.Key) -> [Session.Key] {
         let key = canonicalKey(key)
         return folds.filter { $0.value == key }.keys.sorted()
@@ -68,8 +65,7 @@ public struct SessionAggregator: Sendable {
         sessionsByRecentActivity.shown(now: now, idleTimeout: idleTimeout, linger: linger)
     }
 
-    /// The sessions grouped by simulator, then by app process, every level newest first by when it first appeared (a
-    /// group by its earliest session's start), ties by identifier, so later activity never moves a session or a group.
+    /// Every level newest first by when it first appeared, ties by identifier, so later activity never moves anything.
     public var groupedBySimulator: [SimulatorGroup] {
         entries.values.map(\.session)
             .newestFirst(appearedAt: \.startedAt, id: \.key)
@@ -81,13 +77,11 @@ public struct SessionAggregator: Sendable {
             .newestFirst(appearedAt: \.firstStart, id: \.id)
     }
 
-    /// Deletes the matching sessions and forgets the keys folded into them.
     public mutating func removeSessions(where shouldRemove: (Session) -> Bool) {
         entries = entries.filter { !shouldRemove($0.value.session) }
         folds = folds.filter { entries[$0.value] != nil }
     }
 
-    /// Clears every request's captured text and changes nothing else.
     public mutating func removeCapturedText() {
         for index in entries.values.indices {
             entries.values[index].session.removeCapturedText()
@@ -135,8 +129,6 @@ public struct SessionAggregator: Sendable {
         }
     }
 
-    /// Two sources report one real session under different ids. When the request just reported matches exactly one
-    /// request of exactly one other session of the process, one that no source of this session reported, the two are folded.
     /// Returns the key of the session that holds the request afterwards.
     private mutating func foldCopy(of key: Session.Key, request id: RequestID) -> Session.Key {
         guard let session = entries[key]?.session, let request = session.request(id) else { return key }
@@ -174,7 +166,7 @@ public struct SessionAggregator: Sendable {
         mostRecentEntry { $0.session.key.processID == process }?.session.key
     }
 
-    /// Of the entries that satisfy `predicate`, the one with the latest activity; on a tie, the one whose latest activity arrived last.
+    /// On a tie, the one whose latest activity arrived last.
     private func mostRecentEntry(where predicate: (Entry) -> Bool = { _ in true }) -> Entry? {
         entries.values.filter(predicate).max { $0.recency < $1.recency }
     }

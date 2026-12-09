@@ -5,9 +5,7 @@ public struct ContextBudget: Sendable, Hashable {
         case unknown, ok, warning, critical, exceeded
     }
 
-    /// The fill from which the level is `warning`.
     public let warningThreshold: Double
-    /// The fill from which the level is `critical`.
     public let criticalThreshold: Double
 
     public static let `default` = ContextBudget(uncheckedWarning: 0.60, critical: 0.85)
@@ -23,8 +21,7 @@ public struct ContextBudget: Sendable, Hashable {
         criticalThreshold = critical
     }
 
-    /// `tokens / contextSize`, which goes past 1 when the context overflows.
-    /// Unknown when either is unknown or the size is not positive.
+    /// Past 1 once the context overflows; `nil` when either is unknown or the size isn't positive.
     public static func fill(tokens: Int?, contextSize: Int?) -> Double? {
         guard let tokens, let contextSize, contextSize > 0 else { return nil }
         return Double(tokens) / Double(contextSize)

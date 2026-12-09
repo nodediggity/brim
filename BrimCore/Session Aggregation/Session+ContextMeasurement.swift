@@ -3,11 +3,8 @@ extension Session {
     public struct ContextMeasurement: Sendable, Hashable {
         /// What reported the measurement.
         public enum Basis: Sendable, Hashable {
-            /// A completed request's token usage.
             case request
-            /// A count of the session's transcript.
             case transcript
-            /// The count the framework reported when the context overflowed.
             case overflow
         }
 

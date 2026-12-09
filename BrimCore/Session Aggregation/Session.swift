@@ -1,6 +1,6 @@
 /// One language model session of one app process, as the aggregator has folded it from events.
 public struct Session: Sendable, Hashable {
-    /// Identifies a session: session ids are unique only within the process that created them.
+    /// A session id with its process, since session ids are unique only within a process.
     public struct Key: Sendable, Hashable {
         public var processID: ProcessID
         public var session: SessionID
@@ -17,17 +17,13 @@ public struct Session: Sendable, Hashable {
 
     public internal(set) var key: Key
     public internal(set) var bundleID: String?
-    /// The executable's name.
     public internal(set) var process: String?
-    /// Every kind of source that reported an event for the session.
     public internal(set) var sources: Set<Event.SourceKind>
     public internal(set) var model: String?
-    /// The context window size in tokens.
     public internal(set) var contextSize: Int?
     public internal(set) var toolCount: Int?
     public internal(set) var instructionsTokens: Int?
     public internal(set) var toolDefinitionsTokens: Int?
-    /// What a structured response's schema adds to a prompt.
     public internal(set) var outputFormatTokens: Int?
     /// A setup measurement arrived, so a setup part without a value is zero rather than unknown.
     public internal(set) var setupMeasured: Bool
@@ -35,15 +31,15 @@ public struct Session: Sendable, Hashable {
     public internal(set) var isImplicit: Bool
     /// In milliseconds since the Unix epoch, like every time here.
     public internal(set) var startedAt: Double
-    /// The latest event time applied to the session. Never moves back.
+    /// Never moves back.
     public internal(set) var lastActivity: Double
     public internal(set) var endedAt: Double?
     public internal(set) var requests: [Request]
-    /// The newest measurement of the context, whatever its exactness.
+    /// The newest, whatever its exactness.
     public internal(set) var contextMeasurement: ContextMeasurement?
-    /// The latest overflow. Never cleared: a session that overflowed stays overflowed.
+    /// Never cleared: a session that overflowed stays overflowed.
     public internal(set) var overflow: Overflow?
-    /// Another source's id for a request, to the id the request is stored under.
+    /// Another source's id for a request, to the id it's stored under.
     public internal(set) var requestAliases: [RequestID: RequestID] = [:]
 
     public init(
@@ -90,7 +86,6 @@ public struct Session: Sendable, Hashable {
         Self.appName(process: process, bundleID: bundleID)
     }
 
-    /// The process name, else the last part of the bundle id.
     static func appName(process: String?, bundleID: String?) -> String? {
         if let process, !process.isEmpty { return process }
         return bundleID?.split(separator: ".").last.map(String.init)
@@ -102,12 +97,11 @@ public struct Session: Sendable, Hashable {
 
     public var hasOverflowed: Bool { overflow != nil }
 
-    /// A request is still waiting for its response.
     public var isResponding: Bool { !hasEnded && requests.contains { !$0.isCompleted } }
 }
 
 extension Session {
-    /// Folds one event for this session into it. Events are applied in arrival order.
+    /// Events are applied in arrival order.
     mutating func apply(_ event: Event) {
         bundleID = event.origin.bundleID ?? bundleID
         process = event.origin.process ?? process
@@ -161,22 +155,16 @@ extension Session {
         contextMeasurement = measurement
     }
 
-    /// The request stored under `id`, or under the id `id` is an alias of.
     func request(_ id: RequestID) -> Request? {
         let id = storedID(for: id)
         return requests.first { $0.id == id }
     }
 
-    /// The id the request reported as `id` is stored under.
     func storedID(for id: RequestID) -> RequestID {
         requestAliases[id] ?? id
     }
 
-    /// Merges one report of a request into the request it reports: the one with its id or aliased by it,
-    /// else the only request it is another source's report of. Otherwise adds it.
-    /// A matched request is stored under the id of the report made under this session's own key, so the stored ids
-    /// don't depend on arrival order; the other id becomes an alias.
-    /// The requests stay in start order: a request whose start the report lowers moves.
+    /// A matched request keeps the id reported under this session's own key, so stored ids don't depend on arrival order.
     mutating func resolve(_ report: Request, reportedUnderOwnKey: Bool) {
         let id = storedID(for: report.id)
         if let index = requests.firstIndex(where: { $0.id == id }) {
@@ -226,14 +214,13 @@ extension Session {
 }
 
 extension Session.Key: Comparable {
-    /// By their text.
     public static func < (lhs: Self, rhs: Self) -> Bool {
         lhs.description < rhs.description
     }
 }
 
 extension Session.Key: CustomStringConvertible {
-    /// `<udid or "host">/<pid>/<session>`: the tie-break when sorting, and the key for user-given names.
+    /// The tie-break when sorting, and the key for user-given names.
     public var description: String {
         "\(processID)/\(session.rawValue)"
     }

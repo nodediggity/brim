@@ -7,7 +7,6 @@ extension Session {
         public var usage: Event.TokenUsage?
         public var timing: Event.RequestTiming?
         public var text: Event.RequestText?
-        /// Every kind of source that reported the request.
         public var sources: Set<Event.SourceKind>
 
         public init(id: RequestID, startedAt: Double, completedAt: Double? = nil, usage: Event.TokenUsage? = nil, timing: Event.RequestTiming? = nil, text: Event.RequestText? = nil, sources: Set<Event.SourceKind> = []) {
@@ -25,12 +24,10 @@ extension Session {
 }
 
 extension Session.Request {
-    /// One `request.started`'s report of the request.
     init(reporting payload: Event.RequestStarted, at timestamp: Double, from source: Event.SourceKind) {
         self.init(id: payload.request, startedAt: timestamp, sources: [source])
     }
 
-    /// One `request.completed`'s report of the request: it started the duration before it completed.
     init(reporting payload: Event.RequestCompleted, at timestamp: Double, from source: Event.SourceKind) {
         self.init(
             id: payload.request,
@@ -43,7 +40,6 @@ extension Session.Request {
             sources: [source])
     }
 
-    /// Folds a later report of the same request into it.
     mutating func merge(_ report: Session.Request) {
         startedAt = min(startedAt, report.startedAt)
         completedAt = completedAt ?? report.completedAt

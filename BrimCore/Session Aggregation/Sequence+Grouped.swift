@@ -1,5 +1,5 @@
 extension Sequence {
-    /// The elements grouped by `key`: the groups in the order of their first element, each group's elements in sequence order.
+    /// The groups in the order of their first element, each keeping its elements' order.
     func grouped<Key: Hashable>(by key: (Element) throws -> Key) rethrows -> [(key: Key, elements: [Element])] {
         var groups: [(key: Key, elements: [Element])] = []
         var indexOfKey: [Key: Int] = [:]
@@ -17,7 +17,7 @@ extension Sequence {
 }
 
 extension Sequence {
-    /// The elements by when each appeared, the latest first, and on a tie by `id`.
+    /// The latest first; ties by `id`.
     func newestFirst<ID: Comparable>(appearedAt: (Element) -> Double, id: (Element) -> ID) -> [Element] {
         map { (element: $0, appearedAt: appearedAt($0), id: id($0)) }
             .sorted { $0.appearedAt != $1.appearedAt ? $0.appearedAt > $1.appearedAt : $0.id < $1.id }

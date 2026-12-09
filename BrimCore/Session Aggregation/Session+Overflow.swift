@@ -1,7 +1,6 @@
 extension Session {
-    /// The session's context ran out of room. It does not say which request failed: the event carries no request id.
+    /// The session's context ran out of room; the event names no request, so neither does this.
     public struct Overflow: Sendable, Hashable {
-        /// The token count the framework reported it needed.
         public var tokenCount: Int?
         public var contextSize: Int?
         public var timestamp: Double
@@ -15,12 +14,12 @@ extension Session {
 }
 
 extension Session {
-    /// The window the overflow was measured against: the size it reported, else the session's.
+    /// The size the overflow reported, else the session's.
     public var overflowWindowSize: Int? {
         overflow.flatMap { $0.contextSize ?? contextSize }
     }
 
-    /// How many tokens the overflowing request needed beyond its window, when it needed more than the window holds.
+    /// `nil` unless the overflow needed more than its window holds.
     public var overflowExcess: Int? {
         guard let needed = overflow?.tokenCount, let size = overflowWindowSize, needed > size else { return nil }
         return needed - size

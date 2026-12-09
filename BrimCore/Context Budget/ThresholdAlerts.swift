@@ -1,11 +1,11 @@
 /// Which notification is due after a session changed: when it reaches the critical level or runs out of context,
 /// at most once per session for each, and only as the level rises.
 public struct ThresholdAlerts: Sendable {
+    /// What a session can newly reach.
     public enum Kind: Sendable, Hashable, CaseIterable {
         case critical
         case exceeded
 
-        /// The level from which a session has reached it.
         var level: ContextBudget.Level {
             switch self {
             case .critical: .critical
@@ -14,13 +14,13 @@ public struct ThresholdAlerts: Sendable {
         }
     }
 
+    /// A notification that's due.
     public struct Alert: Sendable, Hashable {
         public var session: Session.Key
         public var kind: Kind
         /// The session's newest context measurement, so its tokens keep their exactness.
         public var contextMeasurement: Session.ContextMeasurement?
         public var contextSize: Int?
-        /// For an overflow, the token count the framework reported it needed.
         public var needed: Int?
 
         public init(session: Session.Key, kind: Kind, contextMeasurement: Session.ContextMeasurement?, contextSize: Int?, needed: Int?) {
@@ -36,7 +36,6 @@ public struct ThresholdAlerts: Sendable {
         }
     }
 
-    /// The kinds each session has reached, so none alerts twice.
     private var notified: [Session.Key: Set<Kind>] = [:]
 
     public init() {}

@@ -9,9 +9,7 @@ public struct SimulatorGroup: Sendable, Hashable, Identifiable {
         self.apps = apps
     }
 
-    /// The udid, or `host` for the Mac.
     public var id: String { udid ?? ProcessID.hostLabel }
 
-    /// When the earliest session of any app started.
     public var firstStart: Double { apps.map(\.firstStart).min() ?? 0 }
 }
