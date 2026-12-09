@@ -3,8 +3,8 @@ import BrimCore
 import Cocoa
 import XCTest
 
-/// The whole popover with nothing to watch, listening on a simulator, listing sessions, showing one, and paused, so its
-/// parts are seen together.
+/// The whole popover with nothing to watch, listening on a simulator, listing sessions, showing one, paused, and grown
+/// into the inspector, so its parts are seen together.
 @MainActor
 final class PopoverSnapshotTests: XCTestCase {
     func test_nothingToWatch() {
@@ -40,6 +40,16 @@ final class PopoverSnapshotTests: XCTestCase {
         assert(popover(content: .session(back: "All sessions", session: PopoverSamples.focus(.overflowed)), isPaused: false), named: "popover-overflow")
     }
 
+    func test_grownIntoTheInspector() {
+        let sut = popover(content: .live(.overview(PopoverSamples.overview()), endedToday: nil), isPaused: false)
+        let session = PopoverSamples.aggregator([.tripPlanner]).sessionsByRecentActivity[0]
+        let inputs = PopoverSamples.inputs(numbers: [session.key: 1], names: [session.key: "Trip planner chat"])
+        sut.display(.inspector(InspectorPaneViewModel(
+            header: InspectorHeaderPresenter.map(session: session, inputs: inputs), view: .tokens,
+            content: InspectorContentPresenter.map(session: session, view: .tokens, budget: .default, locale: locale))))
+        assert(sut, width: 900, named: "popover-inspector")
+    }
+
     // MARK: - Helpers
 
     private let locale = Locale(identifier: "en_US")
@@ -55,13 +65,16 @@ final class PopoverSnapshotTests: XCTestCase {
             host: HostModel(majorVersion: 27, minorVersion: 0, availability: .available), sourceHealth: [:], isPaused: isPaused, locale: locale))
         sut.banner.display(nil)
         sut.content.display(content)
-        sut.menuRows.display(PopoverMenuPresenter.map(latency: LatencyStatistics(), locale: locale))
+        sut.menuRows.display(PopoverMenuPresenter.map(latency: LatencyStatistics(), canOpenInspector: true, locale: locale))
         sut.fitContent()
         return sut
     }
 
-    private func assert(_ popover: PopoverViewController, named name: String, record: Bool = false, file: StaticString = #filePath, line: UInt = #line) {
+    private func assert(
+        _ popover: PopoverViewController, width: CGFloat = 360, named name: String, record: Bool = false, file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
         popover.fitContent()
-        assertSnapshots(of: { popover.view }, width: 360, named: name, record: record, file: file, line: line)
+        assertSnapshots(of: { popover.view }, width: width, named: name, record: record, file: file, line: line)
     }
 }

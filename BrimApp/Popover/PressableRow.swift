@@ -1,11 +1,18 @@
 import Cocoa
 
 /// A row that acts as a button: a click or VoiceOver's press runs `onPress`, and hovering highlights it when it has a
-/// hover colour.
+/// hover colour. A disabled row is dimmed and does neither.
 class PressableRow: RoundedBackgroundView {
     var onPress: () -> Void = {}
     var restingColor: NSColor = .clear { didSet { updateFill() } }
     var hoverColor: NSColor? { didSet { updateFill() } }
+    var isEnabled = true {
+        didSet {
+            alphaValue = isEnabled ? 1 : 0.45
+            setAccessibilityEnabled(isEnabled)
+            updateFill()
+        }
+    }
 
     private var isHovered = false { didSet { updateFill() } }
 
@@ -52,6 +59,7 @@ class PressableRow: RoundedBackgroundView {
     }
 
     func press() {
+        guard isEnabled else { return }
         onPress()
     }
 
@@ -64,6 +72,6 @@ class PressableRow: RoundedBackgroundView {
     }
 
     private func updateFill() {
-        fillColor = isHovered ? hoverColor ?? restingColor : restingColor
+        fillColor = isHovered && isEnabled ? hoverColor ?? restingColor : restingColor
     }
 }

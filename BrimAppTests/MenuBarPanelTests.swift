@@ -67,7 +67,7 @@ struct MenuBarPanelTests {
         let (sut, button, cleanup) = makeSUT()
         defer { cleanup() }
         var shownWhenTold: [Bool] = []
-        sut.onWillShow = { _ in shownWhenTold.append(sut.isShown) }
+        sut.onWillShow = { _, _ in shownWhenTold.append(sut.isShown) }
 
         sut.toggle(under: button)
         sut.toggle(under: button)
@@ -84,7 +84,7 @@ struct MenuBarPanelTests {
         let item = window.convertToScreen(button.convert(button.bounds, to: nil))
         let visible = try #require((window.screen ?? NSScreen.main)?.visibleFrame)
         var told: [CGFloat] = []
-        sut.onWillShow = { told.append($0) }
+        sut.onWillShow = { room, _ in told.append(room) }
 
         sut.toggle(under: button)
 

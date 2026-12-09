@@ -57,6 +57,50 @@ final class PopoverPresenterTests: XCTestCase {
         XCTAssertEqual(overview.groups.flatMap(\.apps).flatMap(\.sessions).map(\.level), [.critical])
     }
 
+    func test_present_keepsThePopoverAtItsOwnSizeWhileNothingIsInspected() {
+        let (sut, views, parts) = makeSUT()
+
+        sut.present(parts.state)
+
+        XCTAssertEqual(views.panes, [nil])
+    }
+
+    func test_present_growsThePopoverToInspectTheSessionInItsView() throws {
+        let (sut, views, parts) = makeSUT()
+        parts.tracker.apply(makeEvent(makeRequestCompleted("s1", "r1", usage: usage(1_277), contextSize: 4096), timestamp: nowMs))
+        let session = try XCTUnwrap(parts.tracker.aggregator.sessionsByRecentActivity.first)
+        parts.inspected = InspectedSession(session: session, view: .timing)
+
+        sut.present(parts.state)
+
+        let header = InspectorHeaderPresenter.map(session: session, inputs: parts.inputs)
+        let content = InspectorContentPresenter.map(session: session, view: .timing, budget: .default, locale: Locale(identifier: "en_GB"))
+        XCTAssertEqual(views.panes, [.inspector(InspectorPaneViewModel(header: header, view: .timing, content: content))])
+    }
+
+    func test_present_showsThePaneAgainOnlyWhenItChanges() throws {
+        let (sut, views, parts) = makeSUT()
+        parts.tracker.apply(makeEvent(makeRequestCompleted("s1", "r1", usage: usage(1_277), contextSize: 4096), timestamp: nowMs))
+        parts.inspected = InspectedSession(session: try XCTUnwrap(parts.tracker.aggregator.sessionsByRecentActivity.first), view: .tokens)
+        sut.present(parts.state)
+        sut.present(parts.state)
+
+        parts.tracker.apply(makeEvent(makeRequestCompleted("s1", "r2", usage: usage(1_520), contextSize: 4096), timestamp: nowMs))
+        parts.inspected?.session = try XCTUnwrap(parts.tracker.aggregator.sessionsByRecentActivity.first)
+        sut.present(parts.state)
+
+        XCTAssertEqual(views.panes.count, 2)
+    }
+
+    func test_present_offersTheInspectorWhenThereIsASession() {
+        let (sut, views, parts) = makeSUT()
+        parts.canOpenInspector = true
+
+        sut.present(parts.state)
+
+        XCTAssertEqual(views.menus.last?.canOpenInspector, true)
+    }
+
     func test_present_showsTheScreenWithItsSessionNumbersAtTheTrackersTime() {
         let (sut, views, parts) = makeSUT()
         parts.tracker.apply(makeEvent(makeSessionStarted("s1"), origin: Event.Origin(pid: 4242, process: "Notes"), timestamp: nowMs - 180_000))
@@ -123,12 +167,18 @@ final class PopoverPresenterTests: XCTestCase {
 
     private let nowMs: Double = 1_800_000_000_000
 
+    private func usage(_ total: Int) -> Event.TokenUsage {
+        Event.TokenUsage(input: total - 100, output: 100, total: total, exactness: .exact)
+    }
+
     @MainActor
     private final class Parts {
         let tracker: SessionTracker
         let popover: PopoverModel
         var pausedAt: Date?
         var budget = ContextBudget.default
+        var canOpenInspector = false
+        var inspected: InspectedSession?
 
         init(tracker: SessionTracker, popover: PopoverModel) {
             self.tracker = tracker
@@ -137,7 +187,17 @@ final class PopoverPresenterTests: XCTestCase {
 
         var state: PopoverState {
             PopoverState(
-               sessions: popover.sessions, pausedAt: pausedAt, sourceHealth: [:], latency: LatencyStatistics(), simulators: [], budget: budget)
+               sessions: popover.sessions, pausedAt: pausedAt, sourceHealth: [:], latency: LatencyStatistics(), simulators: [], budget: budget,
+               canOpenInspector: canOpenInspector, inspected: inspected)
+        }
+
+        /// What the presenter words the inspector's bar with.
+        var inputs: PopoverInputs {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = TimeZone(identifier: "UTC")!
+            return PopoverInputs(
+                sessions: popover.sessions, simulators: [], host: HostModel(majorVersion: 27, minorVersion: 1, availability: .available),
+                budget: budget, locale: Locale(identifier: "en_GB"), calendar: calendar)
         }
     }
 
@@ -147,16 +207,18 @@ final class PopoverPresenterTests: XCTestCase {
     }
 
     @MainActor
-    private final class ViewSpy: PopoverHeaderView, PausedBannerView, PopoverContentView, PopoverMenuView {
+    private final class ViewSpy: PopoverHeaderView, PausedBannerView, PopoverContentView, PopoverMenuView, PopoverPaneView {
         private(set) var headers: [PopoverHeaderViewModel] = []
         private(set) var banners: [PausedBannerViewModel?] = []
         private(set) var contents: [PopoverContentViewModel] = []
         private(set) var menus: [PopoverMenuViewModel] = []
+        private(set) var panes: [PopoverPaneViewModel?] = []
 
         func display(_ viewModel: PopoverHeaderViewModel) { headers.append(viewModel) }
         func display(_ viewModel: PausedBannerViewModel?) { banners.append(viewModel) }
         func display(_ viewModel: PopoverContentViewModel) { contents.append(viewModel) }
         func display(_ viewModel: PopoverMenuViewModel) { menus.append(viewModel) }
+        func display(_ viewModel: PopoverPaneViewModel?) { panes.append(viewModel) }
     }
 
     private func makeSUT(
@@ -170,7 +232,7 @@ final class PopoverPresenterTests: XCTestCase {
         let tracker = SessionTracker(now: { time.now() })
         let popover = PopoverModel(tracker: tracker, naming: SessionNaming(store: SessionNamesStoreSpy()), calendar: calendar, changed: {})
         let sut = PopoverPresenter(
-            header: views, banner: views, content: views, menu: views, host: host, locale: Locale(identifier: "en_GB"),
+            header: views, banner: views, content: views, menu: views, pane: views, host: host, locale: Locale(identifier: "en_GB"),
             calendar: calendar)
         trackForMemoryLeaks(sut, file: file, line: line)
         trackForMemoryLeaks(popover, file: file, line: line)

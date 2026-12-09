@@ -53,7 +53,8 @@ public enum FocusPresenter {
         return OverflowCardViewModel(
             title: title, needed: needed,
             unknownNeeded: neededCount == nil ? popoverLocalized("The framework didn't report how many tokens it needed.", locale: locale) : nil,
-            advice: advice(for: session, insights: insights, locale: locale))
+            advice: advice(for: session, insights: insights, locale: locale),
+            openInspectorTitle: popoverLocalized("Open in Inspector", locale: locale))
     }
 
     private static func advice(for session: Session, insights: SessionInsights, locale: Locale) -> OverflowCardViewModel.Advice? {

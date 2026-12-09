@@ -57,7 +57,13 @@ public final class Tracking {
     public var popoverState: PopoverState {
         PopoverState(
             sessions: popover.sessions, pausedAt: intake.pausedAt, sourceHealth: intake.sourceHealth, latency: intake.latency,
-            simulators: simulators.devices, budget: settings.budget)
+            simulators: simulators.devices, budget: settings.budget, canOpenInspector: inspector.canOpen,
+            inspected: inspector.isInPopover ? inspector.session.map { InspectedSession(session: $0, view: inspector.view) } : nil)
+    }
+
+    /// Grows the popover on the session picked in it, else the most recently active one.
+    public func openInspector() {
+        inspector.open(preferring: popover.navigation.selectedSession)
     }
 
     public func start() {

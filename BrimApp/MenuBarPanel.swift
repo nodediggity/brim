@@ -43,9 +43,11 @@ enum MenuBarPanelPlacement {
 final class MenuBarPanelController: NSObject, NSWindowDelegate {
     let panel = MenuBarPanel()
     var onEscape: () -> Void = {}
-    /// Told before the panel is shown and sized, with the height it has room for.
-    var onWillShow: (CGFloat) -> Void = { _ in }
+    /// Told before the panel is shown and sized, with the height it has room for and the screen's visible height.
+    var onWillShow: (_ room: CGFloat, _ screenHeight: CGFloat) -> Void = { _, _ in }
     private weak var button: NSStatusBarButton?
+    /// Where the panel was last shown: under the item, on the screen's visible frame.
+    private var placement: (item: CGRect, visible: CGRect)?
     let content: NSViewController
 
     init(content: NSViewController) {
@@ -79,22 +81,26 @@ final class MenuBarPanelController: NSObject, NSWindowDelegate {
         guard let window = button.window else { return }
         let item = window.convertToScreen(button.convert(button.bounds, to: nil))
         let visible = (window.screen ?? NSScreen.main)?.visibleFrame ?? item
-        onWillShow(MenuBarPanelPlacement.room(under: item, in: visible))
-        content.view.layoutSubtreeIfNeeded()
-        panel.setContentSize(content.view.fittingSize)
-        let size = panel.frame.size
-        panel.setFrameOrigin(MenuBarPanelPlacement.origin(for: size, under: item, in: visible))
+        onWillShow(MenuBarPanelPlacement.room(under: item, in: visible), visible.height)
+        placement = (item, visible)
+        fit()
         self.button = button
         button.highlight(true)
         NSApp.activate()
         panel.makeKeyAndOrderFront(nil)
     }
 
-    /// Takes the content's size; a window keeps its top edge when its content is resized, so it stays under the item.
+    /// Takes the content's size, still under the item, sliding left as it grows past the screen's edge.
     func fitToContent() {
         guard isShown else { return }
+        fit()
+    }
+
+    private func fit() {
         content.view.layoutSubtreeIfNeeded()
         panel.setContentSize(content.view.fittingSize)
+        guard let placement else { return }
+        panel.setFrameOrigin(MenuBarPanelPlacement.origin(for: panel.frame.size, under: placement.item, in: placement.visible))
     }
 
     func close() {

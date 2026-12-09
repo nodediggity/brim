@@ -408,6 +408,52 @@ final class TrackingTests: XCTestCase {
         XCTAssertFalse(sut.inspector.isInPopover)
     }
 
+    func test_openInspector_takesTheSessionPickedInThePopover() throws {
+        let (sut, _, _, _, _) = makeSUT()
+        sut.apply(event(makeSessionStarted("s1")))
+        sut.apply(event(makeSessionStarted("s2"), at: nowMs + 1000))
+        let picked = try key(of: "s1", in: sut)
+        sut.popover.select(picked)
+
+        sut.openInspector()
+
+        XCTAssertEqual(sut.inspector.inspectedKey, picked)
+        XCTAssertTrue(sut.inspector.isInPopover)
+    }
+
+    func test_openInspector_withoutAPickTakesTheMostRecentlyActiveSession() throws {
+        let (sut, _, _, _, _) = makeSUT()
+        sut.apply(event(makeSessionStarted("s1")))
+        sut.apply(event(makeSessionStarted("s2"), at: nowMs + 1000))
+
+        sut.openInspector()
+
+        XCTAssertEqual(sut.inspector.inspectedKey, try key(of: "s2", in: sut))
+    }
+
+    func test_popoverState_offersTheInspectorOnceThereIsASession() {
+        let (sut, _, _, _, _) = makeSUT()
+        XCTAssertFalse(sut.popoverState.canOpenInspector)
+
+        sut.apply(event(makeSessionStarted("s1")))
+
+        XCTAssertTrue(sut.popoverState.canOpenInspector)
+    }
+
+    func test_popoverState_inspectsTheSessionInItsViewOnlyWhileThePopoverIsGrown() throws {
+        let (sut, _, _, _, _) = makeSUT()
+        sut.apply(event(makeSessionStarted("s1")))
+        sut.inspector.setView(.timing)
+        XCTAssertNil(sut.popoverState.inspected)
+
+        sut.openInspector()
+        XCTAssertEqual(sut.popoverState.inspected?.session.key, try key(of: "s1", in: sut))
+        XCTAssertEqual(sut.popoverState.inspected?.view, .timing)
+
+        sut.inspector.closePane()
+        XCTAssertNil(sut.popoverState.inspected)
+    }
+
     func test_inspector_tellsOfItsChanges() {
         let (sut, _, _, _, _) = makeSUT()
         var changes = 0
@@ -562,6 +608,10 @@ final class TrackingTests: XCTestCase {
         trackForMemoryLeaks(sut, file: file, line: line)
         trackForMemoryLeaks(history, file: file, line: line)
         return (sut, store, glyphs, time, history)
+    }
+
+    private func key(of session: SessionID, in sut: Tracking, file: StaticString = #filePath, line: UInt = #line) throws -> Session.Key {
+        try XCTUnwrap(sut.popover.screen.sessions.first { $0.key.session == session }?.key, file: file, line: line)
     }
 
     private func deletions(in store: EventStoreSpy) -> [Double] {

@@ -10,6 +10,7 @@ final class PopoverContentStack: NSStackView, PopoverContentView {
     var onCancelRename: () -> Void = {}
     var onShowEnded: () -> Void = {}
     var onBack: () -> Void = {}
+    var onOpenInspector: (Session.Key) -> Void = { _ in }
     var emptyStateActions = EmptyStateActions()
     private(set) var shown: PopoverContentViewModel?
     /// What's typed in the rename field, kept as the screen is redrawn while the session is renamed.
@@ -76,6 +77,7 @@ final class PopoverContentStack: NSStackView, PopoverContentView {
         let view = FocusView(focus)
         let key = focus.session.header.key
         view.onAction = { [weak self] in self?.onSessionAction($0, key) }
+        view.onOpenInspector = { [weak self] in self?.onOpenInspector(key) }
         if let field = view.renameField {
             if let draft = renameDraft, draft.key == key {
                 field.stringValue = draft.text

@@ -474,6 +474,28 @@
         }
       }
     },
+    "Open Inspector": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Inspector"
+          }
+        }
+      }
+    },
+    "Open in Inspector": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in Inspector"
+          }
+        }
+      }
+    },
     "macOS %lld.%lld": {
       "extractionState": "manual",
       "localizations": {

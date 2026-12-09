@@ -81,12 +81,14 @@ public struct OverflowCardViewModel: Equatable, Sendable {
     /// Shown, secondary, when the framework gave no needed count.
     public let unknownNeeded: String?
     public let advice: Advice?
+    public let openInspectorTitle: String
 
-    public init(title: String, needed: Needed?, unknownNeeded: String?, advice: Advice?) {
+    public init(title: String, needed: Needed?, unknownNeeded: String?, advice: Advice?, openInspectorTitle: String) {
         self.title = title
         self.needed = needed
         self.unknownNeeded = unknownNeeded
         self.advice = advice
+        self.openInspectorTitle = openInspectorTitle
     }
 }
 

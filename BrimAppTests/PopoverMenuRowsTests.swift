@@ -12,11 +12,49 @@ struct PopoverMenuRowsTests {
         sut.onQuit = { pressed.append("quit") }
         sut.display(menu())
 
-        sut.rows[0].press()
-        sut.rows[2].press()
+        sut.rows[1].press()
+        sut.rows[3].press()
 
         #expect(pressed == ["settings", "quit"])
-        #expect(sut.rows.map { $0.accessibilityLabel() } == ["Settings…", "Debug", "Quit Brim"])
+        #expect(sut.rows.map { $0.accessibilityLabel() } == ["Open Inspector", "Settings…", "Debug", "Quit Brim"])
+    }
+
+    @Test("Open Inspector, pressed or by ⌘I, opens the inspector") func openInspector() {
+        let sut = PopoverMenuRows()
+        var opened = 0
+        sut.onOpenInspector = { opened += 1 }
+        sut.display(menu())
+
+        sut.rows[0].press()
+        #expect(sut.performKeyEquivalent(with: commandI()))
+
+        #expect(opened == 2)
+    }
+
+    @Test("Without a session, Open Inspector is dimmed and does nothing") func openInspectorDisabled() {
+        let sut = PopoverMenuRows()
+        var opened = 0
+        sut.onOpenInspector = { opened += 1 }
+        sut.display(menu(canOpenInspector: false))
+
+        sut.rows[0].press()
+        _ = sut.performKeyEquivalent(with: commandI())
+
+        #expect(opened == 0)
+        #expect(sut.rows[0].alphaValue == 0.45)
+        #expect(sut.rows[0].isAccessibilityEnabled() == false)
+    }
+
+    @Test("⌘I does nothing while the rows are hidden, as when the popover has grown") func commandIWhileHidden() {
+        let sut = PopoverMenuRows()
+        var opened = 0
+        sut.onOpenInspector = { opened += 1 }
+        sut.display(menu())
+        sut.isHidden = true
+
+        _ = sut.performKeyEquivalent(with: commandI())
+
+        #expect(opened == 0)
     }
 
     @Test("Debug shows the latency alone") func debugLatency() {
@@ -39,7 +77,13 @@ struct PopoverMenuRowsTests {
         #expect(sut.debugMenu.items.map(\.title) == ["Event latency p50 12 ms · p95 12 ms (n=1)"])
     }
 
-    private func menu(latency: LatencyStatistics = LatencyStatistics()) -> PopoverMenuViewModel {
-        PopoverMenuPresenter.map(latency: latency, locale: Locale(identifier: "en_US"))
+    private func menu(latency: LatencyStatistics = LatencyStatistics(), canOpenInspector: Bool = true) -> PopoverMenuViewModel {
+        PopoverMenuPresenter.map(latency: latency, canOpenInspector: canOpenInspector, locale: Locale(identifier: "en_US"))
+    }
+
+    private func commandI() -> NSEvent {
+        NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: .command, timestamp: 0, windowNumber: 0, context: nil, characters: "i",
+            charactersIgnoringModifiers: "i", isARepeat: false, keyCode: 34)!
     }
 }

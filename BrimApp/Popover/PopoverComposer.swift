@@ -10,7 +10,8 @@ enum PopoverComposer {
         _ = popover.view
         let panel = MenuBarPanelController(content: popover)
         let presenter = PopoverPresenter(
-            header: popover.header, banner: popover.banner, content: popover.content, menu: popover.menuRows, host: dependencies.hostModel)
+            header: popover.header, banner: popover.banner, content: popover.content, menu: popover.menuRows, pane: popover,
+            host: dependencies.hostModel)
 
         popover.header.onTogglePause = { [weak tracking] in tracking?.togglePause() }
         popover.banner.onResume = { [weak tracking] in tracking?.setPaused(false) }
@@ -27,15 +28,25 @@ enum PopoverComposer {
         popover.content.onCancelRename = { [weak model] in model?.cancelRenaming() }
         popover.content.onBack = { [weak model] in model?.goBack() }
         popover.content.onFilter = { [weak model] in model?.filter($0) }
+        let inspector = tracking.inspector
+        popover.content.onOpenInspector = { [weak inspector] in inspector?.open(preferring: $0) }
+        popover.menuRows.onOpenInspector = { [weak tracking] in tracking?.openInspector() }
+        popover.inspectorBar.onBack = { [weak inspector] in inspector?.closePane() }
+        popover.inspectorBar.onView = { [weak inspector] in inspector?.setView($0) }
         popover.content.emptyStateActions = EmptyStateActions(openSettings: dependencies.openAppleIntelligenceSettings, openSimulator: dependencies.openSimulator)
         popover.menuRows.onShowSettings = showSettings
         popover.menuRows.onQuit = { NSApp.terminate(nil) }
-        panel.onEscape = { [weak model, weak panel] in
-            if model?.goBack() != true { panel?.close() }
+        panel.onEscape = { [weak model, weak inspector, weak panel] in
+            if let inspector, inspector.isInPopover {
+                inspector.closePane()
+            } else if model?.goBack() != true {
+                panel?.close()
+            }
         }
 
         // The actions are in place before the first presentation builds the views that use them.
-        panel.onWillShow = { [weak tracking] room in
+        panel.onWillShow = { [weak tracking] room, screenHeight in
+            popover.screenHeight = screenHeight
             if let tracking {
                 // Each opening lists every session; the panel isn't shown yet, so this change presents nothing.
                 tracking.popover.filter(nil)

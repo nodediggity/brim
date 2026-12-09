@@ -54,7 +54,8 @@ final class FocusPresenterTests: XCTestCase {
             unknownNeeded: nil,
             advice: OverflowCardViewModel.Advice(
                 text: "Earlier turns are 71% of the window. Try:",
-                tips: ["• Start a new session and carry a summary forward", "• Trim or shorten earlier turns"]))))
+                tips: ["• Start a new session and carry a summary forward", "• Trim or shorten earlier turns"]),
+            openInspectorTitle: "Open in Inspector")))
     }
 
     func test_overflow_takesTheWindowTheOverflowReportedAndSaysNothingOverWithinIt() throws {

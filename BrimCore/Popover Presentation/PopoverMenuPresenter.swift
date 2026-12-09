@@ -1,9 +1,11 @@
 import Foundation
 
-/// Words the popover's menu rows from the latency of live events.
+/// Words the popover's menu rows from whether there is a session to inspect and the latency of live events.
 public enum PopoverMenuPresenter {
-    public static func map(latency: LatencyStatistics, locale: Locale) -> PopoverMenuViewModel {
+    public static func map(latency: LatencyStatistics, canOpenInspector: Bool, locale: Locale) -> PopoverMenuViewModel {
         PopoverMenuViewModel(
+            openInspectorTitle: popoverLocalized("Open Inspector", locale: locale),
+            canOpenInspector: canOpenInspector,
             settingsTitle: popoverLocalized("Settings…", locale: locale),
             debugTitle: popoverLocalized("Debug", locale: locale),
             latency: latencyLine(latency, locale: locale),

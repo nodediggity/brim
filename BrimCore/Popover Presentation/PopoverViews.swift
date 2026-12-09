@@ -16,6 +16,12 @@ public protocol PopoverContentView: AnyObject {
     func display(_ viewModel: PopoverContentViewModel)
 }
 
+/// Displays the pane the popover has grown to show; `nil` returns it to its own size and content.
+@MainActor
+public protocol PopoverPaneView: AnyObject {
+    func display(_ viewModel: PopoverPaneViewModel?)
+}
+
 /// Displays the popover's menu rows.
 @MainActor
 public protocol PopoverMenuView: AnyObject {

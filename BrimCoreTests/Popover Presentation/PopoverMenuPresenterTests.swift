@@ -5,9 +5,15 @@ final class PopoverMenuPresenterTests: XCTestCase {
     func test_map_namesTheRows() {
         let sut = map()
 
+        XCTAssertEqual(sut.openInspectorTitle, "Open Inspector")
         XCTAssertEqual(sut.settingsTitle, "Settings…")
         XCTAssertEqual(sut.debugTitle, "Debug")
         XCTAssertEqual(sut.quitTitle, "Quit Brim")
+    }
+
+    func test_map_offersTheInspectorOnlyWithASessionToInspect() {
+        XCTAssertTrue(map(canOpenInspector: true).canOpenInspector)
+        XCTAssertFalse(map(canOpenInspector: false).canOpenInspector)
     }
 
     func test_map_saysThereIsNoLatencyBeforeTheFirstLiveEvent() {
@@ -30,7 +36,7 @@ final class PopoverMenuPresenterTests: XCTestCase {
 
     // MARK: - Helpers
 
-    private func map(latency: LatencyStatistics = LatencyStatistics()) -> PopoverMenuViewModel {
-        PopoverMenuPresenter.map(latency: latency, locale: Locale(identifier: "en_US"))
+    private func map(latency: LatencyStatistics = LatencyStatistics(), canOpenInspector: Bool = true) -> PopoverMenuViewModel {
+        PopoverMenuPresenter.map(latency: latency, canOpenInspector: canOpenInspector, locale: Locale(identifier: "en_US"))
     }
 }

@@ -7,6 +7,7 @@ public final class PopoverPresenter {
     private let banner: any PausedBannerView
     private let content: any PopoverContentView
     private let menu: any PopoverMenuView
+    private let pane: any PopoverPaneView
     private let host: @MainActor () -> HostModel
     private let locale: Locale
     private let calendar: Calendar
@@ -15,16 +16,18 @@ public final class PopoverPresenter {
     private var shownBanner: PausedBannerViewModel??
     private var shownContent: PopoverContentViewModel?
     private var shownMenu: PopoverMenuViewModel?
+    private var shownPane: PopoverPaneViewModel??
 
     /// `host` is read at each presentation, since the model's availability can change while Brim runs.
     public init(
         header: any PopoverHeaderView, banner: any PausedBannerView, content: any PopoverContentView, menu: any PopoverMenuView,
-        host: @escaping @MainActor () -> HostModel, locale: Locale = .current, calendar: Calendar = .current
+        pane: any PopoverPaneView, host: @escaping @MainActor () -> HostModel, locale: Locale = .current, calendar: Calendar = .current
     ) {
         self.header = header
         self.banner = banner
         self.content = content
         self.menu = menu
+        self.pane = pane
         self.host = host
         self.locale = locale
         self.calendar = calendar
@@ -42,10 +45,17 @@ public final class PopoverPresenter {
             show(PausedBannerPresenter.map(pausedAt: state.pausedAt, locale: locale, calendar: calendar), last: &shownBanner, in: banner.display),
             show(PopoverContentPresenter.map(screen: state.sessions.screen, groups: state.sessions.groups, inputs: inputs), last: &shownContent, in: content.display),
             show(
-                PopoverMenuPresenter.map(latency: state.latency, locale: locale),
+                PopoverMenuPresenter.map(latency: state.latency, canOpenInspector: state.canOpenInspector, locale: locale),
                 last: &shownMenu, in: menu.display),
+            show(state.inspected.map { pane($0, inputs: inputs) }, last: &shownPane, in: pane.display),
         ]
         return shown.contains(true)
+    }
+
+    private func pane(_ inspected: InspectedSession, inputs: PopoverInputs) -> PopoverPaneViewModel {
+        .inspector(InspectorPaneViewModel(
+            header: InspectorHeaderPresenter.map(session: inspected.session, inputs: inputs), view: inspected.view,
+            content: InspectorContentPresenter.map(session: inspected.session, view: inspected.view, budget: inputs.budget, locale: locale)))
     }
 
     /// Displays `value` unless it is what was last displayed; `last` is `nil` until the first display.

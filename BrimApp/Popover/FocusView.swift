@@ -3,7 +3,11 @@ import Cocoa
 
 final class FocusView: NSStackView {
     var onAction: (SessionMenuItem.Action) -> Void = { _ in }
+    var onOpenInspector: () -> Void = {}
     private(set) var renameField: RenameField?
+    private var openInspectorButton: ActionButton? {
+        arrangedSubviews.lazy.compactMap { ($0 as? OverflowCardView)?.openInspector }.first
+    }
 
     convenience init(_ viewModel: FocusViewModel) {
         let card = SessionCardView(viewModel.session)
@@ -18,6 +22,7 @@ final class FocusView: NSStackView {
         arrangeAsColumn(spacing: 10)
         card.onAction = { [weak self] in self?.onAction($0) }
         renameField = card.renameField
+        openInspectorButton?.onPress = { [weak self] in self?.onOpenInspector() }
     }
 }
 
@@ -40,7 +45,12 @@ private final class TurnsLeftCardView: CardView {
 }
 
 private final class OverflowCardView: CardView {
+    let openInspector: ActionButton
+
     init(_ viewModel: OverflowCardViewModel) {
+        openInspector = ActionButton(title: viewModel.openInspectorTitle)
+        openInspector.bezelStyle = .push
+        openInspector.controlSize = .regular
         var lines: [NSView] = [NSTextField.label(viewModel.title, .headline)]
         if let needed = viewModel.needed {
             let line = PopoverLayout.wrapping(NSAttributedString(needed.text, font: .preferredFont(forTextStyle: .callout)))
@@ -61,6 +71,7 @@ private final class OverflowCardView: CardView {
             lines.append(PopoverLayout.wrapping(advice.text, .callout))
             lines.append(PopoverLayout.column(advice.tips.map { PopoverLayout.wrapping($0, .callout, color: .secondaryLabelColor) }, spacing: 3))
         }
+        lines.append(NSStackView(views: [openInspector, PopoverLayout.flexibleSpace()]))
         super.init(PopoverLayout.column(lines, spacing: 8), fill: NSColor.brimRed.withAlphaComponent(0.10), insets: NSEdgeInsets(uniform: 14))
     }
 
