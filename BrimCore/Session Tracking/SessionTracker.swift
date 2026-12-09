@@ -15,10 +15,12 @@ public final class SessionTracker {
 
     public var shownSessions: [Session] { aggregator.shownSessions(now: time) }
 
-    /// Doesn't run the storage policy; its callers already have.
-    public func apply(_ event: Event) {
-        _ = aggregator.apply(event)
+    /// The session the event changed, if any. Doesn't run the storage policy; its callers already have.
+    @discardableResult
+    public func apply(_ event: Event) -> Session? {
+        let key = aggregator.apply(event)
         time = max(time, event.timestamp)
+        return key.flatMap(aggregator.session)
     }
 
     public func removeAllSessions() {

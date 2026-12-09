@@ -337,6 +337,91 @@ final class TrackingTests: XCTestCase {
         await assertEventually { store.messages.last == .deleteAll }
     }
 
+    func test_apply_alertsOnceAsASessionReachesCriticalThenRunsOutOfContext() {
+        let (sut, _, _, _, _) = makeSUT()
+        let alerts = alerts(from: sut)
+
+        sut.apply(event(completed("s1", "r1", tokens: 3_000)))
+        sut.apply(event(completed("s1", "r2", tokens: 3_600)))
+        sut.apply(event(completed("s1", "r3", tokens: 3_700)))
+        sut.apply(event(.contextExceeded(Event.ContextExceeded(session: "s1"))))
+        sut.apply(event(completed("s1", "r4", tokens: 3_700)))
+
+        XCTAssertEqual(alerts.received.map(\.kind), [.critical, .exceeded])
+        XCTAssertEqual(alerts.received.map(\.session), [Session.Key(pid: 4242, session: "s1"), Session.Key(pid: 4242, session: "s1")])
+    }
+
+    func test_apply_alertsAgainstTheThresholdsInUse() {
+        let (sut, _, _, _, _) = makeSUT()
+        let alerts = alerts(from: sut)
+        sut.updateSettings { $0.setWarning(30); $0.setCritical(35) }
+
+        sut.apply(event(completed("s1", "r1", tokens: 1_500)))
+
+        XCTAssertEqual(alerts.received.map(\.kind), [.critical])
+    }
+
+    func test_apply_withNotificationsOffAlertsNothingButUsesUpWhatWasReached() {
+        let settings = SettingsStoreSpy()
+        settings.stubbedSettings = Settings(notificationsEnabled: false)
+        let (sut, _, _, _, _) = makeSUT(settings: settings)
+        let alerts = alerts(from: sut)
+
+        sut.apply(event(completed("s1", "r1", tokens: 3_600)))
+        sut.updateSettings { $0.setNotificationsEnabled(true) }
+        sut.apply(event(completed("s1", "r2", tokens: 3_700)))
+        sut.apply(event(.contextExceeded(Event.ContextExceeded(session: "s1"))))
+
+        XCTAssertEqual(alerts.received.map(\.kind), [.exceeded])
+    }
+
+    func test_restore_alertsNothingForTheRestoredSessionsAndOnlyWhatTheyReachLater() async {
+        let (sut, store, _, _, _) = makeSUT()
+        let alerts = alerts(from: sut)
+        store.stub { $0.retrieval = .success(StoredEvents(events: [self.event(self.completed("s1", "r1", tokens: 3_600))])) }
+
+        await sut.restore()
+        sut.apply(event(completed("s1", "r2", tokens: 3_700)))
+        sut.apply(event(.contextExceeded(Event.ContextExceeded(session: "s1"))))
+
+        XCTAssertEqual(alerts.received.map(\.kind), [.exceeded])
+    }
+
+    func test_apply_doesNotAlertAgainForWhatAFoldedCopyAlerted() {
+        let (sut, _, _, _, _) = makeSUT()
+        let alerts = alerts(from: sut)
+        let origin = Event.Origin(pid: 100)
+
+        sut.apply(event(completed("LOG-S1", "LOG-R1", tokens: 3_600), origin: origin, source: .log, at: 1010))
+        sut.apply(event(completed("PROBE-S1", "PROBE-R1", tokens: 3_600), origin: origin, source: .probe, at: 1000))
+
+        XCTAssertEqual(alerts.received.map(\.session), [Session.Key(processID: origin.processID, session: "LOG-S1")])
+    }
+
+    func test_deleteAllData_forgetsWhatWasAlerted() {
+        let (sut, _, _, _, _) = makeSUT()
+        let alerts = alerts(from: sut)
+        sut.apply(event(completed("s1", "r1", tokens: 3_600)))
+
+        sut.deleteAllData()
+        sut.apply(event(completed("s1", "r2", tokens: 3_600)))
+
+        XCTAssertEqual(alerts.received.map(\.kind), [.critical, .critical])
+    }
+
+    func test_setPaused_alertsNothingForASourcesDroppedEvents() async throws {
+        let (sut, _, _, _, _) = makeSUT()
+        let alerts = alerts(from: sut)
+        let source = EventSourceSpy(kind: .log)
+        sut.consume(source)
+
+        sut.setPaused(true)
+        source.send(event(completed("s1", "r1", tokens: 3_600)))
+        try await Task.sleep(for: .milliseconds(50))
+
+        XCTAssertTrue(alerts.received.isEmpty)
+    }
+
     func test_deinit_releasesTheSourcesItConsumes() async {
         weak var weakSource: EventSourceSpy?
         do {
@@ -378,6 +463,20 @@ final class TrackingTests: XCTestCase {
         func finishRestoring() {
             state.withLock { $0.restore }?.resume()
         }
+    }
+
+    private final class AlertsSpy {
+        var received: [ThresholdAlerts.Alert] = []
+    }
+
+    private func alerts(from sut: Tracking) -> AlertsSpy {
+        let spy = AlertsSpy()
+        sut.onAlert = { [spy] in spy.received.append($0) }
+        return spy
+    }
+
+    private func completed(_ session: SessionID, _ request: RequestID, tokens: Int) -> Event.Payload {
+        makeRequestCompleted(session, request, usage: Event.TokenUsage(input: tokens, output: 0, total: tokens, exactness: .exact), contextSize: 4096)
     }
 
     private let nowMs: Double = 1_800_000_000_000

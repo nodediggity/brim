@@ -5,6 +5,8 @@ import Foundation
 public final class Tracking {
     public private(set) lazy var popover = PopoverModel(tracker: tracker, naming: naming, calendar: calendar) { [weak self] in self?.present() }
     public var onChange: (@MainActor () -> Void)?
+    /// Told of each alert while notifications are on.
+    public var onAlert: (@MainActor (ThresholdAlerts.Alert) -> Void)?
     private lazy var settingsModel = SettingsModel(store: settingsStore) { [weak self] in self?.changed() }
     private let settingsStore: any SettingsStore
 
@@ -15,6 +17,7 @@ public final class Tracking {
         policy: { [history] in history.storagePolicy }, now: now, apply: { [weak self] in self?.apply($0) },
         record: { [weak recorder] in recorder?.save($0) }, healthChanged: { [weak self] in self?.changed() })
     private let naming: SessionNaming
+    private var alerts = ThresholdAlerts()
     private let menuBar: MenuBarPresenter
     private let now: () -> Date
     private let calendar: Calendar
@@ -68,7 +71,10 @@ public final class Tracking {
 
     public func restore() async {
         guard let stored = await recorder.restore(retention: settings.retention) else { return }
-        stored.events.forEach(tracker.apply)
+        stored.events.forEach { tracker.apply($0) }
+        for session in tracker.aggregator.sessionsByRecentActivity {
+            alerts.acknowledge(session, budget: settings.budget)
+        }
         changed()
     }
 
@@ -99,11 +105,17 @@ public final class Tracking {
     public func deleteAllData() {
         recorder.deleteAll()
         tracker.removeAllSessions()
+        alerts.retain(only: [])
         changed()
     }
 
+    /// Checks the session it changed for an alert, which is used up even while notifications are off.
     public func apply(_ event: Event) {
-        tracker.apply(event)
+        if let session = tracker.apply(event),
+           let alert = alerts.check(session, foldedKeys: tracker.aggregator.foldedKeys(into: session.key), budget: settings.budget),
+           settings.notificationsEnabled {
+            onAlert?(alert)
+        }
         changed()
     }
 
