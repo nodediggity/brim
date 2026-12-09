@@ -5,7 +5,7 @@ public struct Settings: Sendable, Equatable {
     public private(set) var criticalPercent: Int
     public let logSourceEnabled: Bool
     public let predicateOverride: String?
-    public let retentionDays: Int
+    public private(set) var retentionDays: Int
 
     public static let warningRange = 30...95
     public static let criticalRange = 35...100
@@ -39,6 +39,10 @@ public struct Settings: Sendable, Equatable {
     public mutating func restoreDefaultThresholds() {
         warningPercent = 60
         criticalPercent = 85
+    }
+
+    public mutating func setRetentionDays(_ days: Int) {
+        retentionDays = days.clamped(to: Self.retentionRange)
     }
 
     public var budget: ContextBudget {

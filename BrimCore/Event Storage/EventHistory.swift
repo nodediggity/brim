@@ -6,7 +6,7 @@ public actor EventHistory {
     private let store: EventStore
     private let policy: Mutex<StoragePolicy>
     private let now: @Sendable () -> Date
-    public nonisolated let retention: Retention
+    private var retention: Retention
 
     public init(
         store: EventStore, policy: StoragePolicy = StoragePolicy(), retention: Retention = Retention(),
@@ -20,6 +20,11 @@ public actor EventHistory {
 
     public nonisolated var storagePolicy: StoragePolicy {
         policy.withLock { $0 }
+    }
+
+    /// For later retention and restores.
+    public func setRetention(_ retention: Retention) {
+        self.retention = retention
     }
 
     public func save(_ event: Event) throws {

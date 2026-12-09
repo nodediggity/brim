@@ -40,6 +40,19 @@ final class SettingsTests: XCTestCase {
         XCTAssertEqual(Settings(retentionDays: 30).retention, Retention(days: 30))
     }
 
+    func test_setRetentionDays_keepsThemWithinOneToNinety() {
+        var settings = Settings()
+
+        settings.setRetentionDays(30)
+        XCTAssertEqual(settings.retentionDays, 30)
+
+        settings.setRetentionDays(0)
+        XCTAssertEqual(settings.retentionDays, 1)
+
+        settings.setRetentionDays(91)
+        XCTAssertEqual(settings.retentionDays, 90)
+    }
+
     func test_init_keepsAPredicateTrimmed() {
         XCTAssertEqual(Settings(predicateOverride: "  subsystem == \"x\"\n").predicateOverride, "subsystem == \"x\"")
     }

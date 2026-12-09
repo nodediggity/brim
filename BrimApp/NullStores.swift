@@ -3,11 +3,11 @@ import BrimCore
 /// Without a store, Brim runs on and keeps nothing.
 final class NullEventArchive: EventArchive {
     let storagePolicy = StoragePolicy()
-    let retention = Retention()
 
     func save(_ event: Event) {}
     func setCaptureText(_ captureText: Bool) -> Int { 0 }
     func restore() -> StoredEvents { StoredEvents(events: []) }
+    func setRetention(_ retention: Retention) {}
     func applyRetention() {}
 }
 

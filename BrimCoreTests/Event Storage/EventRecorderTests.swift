@@ -34,19 +34,19 @@ final class EventRecorderTests: XCTestCase {
         let stored = StoredEvents(events: [makeEvent(makeSessionStarted("s1"), timestamp: nowMs)], unreadable: 3)
         archive.restoreResult = .success(stored)
 
-        let restored = await sut.restore()
+        let restored = await sut.restore(retention: Retention(days: 3))
 
         XCTAssertEqual(restored, stored)
         XCTAssertEqual(sut.restored.events, 1)
         XCTAssertEqual(sut.restored.unreadable, 3)
-        XCTAssertEqual(archive.messages, [.restore])
+        XCTAssertEqual(archive.messages, [.setRetention(Retention(days: 3)), .restore])
     }
 
     func test_restore_whenItFailsReportsTheFailureAndGivesNothing() async {
         let (sut, archive, failures, _) = makeSUT()
         archive.restoreResult = .failure(anyError())
 
-        let restored = await sut.restore()
+        let restored = await sut.restore(retention: Retention())
 
         XCTAssertNil(restored)
         XCTAssertEqual(failures.errors.map { $0 as? AnyError }, [anyError()])
@@ -58,11 +58,11 @@ final class EventRecorderTests: XCTestCase {
         let (sut, archive, _, _) = makeSUT()
         archive.restoreResult = .success(StoredEvents(events: [makeEvent(makeSessionStarted("s1"), timestamp: nowMs)]))
 
-        _ = await sut.restore()
-        let second = await sut.restore()
+        _ = await sut.restore(retention: Retention())
+        let second = await sut.restore(retention: Retention())
 
         XCTAssertNil(second)
-        XCTAssertEqual(archive.messages, [.restore])
+        XCTAssertEqual(archive.messages, [.setRetention(Retention()), .restore])
     }
 
     func test_applyRetentionIfDue_appliesItOnceADayFromLaunch() async {
@@ -93,6 +93,33 @@ final class EventRecorderTests: XCTestCase {
         XCTAssertEqual(failures.errors.map { $0 as? AnyError }, [anyError()])
     }
 
+    func test_setRetention_setsThenAppliesItInOrderWithTheSaves() async {
+        let (sut, archive, _, _) = makeSUT()
+        let first = makeEvent(makeSessionStarted("s1"), timestamp: nowMs)
+        let second = makeEvent(makeSessionStarted("s2"), timestamp: nowMs)
+
+        sut.save(first)
+        sut.setRetention(Retention(days: 3))
+        sut.setRetention(Retention(days: 2))
+        sut.save(second)
+
+        await assertEventually {
+            archive.messages == [
+                .save(first), .setRetention(Retention(days: 3)), .applyRetention, .setRetention(Retention(days: 2)), .applyRetention, .save(second),
+            ]
+        }
+    }
+
+    func test_setRetention_whenItFailsReportsTheFailure() async {
+        let (sut, archive, failures, _) = makeSUT()
+        archive.retentionError = anyError()
+
+        sut.setRetention(Retention(days: 3))
+
+        await assertEventually { failures.errors.count == 1 }
+        XCTAssertEqual(failures.errors.map { $0 as? AnyError }, [anyError()])
+    }
+
     // MARK: - Helpers
 
     private let nowMs: Double = 1_800_000_000_000
@@ -112,6 +139,7 @@ final class EventRecorderTests: XCTestCase {
             case save(Event)
             case restore
             case applyRetention
+            case setRetention(Retention)
         }
 
         private struct State {
@@ -123,7 +151,6 @@ final class EventRecorderTests: XCTestCase {
 
         private let state = Mutex(State())
         let storagePolicy = StoragePolicy()
-        let retention = Retention()
 
         var messages: [Message] { state.withLock { $0.messages } }
         var saveError: AnyError? {
@@ -153,6 +180,10 @@ final class EventRecorderTests: XCTestCase {
                 $0.messages.append(.restore)
                 return try $0.restoreResult.get()
             }
+        }
+
+        func setRetention(_ retention: Retention) {
+            state.withLock { $0.messages.append(.setRetention(retention)) }
         }
 
         func applyRetention() throws {

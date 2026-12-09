@@ -138,7 +138,9 @@ final class TrackingTests: XCTestCase {
         let names = SessionNamesStoreSpy()
         names.stubbedNames.setName("Kept", for: kept, at: nowMs - 3 * dayMs)
         names.stubbedNames.setName("Dropped", for: dropped, at: nowMs - 3 * dayMs - 1)
-        let (sut, _, _, _, _) = makeSUT(names: names, retention: Retention(days: 3))
+        let settings = SettingsStoreSpy()
+        settings.stubbedSettings = Settings(retentionDays: 3)
+        let (sut, _, _, _, _) = makeSUT(names: names, settings: settings)
 
         sut.start()
 
@@ -240,6 +242,27 @@ final class TrackingTests: XCTestCase {
         XCTAssertEqual(changes, 2)
     }
 
+    func test_restore_keepsAsTheSavedRetentionSays() async {
+        let settings = SettingsStoreSpy()
+        settings.stubbedSettings = Settings(retentionDays: 3)
+        let (sut, store, _, _, _) = makeSUT(settings: settings)
+
+        await sut.restore()
+
+        XCTAssertEqual(deletions(in: store), [nowMs - 3 * dayMs])
+    }
+
+    func test_updateSettings_appliesANewRetentionAtOnceAndKeepsTheSessionsShown() async {
+        let (sut, store, _, _, _) = makeSUT()
+        sut.apply(event(makeSessionStarted("s1")))
+
+        sut.updateSettings { $0.setRetentionDays(2) }
+        sut.updateSettings { $0.setWarning(50) }
+
+        await assertEventually { self.deletions(in: store) == [self.nowMs - 2 * self.dayMs] }
+        XCTAssertEqual(sut.popoverState.sessions.screen.sessions.map(\.key.session), ["s1"])
+    }
+
     func test_deinit_releasesTheSourcesItConsumes() async {
         weak var weakSource: EventSourceSpy?
         do {
@@ -262,7 +285,6 @@ final class TrackingTests: XCTestCase {
     /// Holds a restore open until the test finishes it.
     private final class HeldRestoreArchive: EventArchive {
         let storagePolicy = StoragePolicy()
-        let retention = Retention()
         private let state = Mutex<(saved: [Event], restore: CheckedContinuation<Void, Never>?)>(([], nil))
 
         var saved: [Event] { state.withLock { $0.saved } }
@@ -270,6 +292,7 @@ final class TrackingTests: XCTestCase {
 
         func save(_ event: Event) { state.withLock { $0.saved.append(event) } }
         func setCaptureText(_ captureText: Bool) -> Int { 0 }
+        func setRetention(_ retention: Retention) {}
         func applyRetention() {}
 
         func restore() async -> StoredEvents {
@@ -293,13 +316,13 @@ final class TrackingTests: XCTestCase {
     }
 
     private func makeSUT(
-        names: SessionNamesStoreSpy = SessionNamesStoreSpy(), settings: SettingsStoreSpy = SettingsStoreSpy(), policy: StoragePolicy = StoragePolicy(), retention: Retention = Retention(),
+        names: SessionNamesStoreSpy = SessionNamesStoreSpy(), settings: SettingsStoreSpy = SettingsStoreSpy(), policy: StoragePolicy = StoragePolicy(),
         file: StaticString = #filePath, line: UInt = #line
     ) -> (sut: Tracking, store: EventStoreSpy, glyphs: MenuBarGlyphViewSpy, time: TimeSpy, history: EventHistory) {
         let time = TimeSpy(now: Date(timeIntervalSince1970: nowMs / 1000))
         let store = EventStoreSpy()
         let glyphs = MenuBarGlyphViewSpy()
-        let history = EventHistory(store: store, policy: policy, retention: retention, now: { time.now() })
+        let history = EventHistory(store: store, policy: policy, now: { time.now() })
         let sut = Tracking(menuBar: glyphs, history: history, names: names, settings: settings, now: { time.now() }, storeFailed: { _ in })
         trackForMemoryLeaks(sut, file: file, line: line)
         trackForMemoryLeaks(history, file: file, line: line)

@@ -38,7 +38,9 @@ public final class Tracking {
     public var settings: Settings { settingsModel.settings }
 
     public func updateSettings(_ change: (inout Settings) -> Void) {
+        let before = settings
         settingsModel.update(change)
+        if settings.retention != before.retention { recorder.setRetention(settings.retention) }
     }
 
     public var restored: (events: Int, unreadable: Int) { recorder.restored }
@@ -50,7 +52,7 @@ public final class Tracking {
     }
 
     public func start() {
-        naming.load(since: Retention.cutoff(days: history.retention.days, before: now()))
+        naming.load(since: Retention.cutoff(days: settings.retentionDays, before: now()))
         changed()
     }
 
@@ -61,7 +63,7 @@ public final class Tracking {
     }
 
     public func restore() async {
-        guard let stored = await recorder.restore() else { return }
+        guard let stored = await recorder.restore(retention: settings.retention) else { return }
         stored.events.forEach(tracker.apply)
         changed()
     }

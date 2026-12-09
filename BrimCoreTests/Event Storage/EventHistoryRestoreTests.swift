@@ -42,7 +42,18 @@ final class EventHistoryRestoreTests: XCTestCase {
         _ = try await sut.restore()
 
         XCTAssertEqual(store.messages, [.deleteEvents(before: oneDayAgo - 2 * dayMs), .retrieve(since: oneDayAgo - dayMs)])
-        XCTAssertEqual(sut.retention, Retention(days: 3, restoredDays: 2))
+    }
+
+    func test_setRetention_keepsAndGivesBackAsTheNewRetentionSays() async throws {
+        let (sut, store) = makeEventHistory(policy: StoragePolicy(captureText: true))
+
+        await sut.setRetention(Retention(days: 3, restoredDays: 2))
+        try await sut.applyRetention()
+        _ = try await sut.restore()
+
+        XCTAssertEqual(store.messages, [
+            .deleteEvents(before: oneDayAgo - 2 * dayMs), .deleteEvents(before: oneDayAgo - 2 * dayMs), .retrieve(since: oneDayAgo - dayMs),
+        ])
     }
 
     func test_restore_removesStoredTextBeforeRetrievingWhenCaptureIsOff() async throws {
