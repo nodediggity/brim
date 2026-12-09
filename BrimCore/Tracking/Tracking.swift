@@ -95,6 +95,13 @@ public final class Tracking {
         setPaused(!intake.isPaused)
     }
 
+    /// The names and settings stay.
+    public func deleteAllData() {
+        recorder.deleteAll()
+        tracker.removeAllSessions()
+        changed()
+    }
+
     public func apply(_ event: Event) {
         tracker.apply(event)
         changed()

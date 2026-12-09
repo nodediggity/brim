@@ -8,6 +8,7 @@ public protocol EventArchive: AnyObject, Sendable {
     func restore() async throws -> StoredEvents
     func setRetention(_ retention: Retention) async
     func applyRetention() async throws
+    func deleteAll() async throws
 }
 
 extension EventHistory: EventArchive {}

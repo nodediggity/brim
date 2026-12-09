@@ -21,6 +21,10 @@ public final class SessionTracker {
         time = max(time, event.timestamp)
     }
 
+    public func removeAllSessions() {
+        aggregator.removeSessions { _ in true }
+    }
+
     /// The clock wins over a later event's time, so sessions go idle and ended ones stop lingering.
     public func tick() {
         time = now().millisecondsSince1970

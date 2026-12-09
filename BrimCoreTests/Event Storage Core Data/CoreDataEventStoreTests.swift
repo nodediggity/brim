@@ -72,6 +72,22 @@ final class CoreDataEventStoreTests: XCTestCase, EventStoreSpecs {
         XCTAssertEqual(try textsInFiles(of: url, among: [deleted, removed]), [], "after removing")
     }
 
+    func test_deleteAll_leavesNoTextInTheStoresFiles() throws {
+        let url = try makeStoreURL()
+        let sut = try makeSUT(storeURL: url)
+        let prompt = "prompt-\(UUID().uuidString)"
+        let response = "response-\(UUID().uuidString)"
+        try sut.insert([
+            makeEvent(makeRequestCompleted("4242-1", "4242-1-1", text: .init(prompt: prompt)), timestamp: 500),
+            makeEvent(makeRequestCompleted("4242-1", "4242-1-2", text: .init(response: response)), timestamp: 2_000),
+        ])
+
+        try sut.deleteAll()
+
+        XCTAssertEqual(try sut.removeCapturedText(), 0, "the events' text went with them")
+        XCTAssertEqual(try textsInFiles(of: url, among: [prompt, response]), [])
+    }
+
     func test_init_createsTheStoresDirectoryPrivateToTheUser() throws {
         let url = try makeStoreURL()
 

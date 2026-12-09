@@ -9,6 +9,14 @@ final class EventHistorySavingTests: XCTestCase {
         XCTAssertEqual(store.messages, [])
     }
 
+    func test_deleteAll_deletesEveryStoredEvent() async throws {
+        let (sut, store) = makeEventHistory()
+
+        try await sut.deleteAll()
+
+        XCTAssertEqual(store.messages, [.deleteAll])
+    }
+
     func test_save_insertsEventsFromEverySource() async throws {
         let (sut, store) = makeEventHistory()
         let fromLog = makeEvent(makeSessionStarted("4242-1"), source: .log)

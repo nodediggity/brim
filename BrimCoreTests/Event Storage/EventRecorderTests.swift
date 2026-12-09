@@ -120,6 +120,31 @@ final class EventRecorderTests: XCTestCase {
         XCTAssertEqual(failures.errors.map { $0 as? AnyError }, [anyError()])
     }
 
+    func test_deleteAll_deletesAfterTheSavesAlreadyAskedForAndForgetsTheRestoredCounts() async {
+        let (sut, archive, _, _) = makeSUT()
+        archive.restoreResult = .success(StoredEvents(events: [makeEvent(makeSessionStarted("s1"), timestamp: nowMs)], unreadable: 2))
+        _ = await sut.restore(retention: Retention())
+        let before = makeEvent(makeSessionStarted("s2"), timestamp: nowMs)
+        let after = makeEvent(makeSessionStarted("s3"), timestamp: nowMs)
+
+        sut.save(before)
+        sut.deleteAll()
+        sut.save(after)
+
+        XCTAssertEqual(sut.restored.events, 0)
+        XCTAssertEqual(sut.restored.unreadable, 0)
+        await assertEventually { archive.messages == [.setRetention(Retention()), .restore, .save(before), .deleteAll, .save(after)] }
+    }
+
+    func test_deleteAll_whenItFailsReportsTheFailure() async {
+        let (sut, archive, failures, _) = makeSUT()
+        archive.retentionError = anyError()
+
+        sut.deleteAll()
+
+        await assertEventually { failures.errors.count == 1 }
+    }
+
     // MARK: - Helpers
 
     private let nowMs: Double = 1_800_000_000_000
@@ -140,6 +165,7 @@ final class EventRecorderTests: XCTestCase {
             case restore
             case applyRetention
             case setRetention(Retention)
+            case deleteAll
         }
 
         private struct State {
@@ -184,6 +210,13 @@ final class EventRecorderTests: XCTestCase {
 
         func setRetention(_ retention: Retention) {
             state.withLock { $0.messages.append(.setRetention(retention)) }
+        }
+
+        func deleteAll() throws {
+            try state.withLock {
+                $0.messages.append(.deleteAll)
+                if let error = $0.retentionError { throw error }
+            }
         }
 
         func applyRetention() throws {

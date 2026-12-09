@@ -9,6 +9,7 @@ final class NullEventArchive: EventArchive {
     func restore() -> StoredEvents { StoredEvents(events: []) }
     func setRetention(_ retention: Retention) {}
     func applyRetention() {}
+    func deleteAll() {}
 }
 
 @MainActor

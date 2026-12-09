@@ -27,6 +27,10 @@ public actor EventHistory {
         self.retention = retention
     }
 
+    public func deleteAll() throws {
+        try store.deleteAll()
+    }
+
     public func save(_ event: Event) throws {
         guard let storable = storagePolicy.storable(event) else { return }
         try store.insert([storable])

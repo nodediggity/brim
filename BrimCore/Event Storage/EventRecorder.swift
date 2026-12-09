@@ -19,6 +19,7 @@ public final class EventRecorder {
         case save(Event)
         case setRetention(Retention)
         case applyRetention
+        case deleteAll
     }
 
     public init(history: any EventArchive, now: @escaping () -> Date = Date.init, failed: @escaping @MainActor (any Error) -> Void = { _ in }) {
@@ -38,6 +39,8 @@ public final class EventRecorder {
                         try await history?.applyRetention()
                     case .applyRetention:
                         try await history?.applyRetention()
+                    case .deleteAll:
+                        try await history?.deleteAll()
                     }
                 } catch {
                     failed(error)
@@ -74,6 +77,12 @@ public final class EventRecorder {
     /// Deletes what the new retention no longer keeps, after the saves already asked for.
     public func setRetention(_ retention: Retention) {
         jobs.yield(.setRetention(retention))
+    }
+
+    /// Deletes what was saved, including the saves already asked for, and forgets the restored counts.
+    public func deleteAll() {
+        restored = (0, 0)
+        jobs.yield(.deleteAll)
     }
 
     public func applyRetentionIfDue() {

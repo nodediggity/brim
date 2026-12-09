@@ -310,6 +310,33 @@ final class TrackingTests: XCTestCase {
         XCTAssertEqual(sut.popoverState.sessions.screen.sessions.map(\.key.session), ["s1"])
     }
 
+    func test_deleteAllData_deletesTheHistoryAndItsSessionsAndKeepsNamesAndSettings() async {
+        let names = SessionNamesStoreSpy()
+        let settings = SettingsStoreSpy()
+        let (sut, store, glyphs, _, _) = makeSUT(names: names, settings: settings)
+        store.stub { $0.retrieval = .success(StoredEvents(events: [self.event(makeSessionStarted("restored"))], unreadable: 1)) }
+        await sut.restore()
+        sut.apply(event(makeSessionStarted("live")))
+        let restored = Session.Key(pid: 4242, session: "restored")
+        sut.popover.select(restored)
+        sut.popover.rename(restored, to: "Kept")
+        sut.updateSettings { $0.setRetentionDays(3) }
+        let saves = (names.savedNames.count, settings.savedSettings.count)
+
+        sut.deleteAllData()
+
+        XCTAssertEqual(sut.popoverState.sessions.screen, .live(.empty, endedToday: 0))
+        XCTAssertEqual(sut.popoverState.sessions.groups, [])
+        XCTAssertEqual(sut.restored.events, 0)
+        XCTAssertEqual(sut.restored.unreadable, 0)
+        XCTAssertEqual(glyphs.glyphs.last?.style, .idle)
+        XCTAssertEqual(sut.popover.name(for: restored), "Kept")
+        XCTAssertEqual(sut.settings.retentionDays, 3)
+        XCTAssertEqual(names.savedNames.count, saves.0)
+        XCTAssertEqual(settings.savedSettings.count, saves.1)
+        await assertEventually { store.messages.last == .deleteAll }
+    }
+
     func test_deinit_releasesTheSourcesItConsumes() async {
         weak var weakSource: EventSourceSpy?
         do {
@@ -340,6 +367,7 @@ final class TrackingTests: XCTestCase {
         func save(_ event: Event) { state.withLock { $0.saved.append(event) } }
         func setCaptureText(_ captureText: Bool) -> Int { 0 }
         func setRetention(_ retention: Retention) {}
+        func deleteAll() {}
         func applyRetention() {}
 
         func restore() async -> StoredEvents {
