@@ -1,0 +1,108 @@
+/// The Settings window's three tabs, worded.
+public struct SettingsViewModel: Equatable, Sendable {
+    /// A slider's row.
+    public struct Threshold: Equatable, Sendable {
+        public let title: String
+        public let percent: Int
+        public let range: ClosedRange<Int>
+        public let value: String
+
+        public init(title: String, percent: Int, range: ClosedRange<Int>, value: String) {
+            self.title = title
+            self.percent = percent
+            self.range = range
+            self.value = value
+        }
+    }
+
+    /// The Context budget tab.
+    public struct Budget: Equatable, Sendable {
+        public let warning: Threshold
+        public let critical: Threshold
+        public let restoreDefaultsTitle: String
+        public let footer: String
+    }
+
+    /// The editor for the log predicate.
+    public struct Predicate: Equatable, Sendable {
+        public let title: String
+        public let inUse: String
+        public let useDefaultTitle: String
+        public let applyTitle: String
+        public let isChecking: Bool
+        public let problem: String?
+        public let footer: String
+
+        /// Only a predicate other than the one in use, and not while one is being checked.
+        public func canApply(_ draft: String) -> Bool {
+            !isChecking && draft != inUse
+        }
+    }
+
+    /// The Sources tab.
+    public struct Sources: Equatable, Sendable {
+        public let logTitle: String
+        public let logDescription: String
+        public let logEnabled: Bool
+        public let predicate: Predicate
+    }
+
+    /// The stepper's row.
+    public struct Retention: Equatable, Sendable {
+        public let title: String
+        public let days: Int
+        public let range: ClosedRange<Int>
+        public let value: String
+
+        public init(title: String, days: Int, range: ClosedRange<Int>, value: String) {
+            self.title = title
+            self.days = days
+            self.range = range
+            self.value = value
+        }
+    }
+
+    /// A row with a title and its value.
+    public struct Row: Equatable, Sendable {
+        public let title: String
+        public let value: String
+
+        public init(title: String, value: String) {
+            self.title = title
+            self.value = value
+        }
+    }
+
+    /// The confirmation before deleting all data.
+    public struct Confirmation: Equatable, Sendable {
+        public let title: String
+        public let message: String
+        public let deleteTitle: String
+        public let cancelTitle: String
+
+        public init(title: String, message: String, deleteTitle: String, cancelTitle: String) {
+            self.title = title
+            self.message = message
+            self.deleteTitle = deleteTitle
+            self.cancelTitle = cancelTitle
+        }
+    }
+
+    /// The Privacy & data tab.
+    public struct Data: Equatable, Sendable {
+        public let retention: Retention
+        public let storedAtTitle: String
+        public let storedAt: String
+        public let storedAtHelp: String
+        /// Only when a launch restored events or found unreadable lines.
+        public let restored: Row?
+        public let deleteTitle: String
+        public let confirmation: Confirmation
+        public let footer: String
+    }
+
+    public let tabTitles: [String]
+    public let budget: Budget
+    public let sources: Sources
+    public let data: Data
+}
