@@ -22,8 +22,8 @@ final class SettingsTests: XCTestCase {
         XCTAssertEqual(settings.budget, ContextBudget(warning: 0.30, critical: 1.0))
     }
 
-    func test_init_resetsBothThresholdsWhenTheyDontMakeABudget() {
-        let rejected: [(warning: Int, critical: Int)] = [(0, 50), (70, 70), (90, 80), (50, 105), (-5, 50)]
+    func test_init_resetsBothThresholdsWhenEitherIsOutOfItsRangeOrTheyDontMakeABudget() {
+        let rejected: [(warning: Int, critical: Int)] = [(0, 50), (70, 70), (90, 80), (50, 105), (-5, 50), (10, 20), (29, 50), (96, 99)]
 
         for pair in rejected {
             let settings = Settings(warningPercent: pair.warning, criticalPercent: pair.critical)

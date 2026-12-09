@@ -31,19 +31,4 @@ struct SettingsWindowControllerTests {
         #expect(sources.width == 520)
         #expect(sources.height > budget.height)
     }
-
-    @Test("Each tab's controls reach the window's actions") func actions() {
-        let sut = SettingsWindowController()
-        sut.display(makeSettingsViewModel())
-        var asked: [String] = []
-        sut.onWarningChange = { asked.append("warning \($0)") }
-        sut.onLogSourceEnabled = { asked.append("log \($0)") }
-        sut.onRetentionDays = { asked.append("days \($0)") }
-
-        sut.budget.onWarningChange(70)
-        sut.sources.onLogSourceEnabled(false)
-        sut.data.onRetentionDays(3)
-
-        #expect(asked == ["warning 70", "log false", "days 3"])
-    }
 }

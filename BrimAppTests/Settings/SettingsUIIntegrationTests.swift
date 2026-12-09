@@ -23,12 +23,12 @@ struct SettingsUIIntegrationTests {
         defer { cleanup() }
         sut.showWindow(nil)
 
-        sut.onWarningChange(90)
+        sut.budget.onWarningChange(90)
 
         #expect(store.saved.map { [$0.warningPercent, $0.criticalPercent] } == [90, 95])
         #expect(sut.budget.critical.value.stringValue == "95%")
 
-        sut.onRestoreDefaults()
+        sut.budget.onRestoreDefaults()
 
         #expect(sut.budget.warning.value.stringValue == "60%")
     }
@@ -39,8 +39,8 @@ struct SettingsUIIntegrationTests {
         defer { cleanup() }
         sut.showWindow(nil)
 
-        sut.onLogSourceEnabled(false)
-        sut.onRetentionDays(14)
+        sut.sources.onLogSourceEnabled(false)
+        sut.data.onRetentionDays(14)
 
         #expect(store.saved?.logSourceEnabled == false)
         #expect(store.saved?.retentionDays == 14)
@@ -54,17 +54,17 @@ struct SettingsUIIntegrationTests {
         defer { cleanup() }
         sut.showWindow(nil)
 
-        sut.onApplyPredicate("nonsense")
+        sut.sources.onApplyPredicate("nonsense")
 
         #expect(await eventually { sut.sources.problemText.stringValue.hasSuffix("Couldn't parse it.") && !sut.sources.problem.isHidden })
         #expect(store.saved == nil)
 
-        sut.onApplyPredicate("subsystem == \"x\"")
+        sut.sources.onApplyPredicate("subsystem == \"x\"")
 
         #expect(await eventually { store.saved?.predicateOverride == "subsystem == \"x\"" })
         #expect(sut.sources.problem.isHidden)
 
-        sut.onUseDefault()
+        sut.sources.onUseDefault()
 
         #expect(store.saved?.predicateOverride == nil)
         #expect(sut.sources.editor.string == LogStreamCommand.defaultPredicate)
@@ -76,7 +76,7 @@ struct SettingsUIIntegrationTests {
         let (sut, _, cleanup) = makeSUT(reveal: { revealed.append($0) })
         defer { cleanup() }
 
-        sut.onShowStore()
+        sut.data.onShowStore()
 
         #expect(revealed == [storeDirectory])
     }
@@ -128,18 +128,9 @@ struct SettingsUIIntegrationTests {
     }
 
     private func makeTracking(archive: any EventArchive = NullEventArchive(), store: any SettingsStore = NullSettingsStore()) -> Tracking {
-        Tracking(menuBar: GlyphViewDummy(), history: archive, names: NullSessionNamesStore(), settings: store, storeFailed: { _ in })
+        Tracking(menuBar: MenuBarGlyphViewDummy(), history: archive, names: NullSessionNamesStore(), settings: store, storeFailed: { _ in })
     }
 
-    /// Whether `condition` holds within a second, checking every few milliseconds.
-    private func eventually(_ condition: () -> Bool) async -> Bool {
-        let deadline = ContinuousClock.now + .seconds(1)
-        while !condition() {
-            guard ContinuousClock.now < deadline else { return false }
-            try? await Task.sleep(for: .milliseconds(5))
-        }
-        return true
-    }
 }
 
 @MainActor
@@ -166,8 +157,4 @@ private final class ArchiveSpy: EventArchive {
     func setRetention(_ retention: Retention) {}
     func applyRetention() {}
     func deleteAll() { deleted.withLock { $0 += 1 } }
-}
-
-private final class GlyphViewDummy: MenuBarGlyphView {
-    func display(_ glyph: MenuBarGlyph) {}
 }

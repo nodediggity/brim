@@ -261,10 +261,10 @@ final class TrackingTests: XCTestCase {
 
     func test_init_measuresAgainstTheSavedThresholds() {
         let settings = SettingsStoreSpy()
-        settings.stubbedSettings = Settings(warningPercent: 10, criticalPercent: 20)
+        settings.stubbedSettings = Settings(warningPercent: 30, criticalPercent: 35)
         let (sut, _, glyphs, _, _) = makeSUT(settings: settings)
 
-        sut.apply(event(makeRequestCompleted("s1", "r1", usage: Event.TokenUsage(input: 700, output: 300, total: 1_000, exactness: .exact), contextSize: 4096)))
+        sut.apply(event(makeRequestCompleted("s1", "r1", usage: Event.TokenUsage(input: 1_200, output: 300, total: 1_500, exactness: .exact), contextSize: 4096)))
 
         XCTAssertEqual(sut.settings, settings.stubbedSettings)
         XCTAssertEqual(glyphs.glyphs.last?.style, .critical)

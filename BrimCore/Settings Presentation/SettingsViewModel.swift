@@ -51,7 +51,7 @@ public struct SettingsViewModel: Equatable, Sendable {
     }
 
     /// The stepper's row.
-    public struct Retention: Equatable, Sendable {
+    public struct RetentionStepper: Equatable, Sendable {
         public let title: String
         public let days: Int
         public let range: ClosedRange<Int>
@@ -94,7 +94,7 @@ public struct SettingsViewModel: Equatable, Sendable {
     /// The Privacy & data tab.
     public struct Data: Equatable, Sendable {
         public let title: String
-        public let retention: Retention
+        public let retention: RetentionStepper
         public let storedAtTitle: String
         public let storedAt: String
         public let storedAtHelp: String

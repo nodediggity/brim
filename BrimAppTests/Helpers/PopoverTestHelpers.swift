@@ -35,3 +35,8 @@ func placeUnderTheMenuBar(_ statusItem: NSStatusItem) {
     guard let window = statusItem.button?.window, let visible = NSScreen.main?.visibleFrame else { return }
     window.setFrame(CGRect(x: visible.midX, y: visible.maxY, width: 40, height: 24), display: false)
 }
+
+/// A menu bar that shows nothing, for tests of what Tracking drives elsewhere.
+final class MenuBarGlyphViewDummy: MenuBarGlyphView {
+    func display(_ glyph: MenuBarGlyph) {}
+}

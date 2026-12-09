@@ -14,6 +14,8 @@ public final class LogPredicateEditor {
     private let check: @MainActor (String) async throws(CancellationError) -> LogPredicateChecker.Outcome
     private let applyOverride: @MainActor (String?) -> Void
     private let changed: @MainActor () -> Void
+    /// Counts the applies and Use defaults, so a check that a later one overtook is dropped when it ends.
+    private var requests = 0
 
     public init(
         check: @escaping @MainActor (String) async throws(CancellationError) -> LogPredicateChecker.Outcome,
@@ -27,10 +29,13 @@ public final class LogPredicateEditor {
     /// Ignored while a check runs.
     public func apply(_ text: String) async {
         guard !isChecking else { return }
+        requests += 1
+        let request = requests
         isChecking = true
         changed()
         let outcome = try? await check(text)
         isChecking = false
+        guard request == requests else { return changed() }
         switch outcome {
         case .accepted:
             problem = nil
@@ -45,6 +50,7 @@ public final class LogPredicateEditor {
 
     /// The built-in predicate needs no check.
     public func useDefault() {
+        requests += 1
         problem = nil
         applyOverride(nil)
         changed()

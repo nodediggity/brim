@@ -14,8 +14,8 @@ Brim keeps three things: the events it received, in the event history, the names
 - **The policy.** The intake reads the history's policy as each event arrives, so what is shown and what is stored follow the same rules. The history applies it again on save, so any caller gets the privacy gate.
 - **Turning capture off.** There's no setting for capture yet, but the history is ready for one. Switching the policy and removing the stored text are one ordered operation: after any save already made and before any later one. Afterwards the text is in none of the store's files.
 - **Restoring.** A launch restores once, before any source starts, so restored events are never saved again. It applies retention, removes any stored text left while capture is off (in case an earlier removal failed), and gives back the events of the retention's restored days as the current policy allows them. A stored event that no longer decodes, or that the policy now drops, counts as unreadable.
-- **Retention.** Events older than the retention's days are deleted, by exact age; less than a day counts as one. It runs at launch and then once every 24 hours while Brim runs. The history keeps 7 days unless the settings say otherwise, from 1 to 90, and a launch gives back 1. A new retention applies to the next save, restore or retention run.
-- **Deleting everything.** Removes every stored event, after the saves already asked for and before any later one, and clears the counts of what the launch restored.
+- **Retention.** Events older than the retention's days are deleted, by exact age; less than a day counts as one. It runs at launch and then once every 24 hours while Brim runs. The history keeps 7 days unless the settings say otherwise, from 1 to 90, and a launch gives back 1. A new retention is applied at once, in order with the saves, and kept for later restores and retention runs.
+- **Deleting everything.** Removes every stored event, after the saves already asked for and before any later one, and clears the counts of what the launch restored. A launch restore still reading when it's asked gives back nothing, so deleted sessions don't return.
 - **Failures.** A failed save, restore or retention is written to the unified log and Brim carries on. When the store can't be opened at all, the app hands over a null archive and Brim runs without a history.
 
 ### The Core Data store
@@ -43,7 +43,7 @@ The stored line is the wire format, and fixtures pin it: a change that would cha
 
 ``Settings`` holds what the user chose: the warning and critical thresholds as whole percentages, whether the log source runs, a predicate to read the log with instead of the built-in one, and the retention's days. It's always valid:
 
-- Warning runs from 30% to 95% and critical from 35% to 100%. Moving one into the other pushes the other 5 points along, and thresholds that don't make a ``ContextBudget`` go back to 60% and 85%.
+- Warning runs from 30% to 95% and critical from 35% to 100%. Moving one into the other pushes the other 5 points along. Thresholds out of their ranges, or that don't make a ``ContextBudget``, both go back to 60% and 85%.
 - The retention is kept within 1 to 90 days.
 - A predicate is trimmed, and a blank one, or the built-in one, is kept as none.
 

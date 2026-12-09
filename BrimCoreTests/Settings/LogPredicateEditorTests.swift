@@ -68,6 +68,21 @@ final class LogPredicateEditorTests: XCTestCase {
         XCTAssertEqual(applied.values, ["first"])
     }
 
+    func test_useDefault_whileCheckingWinsOverTheCheckWhenItEnds() async {
+        let (sut, check, applied, _) = makeSUT()
+        check.holds = true
+        let checking = Task { await sut.apply("subsystem == \"x\"") }
+        await assertEventually { check.checked.count == 1 }
+
+        sut.useDefault()
+        check.release()
+        await checking.value
+
+        XCTAssertEqual(applied.values, [nil])
+        XCTAssertNil(sut.problem)
+        XCTAssertFalse(sut.isChecking)
+    }
+
     func test_useDefault_appliesNoPredicateWithoutACheckAndClearsTheProblem() async {
         let (sut, check, applied, _) = makeSUT()
         check.outcome = .rejected(reason: "Bad predicate")

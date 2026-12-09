@@ -12,7 +12,7 @@ final class SourcesSettingsView: NSView, NSTextViewDelegate {
     let logSwitch = NSSwitch()
     let editor = NSTextView()
     /// The problem's row, hidden while there is none.
-    var problem: NSView { predicate.rows[1] }
+    var problem: NSView { predicate.row(for: problemLine) }
     private let problemLine = NSStackView()
     let problemText = NSTextField(wrappingLabelWithString: "")
     let useDefault = ActionButton(title: "")
@@ -56,7 +56,6 @@ final class SourcesSettingsView: NSView, NSTextViewDelegate {
         problemText.textColor = .systemRed
         spinner.style = .spinning
         spinner.controlSize = .small
-        spinner.isDisplayedWhenStopped = false
         spinner.isHidden = true
         apply.keyEquivalent = "\r"
         apply.onPress = { [weak self] in self?.onApplyPredicate(self?.editor.string ?? "") }

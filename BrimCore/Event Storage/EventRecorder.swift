@@ -14,6 +14,8 @@ public final class EventRecorder {
     /// The restore at launch runs retention first.
     private var lastRetention: Date
     private var restoreStarted = false
+    /// A restore that a delete-all overtook gives nothing, so deleted sessions aren't shown again.
+    private var deletions = 0
 
     private enum Job {
         case save(Event)
@@ -63,9 +65,11 @@ public final class EventRecorder {
     public func restore(retention: Retention) async -> StoredEvents? {
         guard !restoreStarted else { return nil }
         restoreStarted = true
+        let deletionsBefore = deletions
         do {
             await history.setRetention(retention)
             let stored = try await history.restore()
+            guard deletions == deletionsBefore else { return nil }
             restored = (stored.events.count, stored.unreadable)
             return stored
         } catch {
@@ -82,6 +86,7 @@ public final class EventRecorder {
     /// Deletes what was saved, including the saves already asked for, and forgets the restored counts.
     public func deleteAll() {
         restored = (0, 0)
+        deletions += 1
         jobs.yield(.deleteAll)
     }
 

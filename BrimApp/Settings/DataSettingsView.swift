@@ -21,17 +21,19 @@ final class DataSettingsView: NSView {
     let restoredValue = NSTextField.label("", .body, color: .secondaryLabelColor)
     let deleteAll = ActionButton(title: "")
     /// The restored counts' row, hidden when a launch restored nothing.
-    var restoredRow: NSView { section.rows[2] }
+    var restoredRow: NSView { section.row(for: restoredLine) }
+    private let restoredLine: NSStackView
     private let section: SettingsFormSection
     private var confirmation: SettingsViewModel.Confirmation?
 
     init() {
+        restoredLine = NSStackView.settingsRow([restoredTitle, restoredValue])
         section = SettingsFormSection(
             rows: [
                 NSStackView.settingsRow([retentionTitle, retentionValue, stepper], leading: 2),
                 NSStackView.settingsRow([storedAtTitle, storedAt]),
-                NSStackView.settingsRow([restoredTitle, restoredValue]),
-                NSStackView.settingsRow([deleteAll], leading: 1),
+                restoredLine,
+                NSStackView.settingsRow([deleteAll]),
             ],
             header: true, footer: true)
         super.init(frame: .zero)

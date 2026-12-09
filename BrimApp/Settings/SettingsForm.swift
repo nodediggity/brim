@@ -29,8 +29,7 @@ final class SettingsFormPage: NSView {
 final class SettingsFormSection: NSView {
     let header = NSTextField.label("", .headline)
     let footer = NSTextField(wrappingLabelWithString: "")
-    /// Each row after the first carries the line above it, so hiding a row hides its line too.
-    private(set) var rows: [NSView] = []
+    private var rows: [SettingsFormRow] = []
 
     init(rows content: [NSView], header hasHeader: Bool = false, footer hasFooter: Bool = false) {
         super.init(frame: .zero)
@@ -62,13 +61,20 @@ final class SettingsFormSection: NSView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    /// The row holding `content`, which carries the line above it, so hiding the row hides its line too.
+    func row(for content: NSView) -> NSView {
+        rows.first { $0.content === content } ?? content
+    }
 }
 
 /// A row's content inset on its panel, under a line when it isn't the first.
 private final class SettingsFormRow: NSView {
+    let content: NSView
     private let separated: Bool
 
     init(content: NSView, separated: Bool) {
+        self.content = content
         self.separated = separated
         super.init(frame: .zero)
         addPinned(content, insets: NSEdgeInsets(top: 8, left: 10, bottom: 8, right: 10))
@@ -118,14 +124,11 @@ extension NSStackView {
 
 extension NSColor {
     /// A grouped form's tones, as the system draws them behind and in its sections.
-    static let settingsPage = settings(light: 0xF8, dark: 0x28)
-    static let settingsPanel = settings(light: 0xF2, dark: 0x31)
-    static let settingsSeparator = settings(light: 0xE9, dark: 0x3E)
+    static let settingsPage = designColor(light: grey(0xF8), dark: grey(0x28))
+    static let settingsPanel = designColor(light: grey(0xF2), dark: grey(0x31))
+    static let settingsSeparator = designColor(light: grey(0xE9), dark: grey(0x3E))
 
-    private static func settings(light: CGFloat, dark: CGFloat) -> NSColor {
-        NSColor(name: nil) { appearance in
-            let level = (appearance.isDark ? dark : light) / 255
-            return NSColor(srgbRed: level, green: level, blue: level, alpha: 1)
-        }
+    private static func grey(_ level: CGFloat) -> NSColor {
+        NSColor(srgbRed: level / 255, green: level / 255, blue: level / 255, alpha: 1)
     }
 }

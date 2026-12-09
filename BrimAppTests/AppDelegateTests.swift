@@ -281,16 +281,6 @@ private extension AppDelegateTests {
         return makeSUT(dependencies: dependencies)
     }
 
-    /// Whether `condition` holds within a second, checking every few milliseconds.
-    func eventually(_ condition: () -> Bool) async -> Bool {
-        let deadline = ContinuousClock.now + .seconds(1)
-        while !condition() {
-            guard ContinuousClock.now < deadline else { return false }
-            try? await Task.sleep(for: .milliseconds(5))
-        }
-        return true
-    }
-
     /// What the store and the log source were asked to do, in order.
     final class Recorder: Sendable {
         private let recorded = Mutex<[String]>([])

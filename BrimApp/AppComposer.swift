@@ -37,7 +37,7 @@ enum AppComposer {
 
     /// `SIGNAL_EVENTS_DIR` moves the store for development and test runs. A relative path is taken from the home
     /// directory, which in the sandbox is the app's container, the only place the store can be written.
-    static func eventStoreURL(environment: [String: String], applicationSupport: URL = .applicationSupportDirectory, home: URL = .homeDirectory) -> URL {
+    nonisolated static func eventStoreURL(environment: [String: String], applicationSupport: URL = .applicationSupportDirectory, home: URL = .homeDirectory) -> URL {
         let directory = environment["SIGNAL_EVENTS_DIR"].map { URL(fileURLWithPath: $0, isDirectory: true, relativeTo: home).absoluteURL }
             ?? applicationSupport.appending(path: "Brim/events", directoryHint: .isDirectory)
         return directory.appending(path: "events.sqlite")

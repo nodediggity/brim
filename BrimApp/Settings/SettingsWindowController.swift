@@ -10,43 +10,6 @@ final class SettingsWindowController: NSWindowController, SettingsView {
     var onWillShow: () -> Void = {}
     private var shownBefore = false
 
-    var onWarningChange: (Int) -> Void {
-        get { budget.onWarningChange }
-        set { budget.onWarningChange = newValue }
-    }
-    var onCriticalChange: (Int) -> Void {
-        get { budget.onCriticalChange }
-        set { budget.onCriticalChange = newValue }
-    }
-    var onRestoreDefaults: () -> Void {
-        get { budget.onRestoreDefaults }
-        set { budget.onRestoreDefaults = newValue }
-    }
-    var onLogSourceEnabled: (Bool) -> Void {
-        get { sources.onLogSourceEnabled }
-        set { sources.onLogSourceEnabled = newValue }
-    }
-    var onApplyPredicate: (String) -> Void {
-        get { sources.onApplyPredicate }
-        set { sources.onApplyPredicate = newValue }
-    }
-    var onUseDefault: () -> Void {
-        get { sources.onUseDefault }
-        set { sources.onUseDefault = newValue }
-    }
-    var onRetentionDays: (Int) -> Void {
-        get { data.onRetentionDays }
-        set { data.onRetentionDays = newValue }
-    }
-    var onShowStore: () -> Void {
-        get { data.onShowStore }
-        set { data.onShowStore = newValue }
-    }
-    var onDeleteAll: () -> Void {
-        get { data.onDeleteAll }
-        set { data.onDeleteAll = newValue }
-    }
-
     init() {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: SettingsFormPage.width, height: 300), styleMask: [.titled, .closable], backing: .buffered, defer: true)
         window.isReleasedWhenClosed = false
@@ -109,17 +72,11 @@ final class SettingsTabViewController: NSTabViewController {
     }
 
     func fitWindow() {
-        guard let window = view.window, let content = tabViewItems[safe: selectedTabViewItemIndex]?.viewController?.view else { return }
+        guard let window = view.window, let content = tabView.selectedTabViewItem?.viewController?.view else { return }
         content.layoutSubtreeIfNeeded()
         let size = NSSize(width: SettingsFormPage.width, height: content.fittingSize.height)
         let frame = window.frameRect(forContentRect: NSRect(origin: .zero, size: size))
         let top = window.frame.maxY
         window.setFrame(NSRect(x: window.frame.minX, y: top - frame.height, width: frame.width, height: frame.height), display: true, animate: window.isVisible)
-    }
-}
-
-private extension Array {
-    subscript(safe index: Int) -> Element? {
-        indices.contains(index) ? self[index] : nil
     }
 }

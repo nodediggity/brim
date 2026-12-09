@@ -22,7 +22,7 @@ final class BudgetSettingsView: NSView {
     private let section: SettingsFormSection
 
     init() {
-        section = SettingsFormSection(rows: [warning, critical, NSStackView.settingsRow([restoreDefaults], leading: 1)], footer: true)
+        section = SettingsFormSection(rows: [warning, critical, NSStackView.settingsRow([restoreDefaults])], footer: true)
         super.init(frame: .zero)
         critical.title.widthAnchor.constraint(equalTo: warning.title.widthAnchor).isActive = true
         addPinned(SettingsFormPage(sections: [section]))
@@ -49,7 +49,6 @@ final class ThresholdSlider: NSStackView {
 
     init() {
         super.init(frame: .zero)
-        slider.numberOfTickMarks = 2
         slider.allowsTickMarkValuesOnly = true
         slider.target = self
         slider.action = #selector(changed)

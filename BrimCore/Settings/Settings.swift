@@ -10,15 +10,18 @@ public struct Settings: Sendable, Equatable {
     public static let warningRange = 30...95
     public static let criticalRange = 35...100
     public static let retentionRange = 1...90
+    public static let defaultWarningPercent = 60
+    public static let defaultCriticalPercent = 85
 
-    /// Thresholds that don't make a budget both go back to the defaults.
+    /// Thresholds out of their ranges, or that don't make a budget, both go back to the defaults.
     public init(
-        warningPercent: Int = 60, criticalPercent: Int = 85, logSourceEnabled: Bool = true,
+        warningPercent: Int = defaultWarningPercent, criticalPercent: Int = defaultCriticalPercent, logSourceEnabled: Bool = true,
         predicateOverride: String? = nil, retentionDays: Int = 7
     ) {
-        let valid = ContextBudget(warning: Double(warningPercent) / 100, critical: Double(criticalPercent) / 100) != nil
-        self.warningPercent = valid ? warningPercent : 60
-        self.criticalPercent = valid ? criticalPercent : 85
+        let valid = Self.warningRange.contains(warningPercent) && Self.criticalRange.contains(criticalPercent)
+            && Self.budget(warningPercent, criticalPercent) != nil
+        self.warningPercent = valid ? warningPercent : Self.defaultWarningPercent
+        self.criticalPercent = valid ? criticalPercent : Self.defaultCriticalPercent
         self.logSourceEnabled = logSourceEnabled
         self.predicateOverride = predicateOverride.flatMap(LogStreamCommand.override(for:))
         self.retentionDays = retentionDays.clamped(to: Self.retentionRange)
@@ -37,8 +40,8 @@ public struct Settings: Sendable, Equatable {
     }
 
     public mutating func restoreDefaultThresholds() {
-        warningPercent = 60
-        criticalPercent = 85
+        warningPercent = Self.defaultWarningPercent
+        criticalPercent = Self.defaultCriticalPercent
     }
 
     public mutating func setLogSourceEnabled(_ enabled: Bool) {
@@ -55,7 +58,11 @@ public struct Settings: Sendable, Equatable {
     }
 
     public var budget: ContextBudget {
-        ContextBudget(warning: Double(warningPercent) / 100, critical: Double(criticalPercent) / 100) ?? .default
+        Self.budget(warningPercent, criticalPercent) ?? .default
+    }
+
+    private static func budget(_ warningPercent: Int, _ criticalPercent: Int) -> ContextBudget? {
+        ContextBudget(warning: Double(warningPercent) / 100, critical: Double(criticalPercent) / 100)
     }
 
     public var retention: Retention {

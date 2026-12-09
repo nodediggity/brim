@@ -12,15 +12,15 @@ enum SettingsComposer {
             presenter: SettingsPresenter(view: WeakSettingsView(window), storeDirectory: dependencies.storeDirectory, home: .homeDirectory, locale: locale))
 
         window.onWillShow = { adapter.present() }
-        window.onWarningChange = { percent in adapter.update { $0.setWarning(percent) } }
-        window.onCriticalChange = { percent in adapter.update { $0.setCritical(percent) } }
-        window.onRestoreDefaults = { adapter.update { $0.restoreDefaultThresholds() } }
-        window.onLogSourceEnabled = { enabled in adapter.update { $0.setLogSourceEnabled(enabled) } }
-        window.onApplyPredicate = { text in Task { await adapter.editor.apply(text) } }
-        window.onUseDefault = { adapter.editor.useDefault() }
-        window.onRetentionDays = { days in adapter.update { $0.setRetentionDays(days) } }
-        window.onShowStore = { [storeDirectory = dependencies.storeDirectory, reveal = dependencies.revealInFinder] in reveal(storeDirectory) }
-        window.onDeleteAll = { adapter.deleteAllData() }
+        window.budget.onWarningChange = { percent in adapter.update { $0.setWarning(percent) } }
+        window.budget.onCriticalChange = { percent in adapter.update { $0.setCritical(percent) } }
+        window.budget.onRestoreDefaults = { adapter.update { $0.restoreDefaultThresholds() } }
+        window.sources.onLogSourceEnabled = { enabled in adapter.update { $0.setLogSourceEnabled(enabled) } }
+        window.sources.onApplyPredicate = { text in Task { await adapter.editor.apply(text) } }
+        window.sources.onUseDefault = { adapter.editor.useDefault() }
+        window.data.onRetentionDays = { days in adapter.update { $0.setRetentionDays(days) } }
+        window.data.onShowStore = { [storeDirectory = dependencies.storeDirectory, reveal = dependencies.revealInFinder] in reveal(storeDirectory) }
+        window.data.onDeleteAll = { adapter.deleteAllData() }
         return window
     }
 }
