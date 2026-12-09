@@ -18,6 +18,37 @@ final class PopoverModelTests: XCTestCase {
         guard case .live(.overview, _) = sut.screen else { return XCTFail("Got \(sut.screen)") }
     }
 
+    func test_open_showsTheSessionAndTellsOfTheChange() {
+        let (sut, tracker, _, changes) = makeSUT()
+        let key = start("s1", in: tracker)
+
+        XCTAssertTrue(sut.open(key))
+
+        XCTAssertEqual(sut.screen, .session(tracker.aggregator.session(key)!, back: .live))
+        XCTAssertEqual(changes.count, 1)
+    }
+
+    func test_open_aFoldedCopyShowsTheSessionItWasFoldedInto() {
+        let (sut, tracker, _, _) = makeSUT()
+        let linked = makeLinkedSessions(in: Event.Origin(pid: 100))
+        linked.events.forEach { tracker.apply($0) }
+
+        XCTAssertTrue(sut.open(linked.log))
+
+        XCTAssertEqual(sut.navigation.selectedSession, linked.probe)
+    }
+
+    func test_open_aSessionThatIsGoneChangesNothing() {
+        let (sut, tracker, _, changes) = makeSUT()
+        let shown = start("s1", in: tracker)
+        sut.select(shown)
+
+        XCTAssertFalse(sut.open(Session.Key(pid: 1, session: "gone")))
+
+        XCTAssertEqual(sut.navigation.selectedSession, shown)
+        XCTAssertEqual(changes.count, 1)
+    }
+
     func test_goBack_saysWhetherItMovedAndTellsOnlyWhenItDid() {
         let (sut, tracker, _, changes) = makeSUT()
         let key = start("s1", in: tracker)
