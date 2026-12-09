@@ -104,6 +104,18 @@ extension NSStackView {
         return row
     }
 
+    /// A small symbol before a caption, both in `color`: a row saying what's wrong.
+    static func settingsCaption(_ text: NSTextField, symbol: String, color: NSColor) -> NSStackView {
+        let icon = NSImageView(image: .symbol(symbol, pointSize: 10, weight: .regular) ?? NSImage())
+        icon.contentTintColor = color
+        text.font = .preferredFont(forTextStyle: .caption1)
+        text.textColor = color
+        text.preferredMaxLayoutWidth = SettingsFormPage.width - 80
+        let row = NSStackView(views: [icon, text])
+        row.spacing = 6
+        return row
+    }
+
     /// A title over a smaller secondary description, beside `control`, the text taking the row's width.
     static func settingsTitle(_ title: NSTextField, description: NSTextField, control: NSView) -> NSStackView {
         description.font = .preferredFont(forTextStyle: .subheadline)

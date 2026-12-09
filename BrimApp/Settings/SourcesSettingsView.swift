@@ -13,8 +13,8 @@ final class SourcesSettingsView: NSView, NSTextViewDelegate {
     let editor = NSTextView()
     /// The problem's row, hidden while there is none.
     var problem: NSView { predicate.row(for: problemLine) }
-    private let problemLine = NSStackView()
     let problemText = NSTextField(wrappingLabelWithString: "")
+    private let problemLine: NSStackView
     let useDefault = ActionButton(title: "")
     let spinner = NSProgressIndicator()
     let apply = ActionButton(title: "")
@@ -29,10 +29,7 @@ final class SourcesSettingsView: NSView, NSTextViewDelegate {
         scroll.borderType = .noBorder
         scroll.heightAnchor.constraint(greaterThanOrEqualToConstant: 70).isActive = true
         sources = SettingsFormSection(rows: [NSStackView.settingsTitle(logTitle, description: logDescription, control: logSwitch)], header: true)
-        let icon = NSImageView(image: .symbol("xmark.octagon.fill", pointSize: 10, weight: .regular) ?? NSImage())
-        icon.contentTintColor = .systemRed
-        problemLine.addArrangedSubview(icon)
-        problemLine.addArrangedSubview(problemText)
+        problemLine = .settingsCaption(problemText, symbol: "xmark.octagon.fill", color: .systemRed)
         predicate = SettingsFormSection(
             rows: [scroll, problemLine, NSStackView.settingsRow([useDefault, spinner, apply])], header: true, footer: true)
         super.init(frame: .zero)
@@ -50,10 +47,7 @@ final class SourcesSettingsView: NSView, NSTextViewDelegate {
         logSwitch.controlSize = .mini
         logSwitch.target = self
         logSwitch.action = #selector(switched)
-        problemLine.spacing = 4
         problem.isHidden = true
-        problemText.font = .preferredFont(forTextStyle: .caption1)
-        problemText.textColor = .systemRed
         spinner.style = .spinning
         spinner.controlSize = .small
         spinner.isHidden = true

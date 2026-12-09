@@ -12,14 +12,18 @@ public final class AlertNotifier {
     private var request: Task<Bool, Never>?
     /// What the user last decided, as last read; `nil` until then.
     public private(set) var authorization: NotificationAuthorization?
+    /// Told when what the user decided is read and differs from what was read before.
+    public var onAuthorizationChange: (@MainActor () -> Void)?
 
     public init(delivery: any NotificationDelivery, dropped: @escaping @MainActor (AlertNotification, Drop) -> Void) {
         self.delivery = delivery
         self.dropped = dropped
     }
 
-    public func post(_ notification: AlertNotification) async {
+    /// `isDue` is asked again once permission is known, since the user may be asked first and answer much later.
+    public func post(_ notification: AlertNotification, while isDue: @MainActor () -> Bool = { true }) async {
         guard await isAllowed() else { return dropped(notification, .notAuthorized) }
+        guard isDue() else { return }
         do {
             try await delivery.deliver(notification)
         } catch {
@@ -27,8 +31,13 @@ public final class AlertNotifier {
         }
     }
 
-    public func refreshAuthorization() async {
-        authorization = await delivery.currentAuthorization()
+    @discardableResult
+    public func refreshAuthorization() async -> NotificationAuthorization {
+        let current = await delivery.currentAuthorization()
+        guard current != authorization else { return current }
+        authorization = current
+        onAuthorizationChange?()
+        return current
     }
 
     /// Asks only while the user hasn't decided.
@@ -37,11 +46,10 @@ public final class AlertNotifier {
     }
 
     private func isAllowed() async -> Bool {
-        await refreshAuthorization()
-        switch authorization {
+        switch await refreshAuthorization() {
         case .authorized, .provisional: return true
         case .denied: return false
-        case .undecided, nil:
+        case .undecided:
             let allowed = await ask()
             await refreshAuthorization()
             return allowed

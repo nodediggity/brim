@@ -53,13 +53,42 @@ final class AlertNotifierTests: XCTestCase {
         let first = Task { await sut.post(notification) }
         await assertEventually { delivery.isRequestHeld }
         let second = Task { await sut.post(other) }
-        await Task.yield()
+        await assertEventually { delivery.authorizationReads == 2 }
         delivery.releaseRequest()
         await first.value
         await second.value
 
         XCTAssertEqual(delivery.requests, 1)
         XCTAssertEqual(Set(delivery.delivered.map(\.identifier)), [notification.identifier, other.identifier])
+    }
+
+    func test_post_thatStopsBeingDueWhileTheUserIsAskedIsNotShown() async {
+        let (sut, delivery, drops) = makeSUT(authorization: .undecided, granted: true)
+        delivery.holdsRequest = true
+        var isDue = true
+
+        let posting = Task { await sut.post(notification) { isDue } }
+        await assertEventually { delivery.isRequestHeld }
+        isDue = false
+        delivery.releaseRequest()
+        await posting.value
+
+        XCTAssertEqual(delivery.delivered, [])
+        XCTAssertTrue(drops.received.isEmpty)
+    }
+
+    func test_onAuthorizationChange_isToldOnlyWhenWhatTheUserDecidedChanges() async {
+        let (sut, delivery, _) = makeSUT(authorization: .denied)
+        var changes = 0
+        sut.onAuthorizationChange = { changes += 1 }
+
+        await sut.refreshAuthorization()
+        await sut.refreshAuthorization()
+        XCTAssertEqual(changes, 1)
+
+        delivery.authorization = .authorized
+        await sut.refreshAuthorization()
+        XCTAssertEqual(changes, 2)
     }
 
     func test_post_whenDeliveryFailsDropsIt() async {
@@ -123,9 +152,11 @@ final class AlertNotifierTests: XCTestCase {
 private final class NotificationDeliverySpy: NotificationDelivery {
     private(set) var delivered: [AlertNotification] = []
     private(set) var requests = 0
+    /// Each post reads the permission, then waits on the request in flight without suspending in between.
+    private(set) var authorizationReads = 0
     var holdsRequest = false
     var deliveryError: (any Error)?
-    private var authorization: NotificationAuthorization
+    var authorization: NotificationAuthorization
     private let granted: Bool
     private var heldRequests: [CheckedContinuation<Void, Never>] = []
 
@@ -142,7 +173,8 @@ private final class NotificationDeliverySpy: NotificationDelivery {
     }
 
     func currentAuthorization() async -> NotificationAuthorization {
-        authorization
+        authorizationReads += 1
+        return authorization
     }
 
     func requestAuthorization() async -> Bool {

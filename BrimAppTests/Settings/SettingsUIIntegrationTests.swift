@@ -127,6 +127,21 @@ struct SettingsUIIntegrationTests {
         #expect(await eventually { sut.budget.deniedCaption.isHidden })
     }
 
+    @Test("The caption follows a permission the user gives elsewhere, such as at a notification's prompt, while the window is open")
+    func captionFollowsThePermission() async {
+        let delivery = NotificationDeliverySpy(authorization: .authorized)
+        let notifier = AlertNotifier(delivery: delivery) { _, _ in }
+        let (sut, _, cleanup) = makeSUT(notifier: notifier)
+        defer { cleanup() }
+        sut.showWindow(nil)
+        await notifier.refreshAuthorization()
+
+        delivery.authorization = .denied
+        await notifier.refreshAuthorization()
+
+        #expect(!sut.budget.deniedCaption.isHidden)
+    }
+
     @Test("Closed and let go, the window and what it's connected to are released")
     func released() async {
         weak var weakWindow: SettingsWindowController?
@@ -150,7 +165,7 @@ struct SettingsUIIntegrationTests {
     private func makeSUT(
         saved: Settings? = nil, archive: any EventArchive = NullEventArchive(),
         check: @escaping @MainActor (String) -> LogPredicateChecker.Outcome = { _ in .accepted }, reveal: @escaping @MainActor (URL) -> Void = { _ in },
-        delivery: any NotificationDelivery = NullNotificationDelivery()
+        delivery: any NotificationDelivery = NullNotificationDelivery(), notifier: AlertNotifier? = nil
     ) -> (sut: SettingsWindowController, store: SettingsStoreStub, cleanup: () -> Void) {
         let store = SettingsStoreStub(saved: saved)
         let tracking = makeTracking(archive: archive, store: store)
@@ -158,7 +173,7 @@ struct SettingsUIIntegrationTests {
         dependencies.storeDirectory = storeDirectory
         dependencies.checkPredicate = { check($0) }
         dependencies.revealInFinder = reveal
-        let notifier = AlertNotifier(delivery: delivery) { _, _ in }
+        let notifier = notifier ?? AlertNotifier(delivery: delivery) { _, _ in }
         let sut = SettingsComposer.window(tracking: tracking, notifier: notifier, dependencies: dependencies, locale: locale)
         return (sut, store, { withExtendedLifetime((tracking, notifier)) { sut.close() } })
     }

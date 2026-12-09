@@ -7,17 +7,18 @@ public enum AlertNotificationPresenter {
     ) -> AlertNotification {
         let appName = AppNameWording.appName(session.appName, pid: session.key.processID.pid, locale: locale)
         let title = SessionWording.title(of: session, number: number, name: name, locale: locale, calendar: calendar)
-        let size = alert.contextSize.map { TokenWording.count($0, locale: locale) }
         return switch alert.kind {
         case .critical:
             AlertNotification(
                 identifier: identifier(alert), title: localized("\(appName) is at \(percent(alert.fill, locale: locale)) of its context", locale: locale),
-                body: localized("\(title) · \(tokens(alert.contextMeasurement, locale: locale)) / \(size ?? TokenWording.missing) tokens. It's past the critical level.", locale: locale),
+                body: localized("\(title) · \(tokens(alert.contextMeasurement, locale: locale)) / \(TokenWording.count(alert.contextSize, locale: locale)) tokens. It's past the critical level.", locale: locale),
                 session: alert.session)
         case .exceeded:
             AlertNotification(
                 identifier: identifier(alert), title: localized("\(appName) ran out of context", locale: locale),
-                body: exceededBody(title: title, needed: alert.needed.map { TokenWording.count($0, locale: locale) }, size: size, locale: locale),
+                body: exceededBody(
+                    title: title, needed: alert.needed.map { TokenWording.count($0, locale: locale) },
+                    size: (session.overflowWindowSize ?? alert.contextSize).map { TokenWording.count($0, locale: locale) }, locale: locale),
                 session: alert.session)
         }
     }
@@ -44,8 +45,7 @@ public enum AlertNotificationPresenter {
     }
 
     private static func percent(_ fill: Double?, locale: Locale) -> String {
-        guard let fill else { return TokenWording.missing }
-        return (Double(TokenWording.wholePercent(fill)) / 100).formatted(.percent.locale(locale))
+        fill.map { TokenWording.percent($0, locale: locale) } ?? TokenWording.missing
     }
 
     private static func localized(_ value: String.LocalizationValue, locale: Locale) -> String {

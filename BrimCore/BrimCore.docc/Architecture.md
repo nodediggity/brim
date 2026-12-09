@@ -31,7 +31,8 @@ It is given only ports: the menu bar's ``MenuBarGlyphView``, the ``EventArchive`
 
 1. A source, in practice ``LogStreamSource``, yields an ``Event``.
 2. ``EventIntake`` drops it while paused, applies the ``StoragePolicy``, times what is left for the latency statistics, and hands it to ``SessionTracker`` to fold into its session and to ``EventRecorder`` to save in arrival order.
-3. ``Tracking`` tells the ``MenuBarPresenter`` and the ``PopoverModel``, which present only if what they show has changed.
+3. ``Tracking`` checks the session it changed for a context alert, telling `onAlert` of one while notifications are on.
+4. ``Tracking`` tells the ``MenuBarPresenter`` and the ``PopoverModel``, which present only if what they show has changed.
 
 ### Ports and null objects
 
@@ -39,9 +40,9 @@ Each piece of infrastructure the core can't avoid sits behind a protocol in the 
 
 ### Composition
 
-`AppComposer` builds the real dependencies: the Core Data history, the names store, the log source with its simulator monitor, and the host's model. `AppDelegate` keeps only the life cycle: it starts the 5-second tick, launches the restore and then the sources, and ends any `log stream` children when Brim quits. `PopoverComposer` sends each of the popover's actions to the part that owns it, and `SettingsComposer` does the same for the Settings window, which is made the first time it opens and kept for the run.
+`AppComposer` builds the real dependencies: the Core Data history, the names store, the log source with its simulator monitor, the host's model, and the notification centre's adapter. `AppDelegate` keeps the life cycle: it starts the 5-second tick, launches the restore and then the sources, and ends any `log stream` children when Brim quits. It also opens a clicked notification's session, once the launch has restored the history. `PopoverComposer` sends each of the popover's actions to the part that owns it, and `SettingsComposer` does the same for the Settings window, which is made the first time it opens and kept for the run.
 
-Each alert is worded through ``Tracking/notification(for:locale:)`` and posted through an ``AlertNotifier`` over `UserNotificationDelivery`, the app's adapter of `UNUserNotificationCenter`; a notification that isn't shown is logged. The adapter becomes the centre's delegate as the dependencies are made, before launch ends, so a click that launches Brim isn't lost. A click opens its session through ``PopoverModel/open(_:)`` and shows the panel, which Brim can do since the popover is its own panel.
+Each alert is worded through ``Tracking/notification(for:locale:)`` and posted through an ``AlertNotifier`` over `UserNotificationDelivery`, the app's adapter of `UNUserNotificationCenter`, as long as ``Tracking/isDue(_:)`` still holds once the user has been asked; a notification that isn't shown is logged. The adapter shows notifications as a banner with sound even while Brim is active, and becomes the centre's delegate as the dependencies are made, before launch ends, so a click that launches Brim isn't lost. A click opens its session through ``PopoverModel/open(_:)`` and shows the panel, which Brim can do since the popover is its own panel.
 
 Changes reach the presenters through closures, not an observer framework: each part tells one `onChange`, and ``Tracking`` fans it out.
 

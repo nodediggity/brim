@@ -41,7 +41,7 @@ enum AppComposer {
         let notifier = AlertNotifier(delivery: dependencies.notifications, dropped: dependencies.notificationDropped)
         tracking.onAlert = { [weak tracking, weak notifier] alert in
             guard let notification = tracking?.notification(for: alert, locale: .current) else { return }
-            Task { await notifier?.post(notification) }
+            Task { await notifier?.post(notification) { tracking?.isDue(alert) ?? false } }
         }
         return notifier
     }

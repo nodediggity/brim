@@ -109,6 +109,11 @@ public final class Tracking {
         changed()
     }
 
+    /// Whether an alert is still worth showing: notifications are on and its session is still there.
+    public func isDue(_ alert: ThresholdAlerts.Alert) -> Bool {
+        settings.notificationsEnabled && tracker.aggregator.session(alert.session) != nil
+    }
+
     /// Worded with the session as it is now; none once the session is gone.
     public func notification(for alert: ThresholdAlerts.Alert, locale: Locale) -> AlertNotification? {
         guard let session = tracker.aggregator.session(alert.session) else { return nil }

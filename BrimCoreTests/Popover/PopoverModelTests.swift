@@ -22,7 +22,7 @@ final class PopoverModelTests: XCTestCase {
         let (sut, tracker, _, changes) = makeSUT()
         let key = start("s1", in: tracker)
 
-        XCTAssertTrue(sut.open(key))
+        sut.open(key)
 
         XCTAssertEqual(sut.screen, .session(tracker.aggregator.session(key)!, back: .live))
         XCTAssertEqual(changes.count, 1)
@@ -33,7 +33,7 @@ final class PopoverModelTests: XCTestCase {
         let linked = makeLinkedSessions(in: Event.Origin(pid: 100))
         linked.events.forEach { tracker.apply($0) }
 
-        XCTAssertTrue(sut.open(linked.log))
+        sut.open(linked.log)
 
         XCTAssertEqual(sut.navigation.selectedSession, linked.probe)
     }
@@ -43,7 +43,7 @@ final class PopoverModelTests: XCTestCase {
         let shown = start("s1", in: tracker)
         sut.select(shown)
 
-        XCTAssertFalse(sut.open(Session.Key(pid: 1, session: "gone")))
+        sut.open(Session.Key(pid: 1, session: "gone"))
 
         XCTAssertEqual(sut.navigation.selectedSession, shown)
         XCTAssertEqual(changes.count, 1)

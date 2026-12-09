@@ -35,6 +35,18 @@ final class AlertNotificationPresenterTests: XCTestCase {
         XCTAssertEqual(notification.body, "Session 1 · 10:40 · a request exceeded the context window.")
     }
 
+    func test_exceeded_givesTheSizeTheOverflowReportedOverTheSessions() {
+        let origin = Event.Origin(udid: "A1B2", pid: 100, process: "Notes")
+        let session = makeAggregator(applying: [
+            makeEvent(makeRequestCompleted("s1", "r1", contextSize: 4_096), origin: origin, timestamp: tenFortyMs),
+            makeEvent(.contextExceeded(Event.ContextExceeded(session: "s1", tokenCount: 8_300, contextSize: 8_192)), origin: origin, timestamp: tenFortyMs),
+        ]).session(key)!
+
+        let notification = map(alert(.exceeded, tokens: 8_300, size: 4_096, needed: 8_300), session: session, name: "Checkout")
+
+        XCTAssertEqual(notification.body, "Checkout · a request needed 8,300 tokens; the window holds 8,192.")
+    }
+
     func test_critical_saysAboutForAnEstimateOnly() {
         XCTAssertEqual(
             map(alert(.critical, tokens: 3_600, exactness: .estimated, size: 4_096)).body,

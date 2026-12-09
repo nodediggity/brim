@@ -421,6 +421,22 @@ final class TrackingTests: XCTestCase {
         XCTAssertEqual(notification.body, "Checkout · 3,600 / 4,096 tokens. It's past the critical level.")
     }
 
+    func test_isDue_whileNotificationsAreOnAndItsSessionIsStillThere() throws {
+        let (sut, _, _, _, _) = makeSUT()
+        let alerts = alerts(from: sut)
+        sut.apply(event(completed("s1", "r1", tokens: 3_600)))
+        let alert = try XCTUnwrap(alerts.received.first)
+        XCTAssertTrue(sut.isDue(alert))
+
+        sut.updateSettings { $0.setNotificationsEnabled(false) }
+        XCTAssertFalse(sut.isDue(alert))
+        sut.updateSettings { $0.setNotificationsEnabled(true) }
+        XCTAssertTrue(sut.isDue(alert))
+
+        sut.deleteAllData()
+        XCTAssertFalse(sut.isDue(alert))
+    }
+
     func test_notification_ofASessionThatIsGoneIsNone() throws {
         let (sut, _, _, _, _) = makeSUT()
         let alerts = alerts(from: sut)

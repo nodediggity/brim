@@ -134,6 +134,6 @@ public final class SettingsPresenter {
     }
 
     private nonisolated static func percent(_ percent: Int, locale: Locale) -> String {
-        (Double(percent) / 100).formatted(.percent.locale(locale))
+        TokenWording.percent(Double(percent) / 100, locale: locale)
     }
 }

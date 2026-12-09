@@ -10,7 +10,7 @@ So the views hold no rules, and everything a user reads is tested in the core.
 
 ### Wording and localisation
 
-The text presenters word comes from string catalogs in `BrimCore`: one for the menu bar, one for the popover, one for the comparison's banner, one for Settings, one for notifications, and a shared one for wording both use, such as an app's `pid N` fallback. The app's own catalog holds its main menu. Presenters take the `Locale` and `Calendar` they word with, so tests fix both.
+The text presenters word comes from string catalogs in `BrimCore`: one for the menu bar, one for the popover, one for the comparison's banner, one for Settings, one for notifications, and a shared one for wording several use, such as an app's `pid N` fallback. The app's own catalog holds its main menu. Presenters take the `Locale` and `Calendar` they word with, so tests fix both.
 
 - Token counts are grouped for the locale, and `—` when unknown. Each count's ``Event/Exactness`` shows as a small badge (`exact`, `counted`, `~ est.`), or in its tooltip and spoken label when the number has no badge.
 - A session's title is the user's name for it, else `Session <number> · <start time>`, in the locale's short time style.
@@ -65,8 +65,8 @@ The context bar shows the parts other than the free space as shares of the whole
 ``AlertNotificationPresenter`` words an alert as an ``AlertNotification``:
 
 - **Critical.** `<app> is at <N%> of its context`, then the session's title as the popover shows it, `<tokens> / <size> tokens. It's past the critical level.`
-- **Out of context.** `<app> ran out of context`, then what the request needed and what the window holds, or the window's size, or "the context window" when the size is unknown.
+- **Out of context.** `<app> ran out of context`, then what the request needed and what the window holds, or the window's size, or "the context window" when the size is unknown. The window is the size the overflow reported, else the session's, as the popover's overflow card gives it.
 
 A count from an estimated measurement reads "about"; the others carry no exactness, unlike the popover's. The identifier is the session's key and the kind, so the system replaces rather than repeats one, and the notification carries the key, so a click finds its session, folded or restored, after a relaunch.
 
-``AlertNotifier`` shows one only when the user allows: it asks the first time one is due while the user hasn't decided, and notifications due meanwhile wait for that one answer. One the user hasn't allowed is dropped, not kept for later. It's shown as a banner with sound even while Brim is active, and a click opens its session in the popover, or the popover as it was once the session is gone.
+``AlertNotifier`` shows one only when the user allows: it asks the first time one is due while the user hasn't decided, and notifications due meanwhile wait for that one answer. One the user hasn't allowed is dropped, not kept for later, and one no longer due once the user has answered, with the switch turned off or its session deleted meanwhile, isn't shown. It tells of a change in what the user decided, so Settings shows the caption as soon as it's known. A click opens its session in the popover, or the popover as it was once the session is gone.

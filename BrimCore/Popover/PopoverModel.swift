@@ -49,11 +49,9 @@ public final class PopoverModel {
     }
 
     /// Selects the session, found through a folded copy's key too; a session that's gone leaves the screen as it was.
-    @discardableResult
-    public func open(_ key: Session.Key) -> Bool {
-        guard let session = tracker.aggregator.session(key) else { return false }
+    public func open(_ key: Session.Key) {
+        guard let session = tracker.aggregator.session(key) else { return }
         select(session.key)
-        return true
     }
 
     public func filter(_ filter: SessionFilter?) {

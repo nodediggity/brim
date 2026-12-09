@@ -21,6 +21,11 @@ enum TokenWording {
         Int((fraction * 100).rounded())
     }
 
+    /// The fraction as a whole percentage, formatted for the locale.
+    static func percent(_ fraction: Double, locale: Locale) -> String {
+        (Double(wholePercent(fraction)) / 100).formatted(.percent.locale(locale))
+    }
+
     static func text(for exactness: Event.Exactness?, locale: Locale) -> String {
         switch exactness {
         case .exact: popoverLocalized("exact", locale: locale)

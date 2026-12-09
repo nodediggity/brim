@@ -27,12 +27,13 @@ final class BudgetSettingsView: NSView {
     let notificationsSwitch = NSSwitch()
     /// The caption's row, hidden while there's nothing to say.
     var deniedCaption: NSView { notifications.row(for: deniedLine) }
-    private let deniedLine = NSStackView()
     let deniedText = NSTextField(wrappingLabelWithString: "")
+    private let deniedLine: NSStackView
     private let section: SettingsFormSection
     private let notifications: SettingsFormSection
 
     init() {
+        deniedLine = .settingsCaption(deniedText, symbol: "exclamationmark.triangle", color: .brimAmber)
         section = SettingsFormSection(rows: [warning, critical, NSStackView.settingsRow([restoreDefaults])], footer: true)
         notifications = SettingsFormSection(
             rows: [NSStackView.settingsTitle(notificationsTitle, description: notificationsDescription, control: notificationsSwitch), deniedLine],
@@ -42,14 +43,6 @@ final class BudgetSettingsView: NSView {
         notificationsSwitch.controlSize = .mini
         notificationsSwitch.target = self
         notificationsSwitch.action = #selector(switched)
-        let icon = NSImageView(image: .symbol("exclamationmark.triangle", pointSize: 11, weight: .regular) ?? NSImage())
-        icon.contentTintColor = .brimAmber
-        deniedText.font = .preferredFont(forTextStyle: .caption1)
-        deniedText.textColor = .brimAmber
-        deniedText.preferredMaxLayoutWidth = SettingsFormPage.width - 80
-        deniedLine.addArrangedSubview(icon)
-        deniedLine.addArrangedSubview(deniedText)
-        deniedLine.spacing = 8
         deniedCaption.isHidden = true
         addPinned(SettingsFormPage(sections: [section, notifications]))
     }

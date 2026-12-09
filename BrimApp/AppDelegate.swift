@@ -101,11 +101,15 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// Brim's popover is its own panel, so a click on a notification can show it: on the session, or as it was once the
-    /// session is gone.
+    /// session is gone. A click that launches Brim arrives before the history is restored, so it waits for the launch.
     func openSession(_ key: Session.Key) {
-        tracking?.popover.open(key)
-        guard let button = statusItem?.button, panel?.isShown == false else { return }
-        panel?.show(under: button)
+        Task { [weak self] in
+            await self?.launching?.value
+            guard let self else { return }
+            tracking?.popover.open(key)
+            guard let button = statusItem?.button, panel?.isShown == false else { return }
+            panel?.show(under: button)
+        }
     }
 
     @objc func togglePanel(_ sender: NSStatusBarButton) {

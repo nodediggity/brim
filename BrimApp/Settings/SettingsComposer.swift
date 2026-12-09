@@ -17,6 +17,7 @@ enum SettingsComposer {
             adapter.readNotificationAuthorization()
         }
         window.tabs.onSelect = { adapter.readNotificationAuthorization() }
+        notifier.onAuthorizationChange = { [weak adapter] in adapter?.present() }
         window.budget.onWarningChange = { percent in adapter.update { $0.setWarning(percent) } }
         window.budget.onCriticalChange = { percent in adapter.update { $0.setCritical(percent) } }
         window.budget.onRestoreDefaults = { adapter.update { $0.restoreDefaultThresholds() } }
