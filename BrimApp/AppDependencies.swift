@@ -19,4 +19,8 @@ nonisolated struct AppDependencies {
     var revealInFinder: @MainActor (URL) -> Void = { _ in }
     var openAppleIntelligenceSettings: @MainActor () -> Void = {}
     var openSimulator: @MainActor () -> Void = {}
+    var notifications: any NotificationDelivery = NullNotificationDelivery()
+    var notificationDropped: @MainActor (AlertNotification, AlertNotifier.Drop) -> Void = { _, _ in }
+    /// Hands on the session of each notification clicked.
+    var listenForNotificationClicks: @MainActor (@escaping @MainActor (Session.Key) -> Void) -> Void = { _ in }
 }

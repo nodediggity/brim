@@ -13,6 +13,8 @@ enum AppComposer {
         let monitor = SimulatorMonitor(list: listSimulators)
         let storeURL = eventStoreURL(environment: environment)
         let checker = predicateChecker(runner: runner, listSimulators: listSimulators)
+        let notifications = UserNotificationDelivery()
+        let notificationLogger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "Brim", category: "notifications")
         return AppDependencies(
             history: makeHistory(at: storeURL, storeFailed: storeFailed),
             sessionNames: UserDefaultsSessionNamesStore(),
@@ -26,7 +28,22 @@ enum AppComposer {
             checkPredicate: { text throws(CancellationError) in try await checker.check(text) },
             revealInFinder: { NSWorkspace.shared.activateFileViewerSelecting([$0]) },
             openAppleIntelligenceSettings: { openAppleIntelligenceSettings() },
-            openSimulator: { openSimulatorApp() })
+            openSimulator: { openSimulatorApp() },
+            notifications: notifications,
+            notificationDropped: { notification, drop in
+                notificationLogger.notice("Notification \(notification.identifier, privacy: .public) not shown: \(String(describing: drop), privacy: .public)")
+            },
+            listenForNotificationClicks: { notifications.onOpen = $0 })
+    }
+
+    /// Posts each alert as it's due, worded with its session as it is then.
+    static func notifier(for tracking: Tracking, dependencies: AppDependencies) -> AlertNotifier {
+        let notifier = AlertNotifier(delivery: dependencies.notifications, dropped: dependencies.notificationDropped)
+        tracking.onAlert = { [weak tracking, weak notifier] alert in
+            guard let notification = tracking?.notification(for: alert, locale: .current) else { return }
+            Task { await notifier?.post(notification) }
+        }
+        return notifier
     }
 
     static func tracking(statusItem: NSStatusItem, dependencies: AppDependencies) -> Tracking {

@@ -409,6 +409,29 @@ final class TrackingTests: XCTestCase {
         XCTAssertEqual(alerts.received.map(\.kind), [.critical, .critical])
     }
 
+    func test_notification_wordsAnAlertWithTheUsersNameForItsSession() throws {
+        let (sut, _, _, _, _) = makeSUT()
+        let alerts = alerts(from: sut)
+        sut.apply(event(completed("s1", "r1", tokens: 3_600)))
+        sut.popover.rename(Session.Key(pid: 4242, session: "s1"), to: "Checkout")
+
+        let notification = try XCTUnwrap(sut.notification(for: try XCTUnwrap(alerts.received.first), locale: Locale(identifier: "en_GB")))
+
+        XCTAssertEqual(notification.title, "Notes is at 88% of its context")
+        XCTAssertEqual(notification.body, "Checkout · 3,600 / 4,096 tokens. It's past the critical level.")
+    }
+
+    func test_notification_ofASessionThatIsGoneIsNone() throws {
+        let (sut, _, _, _, _) = makeSUT()
+        let alerts = alerts(from: sut)
+        sut.apply(event(completed("s1", "r1", tokens: 3_600)))
+        let alert = try XCTUnwrap(alerts.received.first)
+
+        sut.deleteAllData()
+
+        XCTAssertNil(sut.notification(for: alert, locale: Locale(identifier: "en_GB")))
+    }
+
     func test_setPaused_alertsNothingForASourcesDroppedEvents() async throws {
         let (sut, _, _, _, _) = makeSUT()
         let alerts = alerts(from: sut)

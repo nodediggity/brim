@@ -6,6 +6,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private(set) var statusItem: NSStatusItem?
     private(set) var panel: MenuBarPanelController?
     private(set) var tracking: Tracking?
+    private(set) var notifier: AlertNotifier?
     /// Made the first time Settings opens, then kept for the run.
     private(set) var settingsWindow: SettingsWindowController?
     private var ticks: Timer?
@@ -59,7 +60,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         self.dependencies = dependencies
         let tracking = AppComposer.tracking(statusItem: statusItem, dependencies: dependencies)
         self.tracking = tracking
+        notifier = AppComposer.notifier(for: tracking, dependencies: dependencies)
         panel = PopoverComposer.panel(tracking: tracking, dependencies: dependencies) { [weak self] in self?.showSettings(nil) }
+        dependencies.listenForNotificationClicks { [weak self] in self?.openSession($0) }
     }
 
     isolated deinit {
@@ -95,6 +98,14 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         settingsWindow = window
         NSApp.activate()
         window.showWindow(sender)
+    }
+
+    /// Brim's popover is its own panel, so a click on a notification can show it: on the session, or as it was once the
+    /// session is gone.
+    func openSession(_ key: Session.Key) {
+        tracking?.popover.open(key)
+        guard let button = statusItem?.button, panel?.isShown == false else { return }
+        panel?.show(under: button)
     }
 
     @objc func togglePanel(_ sender: NSStatusBarButton) {

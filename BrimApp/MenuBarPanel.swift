@@ -75,7 +75,7 @@ final class MenuBarPanelController: NSObject, NSWindowDelegate {
         isShown ? close() : show(under: button)
     }
 
-    private func show(under button: NSStatusBarButton) {
+    func show(under button: NSStatusBarButton) {
         guard let window = button.window else { return }
         let item = window.convertToScreen(button.convert(button.bounds, to: nil))
         let visible = (window.screen ?? NSScreen.main)?.visibleFrame ?? item

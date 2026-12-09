@@ -109,6 +109,14 @@ public final class Tracking {
         changed()
     }
 
+    /// Worded with the session as it is now; none once the session is gone.
+    public func notification(for alert: ThresholdAlerts.Alert, locale: Locale) -> AlertNotification? {
+        guard let session = tracker.aggregator.session(alert.session) else { return nil }
+        return AlertNotificationPresenter.notification(
+            for: alert, of: session, number: tracker.aggregator.sessionNumbers[session.key], name: popover.name(for: session.key),
+            locale: locale, calendar: calendar)
+    }
+
     /// Checks the session it changed for an alert, which is used up even while notifications are off.
     public func apply(_ event: Event) {
         if let session = tracker.apply(event),

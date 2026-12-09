@@ -27,3 +27,13 @@ final class NullSettingsStore: SettingsStore {
     func load() -> Settings { Settings() }
     func save(_ settings: Settings) {}
 }
+
+/// Without the system's notification centre, every notification is refused.
+@MainActor
+final class NullNotificationDelivery: NotificationDelivery {
+    nonisolated init() {}
+
+    func currentAuthorization() async -> NotificationAuthorization { .denied }
+    func requestAuthorization() async -> Bool { false }
+    func deliver(_ notification: AlertNotification) async throws {}
+}

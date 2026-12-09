@@ -94,6 +94,61 @@ struct AppDelegateTests {
         #expect(sut.settingsWindow?.window?.isVisible == true)
     }
 
+    @Test("A session reaching critical is posted as a notification")
+    func postsANotification() async {
+        let delivery = NotificationDeliverySpy(authorization: .authorized)
+        let (sut, _, cleanup) = makeSUT(dependencies: AppDependencies(notifications: delivery))
+        defer { cleanup() }
+
+        sut.tracking?.apply(makeCritical("s1"))
+
+        #expect(await eventually { delivery.delivered.map(\.identifier) == ["host/4242/s1-critical"] })
+    }
+
+    @Test("A notification the user hasn't allowed is handed on to be logged")
+    func dropsANotification() async {
+        let dropped = DroppedSpy()
+        let (sut, _, cleanup) = makeSUT(dependencies: AppDependencies(
+            notifications: NotificationDeliverySpy(authorization: .denied), notificationDropped: { [dropped] in dropped.received.append(($0.identifier, $1)) }))
+        defer { cleanup() }
+
+        sut.tracking?.apply(makeCritical("s1"))
+
+        #expect(await eventually { dropped.received.map { $0.identifier } == ["host/4242/s1-critical"] })
+        #expect(dropped.received.map { $0.drop } == [.notAuthorized])
+    }
+
+    @Test("Clicking a notification opens the popover on its session")
+    func clickOpensTheSession() throws {
+        let clicks = ClickListener()
+        let (sut, _, cleanup) = makeSUT(dependencies: AppDependencies(listenForNotificationClicks: { [clicks] in clicks.open = $0 }))
+        defer { cleanup() }
+        sut.start()
+        sut.tracking?.apply(makeSessionStarted("s1"))
+        sut.tracking?.apply(makeSessionStarted("s2"))
+        let key = Session.Key(pid: 4242, session: "s1")
+
+        let open = try #require(clicks.open)
+        open(key)
+
+        #expect(sut.panel?.isShown == true)
+        #expect(sut.tracking?.popover.navigation.selectedSession == key)
+    }
+
+    @Test("Clicking a notification whose session is gone opens the popover as it was")
+    func clickForAGoneSession() throws {
+        let clicks = ClickListener()
+        let (sut, _, cleanup) = makeSUT(dependencies: AppDependencies(listenForNotificationClicks: { [clicks] in clicks.open = $0 }))
+        defer { cleanup() }
+        sut.start()
+
+        let open = try #require(clicks.open)
+        open(Session.Key(pid: 4242, session: "gone"))
+
+        #expect(sut.panel?.isShown == true)
+        #expect(sut.tracking?.popover.navigation.selectedSession == nil)
+    }
+
     @Test("Start shows the idle glyph's image and label on the status item")
     func startShowsIdleGlyph() throws {
         let (sut, statusItem, cleanup) = makeSUT()
@@ -279,6 +334,35 @@ private extension AppDelegateTests {
             history: EventHistory(store: EventStoreStub(recorder: recorder)),
             makeSources: { recorder.record("make sources"); return [LogSourceSpy(recorder: recorder)] })
         return makeSUT(dependencies: dependencies)
+    }
+
+    /// A request that leaves Notes' session at 88% of a 4,096-token context.
+    func makeCritical(_ session: SessionID) -> Event {
+        let usage = Event.TokenUsage(input: 3_600, output: 0, total: 3_600, exactness: .exact)
+        return Event(
+            timestamp: Date().timeIntervalSince1970 * 1000, source: .probe, origin: Event.Origin(pid: 4242, process: "Notes"),
+            payload: .requestCompleted(.init(session: session, request: "r1", usage: usage, contextSize: 4_096)))
+    }
+
+    final class NotificationDeliverySpy: NotificationDelivery {
+        private(set) var delivered: [AlertNotification] = []
+        private let authorization: NotificationAuthorization
+
+        init(authorization: NotificationAuthorization) {
+            self.authorization = authorization
+        }
+
+        func currentAuthorization() async -> NotificationAuthorization { authorization }
+        func requestAuthorization() async -> Bool { false }
+        func deliver(_ notification: AlertNotification) async throws { delivered.append(notification) }
+    }
+
+    final class DroppedSpy {
+        var received: [(identifier: String, drop: AlertNotifier.Drop)] = []
+    }
+
+    final class ClickListener {
+        var open: (@MainActor (Session.Key) -> Void)?
     }
 
     /// What the store and the log source were asked to do, in order.
