@@ -4,17 +4,15 @@ import Foundation
 @MainActor
 public final class MenuBarPresenter {
     private let view: any MenuBarGlyphView
-    private let budget: ContextBudget
     private let locale: Locale
     private var shown: Inputs?
 
-    public init(view: any MenuBarGlyphView, budget: ContextBudget = .default, locale: Locale = .current) {
+    public init(view: any MenuBarGlyphView, locale: Locale = .current) {
         self.view = view
-        self.budget = budget
         self.locale = locale
     }
 
-    public func present(sessions: [Session], isPaused: Bool, sourceHealth: [Event.SourceKind: SourceHealth]) {
+    public func present(sessions: [Session], budget: ContextBudget, isPaused: Bool, sourceHealth: [Event.SourceKind: SourceHealth]) {
         let inputs = Inputs(
             sessions: sessions, budget: budget, isPaused: isPaused, sourceProblem: sourceHealth.values.contains(where: \.needsAttention),
             locale: locale)

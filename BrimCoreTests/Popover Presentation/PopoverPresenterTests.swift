@@ -46,7 +46,8 @@ final class PopoverPresenterTests: XCTestCase {
     }
 
     func test_present_measuresAgainstTheGivenBudget() throws {
-        let (sut, views, parts) = makeSUT(budget: try XCTUnwrap(ContextBudget(warning: 0.1, critical: 0.2)))
+        let (sut, views, parts) = makeSUT()
+        parts.budget = try XCTUnwrap(ContextBudget(warning: 0.1, critical: 0.2))
         let usage = Event.TokenUsage(input: 700, output: 300, total: 1_000, exactness: .exact)
         parts.tracker.apply(makeEvent(makeRequestCompleted("s1", "r1", usage: usage, contextSize: 4096), timestamp: nowMs))
 
@@ -127,13 +128,17 @@ final class PopoverPresenterTests: XCTestCase {
         let tracker: SessionTracker
         let popover: PopoverModel
         var pausedAt: Date?
+        var budget = ContextBudget.default
 
         init(tracker: SessionTracker, popover: PopoverModel) {
             self.tracker = tracker
             self.popover = popover
         }
 
-        var state: PopoverState { PopoverState(sessions: popover.sessions, pausedAt: pausedAt, sourceHealth: [:], latency: LatencyStatistics(), simulators: []) }
+        var state: PopoverState {
+            PopoverState(
+               sessions: popover.sessions, pausedAt: pausedAt, sourceHealth: [:], latency: LatencyStatistics(), simulators: [], budget: budget)
+        }
     }
 
     @MainActor
@@ -156,7 +161,7 @@ final class PopoverPresenterTests: XCTestCase {
 
     private func makeSUT(
         host: @escaping @MainActor () -> HostModel = { HostModel(majorVersion: 27, minorVersion: 1, availability: .available) },
-        budget: ContextBudget = .default, file: StaticString = #filePath, line: UInt = #line
+        file: StaticString = #filePath, line: UInt = #line
     ) -> (PopoverPresenter, ViewSpy, Parts) {
         let views = ViewSpy()
         let time = TimeSpy(now: Date(timeIntervalSince1970: nowMs / 1000))
@@ -165,7 +170,7 @@ final class PopoverPresenterTests: XCTestCase {
         let tracker = SessionTracker(now: { time.now() })
         let popover = PopoverModel(tracker: tracker, naming: SessionNaming(store: SessionNamesStoreSpy()), calendar: calendar, changed: {})
         let sut = PopoverPresenter(
-            header: views, banner: views, content: views, menu: views, host: host, budget: budget, locale: Locale(identifier: "en_GB"),
+            header: views, banner: views, content: views, menu: views, host: host, locale: Locale(identifier: "en_GB"),
             calendar: calendar)
         trackForMemoryLeaks(sut, file: file, line: line)
         trackForMemoryLeaks(popover, file: file, line: line)

@@ -5,6 +5,8 @@ import Foundation
 public final class Tracking {
     public private(set) lazy var popover = PopoverModel(tracker: tracker, naming: naming, calendar: calendar) { [weak self] in self?.present() }
     public var onChange: (@MainActor () -> Void)?
+    private lazy var settingsModel = SettingsModel(store: settingsStore) { [weak self] in self?.changed() }
+    private let settingsStore: any SettingsStore
 
     private let tracker: SessionTracker
     private let recorder: EventRecorder
@@ -19,17 +21,24 @@ public final class Tracking {
     private let history: any EventArchive
 
     public init(
-        menuBar: any MenuBarGlyphView, history: any EventArchive, names: any SessionNamesStore,
-        budget: ContextBudget = .default, now: @escaping () -> Date = Date.init, calendar: Calendar = .current,
+        menuBar: any MenuBarGlyphView, history: any EventArchive, names: any SessionNamesStore, settings: any SettingsStore,
+        now: @escaping () -> Date = Date.init, calendar: Calendar = .current,
         storeFailed: @escaping @MainActor (any Error) -> Void
     ) {
         tracker = SessionTracker(now: now)
         recorder = EventRecorder(history: history, now: now, failed: storeFailed)
         naming = SessionNaming(store: names)
-        self.menuBar = MenuBarPresenter(view: menuBar, budget: budget)
+        self.menuBar = MenuBarPresenter(view: menuBar)
+        settingsStore = settings
         self.history = history
         self.now = now
         self.calendar = calendar
+    }
+
+    public var settings: Settings { settingsModel.settings }
+
+    public func updateSettings(_ change: (inout Settings) -> Void) {
+        settingsModel.update(change)
     }
 
     public var restored: (events: Int, unreadable: Int) { recorder.restored }
@@ -37,7 +46,7 @@ public final class Tracking {
     public var popoverState: PopoverState {
         PopoverState(
             sessions: popover.sessions, pausedAt: intake.pausedAt, sourceHealth: intake.sourceHealth, latency: intake.latency,
-            simulators: simulators.devices)
+            simulators: simulators.devices, budget: settings.budget)
     }
 
     public func start() {
@@ -91,7 +100,7 @@ public final class Tracking {
     }
 
     private func present() {
-        menuBar.present(sessions: tracker.shownSessions, isPaused: intake.isPaused, sourceHealth: intake.sourceHealth)
+        menuBar.present(sessions: tracker.shownSessions, budget: settings.budget, isPaused: intake.isPaused, sourceHealth: intake.sourceHealth)
         onChange?()
     }
 }

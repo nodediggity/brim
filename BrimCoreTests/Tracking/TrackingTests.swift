@@ -103,7 +103,7 @@ final class TrackingTests: XCTestCase {
 
     func test_launch_consumesNoSourceUntilTheHistoryIsRestored() async throws {
         let archive = HeldRestoreArchive()
-        let sut = Tracking(menuBar: MenuBarGlyphViewSpy(), history: archive, names: SessionNamesStoreSpy(), storeFailed: { _ in })
+        let sut = Tracking(menuBar: MenuBarGlyphViewSpy(), history: archive, names: SessionNamesStoreSpy(), settings: SettingsStoreSpy(), storeFailed: { _ in })
         let source = EventSourceSpy(kind: .log)
         let launching = Task { await sut.launch(makeSources: { [source] }) }
         await assertEventually { archive.isRestoring }
@@ -210,6 +210,36 @@ final class TrackingTests: XCTestCase {
         XCTAssertNil(sut.popover.navigation.renamingSession, "Expected the edit ended once the log's session folded into the probe's")
     }
 
+    func test_init_measuresAgainstTheSavedThresholds() {
+        let settings = SettingsStoreSpy()
+        settings.stubbedSettings = Settings(warningPercent: 10, criticalPercent: 20)
+        let (sut, _, glyphs, _, _) = makeSUT(settings: settings)
+
+        sut.apply(event(makeRequestCompleted("s1", "r1", usage: Event.TokenUsage(input: 700, output: 300, total: 1_000, exactness: .exact), contextSize: 4096)))
+
+        XCTAssertEqual(sut.settings, settings.stubbedSettings)
+        XCTAssertEqual(glyphs.glyphs.last?.style, .critical)
+        XCTAssertEqual(sut.popoverState.budget, settings.stubbedSettings.budget)
+    }
+
+    func test_updateSettings_showsNewThresholdsAtOnceAndSavesThem() {
+        let settings = SettingsStoreSpy()
+        let (sut, _, glyphs, _, _) = makeSUT(settings: settings)
+        var changes = 0
+        sut.onChange = { changes += 1 }
+        sut.apply(event(makeRequestCompleted("s1", "r1", usage: Event.TokenUsage(input: 1_200, output: 300, total: 1_500, exactness: .exact), contextSize: 4096)))
+        changes = 0
+
+        sut.updateSettings { $0.setWarning(30) }
+        sut.updateSettings { $0.setCritical(35) }
+        sut.updateSettings { $0.setCritical(35) }
+
+        XCTAssertEqual(glyphs.glyphs.map(\.style).suffix(3), [.ok, .warning, .critical])
+        XCTAssertEqual(sut.popoverState.budget, ContextBudget(warning: 0.30, critical: 0.35))
+        XCTAssertEqual(settings.savedSettings.count, 2)
+        XCTAssertEqual(changes, 2)
+    }
+
     func test_deinit_releasesTheSourcesItConsumes() async {
         weak var weakSource: EventSourceSpy?
         do {
@@ -263,14 +293,14 @@ final class TrackingTests: XCTestCase {
     }
 
     private func makeSUT(
-        names: SessionNamesStoreSpy = SessionNamesStoreSpy(), policy: StoragePolicy = StoragePolicy(), retention: Retention = Retention(),
+        names: SessionNamesStoreSpy = SessionNamesStoreSpy(), settings: SettingsStoreSpy = SettingsStoreSpy(), policy: StoragePolicy = StoragePolicy(), retention: Retention = Retention(),
         file: StaticString = #filePath, line: UInt = #line
     ) -> (sut: Tracking, store: EventStoreSpy, glyphs: MenuBarGlyphViewSpy, time: TimeSpy, history: EventHistory) {
         let time = TimeSpy(now: Date(timeIntervalSince1970: nowMs / 1000))
         let store = EventStoreSpy()
         let glyphs = MenuBarGlyphViewSpy()
         let history = EventHistory(store: store, policy: policy, retention: retention, now: { time.now() })
-        let sut = Tracking(menuBar: glyphs, history: history, names: names, now: { time.now() }, storeFailed: { _ in })
+        let sut = Tracking(menuBar: glyphs, history: history, names: names, settings: settings, now: { time.now() }, storeFailed: { _ in })
         trackForMemoryLeaks(sut, file: file, line: line)
         trackForMemoryLeaks(history, file: file, line: line)
         return (sut, store, glyphs, time, history)

@@ -8,7 +8,6 @@ public final class PopoverPresenter {
     private let content: any PopoverContentView
     private let menu: any PopoverMenuView
     private let host: @MainActor () -> HostModel
-    private let budget: ContextBudget
     private let locale: Locale
     private let calendar: Calendar
 
@@ -20,14 +19,13 @@ public final class PopoverPresenter {
     /// `host` is read at each presentation, since the model's availability can change while Brim runs.
     public init(
         header: any PopoverHeaderView, banner: any PausedBannerView, content: any PopoverContentView, menu: any PopoverMenuView,
-        host: @escaping @MainActor () -> HostModel, budget: ContextBudget = .default, locale: Locale = .current, calendar: Calendar = .current
+        host: @escaping @MainActor () -> HostModel, locale: Locale = .current, calendar: Calendar = .current
     ) {
         self.header = header
         self.banner = banner
         self.content = content
         self.menu = menu
         self.host = host
-        self.budget = budget
         self.locale = locale
         self.calendar = calendar
     }
@@ -36,7 +34,7 @@ public final class PopoverPresenter {
     @discardableResult
     public func present(_ state: PopoverState) -> Bool {
         let host = host()
-        let inputs = PopoverInputs(sessions: state.sessions, simulators: state.simulators, host: host, budget: budget, locale: locale, calendar: calendar)
+        let inputs = PopoverInputs(sessions: state.sessions, simulators: state.simulators, host: host, budget: state.budget, locale: locale, calendar: calendar)
         let shown = [
             show(
                 PopoverHeaderPresenter.map(host: host, sourceHealth: state.sourceHealth, isPaused: state.pausedAt != nil, locale: locale),

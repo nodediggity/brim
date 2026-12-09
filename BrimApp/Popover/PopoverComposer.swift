@@ -10,8 +10,7 @@ enum PopoverComposer {
         _ = popover.view
         let panel = MenuBarPanelController(content: popover)
         let presenter = PopoverPresenter(
-            header: popover.header, banner: popover.banner, content: popover.content, menu: popover.menuRows, host: dependencies.hostModel,
-            budget: dependencies.budget)
+            header: popover.header, banner: popover.banner, content: popover.content, menu: popover.menuRows, host: dependencies.hostModel)
 
         popover.header.onTogglePause = { [weak tracking] in tracking?.togglePause() }
         popover.banner.onResume = { [weak tracking] in tracking?.setPaused(false) }

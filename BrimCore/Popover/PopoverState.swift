@@ -7,15 +7,17 @@ public struct PopoverState {
     public var sourceHealth: [Event.SourceKind: SourceHealth]
     public var latency: LatencyStatistics
     public var simulators: [SimulatorDevice]
+    public var budget: ContextBudget
 
     public init(
         sessions: PopoverSessions, pausedAt: Date?, sourceHealth: [Event.SourceKind: SourceHealth], latency: LatencyStatistics,
-        simulators: [SimulatorDevice]
+        simulators: [SimulatorDevice], budget: ContextBudget
     ) {
         self.sessions = sessions
         self.pausedAt = pausedAt
         self.sourceHealth = sourceHealth
         self.latency = latency
+        self.budget = budget
         self.simulators = simulators
     }
 }

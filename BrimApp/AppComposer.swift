@@ -13,6 +13,7 @@ enum AppComposer {
         return AppDependencies(
             history: makeHistory(at: eventStoreURL(environment: environment), storeFailed: storeFailed),
             sessionNames: UserDefaultsSessionNamesStore(),
+            settings: UserDefaultsSettingsStore(),
             storeFailed: storeFailed,
             makeSources: sourcesFactory(
                 environment: environment, runner: runner, monitor: monitor, readHostContextSize: { await readHostContextSize() }),
@@ -25,7 +26,7 @@ enum AppComposer {
     static func tracking(statusItem: NSStatusItem, dependencies: AppDependencies) -> Tracking {
         Tracking(
             menuBar: StatusItemGlyphView(statusItem: statusItem), history: dependencies.history, names: dependencies.sessionNames,
-            budget: dependencies.budget, storeFailed: dependencies.storeFailed)
+            settings: dependencies.settings, storeFailed: dependencies.storeFailed)
     }
 
     /// `SIGNAL_EVENTS_DIR` moves the store for development and test runs. A relative path is taken from the home

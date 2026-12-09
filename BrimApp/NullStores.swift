@@ -18,3 +18,11 @@ final class NullSessionNamesStore: SessionNamesStore {
     func load() -> SessionNames { SessionNames() }
     func save(_ names: SessionNames) {}
 }
+
+@MainActor
+final class NullSettingsStore: SettingsStore {
+    nonisolated init() {}
+
+    func load() -> Settings { Settings() }
+    func save(_ settings: Settings) {}
+}
