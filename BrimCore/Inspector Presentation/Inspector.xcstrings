@@ -12,6 +12,17 @@
         }
       }
     },
+    "%@ · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@"
+          }
+        }
+      }
+    },
     "%@ — %@": {
       "extractionState": "manual",
       "localizations": {
@@ -19,6 +30,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ — %2$@"
+          }
+        }
+      }
+    },
+    "%@, %@ tokens, %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@ tokens, %3$@"
+          }
+        }
+      }
+    },
+    "%@, long": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, long"
+          }
+        }
+      }
+    },
+    "%@, unknown": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, unknown"
           }
         }
       }
@@ -89,6 +133,39 @@
         }
       }
     },
+    "Context used": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Context used"
+          }
+        }
+      }
+    },
+    "Conversation, in order": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conversation, in order"
+          }
+        }
+      }
+    },
+    "Counted": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Counted"
+          }
+        }
+      }
+    },
     "crosses %@ on request %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -118,6 +195,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Earlier turns"
+          }
+        }
+      }
+    },
+    "Estimate": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimate"
+          }
+        }
+      }
+    },
+    "Exact": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exact"
           }
         }
       }
@@ -173,6 +272,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Latest response"
+          }
+        }
+      }
+    },
+    "long": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "long"
           }
         }
       }
@@ -298,6 +408,39 @@
         }
       }
     },
+    "Prompt %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prompt %lld"
+          }
+        }
+      }
+    },
+    "Prompts include the framework's per-turn overhead. The first also carries the session's setup (instructions, tools, output format) until the probe has measured it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prompts include the framework's per-turn overhead. The first also carries the session's setup (instructions, tools, output format) until the probe has measured it."
+          }
+        }
+      }
+    },
+    "Request %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request %lld"
+          }
+        }
+      }
+    },
     "Request %lld ran out of context": {
       "extractionState": "manual",
       "localizations": {
@@ -364,6 +507,17 @@
         }
       }
     },
+    "Request %lld, no token counts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request %lld, no token counts"
+          }
+        }
+      }
+    },
     "Request %lld, projected to run out of context": {
       "extractionState": "manual",
       "localizations": {
@@ -386,6 +540,17 @@
         }
       }
     },
+    "Response %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Response %lld"
+          }
+        }
+      }
+    },
     "Rest of the response": {
       "extractionState": "manual",
       "localizations": {
@@ -393,6 +558,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rest of the response"
+          }
+        }
+      }
+    },
+    "Setup + prompt %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Setup + prompt %lld"
           }
         }
       }
@@ -448,6 +624,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tokens"
+          }
+        }
+      }
+    },
+    "Tool description": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tool description"
+          }
+        }
+      }
+    },
+    "Tool descriptions (%lld)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tool descriptions (%lld)"
           }
         }
       }
