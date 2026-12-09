@@ -13,6 +13,14 @@ final class SettingsSnapshotTests: XCTestCase {
         }, named: "settings-budget")
     }
 
+    func test_budget_withNotificationsOffInSystemSettings() {
+        assert({
+            let view = BudgetSettingsView()
+            view.display(makeSettingsViewModel(notificationAuthorization: .denied).budget)
+            return view
+        }, named: "settings-budget-denied")
+    }
+
     func test_sources() {
         assert({
             let view = SourcesSettingsView()

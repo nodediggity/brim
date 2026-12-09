@@ -36,6 +36,36 @@ struct BudgetSettingsViewTests {
 
         #expect(asked == ["warning 70", "critical 95", "defaults"])
     }
+
+    @Test("Shows the notifications switch, and the caption only while notifications are off in System Settings") func notifications() {
+        let sut = BudgetSettingsView()
+
+        sut.display(makeSettingsViewModel(Settings(notificationsEnabled: false)).budget)
+
+        #expect(sut.notificationsHeader.stringValue == "Notifications")
+        #expect(sut.notificationsTitle.stringValue == "Notify when a session reaches critical or runs out of context")
+        #expect(sut.notificationsDescription.stringValue == "At most one notification per session for each. Click one to open the session.")
+        #expect(sut.notificationsSwitch.state == .off)
+        #expect(sut.deniedCaption.isHidden)
+
+        sut.display(makeSettingsViewModel(notificationAuthorization: .denied).budget)
+
+        #expect(sut.notificationsSwitch.state == .on)
+        #expect(!sut.deniedCaption.isHidden)
+        #expect(sut.deniedText.stringValue == "Notifications are turned off for Brim in System Settings → Notifications.")
+    }
+
+    @Test("Flipping the notifications switch asks for the change") func notificationsSwitch() {
+        let sut = BudgetSettingsView()
+        sut.display(makeSettingsViewModel().budget)
+        var asked: [Bool] = []
+        sut.onNotificationsEnabled = { asked.append($0) }
+
+        sut.notificationsSwitch.state = .off
+        sut.notificationsSwitch.sendAction(sut.notificationsSwitch.action, to: sut.notificationsSwitch.target)
+
+        #expect(asked == [false])
+    }
 }
 
 @MainActor

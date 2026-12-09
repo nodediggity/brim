@@ -66,8 +66,11 @@ final class SettingsWindowController: NSWindowController, SettingsView {
 
 /// Fits the window to each tab as it's shown.
 final class SettingsTabViewController: NSTabViewController {
+    var onSelect: () -> Void = {}
+
     override func tabView(_ tabView: NSTabView, didSelect tabViewItem: NSTabViewItem?) {
         super.tabView(tabView, didSelect: tabViewItem)
+        onSelect()
         fitWindow()
     }
 

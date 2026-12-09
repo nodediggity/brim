@@ -108,7 +108,7 @@ extension NSStackView {
     static func settingsTitle(_ title: NSTextField, description: NSTextField, control: NSView) -> NSStackView {
         description.font = .preferredFont(forTextStyle: .subheadline)
         description.textColor = .secondaryLabelColor
-        description.preferredMaxLayoutWidth = SettingsFormPage.width - 140
+        description.preferredMaxLayoutWidth = SettingsFormPage.width - 110
         let text = NSStackView(views: [title, description])
         text.orientation = .vertical
         text.alignment = .leading

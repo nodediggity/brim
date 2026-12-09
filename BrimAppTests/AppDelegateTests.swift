@@ -344,19 +344,6 @@ private extension AppDelegateTests {
             payload: .requestCompleted(.init(session: session, request: "r1", usage: usage, contextSize: 4_096)))
     }
 
-    final class NotificationDeliverySpy: NotificationDelivery {
-        private(set) var delivered: [AlertNotification] = []
-        private let authorization: NotificationAuthorization
-
-        init(authorization: NotificationAuthorization) {
-            self.authorization = authorization
-        }
-
-        func currentAuthorization() async -> NotificationAuthorization { authorization }
-        func requestAuthorization() async -> Bool { false }
-        func deliver(_ notification: AlertNotification) async throws { delivered.append(notification) }
-    }
-
     final class DroppedSpy {
         var received: [(identifier: String, drop: AlertNotifier.Drop)] = []
     }

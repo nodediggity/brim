@@ -94,12 +94,46 @@ struct SettingsUIIntegrationTests {
         #expect(await eventually { archive.deletions == 1 })
     }
 
+    @Test("Turning notifications off saves it; turning them on saves it and asks for permission")
+    func notificationsSwitch() async {
+        let delivery = NotificationDeliverySpy(authorization: .undecided)
+        let (sut, store, cleanup) = makeSUT(delivery: delivery)
+        defer { cleanup() }
+        sut.showWindow(nil)
+
+        sut.budget.onNotificationsEnabled(false)
+        #expect(store.saved?.notificationsEnabled == false)
+        #expect(delivery.requests == 0)
+
+        sut.budget.onNotificationsEnabled(true)
+
+        #expect(store.saved?.notificationsEnabled == true)
+        #expect(await eventually { delivery.requests == 1 })
+    }
+
+    @Test("Notifications turned off in System Settings show once the permission is read, and it's read again when a tab is chosen")
+    func deniedCaption() async {
+        let delivery = NotificationDeliverySpy(authorization: .denied)
+        let (sut, _, cleanup) = makeSUT(delivery: delivery)
+        defer { cleanup() }
+
+        sut.showWindow(nil)
+        #expect(await eventually { !sut.budget.deniedCaption.isHidden })
+
+        delivery.authorization = .authorized
+        sut.tabs.selectedTabViewItemIndex = 1
+        sut.tabs.selectedTabViewItemIndex = 0
+
+        #expect(await eventually { sut.budget.deniedCaption.isHidden })
+    }
+
     @Test("Closed and let go, the window and what it's connected to are released")
     func released() async {
         weak var weakWindow: SettingsWindowController?
         let tracking = makeTracking()
         do {
-            let sut = SettingsComposer.window(tracking: tracking, dependencies: AppDependencies(), locale: locale)
+            let sut = SettingsComposer.window(
+                tracking: tracking, notifier: AlertNotifier(delivery: NullNotificationDelivery()) { _, _ in }, dependencies: AppDependencies(), locale: locale)
             sut.showWindow(nil)
             sut.close()
             weakWindow = sut
@@ -115,7 +149,8 @@ struct SettingsUIIntegrationTests {
 
     private func makeSUT(
         saved: Settings? = nil, archive: any EventArchive = NullEventArchive(),
-        check: @escaping @MainActor (String) -> LogPredicateChecker.Outcome = { _ in .accepted }, reveal: @escaping @MainActor (URL) -> Void = { _ in }
+        check: @escaping @MainActor (String) -> LogPredicateChecker.Outcome = { _ in .accepted }, reveal: @escaping @MainActor (URL) -> Void = { _ in },
+        delivery: any NotificationDelivery = NullNotificationDelivery()
     ) -> (sut: SettingsWindowController, store: SettingsStoreStub, cleanup: () -> Void) {
         let store = SettingsStoreStub(saved: saved)
         let tracking = makeTracking(archive: archive, store: store)
@@ -123,8 +158,9 @@ struct SettingsUIIntegrationTests {
         dependencies.storeDirectory = storeDirectory
         dependencies.checkPredicate = { check($0) }
         dependencies.revealInFinder = reveal
-        let sut = SettingsComposer.window(tracking: tracking, dependencies: dependencies, locale: locale)
-        return (sut, store, { withExtendedLifetime(tracking) { sut.close() } })
+        let notifier = AlertNotifier(delivery: delivery) { _, _ in }
+        let sut = SettingsComposer.window(tracking: tracking, notifier: notifier, dependencies: dependencies, locale: locale)
+        return (sut, store, { withExtendedLifetime((tracking, notifier)) { sut.close() } })
     }
 
     private func makeTracking(archive: any EventArchive = NullEventArchive(), store: any SettingsStore = NullSettingsStore()) -> Tracking {

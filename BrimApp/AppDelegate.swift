@@ -93,8 +93,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Brim has no Dock icon, so it's activated first to bring the window in front of the app in use.
     @objc func showSettings(_ sender: Any?) {
-        guard let tracking else { return }
-        let window = settingsWindow ?? SettingsComposer.window(tracking: tracking, dependencies: dependencies)
+        guard let tracking, let notifier else { return }
+        let window = settingsWindow ?? SettingsComposer.window(tracking: tracking, notifier: notifier, dependencies: dependencies)
         settingsWindow = window
         NSApp.activate()
         window.showWindow(sender)
