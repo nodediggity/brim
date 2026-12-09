@@ -42,6 +42,7 @@ public final class Tracking {
         settingsModel.update(change)
         if settings.retention != before.retention { recorder.setRetention(settings.retention) }
         if settings.logSourceEnabled != before.logSourceEnabled { intake.setEnabled(settings.logSourceEnabled, for: .log) }
+        if settings.predicateOverride != before.predicateOverride { intake.setLogPredicateOverride(settings.predicateOverride) }
     }
 
     public var restored: (events: Int, unreadable: Int) { recorder.restored }
@@ -61,6 +62,7 @@ public final class Tracking {
     public func launch(makeSources: @MainActor () -> [any EventSource]) async {
         await restore()
         intake.setEnabled(settings.logSourceEnabled, for: .log)
+        intake.setLogPredicateOverride(settings.predicateOverride)
         makeSources().forEach(consume)
     }
 

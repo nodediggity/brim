@@ -30,7 +30,7 @@ func assertEventually(timeout: Duration = .seconds(1), _ condition: () async -> 
 }
 
 /// A source whose events and health the test sends, counting its starts.
-final class EventSourceSpy: EventSource {
+final class EventSourceSpy: LogPredicateReceiving {
     let kind: Event.SourceKind
     let events: AsyncStream<Event>
     let healthUpdates: AsyncStream<SourceHealth>
@@ -40,6 +40,7 @@ final class EventSourceSpy: EventSource {
 
     enum Control: Equatable {
         case start, stop
+        case predicate(String?)
     }
 
     init(kind: Event.SourceKind = .probe) {
@@ -53,6 +54,7 @@ final class EventSourceSpy: EventSource {
 
     func start() async { recorded.withLock { $0.append(.start) } }
     func stop() async { recorded.withLock { $0.append(.stop) } }
+    func setPredicateOverride(_ override: String?) async { recorded.withLock { $0.append(.predicate(override)) } }
 
     func send(_ event: Event) { eventContinuation.yield(event) }
     func send(_ health: SourceHealth) { healthContinuation.yield(health) }

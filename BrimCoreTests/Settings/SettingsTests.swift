@@ -63,6 +63,16 @@ final class SettingsTests: XCTestCase {
         XCTAssertTrue(settings.logSourceEnabled)
     }
 
+    func test_setPredicateOverride_keepsItAsInitDoes() {
+        var settings = Settings()
+
+        settings.setPredicateOverride(" subsystem == \"x\" ")
+        XCTAssertEqual(settings.predicateOverride, "subsystem == \"x\"")
+
+        settings.setPredicateOverride(LogStreamCommand.defaultPredicate)
+        XCTAssertNil(settings.predicateOverride)
+    }
+
     func test_init_keepsAPredicateTrimmed() {
         XCTAssertEqual(Settings(predicateOverride: "  subsystem == \"x\"\n").predicateOverride, "subsystem == \"x\"")
     }

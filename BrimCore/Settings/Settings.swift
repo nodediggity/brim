@@ -4,7 +4,7 @@ public struct Settings: Sendable, Equatable {
     public private(set) var warningPercent: Int
     public private(set) var criticalPercent: Int
     public private(set) var logSourceEnabled: Bool
-    public let predicateOverride: String?
+    public private(set) var predicateOverride: String?
     public private(set) var retentionDays: Int
 
     public static let warningRange = 30...95
@@ -43,6 +43,11 @@ public struct Settings: Sendable, Equatable {
 
     public mutating func setLogSourceEnabled(_ enabled: Bool) {
         logSourceEnabled = enabled
+    }
+
+    /// Kept trimmed, and as none when blank or the built-in one.
+    public mutating func setPredicateOverride(_ text: String?) {
+        predicateOverride = text.flatMap(LogStreamCommand.override(for:))
     }
 
     public mutating func setRetentionDays(_ days: Int) {

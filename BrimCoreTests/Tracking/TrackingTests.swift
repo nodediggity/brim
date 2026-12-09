@@ -115,6 +115,27 @@ final class TrackingTests: XCTestCase {
         await assertEventually { source.controls == [.start, .stop, .start] }
     }
 
+    func test_launch_givesTheLogSourceTheSavedPredicateBeforeStartingIt() async {
+        let settings = SettingsStoreSpy()
+        settings.stubbedSettings = Settings(predicateOverride: "subsystem == \"x\"")
+        let (sut, _, _, _, _) = makeSUT(settings: settings)
+        let source = EventSourceSpy(kind: .log)
+
+        await sut.launch(makeSources: { [source] })
+
+        await assertEventually { source.controls == [.predicate("subsystem == \"x\""), .start] }
+    }
+
+    func test_updateSettings_givesTheLogSourceANewPredicate() async {
+        let (sut, _, _, _, _) = makeSUT()
+        let source = EventSourceSpy(kind: .log)
+        await sut.launch(makeSources: { [source] })
+
+        sut.updateSettings { $0.setPredicateOverride("subsystem == \"x\"") }
+
+        await assertEventually { source.controls == [.start, .predicate("subsystem == \"x\"")] }
+    }
+
     func test_launch_restoresTheHistoryThenConsumesTheSourcesItMakes() async {
         let (sut, store, _, _, _) = makeSUT()
         store.stub { $0.retrieval = .success(StoredEvents(events: [self.event(makeSessionStarted("restored"))])) }

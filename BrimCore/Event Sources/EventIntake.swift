@@ -15,6 +15,7 @@ public final class EventIntake {
     /// Nothing else holds the sources.
     private var consumed: [(source: any EventSource, tasks: [Task<Void, Never>])] = []
     private var turnedOff: Set<Event.SourceKind> = []
+    private var logPredicateOverride: String?
     /// The latest start or stop, which the next one waits for, so they reach the sources in the order asked.
     private var control: Task<Void, Never>?
 
@@ -60,6 +61,9 @@ public final class EventIntake {
             },
         ]
         consumed.append((source, tasks))
+        if let source = source as? any LogPredicateReceiving, let override = logPredicateOverride {
+            run { await source.setPredicateOverride(override) }
+        }
         if !turnedOff.contains(kind) { run { await source.start() } }
     }
 
@@ -69,6 +73,15 @@ public final class EventIntake {
         if enabled { turnedOff.remove(kind) } else { turnedOff.insert(kind) }
         for source in consumed.map(\.source) where source.kind == kind {
             run { enabled ? await source.start() : await source.stop() }
+        }
+    }
+
+    /// Given to every source that reads the log, before it starts.
+    public func setLogPredicateOverride(_ override: String?) {
+        guard override != logPredicateOverride else { return }
+        logPredicateOverride = override
+        for case let source as any LogPredicateReceiving in consumed.map(\.source) {
+            run { await source.setPredicateOverride(override) }
         }
     }
 

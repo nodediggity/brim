@@ -49,6 +49,30 @@ final class EventIntakeTests: XCTestCase {
         XCTAssertEqual(probe.controls, [.start])
     }
 
+    func test_consume_givesASourceThePredicateInUseBeforeStartingIt() async {
+        let (sut, _, _) = makeSUT()
+        let source = EventSourceSpy(kind: .log)
+
+        sut.setLogPredicateOverride("subsystem == \"x\"")
+        sut.consume(source)
+
+        await assertEventually { source.controls == [.predicate("subsystem == \"x\""), .start] }
+    }
+
+    func test_setLogPredicateOverride_reachesTheSourcesInOrderWithTheirStartsAndStops() async {
+        let (sut, _, _) = makeSUT()
+        let source = EventSourceSpy(kind: .log)
+        sut.consume(source)
+
+        sut.setEnabled(false, for: .log)
+        sut.setLogPredicateOverride("a")
+        sut.setLogPredicateOverride("a")
+        sut.setEnabled(true, for: .log)
+        sut.setLogPredicateOverride(nil)
+
+        await assertEventually { source.controls == [.start, .stop, .predicate("a"), .start, .predicate(nil)] }
+    }
+
     func test_consume_appliesAndRecordsEachEventAsThePolicyAllows() async {
         let (sut, output, _) = makeSUT()
         let source = EventSourceSpy()
