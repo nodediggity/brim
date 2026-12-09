@@ -45,21 +45,23 @@ final class AlertNotifierTests: XCTestCase {
         XCTAssertEqual(drops.received, [.notAuthorized])
     }
 
-    func test_post_whileAskingWaitsForTheSameAnswer() async {
-        let (sut, delivery, _) = makeSUT(authorization: .undecided, granted: true)
+    func test_post_whileAskingWaitsForTheOneAnswerWhateverThePermissionReads() async {
+        let (sut, delivery, drops) = makeSUT(authorization: .undecided, granted: true)
         delivery.holdsRequest = true
+        delivery.authorizationWhileAsking = .denied
         let other = AlertNotification(identifier: "other", title: "T", body: "B", session: Session.Key(pid: 2, session: "s2"))
 
         let first = Task { await sut.post(notification) }
         await assertEventually { delivery.isRequestHeld }
         let second = Task { await sut.post(other) }
-        await assertEventually { delivery.authorizationReads == 2 }
+        await Task.yield()
         delivery.releaseRequest()
         await first.value
         await second.value
 
         XCTAssertEqual(delivery.requests, 1)
         XCTAssertEqual(Set(delivery.delivered.map(\.identifier)), [notification.identifier, other.identifier])
+        XCTAssertTrue(drops.received.isEmpty)
     }
 
     func test_post_thatStopsBeingDueWhileTheUserIsAskedIsNotShown() async {
@@ -152,9 +154,10 @@ final class AlertNotifierTests: XCTestCase {
 private final class NotificationDeliverySpy: NotificationDelivery {
     private(set) var delivered: [AlertNotification] = []
     private(set) var requests = 0
-    /// Each post reads the permission, then waits on the request in flight without suspending in between.
-    private(set) var authorizationReads = 0
     var holdsRequest = false
+    /// What the permission reads from the moment the user is asked, whatever they answer, as the system reports a
+    /// decision at once; a post that reads it instead of waiting for the answer is dropped.
+    var authorizationWhileAsking: NotificationAuthorization?
     var deliveryError: (any Error)?
     var authorization: NotificationAuthorization
     private let granted: Bool
@@ -173,14 +176,14 @@ private final class NotificationDeliverySpy: NotificationDelivery {
     }
 
     func currentAuthorization() async -> NotificationAuthorization {
-        authorizationReads += 1
-        return authorization
+        authorization
     }
 
     func requestAuthorization() async -> Bool {
         requests += 1
+        if let authorizationWhileAsking { authorization = authorizationWhileAsking }
         if holdsRequest { await withCheckedContinuation { heldRequests.append($0) } }
-        authorization = granted ? .authorized : .denied
+        if authorizationWhileAsking == nil { authorization = granted ? .authorized : .denied }
         return granted
     }
 

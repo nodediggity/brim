@@ -45,7 +45,9 @@ public final class AlertNotifier {
         _ = await isAllowed()
     }
 
+    /// While the user is being asked, the system already reports a decision, so a request in flight is waited on first.
     private func isAllowed() async -> Bool {
+        if let request { return await request.value }
         switch await refreshAuthorization() {
         case .authorized, .provisional: return true
         case .denied: return false
