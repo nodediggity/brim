@@ -1,7 +1,7 @@
 import XCTest
 import BrimCore
 
-/// Real `log stream` captures of the sample app, with what Instruments recorded for the same runs.
+/// Real `log stream` captures of the demo app, with what Instruments recorded for the same runs.
 final class LogFixtureTests: XCTestCase {
     func test_logCaptures_areNDJSONWithAMessageAndATimestampOnEveryLine() throws {
         for name in Self.ios27Captures.map(\.name) + [Self.ios26Capture] {

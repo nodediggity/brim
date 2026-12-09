@@ -3,6 +3,7 @@ import Foundation
 /// The one way Brim starts child processes: an absolute executable and an array of arguments, no shell. A command run
 /// to the end reads standard input from the null device; a stream's standard input stays open until it is ended.
 public final class ProcessRunner: Sendable {
+    /// A child that exited with a non-zero status, or was ended by a signal.
     public struct NonZeroExit: Error, Hashable {
         public let command: [String]
         /// The exit code, or the signal's number when `endedBySignal`.
@@ -23,6 +24,7 @@ public final class ProcessRunner: Sendable {
         }
     }
 
+    /// A command that ran past its timeout.
     public struct TimedOut: Error, Hashable {
         public let command: [String]
         public let timeout: Duration
@@ -39,12 +41,11 @@ public final class ProcessRunner: Sendable {
 
     private let gracePeriod: Duration
 
-    /// - Parameter gracePeriod: How long a child sent SIGTERM has to exit before it is sent SIGKILL.
+    /// `gracePeriod` is how long a child sent SIGTERM has to exit before it is sent SIGKILL.
     public init(gracePeriod: Duration = .seconds(1)) {
         self.gracePeriod = gracePeriod
     }
 
-    /// The children started and not yet exited.
     public var runningCount: Int {
         registry.count
     }

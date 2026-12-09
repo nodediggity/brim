@@ -1,10 +1,7 @@
 import Foundation
 import Synchronization
 
-/// Streams the unified log of every booted simulator through the parser: one stream per simulator, opened when it
-/// boots and stopped when it shuts down. A stream that ends, cleanly or not, starts again with a new parser after a
-/// backoff, for as long as its simulator stays booted. Health puts a failure to list the simulators first, then any
-/// stream's problem, then the highest reconnecting attempt.
+/// Streams the unified log of every booted simulator through the parser, one stream per simulator.
 public actor LogStreamSource: EventSource {
     /// Lists of simulators, the first at once and then on each change.
     public typealias DeviceUpdates = @Sendable () -> AsyncStream<Result<[SimulatorDevice], any Error>>
@@ -38,10 +35,6 @@ public actor LogStreamSource: EventSource {
         var problem: SourceHealth.Problem?
     }
 
-    /// - Parameters:
-    ///   - bundleIdentifier: The bundle identifier for an executable's path, when it can be found.
-    ///   - predicateOverride: What the user set in place of the default predicate, if anything.
-    ///   - wait: Waits before a stream starts again.
     public init(
         deviceUpdates: @escaping DeviceUpdates, lines: @escaping Lines, bundleIdentifier: @escaping @Sendable (String) -> String?,
         predicateOverride: String? = nil, wait: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
@@ -206,7 +199,6 @@ public actor LogStreamSource: EventSource {
         updateHealth()
     }
 
-    /// The context size the host's model reports, used in place of the one the log gives; set before or while streaming.
     public func setHostContextSize(_ size: Int?) {
         hostContextSize.withLock { $0 = size }
     }

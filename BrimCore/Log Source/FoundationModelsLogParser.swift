@@ -2,19 +2,18 @@ import Foundation
 
 /// Turns one simulator's `log stream --style ndjson` lines into events, one line at a time.
 public struct FoundationModelsLogParser: Sendable {
+    /// What the parser has seen, for the source's health.
     public struct Diagnostics: Sendable, Hashable {
-        /// Every line given to the parser.
         public var linesRead = 0
-        /// Lines that gave at least one event.
         public var linesUsed = 0
         /// `Instrument` messages outside their format, and `PromptCompletion` signposts without both ids.
         public var unrecognisedLines = 0
-        /// The start of the latest unrecognised message, at most 200 characters.
+        /// At most 200 characters.
         public var lastUnrecognised: String?
         /// Lines naming the Foundation Models subsystem with its `Instrument` or `session` category, read from the
         /// raw text, so they are counted even when a change to the log's format stops them decoding.
         public var modelLinesRead = 0
-        /// The model lines that decoded, whether or not they gave events.
+        /// Whether or not they gave events.
         public var modelLinesDecoded = 0
     }
 
@@ -40,9 +39,6 @@ public struct FoundationModelsLogParser: Sendable {
     /// Bounds the requests remembered when their processes end before they complete.
     private static let maxPending = 512
 
-    /// - Parameters:
-    ///   - udid: The simulator the lines come from, stamped on every event.
-    ///   - bundleIdentifier: The bundle identifier for an executable's path, when it can be found.
     public init(udid: String, bundleIdentifier: @escaping @Sendable (String) -> String?) {
         self.udid = udid
         self.bundleIdentifier = bundleIdentifier
@@ -186,7 +182,7 @@ public struct FoundationModelsLogParser: Sendable {
         update(&pending[key, default: Pending()])
     }
 
-    /// The request's timing, or nil when its start wasn't seen.
+    /// `nil` when the request's start wasn't seen.
     private mutating func finish(_ key: PendingKey, at timestamp: Double) -> Event.RequestTiming? {
         guard let entry = pending.removeValue(forKey: key), let start = entry.startedAt else { return nil }
         return Event.RequestTiming(durationMs: timestamp - start, ttftMs: entry.firstResponseAt.map { $0 - start })

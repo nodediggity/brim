@@ -1,10 +1,12 @@
 /// The Mac's system language model, which serves the Simulator's model requests.
 public struct HostModel: Equatable, Sendable {
+    /// Whether the model can serve requests.
     public enum Availability: Equatable, Sendable {
         case available
         case unavailable(UnavailableReason)
     }
 
+    /// Why the model can't be used.
     public enum UnavailableReason: Equatable, Sendable {
         case modelNotReady
         case appleIntelligenceNotEnabled

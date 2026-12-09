@@ -1,5 +1,6 @@
 import Foundation
 
+/// Consumes the sources: it pauses, times and gates their events, and keeps each source's health.
 @MainActor
 public final class EventIntake {
     public private(set) var sourceHealth: [Event.SourceKind: SourceHealth] = [:]

@@ -3,16 +3,17 @@ import Foundation
 /// Checks a predicate the user typed by running the log tool of a booted simulator with it, the same tool the
 /// streams use.
 public struct LogPredicateChecker: Sendable {
+    /// What the check found.
     public enum Outcome: Sendable, Hashable {
-        /// The log tool took the predicate, or there was nothing to check.
+        /// Also when there was nothing to check.
         case accepted
-        /// The log tool turned the predicate down; `reason` is what it wrote to standard error.
+        /// `reason` is what the log tool wrote to standard error.
         case rejected(reason: String)
         case noSimulatorBooted
-        /// The check couldn't be run; `reason` is the error's description.
         case notChecked(reason: String)
     }
 
+    /// What `run` throws when the log tool turns the predicate down.
     public struct Rejected: Error, Hashable {
         public let reason: String
 
@@ -24,9 +25,6 @@ public struct LogPredicateChecker: Sendable {
     private let devices: @Sendable () async throws -> [SimulatorDevice]
     private let run: @Sendable ([String]) async throws -> Void
 
-    /// - Parameters:
-    ///   - devices: The simulators there are.
-    ///   - run: Runs `simctl` with the arguments, throwing `Rejected` when it turns the predicate down.
     public init(devices: @escaping @Sendable () async throws -> [SimulatorDevice], run: @escaping @Sendable ([String]) async throws -> Void) {
         self.devices = devices
         self.run = run

@@ -1,6 +1,4 @@
-/// What is wrong with one attempt at a simulator's log stream, worked out after each line from its parser's
-/// diagnostics. A line that gives an event clears the problem, as the log still parses; an unrecognised line, or
-/// enough model lines without any decoding, sets one.
+/// What is wrong with one attempt at a simulator's log stream, from its parser's diagnostics.
 public struct LogStreamProblem: Sendable {
     /// Model lines read without any decoding before the log's format counts as not understood.
     public static let silentLossAfter = 20
@@ -13,9 +11,8 @@ public struct LogStreamProblem: Sendable {
 
     public init() {}
 
-    /// Takes the parser's diagnostics after a line, and whether the line gave events. Returns whether the problem
-    /// changed in a way to report now: any change at once, except a growing unrecognised count, which is reported
-    /// at most once per `countReportInterval`.
+    /// Whether to report now: any change at once, except a growing unrecognised count, at most once per
+    /// `countReportInterval`.
     public mutating func update(with diagnostics: FoundationModelsLogParser.Diagnostics, gaveEvents: Bool, at now: ContinuousClock.Instant) -> Bool {
         let found = problem(after: diagnostics, gaveEvents: gaveEvents)
         unrecognisedSeen = diagnostics.unrecognisedLines

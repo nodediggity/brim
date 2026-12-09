@@ -6,10 +6,6 @@ public struct HostContextSizeReader: Sendable {
     private let size: @Sendable () async -> Int
     private let wait: @Sendable () async -> Void
 
-    /// - Parameters:
-    ///   - isAvailable: Whether the model can be used.
-    ///   - size: The model's context size; 0 while it isn't known yet.
-    ///   - wait: Waits before the size is read again.
     public init(isAvailable: @escaping @Sendable () async -> Bool, size: @escaping @Sendable () async -> Int, wait: @escaping @Sendable () async -> Void) {
         self.isAvailable = isAvailable
         self.size = size

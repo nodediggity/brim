@@ -1,10 +1,8 @@
 import Foundation
 import Synchronization
 
-/// Finds a simulator app's bundle identifier from its executable's path, as the log gives it. Simulator apps live on
-/// the Mac's file system, so the app's `Info.plist` sits next to its executable. The path comes from log content, so
-/// only an `Info.plist` directly inside a `.app` or `.appex` is read, and only up to 1 MiB. Results, misses included,
-/// are kept for the resolver's life.
+/// Finds a simulator app's bundle identifier from its executable's path. The path comes from log content, so only an
+/// `Info.plist` directly inside a `.app` or `.appex` is read, and only up to 1 MiB.
 public final class BundleIdentifierResolver: Sendable {
     public typealias ReadFile = @Sendable (_ path: String) -> Data?
 

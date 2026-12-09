@@ -25,13 +25,11 @@ public enum LogStreamCommand {
         return trimmed.isEmpty || trimmed == defaultPredicate ? nil : trimmed
     }
 
-    /// The predicate in effect for an override.
     public static func predicate(override: String?) -> String {
         override.flatMap(Self.override(for:)) ?? defaultPredicate
     }
 
-    /// The arguments for `simctl` that show the last second of a simulator's log through `predicate`, which
-    /// fails when the simulator's `log` rejects the predicate.
+    /// Shows the last second of the log, failing when the simulator's `log` rejects the predicate.
     public static func checkArguments(udid: String, predicate: String) -> [String] {
         ["spawn", udid, "log", "show", "--last", "1s", "--style", "ndjson", "--predicate", predicate]
     }

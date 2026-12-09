@@ -100,7 +100,6 @@ final class RunningProcess: @unchecked Sendable {
         }
     }
 
-    /// Blocks until the child has exited or `deadline` has passed, and tells which.
     func waitForExit(until deadline: DispatchTime) -> Bool {
         exited.wait(timeout: deadline) == .success
     }

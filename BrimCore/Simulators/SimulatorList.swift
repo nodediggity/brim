@@ -1,3 +1,4 @@
+/// The booted simulators as last listed; a failed poll keeps the last list.
 @MainActor
 public final class SimulatorList {
     public private(set) var devices: [SimulatorDevice] = []
