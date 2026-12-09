@@ -1,5 +1,6 @@
 import Foundation
 
+/// Reads a whole NDJSON file, carrying on past bad lines.
 public enum EventStreamMapper {
     /// A line that did not decode, numbered from 1.
     public struct LineError: Sendable, Hashable, CustomStringConvertible {
@@ -20,6 +21,7 @@ public enum EventStreamMapper {
         }
     }
 
+    /// The events read, and the lines that weren't.
     public struct Decoded: Sendable, Hashable {
         public let events: [Event]
         public let errors: [LineError]
@@ -30,8 +32,7 @@ public enum EventStreamMapper {
         }
     }
 
-    /// Splits at every `\n` and decodes each line. Lines holding only whitespace are skipped
-    /// but still counted; a bad line becomes an error and decoding carries on.
+    /// Lines holding only whitespace are skipped but still counted.
     public static func map(_ ndjson: Data) -> Decoded {
         var events: [Event] = []
         var errors: [LineError] = []

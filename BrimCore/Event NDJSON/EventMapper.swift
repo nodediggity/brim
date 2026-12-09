@@ -1,6 +1,8 @@
 import Foundation
 
+/// Reads one line of the wire format.
 public enum EventMapper {
+    /// Why a line didn't decode.
     public enum Error: Swift.Error, Hashable {
         case invalidUTF8
         case unsupportedVersion(Int)
@@ -23,8 +25,6 @@ public enum EventMapper {
         }
     }
 
-    /// `missing key '<key>' at <path>`, or the decoder's description followed by ` at <path>`.
-    /// The path is left out at the top level.
     private static func detail(of error: DecodingError) -> String {
         switch error {
         case let .keyNotFound(key, context):

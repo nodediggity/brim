@@ -27,17 +27,14 @@ public struct ProcessID: Sendable, Hashable {
 }
 
 extension ProcessID: CustomStringConvertible {
-    /// `<udid or "host">/<pid>`.
     public var description: String {
         "\(udid ?? Self.hostLabel)/\(pid)"
     }
 
-    /// Stands in for the udid of a process on the Mac.
     static let hostLabel = "host"
 }
 
 extension SessionID {
-    /// The session of a process that an event names none for: `<pid>-implicit`.
     static func implicit(of process: ProcessID) -> SessionID {
         SessionID(rawValue: "\(process.pid)-implicit")
     }

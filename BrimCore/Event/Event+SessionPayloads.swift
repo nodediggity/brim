@@ -5,7 +5,6 @@ extension Event {
 
         public var session: SessionID
         public var model: String?
-        /// The context window size in tokens.
         public var contextSize: Int?
         public var toolCount: Int?
         public var instructionsTokens: Int?
@@ -36,7 +35,6 @@ extension Event {
 
         public var session: SessionID
         public var tokens: Int
-        /// How many transcript entries were measured.
         public var entries: Int?
         public var exactness: Exactness
 
@@ -48,7 +46,7 @@ extension Event {
         }
     }
 
-    /// The fixed parts of a session's context, in tokens. Each is absent when not measured.
+    /// The fixed parts of a session's context, in tokens.
     public struct SetupMeasured: Sendable, Hashable {
         public static let type = "setup.measured"
 
@@ -56,7 +54,6 @@ extension Event {
         public var instructions: Int?
         public var toolDefinitions: Int?
         public var toolCount: Int?
-        /// What a structured response's schema adds to a prompt.
         public var outputFormat: Int?
         public var exactness: Exactness
 
@@ -76,7 +73,6 @@ extension Event {
 
         /// Absent when the source could not attribute the overflow to a session.
         public var session: SessionID?
-        /// The token count the framework reported it needed.
         public var tokenCount: Int?
         public var contextSize: Int?
 
@@ -91,13 +87,13 @@ extension Event {
     public struct ProbeStatus: Sendable, Hashable {
         public static let type = "probe.status"
 
+        /// What the probe could do in the app.
         public enum State: Sendable, Hashable {
             case loaded, hooked, degraded, disabled
         }
 
         public var state: State
         public var detail: String?
-        /// The simulator runtime, for example `iOS 27.1`.
         public var runtime: String?
         /// Events dropped from the probe's buffer since its last report.
         public var dropped: Int?

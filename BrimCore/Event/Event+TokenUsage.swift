@@ -16,8 +16,7 @@ extension Event {
             self.exactness = exactness
         }
 
-        /// `total`, or `input + output` when the producer left `total` out but sent both parts.
-        /// `nil` when the sum would overflow, since the counts come from an untrusted producer.
+        /// `nil` when `input + output` would overflow, since the counts come from an untrusted producer.
         public var effectiveTotal: Int? {
             if let total { return total }
             guard let input, let output else { return nil }

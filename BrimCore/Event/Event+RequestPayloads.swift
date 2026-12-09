@@ -18,10 +18,8 @@ extension Event {
 
         public var session: SessionID
         public var request: RequestID
-        /// Absent when the source saw the request end but no token counts.
         public var usage: TokenUsage?
         public var timing: RequestTiming?
-        /// The context size the request ran against.
         public var contextSize: Int?
         public var text: RequestText?
 
@@ -38,7 +36,6 @@ extension Event {
     /// How long a request took, in milliseconds.
     public struct RequestTiming: Sendable, Hashable {
         public var durationMs: Double?
-        /// Time to first token.
         public var ttftMs: Double?
 
         public init(durationMs: Double? = nil, ttftMs: Double? = nil) {

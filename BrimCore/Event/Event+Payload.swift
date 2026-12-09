@@ -9,10 +9,9 @@ extension Event {
         case setupMeasured(SetupMeasured)
         case contextExceeded(ContextExceeded)
         case probeStatus(ProbeStatus)
-        /// A type from a newer producer. Only its name is kept.
+        /// Only the name of a type from a newer producer is kept.
         case unknown(type: String)
 
-        /// The event type's wire name.
         public var type: String {
             switch self {
             case .sessionStarted: SessionStarted.type

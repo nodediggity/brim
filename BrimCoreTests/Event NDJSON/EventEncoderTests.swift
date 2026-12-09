@@ -94,7 +94,6 @@ final class EventEncoderTests: XCTestCase {
 
     private let origin = #""origin":{"bundleID":"com.example.Sample","pid":4242,"process":"SignalSample","udid":"8A1F0C3E-0000-4000-8000-000000000001"}"#
 
-    /// The origin of the spec's example lines.
     private func makeSampleEvent(_ payload: Event.Payload) -> Event {
         makeEvent(payload, origin: .init(udid: "8A1F0C3E-0000-4000-8000-000000000001", pid: 4242, bundleID: "com.example.Sample", process: "SignalSample"))
     }

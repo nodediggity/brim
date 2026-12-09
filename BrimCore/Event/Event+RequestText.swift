@@ -6,7 +6,6 @@ extension Event {
 
         public var prompt: String?
         public var response: String?
-        /// Whether a field was cut to the limit.
         public var truncated: Bool
 
         public init(prompt: String? = nil, response: String? = nil, truncated: Bool = false) {
@@ -15,7 +14,6 @@ extension Event {
             self.truncated = truncated
         }
 
-        /// Cuts each field to `limit` characters, marking the text truncated if it had to.
         /// Empty fields are left out; `nil` when both are.
         public init?(capturing prompt: String?, response: String?) {
             let prompt = Self.cut(prompt)
@@ -34,8 +32,7 @@ extension Event {
 }
 
 extension Event {
-    /// The captured text the payload carries; only `request.completed` can carry any.
-    /// Setting it on any other payload changes nothing.
+    /// Only `request.completed` carries text; setting it on any other payload changes nothing.
     var text: RequestText? {
         get {
             switch payload {

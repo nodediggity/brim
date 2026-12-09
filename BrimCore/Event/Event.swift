@@ -1,9 +1,8 @@
-/// What a source saw, reported as one value: the envelope every event type shares.
+/// What a source saw: the envelope every event type shares.
 public struct Event: Sendable, Hashable {
-    /// When the event happened, in milliseconds since the Unix epoch. May be fractional.
+    /// Milliseconds since the Unix epoch; may be fractional.
     public var timestamp: Double
     public var source: SourceKind
-    /// The process the event is about.
     public var origin: Origin
     public var payload: Payload
 
@@ -16,6 +15,5 @@ public struct Event: Sendable, Hashable {
 
     public var type: String { payload.type }
 
-    /// The session the event belongs to, when its payload names one.
     public var sessionID: SessionID? { payload.sessionID }
 }

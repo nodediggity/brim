@@ -13,6 +13,7 @@ Brim watches apps that use Foundation Models in the iOS Simulator. It reads thei
 ### Essentials
 
 - <doc:Architecture>
+- <doc:Events>
 
 ### Tracking
 

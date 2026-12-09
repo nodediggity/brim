@@ -1,12 +1,13 @@
 import Foundation
 
+/// Writes events in the wire format.
 public enum EventEncoder {
-    /// One event as a line, without the newline: sorted keys, slashes unescaped, absent values left out.
+    /// One line, without its newline.
     public static func encode(_ event: Event) throws -> Data {
         try makeEncoder().encode(RemoteEvent(event))
     }
 
-    /// NDJSON: each event as a line, every line ended by `\n`, including the last.
+    /// Every line ends with `\n`, the last included.
     public static func encode(_ events: [Event]) throws -> Data {
         let encoder = makeEncoder()
         var ndjson = Data()
