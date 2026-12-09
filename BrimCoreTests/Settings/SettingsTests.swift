@@ -1,0 +1,51 @@
+import XCTest
+import BrimCore
+
+final class SettingsTests: XCTestCase {
+    func test_init_defaultsToTheDefaultBudgetTheLogOnTheBuiltInPredicateAndSevenDays() {
+        let settings = Settings()
+
+        XCTAssertEqual(settings.warningPercent, 60)
+        XCTAssertEqual(settings.criticalPercent, 85)
+        XCTAssertEqual(settings.budget, .default)
+        XCTAssertTrue(settings.logSourceEnabled)
+        XCTAssertNil(settings.predicateOverride)
+        XCTAssertEqual(settings.retentionDays, 7)
+        XCTAssertEqual(settings.retention, Retention())
+    }
+
+    func test_init_keepsThresholdsWithWarningAboveZeroBelowCriticalAndCriticalAtMostAHundred() {
+        let settings = Settings(warningPercent: 30, criticalPercent: 100)
+
+        XCTAssertEqual(settings.warningPercent, 30)
+        XCTAssertEqual(settings.criticalPercent, 100)
+        XCTAssertEqual(settings.budget, ContextBudget(warning: 0.30, critical: 1.0))
+    }
+
+    func test_init_resetsBothThresholdsWhenTheyDontMakeABudget() {
+        let rejected: [(warning: Int, critical: Int)] = [(0, 50), (70, 70), (90, 80), (50, 105), (-5, 50)]
+
+        for pair in rejected {
+            let settings = Settings(warningPercent: pair.warning, criticalPercent: pair.critical)
+            XCTAssertEqual(settings.warningPercent, 60, "\(pair)")
+            XCTAssertEqual(settings.criticalPercent, 85, "\(pair)")
+        }
+    }
+
+    func test_init_clampsRetentionToOneToNinetyDays() {
+        XCTAssertEqual(Settings(retentionDays: 0).retentionDays, 1)
+        XCTAssertEqual(Settings(retentionDays: -3).retentionDays, 1)
+        XCTAssertEqual(Settings(retentionDays: 90).retentionDays, 90)
+        XCTAssertEqual(Settings(retentionDays: 91).retentionDays, 90)
+        XCTAssertEqual(Settings(retentionDays: 30).retention, Retention(days: 30))
+    }
+
+    func test_init_keepsAPredicateTrimmed() {
+        XCTAssertEqual(Settings(predicateOverride: "  subsystem == \"x\"\n").predicateOverride, "subsystem == \"x\"")
+    }
+
+    func test_init_keepsNoPredicateWhenItIsBlankOrTheDefault() {
+        XCTAssertNil(Settings(predicateOverride: " \n").predicateOverride)
+        XCTAssertNil(Settings(predicateOverride: " \(LogStreamCommand.defaultPredicate) ").predicateOverride)
+    }
+}
