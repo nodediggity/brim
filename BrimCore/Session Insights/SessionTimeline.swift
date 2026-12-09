@@ -9,7 +9,7 @@ public struct SessionTimeline: Sendable, Hashable {
         public let total: Int
     }
 
-    /// One completed request in the conversation list. A failed one has no counts.
+    /// One completed request in the conversation list.
     public struct Turn: Sendable, Hashable {
         public let number: Int
         /// Negative when the host trimmed the history.
@@ -19,6 +19,8 @@ public struct SessionTimeline: Sendable, Hashable {
         public let includesSetup: Bool
         public fileprivate(set) var isLongPrompt = false
         public let exactness: Event.Exactness?
+        /// A request without counts that didn't run out of context is still a turn, as every request is on iOS 26.
+        public let ranOutOfContext: Bool
     }
 
     /// A request that hasn't happened, at the session's average growth.
@@ -37,6 +39,8 @@ public struct SessionTimeline: Sendable, Hashable {
     public let crossesWarningAt: Int?
     public let crossesCriticalAt: Int?
     public let overflowsAt: Int?
+    /// The request that ran out of context, drawn in place of a bar, when it has none.
+    public let failedSlot: Int?
     public let turns: [Turn]
     public let instructions: Int?
     public let toolDefinitions: Int?
@@ -49,11 +53,13 @@ public struct SessionTimeline: Sendable, Hashable {
     public init(session: Session, budget: ContextBudget) {
         let insights = SessionInsights(session: session)
         let completed = insights.rows.filter(\.request.isCompleted)
-        bars = completed.compactMap { row in
+        let bars = completed.compactMap { row -> Bar? in
             guard let usage = row.request.usage, let total = usage.effectiveTotal else { return nil }
             return Bar(number: row.number, shares: Self.shares(of: session, usage: usage, total: total), total: total)
         }
-        turns = Self.markingLongPrompts(in: completed.map { Turn(row: $0, session: session) })
+        self.bars = bars
+        turns = Self.markingLongPrompts(in: completed.map { Turn(row: $0, session: session, overflowRequest: insights.overflowRequest) })
+        failedSlot = insights.overflowRequest.flatMap { number in bars.contains { $0.number == number } ? nil : number }
         instructions = session.instructionsTokens
         toolDefinitions = session.toolDefinitionsTokens
         toolCount = session.toolCount
@@ -126,7 +132,7 @@ extension SessionTimeline {
 }
 
 extension SessionTimeline.Turn {
-    init(row: SessionInsights.Row, session: Session) {
+    init(row: SessionInsights.Row, session: Session, overflowRequest: Int?) {
         let usage = row.request.usage
         number = row.number
         if row.isSetup, let input = usage?.input {
@@ -137,5 +143,6 @@ extension SessionTimeline.Turn {
         response = usage?.output
         includesSetup = row.isSetup && !session.setupMeasured
         exactness = usage?.exactness
+        ranOutOfContext = row.number == overflowRequest && prompt == nil && response == nil
     }
 }

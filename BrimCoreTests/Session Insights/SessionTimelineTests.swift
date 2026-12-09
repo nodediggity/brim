@@ -99,6 +99,27 @@ final class SessionTimelineTests: XCTestCase {
         XCTAssertEqual(sut.turns.map(\.exactness), [.exact, nil, .exact])
     }
 
+    func test_turns_markOnlyTheRequestThatRanOutOfContext() {
+        let sut = makeSUT([exact(100, 20), nil, exact(130, 10), nil], overflow: overflow(at: 45))
+
+        XCTAssertEqual(sut.turns.map(\.ranOutOfContext), [false, false, false, true])
+    }
+
+    func test_turns_withoutCountsAndWithoutAnOverflow_haveNotRunOutOfContext() {
+        let sut = makeSUT([nil, nil])
+
+        XCTAssertEqual(sut.turns.map(\.ranOutOfContext), [false, false])
+    }
+
+    func test_failedSlot_isTheRequestThatRanOutOfContextWithoutABar() {
+        XCTAssertEqual(makeSUT([exact(100, 20), exact(130, 10), nil], overflow: overflow(at: 35)).failedSlot, 3)
+    }
+
+    func test_failedSlot_isNoneWhenTheRequestThatRanOutOfContextHasABar() {
+        XCTAssertNil(makeSUT([exact(100, 20), exact(130, 10)], overflow: overflow(at: 25)).failedSlot)
+        XCTAssertNil(makeSUT([exact(100, 20), nil]).failedSlot, "without an overflow")
+    }
+
     func test_turnsWithoutInput_haveNoPrompt() {
         let sut = makeSUT([total(120), total(200)])
 
