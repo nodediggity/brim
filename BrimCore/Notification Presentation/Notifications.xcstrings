@@ -1,0 +1,83 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "%@ is at %@ of its context": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ is at %2$@ of its context"
+          }
+        }
+      }
+    },
+    "%@ ran out of context": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ran out of context"
+          }
+        }
+      }
+    },
+    "%@ · %@ / %@ tokens. It's past the critical level.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@ / %3$@ tokens. It's past the critical level."
+          }
+        }
+      }
+    },
+    "%@ · a request exceeded the %@-token window.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · a request exceeded the %2$@-token window."
+          }
+        }
+      }
+    },
+    "%@ · a request exceeded the context window.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · a request exceeded the context window."
+          }
+        }
+      }
+    },
+    "%@ · a request needed %@ tokens; the window holds %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · a request needed %2$@ tokens; the window holds %3$@."
+          }
+        }
+      }
+    },
+    "about %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "about %@"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

@@ -1,6 +1,6 @@
 import Foundation
 
-/// How token numbers and their exactness are worded in the popover.
+/// How token numbers and their exactness are worded.
 enum TokenWording {
     static let missing = "—"
 
