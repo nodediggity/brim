@@ -60,7 +60,6 @@ enum Scenario: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// Whether a context-size error is the expected result.
     var expectsOverflow: Bool { self == .overflow || self == .demo }
 
     func isExpected(_ outcome: ScenarioResult.Outcome) -> Bool {

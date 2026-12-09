@@ -1,8 +1,3 @@
-//
-//  EventTestHelpers.swift
-//  BrimCoreTests
-//
-
 import BrimCore
 
 /// The event most tests build: from the probe, at a fixed time, about pid 4242, unless told otherwise.

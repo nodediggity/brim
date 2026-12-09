@@ -1,8 +1,3 @@
-//
-//  XCTestCase+MemoryLeakTracking.swift
-//  BrimCoreTests
-//
-
 import XCTest
 
 extension XCTestCase {

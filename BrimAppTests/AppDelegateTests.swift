@@ -1,10 +1,3 @@
-//
-//  AppDelegateTests.swift
-//  BrimAppTests
-//
-//  Created by gordon on 22/11/2026.
-//
-
 import AppKit
 import BrimCore
 import Synchronization

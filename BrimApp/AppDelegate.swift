@@ -1,10 +1,3 @@
-//
-//  AppDelegate.swift
-//  BrimApp
-//
-//  Created by gordon on 21/11/2026.
-//
-
 import BrimCore
 import Cocoa
 

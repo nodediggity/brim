@@ -1,14 +1,6 @@
 import FoundationModels
 import SwiftUI
 
-// Headless runs (for spikes and scripted captures):
-//   xcrun simctl launch --console-pty booted <bundle-id> -runAllScenarios YES
-//   xcrun simctl launch --console-pty booted <bundle-id> -scenario overflow
-// Add -scenarioDelay <seconds> to wait before starting, e.g. so xctrace can attach first.
-// Add -measureTranscript YES to log tokenCount(for:) of each session's transcript afterwards — the reference
-// for Brim's probe measurements (iOS 26.4+).
-// Results are printed to stdout with a "[BrimDemo]" prefix.
-
 @main
 struct BrimDemoApp: App {
     @State private var runner = ScenarioRunner()

@@ -27,6 +27,8 @@ To see two simulators side by side, boot a second one and install and launch the
 
 The app's other scenarios each exercise one thing (a single turn, structured output, a tool call, long instructions, an overflow); `-runAllScenarios YES` runs them all, the demo last.
 
+Run from the command line, the app prints each result with a `[BrimDemo]` prefix. Two more launch arguments help when capturing runs: `-scenarioDelay <seconds>` waits before starting, so a tool such as `xctrace` can attach first, and `-measureTranscript YES` logs `tokenCount(for:)` of each session's transcript after the run (iOS 26.4 and later).
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for building, testing, the documentation and commit messages.

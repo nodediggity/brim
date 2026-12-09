@@ -1,10 +1,3 @@
-//
-//  BrimAppUITests.swift
-//  BrimAppUITests
-//
-//  Created by gordon on 21/11/2026.
-//
-
 import XCTest
 
 final class BrimAppUITests: XCTestCase {
