@@ -1,7 +1,6 @@
 import BrimCore
 import Cocoa
 
-/// The rows under the content: Debug, which opens the event latency, and Quit.
 final class PopoverMenuRows: NSStackView, PopoverMenuView {
     var onQuit: () -> Void = {}
 
@@ -42,7 +41,6 @@ final class PopoverMenuRows: NSStackView, PopoverMenuView {
     }
 }
 
-/// A menu row: its title on the left, its shortcut in secondary on the right, an accent highlight on hover.
 private final class MenuRow: PressableRow {
     override init() {
         super.init()

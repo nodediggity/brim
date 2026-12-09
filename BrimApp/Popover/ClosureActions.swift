@@ -1,6 +1,5 @@
 import Cocoa
 
-/// A button that runs `onPress`.
 class ActionButton: NSButton {
     var onPress: () -> Void = {}
 
@@ -13,7 +12,6 @@ class ActionButton: NSButton {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    /// A push button, as `NSButton(title:target:action:)` makes.
     convenience init(title: String, onPress: @escaping () -> Void = {}) {
         self.init(title: title, target: nil, action: nil)
         self.onPress = onPress
@@ -26,7 +24,6 @@ class ActionButton: NSButton {
     }
 }
 
-/// A menu item that runs a closure.
 final class ClosureMenuItem: NSMenuItem {
     private let run: () -> Void
 

@@ -1,7 +1,6 @@
 import BrimCore
 import Cocoa
 
-/// The focus layout's first card: the header, the big number with the counts, the context bar and the legend.
 final class SessionCardView: CardView {
     var onAction: (SessionMenuItem.Action) -> Void = { _ in }
     /// Replaces the title while the session is being renamed.
@@ -20,8 +19,6 @@ final class SessionCardView: CardView {
     }
 }
 
-/// Avatar beside three lines: the app name with the status and the actions menu, the session title or the rename field,
-/// and the device.
 private final class SessionHeaderView: NSStackView {
     var onAction: (SessionMenuItem.Action) -> Void = { _ in }
     private(set) var renameField: RenameField?
@@ -119,7 +116,6 @@ final class RenameField: NSTextField, NSTextFieldDelegate {
     }
 }
 
-/// The `⋯` button that pops up the session's actions.
 final class SessionActionsButton: ActionButton {
     var onAction: (SessionMenuItem.Action) -> Void = { _ in }
     private var items: [SessionMenuItem] = []
@@ -143,7 +139,6 @@ final class SessionActionsButton: ActionButton {
     }
 }
 
-/// `Responding` as a blue pill, or the status as secondary text.
 private final class StatusView: NSView {
     init(_ status: SessionStatus) {
         super.init(frame: .zero)
@@ -269,7 +264,6 @@ private final class FillView: NSView {
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 }
 
-/// The parts in two columns, each a colour square, its label and its count; the counting note under them.
 private final class PartsLegendView: NSStackView {
     convenience init(_ viewModel: PartsLegendViewModel) {
         let entries = viewModel.entries.map { LegendEntryView($0) }
@@ -315,7 +309,6 @@ private final class LegendEntryView: NSStackView {
     }
 }
 
-/// A 9 square in the part's colour; outlined for the free space.
 private final class PartSquare: NSView {
     private let part: SessionInsights.Part
 

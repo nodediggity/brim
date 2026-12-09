@@ -1,8 +1,6 @@
 import BrimCore
 import Cocoa
 
-/// The overview's tiles over the grouped list, or the Ended screen's list alone. A row's click and its context menu's
-/// items name its session.
 final class SessionListView: NSStackView {
     var onSelect: (Session.Key) -> Void = { _ in }
     var onAction: (SessionMenuItem.Action, Session.Key) -> Void = { _, _ in }
@@ -36,8 +34,6 @@ final class SessionListView: NSStackView {
     }
 }
 
-/// A count over its caption, red on red when it's an alert; one accessibility element. When enabled it's a button that
-/// chooses its filter, outlined while that filter is in use.
 final class SummaryTileView: PressableRow {
     var onFilter: (SessionFilter?) -> Void = { _ in }
     let isOutlined: Bool
@@ -76,7 +72,6 @@ final class SummaryTileView: PressableRow {
     }
 }
 
-/// A phone or the Mac, the upper-cased title and the shut-down state, then each runtime note in amber.
 private final class SimulatorHeaderView: NSStackView {
     convenience init(_ viewModel: SimulatorGroupViewModel) {
         let icon = NSImageView(image: .symbol(viewModel.isHost ? "desktopcomputer" : "iphone", pointSize: 10, weight: .semibold) ?? NSImage())
@@ -112,7 +107,6 @@ private final class SimulatorHeaderView: NSStackView {
     }
 }
 
-/// An app's avatar and name over its sessions' rows.
 private final class AppCardView: CardView {
     let rows: [SessionListRowView]
 
@@ -125,7 +119,6 @@ private final class AppCardView: CardView {
     }
 }
 
-/// A session: its title and level glyph, its bar, its caption and status. A click shows it; its context menu renames it.
 final class SessionListRowView: PressableRow {
     let key: Session.Key
     var onAction: (SessionMenuItem.Action) -> Void = { _ in }
@@ -176,7 +169,6 @@ final class SessionListRowView: PressableRow {
     }
 }
 
-/// A 6-high capsule: the track, then the fill in its colour, clamped to the bar.
 private final class ContextBarView: NSView {
     private let fill: Double
     private let color: NSColor

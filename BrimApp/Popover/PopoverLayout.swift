@@ -31,7 +31,6 @@ enum PopoverLayout {
 }
 
 extension NSStackView {
-    /// Top to bottom, each arranged view as wide as the stack.
     func arrangeAsColumn(spacing: CGFloat) {
         orientation = .vertical
         alignment = .leading
@@ -40,7 +39,6 @@ extension NSStackView {
     }
 }
 
-/// The design's rounded card around its content.
 class CardView: RoundedBackgroundView {
     init(_ content: NSView, fill: NSColor = .quaternaryFill(0.5), insets: NSEdgeInsets) {
         super.init(frame: .zero)

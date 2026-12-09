@@ -55,7 +55,6 @@ class PressableRow: RoundedBackgroundView {
         onPress()
     }
 
-    /// Lays `views` out in a row inside the padding, the flexible space before the first view in `trailing`.
     func setRow(_ leading: [NSView], trailing: [NSView], padding: NSSize) {
         let row = NSStackView(views: leading + [PopoverLayout.flexibleSpace()] + trailing)
         row.spacing = 6

@@ -50,11 +50,9 @@ private struct Drawing {
     let size: NSSize
     /// Room before the pane, for a level line that breaks out of it.
     private let leading: CGFloat
-    /// Space between the capsule's edge and what it holds.
     private let padding: CGFloat
     private let lineWidth: CGFloat
     private let font: NSFont
-    /// Each row's text, measured once in `font`.
     private let textSizes: [NSSize]
 
     init(_ glyph: MenuBarGlyph) {

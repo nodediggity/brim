@@ -53,7 +53,6 @@ extension NSFont {
 }
 
 extension NSAttributedString {
-    /// `text` in `font`, with its bold and italic parts set.
     convenience init(_ text: StyledText, font: NSFont, color: NSColor = .labelColor) {
         let string = NSMutableAttributedString(string: text.text, attributes: [.font: font, .foregroundColor: color])
         let manager = NSFontManager.shared
@@ -143,7 +142,6 @@ final class ExactnessBadgeView: NSView {
 }
 
 enum Stripes {
-    /// A window that ran out of context: red at 35 % with stripes of it 3 wide every 7, rising to the right.
     static func draw(in rect: NSRect) {
         let color = NSColor.brimRed
         color.withAlphaComponent(0.35).setFill()
@@ -164,7 +162,6 @@ enum Stripes {
     }
 }
 
-/// A bar of stripes, clipped to its corner radius.
 final class StripedBarView: NSView {
     private let height: CGFloat
     private let cornerRadius: CGFloat
@@ -189,8 +186,6 @@ final class StripedBarView: NSView {
     }
 }
 
-/// The focus card's bar, 12 high: the parts, one fill or stripes on the track, the thresholds marked over it and
-/// labelled under it.
 final class SegmentedContextBarView: NSView {
     private let viewModel: SegmentedContextBarViewModel
     private static let barHeight: CGFloat = 12
@@ -209,7 +204,6 @@ final class SegmentedContextBarView: NSView {
 
     override var isFlipped: Bool { true }
 
-    /// The markers stand 3 above and below the bar, and their labels 2 under it.
     override var intrinsicContentSize: NSSize { NSSize(width: NSView.noIntrinsicMetric, height: 3 + Self.barHeight + 2 + Self.labelHeight) }
 
     override func draw(_ dirtyRect: NSRect) {

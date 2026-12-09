@@ -1,14 +1,11 @@
 import BrimCore
 import Cocoa
 
-/// What the empty state's cards can ask for.
 struct EmptyStateActions {
     var openSettings: () -> Void = {}
     var openSimulator: () -> Void = {}
 }
 
-/// Builds the view for each of the empty state's cards: the problem cards lead with their symbol or boxes, the last
-/// card is centred.
 enum EmptyStateCardViews {
     static func make(_ card: EmptyStateCard, actions: EmptyStateActions) -> NSView {
         switch card {
@@ -79,7 +76,6 @@ enum EmptyStateCardViews {
     /// 18 to the text, as a text field lays its text out 2 inside its edges; the text is centred, so nothing else moves.
     private static let centredInsets = NSEdgeInsets(top: 22, left: 16, bottom: 22, right: 16)
 
-    /// Stacks views top to bottom, each stack and wrapping label as wide as the stack.
     fileprivate static func stack(_ views: [NSView], alignment: NSLayoutConstraint.Attribute = .leading, spacing: CGFloat) -> NSStackView {
         let stack = NSStackView(views: views)
         stack.orientation = .vertical
@@ -101,7 +97,6 @@ enum EmptyStateCardViews {
     }
 }
 
-/// A caption over a value, outlined: solid for the Mac, dashed amber for the mismatched simulator.
 private final class VersionBox: NSView {
     private let isMismatched: Bool
 
@@ -134,7 +129,6 @@ private final class VersionBox: NSView {
     }
 }
 
-/// A 12 dot inside a 28 ring on a 40 disc, all blue.
 private final class ListeningMark: NSView {
     override var intrinsicContentSize: NSSize { NSSize(width: 40, height: 40) }
 
@@ -154,7 +148,6 @@ private final class ListeningMark: NSView {
     }
 }
 
-/// The idle glyph, large: an empty 38 rounded square.
 private final class IdleSquare: NSView {
     override var intrinsicContentSize: NSSize { NSSize(width: 38, height: 38) }
 

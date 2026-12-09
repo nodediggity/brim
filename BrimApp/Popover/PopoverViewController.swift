@@ -1,6 +1,5 @@
 import Cocoa
 
-/// The popover, 360 wide: the header, the content with the paused banner over the screen, a divider and the menu rows.
 /// The content scrolls beyond the height `ContentHeight` allows it.
 final class PopoverViewController: NSViewController {
     let header = PopoverHeaderBar()
@@ -48,7 +47,6 @@ final class PopoverViewController: NSViewController {
         view = stack
     }
 
-    /// Fits the content's height to what it now shows.
     func fitContent() {
         guard let shown = content.shown else { return }
         height.fit(measured: measuredHeight(), layout: ContentHeight.Layout(shown))

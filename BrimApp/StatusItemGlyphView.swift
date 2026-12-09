@@ -1,7 +1,6 @@
 import BrimCore
 import Cocoa
 
-/// Shows the glyph as the status item's image, with its accessibility label.
 final class StatusItemGlyphView: MenuBarGlyphView {
     private let statusItem: NSStatusItem
 

@@ -1,8 +1,6 @@
 import BrimCore
 import Cocoa
 
-/// The popover's header: Brim's name, the host model, each source's status and the pause button, then a line for each
-/// source with a problem.
 final class PopoverHeaderBar: NSView, PopoverHeaderView {
     var onTogglePause: () -> Void {
         get { pauseButton.onPress }
@@ -146,7 +144,6 @@ private final class SourceMarkView: NSView {
     }
 }
 
-/// 24 by 24 on a quaternary rounded square.
 private final class PauseButton: ActionButton {
     convenience init() {
         self.init(frame: .zero)

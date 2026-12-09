@@ -1,7 +1,6 @@
 import BrimCore
 import Cocoa
 
-/// The banner over the content while tracking is paused; hidden while tracking.
 final class PausedBannerBar: RoundedBackgroundView, PausedBannerView {
     var onResume: () -> Void {
         get { resume.onPress }

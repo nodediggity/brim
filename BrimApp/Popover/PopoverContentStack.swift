@@ -1,11 +1,8 @@
 import BrimCore
 import Cocoa
 
-/// Shows one screen: the live content with the Ended today row, today's ended sessions, or a selected session, the
-/// last two under a back button.
 final class PopoverContentStack: NSStackView, PopoverContentView {
     var onSelect: (Session.Key) -> Void = { _ in }
-    /// An item of a session's actions menu, or of a row's context menu, was chosen.
     var onSessionAction: (SessionMenuItem.Action, Session.Key) -> Void = { _, _ in }
     var onFilter: (SessionFilter?) -> Void = { _ in }
     /// The rename field's name was committed, or the edit cancelled.

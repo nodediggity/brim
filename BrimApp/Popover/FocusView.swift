@@ -1,7 +1,6 @@
 import BrimCore
 import Cocoa
 
-/// One session on its own: the session card, then the overflow or turns-left card, then the recent requests, 10 apart.
 final class FocusView: NSStackView {
     var onAction: (SessionMenuItem.Action) -> Void = { _ in }
     private(set) var renameField: RenameField?
@@ -22,7 +21,6 @@ final class FocusView: NSStackView {
     }
 }
 
-/// About how many turns are left, read as one element.
 private final class TurnsLeftCardView: CardView {
     init(_ viewModel: TurnsLeftCardViewModel) {
         let clock = NSImageView(image: .symbol("clock.badge.questionmark", pointSize: 13, weight: .regular) ?? NSImage())
@@ -41,7 +39,6 @@ private final class TurnsLeftCardView: CardView {
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 }
 
-/// What ran out of context, on red.
 private final class OverflowCardView: CardView {
     init(_ viewModel: OverflowCardViewModel) {
         var lines: [NSView] = [NSTextField.label(viewModel.title, .headline)]
@@ -105,7 +102,6 @@ private final class RecentRequestsCardView: CardView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    /// The first cell leading and stretching, the others trailing at their widest.
     static func row(_ cells: [NSView], accessible: Bool) -> NSStackView {
         let row = NSStackView(views: cells)
         row.spacing = 10
@@ -182,7 +178,6 @@ private final class RequestRowView: NSView {
     }
 }
 
-/// The largest growth on amber, its text on the row's baseline.
 private final class LargestGrowthView: RoundedBackgroundView {
     private let label: NSTextField
 

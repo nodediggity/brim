@@ -34,7 +34,6 @@ enum MenuBarPanelPlacement {
         return CGPoint(x: x, y: item.minY - size.height)
     }
 
-    /// The height the panel can take below the item, 8 short of the screen's bottom.
     static func room(under item: CGRect, in visible: CGRect) -> CGFloat {
         item.minY - visible.minY - margin
     }

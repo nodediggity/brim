@@ -37,7 +37,6 @@ extension NSTextField {
         return label
     }
 
-    /// One line in the text style, truncated at its end and giving way to its neighbours.
     func styleAsLabel(_ style: NSFont.TextStyle, color: NSColor) {
         font = .preferredFont(forTextStyle: style)
         textColor = color
@@ -72,7 +71,6 @@ extension NSColor {
 }
 
 extension NSView {
-    /// Adds `subview` with its edges `insets` inside this view's.
     func addPinned(_ subview: NSView, insets: NSEdgeInsets = NSEdgeInsets()) {
         subview.translatesAutoresizingMaskIntoConstraints = false
         addSubview(subview)
