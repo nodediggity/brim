@@ -49,3 +49,59 @@ final class SettingsTests: XCTestCase {
         XCTAssertNil(Settings(predicateOverride: " \(LogStreamCommand.defaultPredicate) ").predicateOverride)
     }
 }
+
+final class SettingsThresholdTests: XCTestCase {
+    func test_setWarning_keepsItWithinThirtyToNinetyFive() {
+        var settings = Settings()
+
+        settings.setWarning(20)
+        XCTAssertEqual(settings.warningPercent, 30)
+
+        settings.setWarning(50)
+        XCTAssertEqual(settings.warningPercent, 50)
+        XCTAssertEqual(settings.criticalPercent, 85)
+    }
+
+    func test_setWarning_atOrAboveCriticalPushesCriticalFiveAbove() {
+        var settings = Settings()
+
+        settings.setWarning(85)
+        XCTAssertEqual(settings.warningPercent, 85)
+        XCTAssertEqual(settings.criticalPercent, 90)
+
+        settings.setWarning(100)
+        XCTAssertEqual(settings.warningPercent, 95)
+        XCTAssertEqual(settings.criticalPercent, 100)
+    }
+
+    func test_setCritical_keepsItWithinThirtyFiveToAHundred() {
+        var settings = Settings()
+
+        settings.setCritical(110)
+        XCTAssertEqual(settings.criticalPercent, 100)
+
+        settings.setCritical(70)
+        XCTAssertEqual(settings.criticalPercent, 70)
+        XCTAssertEqual(settings.warningPercent, 60)
+    }
+
+    func test_setCritical_atOrBelowWarningPushesWarningFiveBelow() {
+        var settings = Settings()
+
+        settings.setCritical(60)
+        XCTAssertEqual(settings.criticalPercent, 60)
+        XCTAssertEqual(settings.warningPercent, 55)
+
+        settings.setCritical(20)
+        XCTAssertEqual(settings.criticalPercent, 35)
+        XCTAssertEqual(settings.warningPercent, 30)
+    }
+
+    func test_restoreDefaultThresholds_setsBothAndKeepsTheRest() {
+        var settings = Settings(warningPercent: 40, criticalPercent: 50, logSourceEnabled: false, retentionDays: 30)
+
+        settings.restoreDefaultThresholds()
+
+        XCTAssertEqual(settings, Settings(logSourceEnabled: false, retentionDays: 30))
+    }
+}
