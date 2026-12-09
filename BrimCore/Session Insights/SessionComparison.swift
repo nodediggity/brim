@@ -1,7 +1,6 @@
-/// Two runs side by side: run A the baseline, run B the change. They are compared after the same number of
-/// measured requests, so a longer run doesn't look worse for being longer.
+/// Two runs, A the baseline and B the change, compared after the same number of measured requests.
 public struct SessionComparison: Sendable, Hashable {
-    /// The `number`th measured request of each run: the input it read, and B's minus A's.
+    /// The `number`th measured request of each run, and B's input minus A's.
     public struct Row: Sendable, Hashable {
         public let number: Int
         public let inputA: SessionInsights.Tokens?
@@ -17,16 +16,14 @@ public struct SessionComparison: Sendable, Hashable {
         public let contextSize: Int?
         public let fill: Double?
         public let level: ContextBudget.Level
-        /// An estimate at the average growth of the run's turns up to the compared request.
         public let turnsLeft: Int?
-        /// All the session's requests, measured or not.
+        /// Measured or not.
         public let requests: Int
-        /// Whether the run overflowed by the compared request: only when the side describes the whole run.
+        /// Only when the side describes the whole run.
         public let overflowed: Bool
     }
 
-    /// A setup part either run has: each run's tokens, none when that run's setup is not measured,
-    /// and B's minus A's, counting not measured as 0. All `counted`.
+    /// A setup part either run has; the delta counts a part not measured as 0.
     public struct PartChange: Sendable, Hashable {
         public let part: SessionInsights.Part
         public let a: SessionInsights.Tokens?
@@ -48,29 +45,24 @@ public struct SessionComparison: Sendable, Hashable {
 
     /// What the banner says, as data a view can word in any language.
     public struct Banner: Sendable, Hashable {
+        /// The banner's sentence.
         public enum Statement: Sendable, Hashable {
-            /// The steady change, after which run B ends at `b` instead of `a`.
             case steadyChange(SteadyChange, a: SessionInsights.Tokens, b: SessionInsights.Tokens)
-            /// Both runs use `context` tokens after `requests` requests.
             case same(SessionInsights.Tokens, after: Int)
-            /// Run B uses `b` tokens after `requests` requests, run A `a`.
             case different(a: SessionInsights.Tokens, b: SessionInsights.Tokens, after: Int)
         }
 
+        /// What the banner adds about the runs' levels.
         public enum Clause: Sendable, Hashable {
-            /// Run A overflowed and run B did not.
             case doesNotRunOut
-            /// Run B overflowed and run A did not.
             case runsOutWhereADidNot
-            /// Run B's level is lower than run A's: below `warning`, or below `critical` when A's was critical or exceeded.
             case staysBelow(ContextBudget.Level)
-            /// Run B's level is higher than run A's: `critical` when B's is critical or exceeded, else `warning`.
             case crosses(ContextBudget.Level)
         }
 
         public let statement: Statement
         public let clause: Clause?
-        /// The changed setup part with the largest delta, the first in order on a tie; none when no part changed.
+        /// The largest delta, the first on a tie; `nil` when no part changed.
         public let partChange: PartChange?
     }
 
@@ -141,7 +133,6 @@ public struct SessionComparison: Sendable, Hashable {
 }
 
 extension SessionComparison {
-    /// The insights' rows of the requests with a total, in the session's request order.
     private static func measuredRows(of session: Session) -> [SessionInsights.Row] {
         SessionInsights(session: session).rows.filter { $0.total != nil }
     }
@@ -161,7 +152,6 @@ extension SessionComparison {
         }
     }
 
-    /// The run of equal deltas that ends at the last one, when the last is known and not 0, and the run is at least two long.
     private static func steadyChange(in deltas: [SessionInsights.Tokens?]) -> SteadyChange? {
         guard let last = deltas.last ?? nil, last.count != 0 else { return nil }
         let run = deltas.reversed().prefix { $0?.count == last.count }.compactMap { $0 }
@@ -172,8 +162,7 @@ extension SessionComparison {
 }
 
 extension SessionComparison.Side {
-    /// `measured` are the run's measured rows, of which the first `compared` are compared; with none compared,
-    /// the side describes the whole run.
+    /// With none compared, the side describes the whole run.
     init(session: Session, measured: [SessionInsights.Row], compared: Int, budget: ContextBudget) {
         let described = compared > 0 ? measured.prefix(compared) : measured[...]
         if compared > 0 {

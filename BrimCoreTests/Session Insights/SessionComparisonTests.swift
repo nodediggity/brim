@@ -413,10 +413,10 @@ final class SessionComparisonTests: XCTestCase {
 
     private let english = Locale(identifier: "en_US")
 
-    /// The trip planner without the output format from request 2 on: 341 fewer input tokens each.
     /// Inputs that differ from the trip planner's by varying amounts, so no delta repeats to the end.
     private let varying = [exact(1121, 156), exact(1300, 171), exact(1610, 188), exact(1800, 214), exact(2400, 142)]
 
+    /// The trip planner without the output format from request 2 on: 341 fewer input tokens each.
     private let runB = [exact(1121, 156), exact(1014, 171), exact(1269, 188), exact(1531, 214), exact(2135, 142)]
 
     private func makeSUT(a: [Event.TokenUsage?], b: [Event.TokenUsage?]) -> SessionComparison {

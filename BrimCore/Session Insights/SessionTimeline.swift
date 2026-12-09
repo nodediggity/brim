@@ -2,23 +2,21 @@
 public struct SessionTimeline: Sendable, Hashable {
     /// The context after one completed, measured request, bottom to top.
     public struct Bar: Sendable, Hashable {
-        /// The request's number, so numbers skip the requests without a bar.
+        /// Numbers skip the requests without a bar.
         public let number: Int
         public let shares: [SessionInsights.Share]
-        /// The request's total, which the shares sum to.
+        /// The shares sum to it.
         public let total: Int
     }
 
     /// One completed request in the conversation list. A failed one has no counts.
     public struct Turn: Sendable, Hashable {
         public let number: Int
-        /// What the request added: the prompt and the framework's per-turn overhead. For the setup row, its input less
-        /// the setup parts known so far. Negative when the host trimmed the history.
+        /// Negative when the host trimmed the history.
         public let prompt: Int?
         public let response: Int?
         /// The setup row while the session's setup is unmeasured, so its prompt may still hold setup.
         public let includesSetup: Bool
-        /// Noticeably longer than the session's other prompts.
         public fileprivate(set) var isLongPrompt = false
         public let exactness: Event.Exactness?
     }
@@ -28,14 +26,12 @@ public struct SessionTimeline: Sendable, Hashable {
         public let number: Int
         /// At most the context size.
         public let total: Int
-        /// Over the context size: this request would fail.
         public let overflows: Bool
     }
 
     public let bars: [Bar]
-    /// An estimate: the next requests from the last bar until the context would overflow, at most `maxProjections`.
+    /// An estimate, at most `maxProjections`.
     public let projections: [Projection]
-    /// The average turn growth, rounded, that the projection adds per request.
     public let projectionStep: Int?
     /// The first projected request at or past the warning or critical threshold, when the last bar is below it.
     public let crossesWarningAt: Int?
@@ -85,7 +81,7 @@ public struct SessionTimeline: Sendable, Hashable {
 }
 
 extension SessionTimeline {
-    /// From the last bar, a step at a time, until a total passes the size; a total that would pass the largest `Int` passes it.
+    /// A total that would pass the largest `Int` passes the size.
     private static func projections(from last: Bar, step: Int, size: Int) -> [Projection] {
         var projections: [Projection] = []
         var total = last.total
@@ -101,8 +97,6 @@ extension SessionTimeline {
 }
 
 extension SessionTimeline {
-    /// The session's measured setup parts, each capped by the room the request's response leaves; then the earlier turns,
-    /// which hold this prompt and any unmeasured setup; then the response.
     private static func shares(of session: Session, usage: Event.TokenUsage, total: Int) -> [SessionInsights.Share] {
         let latestResponse = min(usage.output ?? 0, total)
         let room = total - latestResponse
@@ -114,9 +108,6 @@ extension SessionTimeline {
 }
 
 extension SessionTimeline {
-    /// A prompt is long at twice the median of the comparable prompts, and at least 50 tokens. The median is the upper middle,
-    /// and needs three prompts. A prompt holding unmeasured setup is not comparable, nor one that is not positive,
-    /// as after the host trims the history.
     private static func markingLongPrompts(in turns: [Turn]) -> [Turn] {
         func comparablePrompt(of turn: Turn) -> Int? {
             turn.includesSetup ? nil : turn.prompt.flatMap { $0 > 0 ? $0 : nil }

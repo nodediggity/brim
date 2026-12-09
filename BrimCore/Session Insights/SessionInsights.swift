@@ -2,16 +2,15 @@
 public struct SessionInsights: Sendable, Hashable {
     /// One request of the session and how it grew the context.
     public struct Row: Sendable, Hashable {
-        /// From 1, in the session's request order.
+        /// From 1, in request order.
         public let number: Int
         public let request: Session.Request
-        /// The request's effective total, as exact as its usage; none for a request that is not measured.
+        /// As exact as its usage; `nil` when not measured.
         public let total: Tokens?
-        /// The first request with a total: its growth is the session's setup (instructions, tools, first turn), not a turn.
+        /// The first request with a total: its growth is the setup, not a turn.
         public let isSetup: Bool
-        /// The request's total minus the previous measured request's; the whole total for the setup row. Can be negative.
+        /// The whole total for the setup row; can be negative.
         public let growth: Int?
-        /// What the request added before generating: its input minus the previous measured request's total.
         public let addedInput: Int?
     }
 
@@ -31,6 +30,7 @@ public struct SessionInsights: Sendable, Hashable {
         case instructions, toolDefinitions, outputFormat, earlierTurns, latestResponse, free
     }
 
+    /// A part's tokens in the context bar.
     public struct Share: Sendable, Hashable {
         public let part: Part
         public let tokens: Tokens
@@ -44,17 +44,14 @@ public struct SessionInsights: Sendable, Hashable {
     public let rows: [Row]
     /// The turn that grew the context most, the earliest on a tie, once there are two turns to compare.
     public let largestGrowth: Row?
-    /// The turns' mean growth.
     public let averageTurnGrowth: Double?
-    /// The room left in the context, as exact as the context measurement; 0 once it is full or the session has overflowed.
+    /// As exact as the context measurement; 0 once full or overflowed.
     public let tokensLeft: Tokens?
-    /// An estimate: how many more requests fit at the average growth. None once the session has overflowed,
-    /// or when there are too many for an `Int`.
+    /// `nil` once overflowed, or when too many for an `Int`.
     public let turnsLeft: Int?
-    /// The context bar's parts in order, summing to the context size; empty while the context or its size is unknown.
+    /// Summing to the context size; empty while the context or its size is unknown.
     public let shares: [Share]
-    /// The number of the request that ran out of context: the last one that started by the overflow,
-    /// since the overflow does not say which.
+    /// The last request that started by the overflow, since the overflow doesn't say which.
     public let overflowRequest: Int?
 
     public init(session: Session) {
@@ -85,15 +82,12 @@ public struct SessionInsights: Sendable, Hashable {
 extension SessionInsights {
     private typealias UsedContext = (measurement: Session.ContextMeasurement, size: Int, tokens: Int)
 
-    /// The context's newest measurement, its size, and the tokens used: all of them once the session has overflowed,
-    /// whatever it last measured.
+    /// All of the context once the session has overflowed, whatever it last measured.
     private static func usedContext(of session: Session) -> UsedContext? {
         guard let measurement = session.contextMeasurement, let size = session.contextSize else { return nil }
         return (measurement, size, session.hasOverflowed ? size : min(measurement.tokens, size))
     }
 
-    /// The measured setup parts first, each capped by what is left of the context used; then the rest of the context used,
-    /// with the latest response apart when the context is the total of the request that completed last; then the free space.
     private static func shares(of session: Session, used: UsedContext) -> [Share] {
         let measurement = used.measurement
         var shares = setupShares(of: session, within: used.tokens)
@@ -108,20 +102,17 @@ extension SessionInsights {
         return shares
     }
 
-    /// The mean growth of the turns among `rows`, the rows with a growth that are not the setup row.
     static func averageTurnGrowth(of rows: some Collection<Row>) -> Double? {
         let growths = rows.filter(\.isTurn).compactMap(\.growth)
         return growths.isEmpty ? nil : Double(growths.reduce(0, +)) / Double(growths.count)
     }
 
-    /// An estimate of how many more requests fit in `room` at `averageGrowth`: none without a positive average,
-    /// or when there are too many for an `Int`, as the counts come from an untrusted producer.
+    /// The counts come from an untrusted producer, so the estimate may not fit in an `Int`.
     static func turnsLeft(in room: Int, averageGrowth: Double?) -> Int? {
         guard let averageGrowth, averageGrowth > 0 else { return nil }
         return Int(exactly: (Double(room) / averageGrowth).rounded(.down))
     }
 
-    /// The session's setup parts in order, with its tokens for each, none when not measured.
     static func setupParts(of session: Session) -> [(part: Part, tokens: Int?)] {
         [
             (.instructions, session.instructionsTokens),
@@ -130,8 +121,7 @@ extension SessionInsights {
         ]
     }
 
-    /// The session's measured setup parts in order, each capped by what the parts before it leave of `limit`,
-    /// skipping any that comes to 0. Their sum is at most `limit`, however large the parts.
+    /// Their sum is at most `limit`, however large the parts.
     static func setupShares(of session: Session, within limit: Int) -> [Share] {
         var left = limit
         return setupParts(of: session).compactMap { part, value in
@@ -142,7 +132,6 @@ extension SessionInsights {
         }
     }
 
-    /// The usage of the measured request that completed last, whose total a request's measurement of the context would be.
     private static func lastCompletedUsage(in session: Session) -> Event.TokenUsage? {
         session.requests
             .filter { $0.isCompleted && $0.usage?.effectiveTotal != nil }
@@ -152,7 +141,6 @@ extension SessionInsights {
 }
 
 extension SessionInsights.Row {
-    /// `previousTotal` is the effective total of the last measured request before this one, if any.
     init(number: Int, request: Session.Request, total: SessionInsights.Tokens?, previousTotal: Int?) {
         self.number = number
         self.request = request
@@ -172,12 +160,11 @@ extension SessionInsights.Row {
 }
 
 extension SessionInsights.Row {
-    /// A measured request after the setup row.
     var isTurn: Bool { !isSetup && growth != nil }
 }
 
 extension SessionInsights.Tokens {
-    /// This count minus `other`'s, as exact as the less exact of the two.
+    /// As exact as the less exact of the two.
     func subtracting(_ other: SessionInsights.Tokens) -> SessionInsights.Tokens {
         SessionInsights.Tokens(count: count - other.count, exactness: min(exactness, other.exactness))
     }
