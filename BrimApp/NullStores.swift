@@ -1,4 +1,5 @@
 import BrimCore
+import Foundation
 
 /// Without a store, Brim runs on and keeps nothing.
 final class NullEventArchive: EventArchive {
@@ -45,4 +46,12 @@ final class NullInspectorViewStore: InspectorViewStore {
 
     func load() -> InspectorView { .tokens }
     func save(_ view: InspectorView) {}
+}
+
+/// Without a save panel, every export is cancelled.
+@MainActor
+final class NullExportView: ExportView {
+    func chooseDestination(_ panel: ExportPanelViewModel) async -> URL? { nil }
+    func showFailure(_ alert: ExportAlertViewModel) {}
+    func reveal(_ urls: [URL]) {}
 }

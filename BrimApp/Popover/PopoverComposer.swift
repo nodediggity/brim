@@ -42,6 +42,14 @@ enum PopoverComposer {
         }
         popover.menuRows.onCompare = { [weak tracking] in tracking?.openCompare() }
         popover.inspectorBar.onCompare = { [weak tracking] in tracking?.compareInspected() }
+        popover.menuRows.onExport = { [weak tracking] in
+            guard let tracking else { return }
+            ExportComposer.export(tracking.prepareExport, tracking: tracking, dependencies: dependencies)
+        }
+        popover.inspectorBar.onExport = { [weak tracking] in
+            guard let tracking else { return }
+            ExportComposer.export(tracking.prepareInspectedExport, tracking: tracking, dependencies: dependencies)
+        }
         let compare = tracking.compare
         popover.compareBar.onBack = { [weak compare] in compare?.closePane() }
         popover.compareBar.onOpenInWindow = { [weak tracking] in

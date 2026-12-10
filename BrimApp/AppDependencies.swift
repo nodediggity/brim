@@ -1,5 +1,5 @@
 import BrimCore
-import Foundation
+import AppKit
 
 /// What Brim keeps its history in and listens to. By default, nothing.
 nonisolated struct AppDependencies {
@@ -20,6 +20,8 @@ nonisolated struct AppDependencies {
     var revealInFinder: @MainActor (URL) -> Void = { _ in }
     var openAppleIntelligenceSettings: @MainActor () -> Void = {}
     var openSimulator: @MainActor () -> Void = {}
+    /// The save panel, alert and Finder for an export, the panel a sheet on the window when there is one.
+    var exportView: @MainActor (NSWindow?) -> any ExportView = { _ in NullExportView() }
     var notifications: any NotificationDelivery = NullNotificationDelivery()
     var notificationDropped: @MainActor (AlertNotification, AlertNotifier.Drop) -> Void = { _, _ in }
     /// Hands on the session of each notification clicked.

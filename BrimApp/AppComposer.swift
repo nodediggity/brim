@@ -30,6 +30,7 @@ enum AppComposer {
             revealInFinder: { NSWorkspace.shared.activateFileViewerSelecting([$0]) },
             openAppleIntelligenceSettings: { openAppleIntelligenceSettings() },
             openSimulator: { openSimulatorApp() },
+            exportView: { SavePanelExportView(window: $0) },
             notifications: notifications,
             notificationDropped: { notification, drop in
                 notificationLogger.notice("Notification \(notification.identifier, privacy: .public) not shown: \(String(describing: drop), privacy: .public)")
