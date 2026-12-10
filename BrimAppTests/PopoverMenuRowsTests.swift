@@ -12,11 +12,11 @@ struct PopoverMenuRowsTests {
         sut.onQuit = { pressed.append("quit") }
         sut.display(menu())
 
-        sut.rows[2].press()
-        sut.rows[4].press()
+        sut.rows[3].press()
+        sut.rows[5].press()
 
         #expect(pressed == ["settings", "quit"])
-        #expect(sut.rows.map { $0.accessibilityLabel() } == ["Open Inspector", "Compare Runs…", "Settings…", "Debug", "Quit Brim"])
+        #expect(sut.rows.map { $0.accessibilityLabel() } == ["Open Inspector", "Compare Runs…", "Export Session…", "Settings…", "Debug", "Quit Brim"])
     }
 
     @Test("Open Inspector, pressed or by ⌘I, opens the inspector") func openInspector() {
@@ -70,6 +70,32 @@ struct PopoverMenuRowsTests {
 
         #expect(opened == 0)
         #expect(sut.rows[1].isAccessibilityEnabled() == false)
+    }
+
+    @Test("Export Session…, pressed or by ⌘E, exports") func export() {
+        let sut = PopoverMenuRows()
+        var exported = 0
+        sut.onExport = { exported += 1 }
+        sut.display(menu())
+
+        sut.rows[2].press()
+        #expect(sut.performKeyEquivalent(with: command("e")))
+
+        #expect(exported == 2)
+        #expect(sut.rows[2].toolTip == "Save this session's events and a readable summary.")
+    }
+
+    @Test("Without a session, Export Session… is dimmed and does nothing") func exportDisabled() {
+        let sut = PopoverMenuRows()
+        var exported = 0
+        sut.onExport = { exported += 1 }
+        sut.display(menu(canOpenInspector: false))
+
+        sut.rows[2].press()
+        _ = sut.performKeyEquivalent(with: command("e"))
+
+        #expect(exported == 0)
+        #expect(sut.rows[2].isAccessibilityEnabled() == false)
     }
 
     @Test("⌘I does nothing while the rows are hidden, as when the popover has grown") func commandIWhileHidden() {

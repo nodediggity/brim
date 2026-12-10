@@ -8,6 +8,8 @@ final class PopoverMenuPresenterTests: XCTestCase {
         XCTAssertEqual(sut.openInspectorTitle, "Open Inspector")
         XCTAssertEqual(sut.compareTitle, "Compare Runs…")
         XCTAssertEqual(sut.compareToolTip, "Compare two runs, e.g. before and after a prompt change.")
+        XCTAssertEqual(sut.exportTitle, "Export Session…")
+        XCTAssertEqual(sut.exportToolTip, "Save this session's events and a readable summary.")
         XCTAssertEqual(sut.settingsTitle, "Settings…")
         XCTAssertEqual(sut.debugTitle, "Debug")
         XCTAssertEqual(sut.quitTitle, "Quit Brim")
@@ -16,6 +18,11 @@ final class PopoverMenuPresenterTests: XCTestCase {
     func test_map_offersTheInspectorOnlyWithASessionToInspect() {
         XCTAssertTrue(map(canOpenInspector: true).canOpenInspector)
         XCTAssertFalse(map(canOpenInspector: false).canOpenInspector)
+    }
+
+    func test_map_offersExportWithTheInspectorsSession() {
+        XCTAssertTrue(map(canOpenInspector: true).canExport)
+        XCTAssertFalse(map(canOpenInspector: false).canExport)
     }
 
     func test_map_offersCompareOnlyWithTwoRunsToCompare() {

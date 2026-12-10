@@ -1,7 +1,7 @@
 import Foundation
 
-/// Words the popover's menu rows from whether there is a session to inspect, whether two runs can be compared, and the
-/// latency of live events.
+/// Words the popover's menu rows from whether there is a session to inspect (and so to export), whether two runs can be
+/// compared, and the latency of live events.
 public enum PopoverMenuPresenter {
     public static func map(latency: LatencyStatistics, canOpenInspector: Bool, canCompare: Bool, locale: Locale) -> PopoverMenuViewModel {
         PopoverMenuViewModel(
@@ -10,6 +10,9 @@ public enum PopoverMenuPresenter {
             compareTitle: popoverLocalized("Compare Runs…", locale: locale),
             compareToolTip: popoverLocalized("Compare two runs, e.g. before and after a prompt change.", locale: locale),
             canCompare: canCompare,
+            exportTitle: popoverLocalized("Export Session…", locale: locale),
+            exportToolTip: popoverLocalized("Save this session's events and a readable summary.", locale: locale),
+            canExport: canOpenInspector,
             settingsTitle: popoverLocalized("Settings…", locale: locale),
             debugTitle: popoverLocalized("Debug", locale: locale),
             latency: latencyLine(latency, locale: locale),
