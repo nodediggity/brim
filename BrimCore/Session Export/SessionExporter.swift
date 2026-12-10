@@ -37,12 +37,14 @@ public struct SessionExporter: Sendable {
             summary: try SessionSummary.encoded(session, foldedKeys: foldedKeys, title: title, device: device, budget: budget, exportedAt: exportedAt))
     }
 
-    /// The events go to `url` and the summary beside them; a failure stops the export, leaving what was written.
-    /// Returns the URLs written.
-    public func write(_ export: SessionExport, to url: URL) throws -> [URL] {
-        let summaryURL = ExportFileNames.summaryURL(besides: url)
-        try writer.write(export.events, to: url)
+    /// Makes the folder, then writes the events and the summary in it; a failure stops the export, leaving what was written.
+    /// Returns the files written.
+    public func write(_ export: SessionExport, to folder: URL) throws -> [URL] {
+        let eventsURL = ExportFileNames.eventsURL(in: folder)
+        let summaryURL = ExportFileNames.summaryURL(in: folder)
+        try writer.createFolder(at: folder)
+        try writer.write(export.events, to: eventsURL)
         try writer.write(export.summary, to: summaryURL)
-        return [url, summaryURL]
+        return [eventsURL, summaryURL]
     }
 }

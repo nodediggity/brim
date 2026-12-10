@@ -26,7 +26,7 @@ final class TrackingExportTests: XCTestCase {
         let prepared = try XCTUnwrap(result)
 
         XCTAssertEqual(store.messages, [.retrieve(since: nowMs - 60_000)])
-        XCTAssertEqual(prepared.panel.suggestedName, "Notes - Trip planner chat.ndjson")
+        XCTAssertEqual(prepared.panel.suggestedName, "Notes - Trip planner chat")
         XCTAssertEqual(prepared.export.events, try EventEncoder.encode([first]))
     }
 
@@ -103,16 +103,17 @@ final class TrackingExportTests: XCTestCase {
         }
     }
 
-    func test_writeExport_writesTheEventsAndTheSummaryBesideThem() throws {
+    func test_writeExport_writesTheEventsAndTheSummaryInTheFolder() throws {
         let (sut, _) = makeSUT()
-        let url = try makeTemporaryDirectory().appendingPathComponent("Run.ndjson")
+        let folder = try makeTemporaryDirectory().appendingPathComponent("Run")
         let prepared = PreparedExport(
             panel: ExportPanelViewModel(title: "", message: "", suggestedName: ""),
             export: SessionExport(events: Data("events".utf8), summary: Data("summary".utf8)))
 
-        let written = try sut.writeExport(prepared, to: url)
+        let written = try sut.writeExport(prepared, to: folder)
 
-        let summaryURL = url.deletingLastPathComponent().appendingPathComponent("Run.summary.json")
+        let url = folder.appendingPathComponent("Run.ndjson")
+        let summaryURL = folder.appendingPathComponent("Run.summary.json")
         XCTAssertEqual(written, [url, summaryURL])
         XCTAssertEqual(try Data(contentsOf: url), Data("events".utf8))
         XCTAssertEqual(try Data(contentsOf: summaryURL), Data("summary".utf8))

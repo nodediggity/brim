@@ -34,20 +34,20 @@ final class ExportFlowTests: XCTestCase {
 
     func test_run_writesWhereChosenAndRevealsTheFiles() async {
         let view = ExportViewSpy()
-        view.destination = URL(fileURLWithPath: "/tmp/Run.ndjson")
+        view.destination = URL(fileURLWithPath: "/tmp/Run")
         var written: [(PreparedExport, URL)] = []
-        let files = [URL(fileURLWithPath: "/tmp/Run.ndjson"), URL(fileURLWithPath: "/tmp/Run.summary.json")]
+        let files = [URL(fileURLWithPath: "/tmp/Run/Run.ndjson"), URL(fileURLWithPath: "/tmp/Run/Run.summary.json")]
 
         await ExportFlow.run(prepare: { prepared }, write: { written.append(($0, $1)); return files }, view: view, locale: english)
 
         XCTAssertEqual(written.map(\.0), [prepared])
-        XCTAssertEqual(written.map(\.1), [URL(fileURLWithPath: "/tmp/Run.ndjson")])
+        XCTAssertEqual(written.map(\.1), [URL(fileURLWithPath: "/tmp/Run")])
         XCTAssertEqual(view.messages, [.chooseDestination(prepared.panel), .reveal(files)])
     }
 
     func test_run_showsAWriteFailure() async {
         let view = ExportViewSpy()
-        view.destination = URL(fileURLWithPath: "/tmp/Run.ndjson")
+        view.destination = URL(fileURLWithPath: "/tmp/Run")
         let error = NSError(domain: "test", code: 1, userInfo: [NSLocalizedDescriptionKey: "The disk is full."])
 
         await ExportFlow.run(prepare: { prepared }, write: { _, _ in throw error }, view: view, locale: english)
@@ -59,7 +59,7 @@ final class ExportFlowTests: XCTestCase {
 
     private let english = Locale(identifier: "en_GB")
     private let prepared = PreparedExport(
-        panel: ExportPanelViewModel(title: "Export Session", message: "Saves…", suggestedName: "Notes - Run.ndjson"),
+        panel: ExportPanelViewModel(title: "Export Session", message: "Saves…", suggestedName: "Notes - Run"),
         export: SessionExport(events: Data("events".utf8), summary: Data("summary".utf8)))
 
     private final class ExportViewSpy: ExportView {

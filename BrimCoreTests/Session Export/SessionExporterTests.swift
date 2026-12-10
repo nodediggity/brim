@@ -46,31 +46,37 @@ final class SessionExporterTests: XCTestCase {
         await assertThrowsAnyError { _ = try await prepare(sut) }
     }
 
-    func test_write_writesTheEventsThenTheSummaryBesideThem() throws {
+    func test_write_makesTheFolderThenWritesTheEventsThenTheSummaryInIt() throws {
         let (sut, _, writer) = makeSUT()
-        let url = URL(fileURLWithPath: "/tmp/Run.ndjson")
-        let summaryURL = URL(fileURLWithPath: "/tmp/Run.summary.json")
 
-        let written = try sut.write(anyExport, to: url)
+        let written = try sut.write(anyExport, to: folder)
 
-        XCTAssertEqual(written, [url, summaryURL])
-        XCTAssertEqual(writer.writes, [.init(data: anyExport.events, url: url), .init(data: anyExport.summary, url: summaryURL)])
+        XCTAssertEqual(written, [eventsURL, summaryURL])
+        XCTAssertEqual(writer.actions, [.createFolder(folder), .write(anyExport.events, eventsURL), .write(anyExport.summary, summaryURL)])
+    }
+
+    func test_write_writesNothingWhenTheFolderCantBeMade() {
+        let (sut, _, writer) = makeSUT()
+        writer.failures = [folder]
+
+        XCTAssertThrowsError(try sut.write(anyExport, to: folder))
+        XCTAssertEqual(writer.actions, [.createFolder(folder)])
     }
 
     func test_write_stopsWhenTheEventsFailToWrite() {
         let (sut, _, writer) = makeSUT()
-        writer.failures = [URL(fileURLWithPath: "/tmp/Run.ndjson")]
+        writer.failures = [eventsURL]
 
-        XCTAssertThrowsError(try sut.write(anyExport, to: URL(fileURLWithPath: "/tmp/Run.ndjson")))
-        XCTAssertEqual(writer.writes.count, 1)
+        XCTAssertThrowsError(try sut.write(anyExport, to: folder))
+        XCTAssertEqual(writer.actions, [.createFolder(folder), .write(anyExport.events, eventsURL)])
     }
 
     func test_write_deliversTheSummarysFailureAfterWritingTheEvents() {
         let (sut, _, writer) = makeSUT()
-        writer.failures = [URL(fileURLWithPath: "/tmp/Run.summary.json")]
+        writer.failures = [summaryURL]
 
-        XCTAssertThrowsError(try sut.write(anyExport, to: URL(fileURLWithPath: "/tmp/Run.ndjson")))
-        XCTAssertEqual(writer.writes.map(\.url.lastPathComponent), ["Run.ndjson", "Run.summary.json"])
+        XCTAssertThrowsError(try sut.write(anyExport, to: folder))
+        XCTAssertEqual(writer.actions, [.createFolder(folder), .write(anyExport.events, eventsURL), .write(anyExport.summary, summaryURL)])
     }
 
     // MARK: - Helpers
@@ -81,6 +87,9 @@ final class SessionExporterTests: XCTestCase {
         key: Session.Key(udid: "SIM-A", pid: 4242, session: "s1"), isImplicit: false, startedAt: 1_800_000_000_000, lastActivity: 1_800_000_000_000)
     private var ownEvent: Event { makeEvent(makeSessionStarted("s1"), origin: origin, timestamp: session.startedAt) }
     private let anyExport = SessionExport(events: Data("events".utf8), summary: Data("summary".utf8))
+    private let folder = URL(fileURLWithPath: "/tmp/Run")
+    private let eventsURL = URL(fileURLWithPath: "/tmp/Run/Run.ndjson")
+    private let summaryURL = URL(fileURLWithPath: "/tmp/Run/Run.summary.json")
 
     private func makeSUT(file: StaticString = #filePath, line: UInt = #line) -> (sut: SessionExporter, store: EventStoreSpy, writer: FileWriterSpy) {
         let (history, store) = makeEventHistory(file: file, line: line)
@@ -95,22 +104,30 @@ final class SessionExporterTests: XCTestCase {
     }
 
     private final class FileWriterSpy: ExportFileWriter {
-        struct Write: Equatable {
-            var data: Data
-            var url: URL
+        enum Action: Equatable {
+            case createFolder(URL)
+            case write(Data, URL)
         }
 
-        private let state = Mutex<(writes: [Write], failures: Set<URL>)>(([], []))
+        private let state = Mutex<(actions: [Action], failures: Set<URL>)>(([], []))
 
-        var writes: [Write] { state.withLock { $0.writes } }
+        var actions: [Action] { state.withLock { $0.actions } }
 
         var failures: Set<URL> {
             get { state.withLock { $0.failures } }
             set { state.withLock { $0.failures = newValue } }
         }
 
+        func createFolder(at url: URL) throws {
+            try record(.createFolder(url), at: url)
+        }
+
         func write(_ data: Data, to url: URL) throws {
-            let fails = state.withLock { $0.writes.append(Write(data: data, url: url)); return $0.failures.contains(url) }
+            try record(.write(data, url), at: url)
+        }
+
+        private func record(_ action: Action, at url: URL) throws {
+            let fails = state.withLock { $0.actions.append(action); return $0.failures.contains(url) }
             if fails { throw anyError() }
         }
     }

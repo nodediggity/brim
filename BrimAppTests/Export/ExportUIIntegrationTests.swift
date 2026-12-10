@@ -21,17 +21,16 @@ struct ExportUIIntegrationTests {
         #expect(view.panels.isEmpty)
     }
 
-    @Test("Export Session… saves where chosen and shows the two files")
+    @Test("Export Session… saves a folder where chosen and shows the two files in it")
     func savesAndReveals() async throws {
         let started = makeSessionStarted("s1")
         let view = ExportViewSpy()
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("brim-\(UUID().uuidString).ndjson")
-        view.destination = url
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("brim-\(UUID().uuidString)")
+        view.destination = folder
         let (sut, popover, cleanup) = makeSUT(view: view, stored: [started])
         defer {
             cleanup()
-            try? FileManager.default.removeItem(at: url)
-            try? FileManager.default.removeItem(at: ExportFileNames.summaryURL(besides: url))
+            try? FileManager.default.removeItem(at: folder)
         }
         try #require(sut.tracking).apply(started)
         try open(sut)
@@ -41,8 +40,9 @@ struct ExportUIIntegrationTests {
         #expect(await eventually { !view.revealed.isEmpty })
         #expect(view.panels.map(\.suggestedName).first?.hasPrefix("Notes - Session 1 · ") == true)
         #expect(view.windows == [nil])
-        #expect(view.revealed == [[url, ExportFileNames.summaryURL(besides: url)]])
-        #expect(try Data(contentsOf: url) == EventEncoder.encode([started]))
+        let files = [ExportFileNames.eventsURL(in: folder), ExportFileNames.summaryURL(in: folder)]
+        #expect(view.revealed == [files])
+        #expect(try Data(contentsOf: files[0]) == EventEncoder.encode([started]))
     }
 
     @Test("The inspector bar's Export saves the inspected session, the panel on its own")

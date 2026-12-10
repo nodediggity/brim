@@ -1,6 +1,5 @@
 import BrimCore
 import Cocoa
-import UniformTypeIdentifiers
 
 /// The save panel and the failure alert, as sheets on a window or on their own, and Finder to show the files.
 @MainActor
@@ -39,7 +38,6 @@ final class SavePanelExportView: ExportView {
         panel.title = viewModel.title
         panel.message = viewModel.message
         panel.nameFieldStringValue = viewModel.suggestedName
-        panel.allowedContentTypes = [UTType(filenameExtension: "ndjson") ?? .data]
         panel.canCreateDirectories = true
         return panel
     }

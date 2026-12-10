@@ -148,9 +148,9 @@ public final class Tracking {
         try await prepareExport(of: inspector.session, locale: locale)
     }
 
-    /// The URLs written.
-    public func writeExport(_ prepared: PreparedExport, to url: URL) throws -> [URL] {
-        try exporter.write(prepared.export, to: url)
+    /// The files written.
+    public func writeExport(_ prepared: PreparedExport, to folder: URL) throws -> [URL] {
+        try exporter.write(prepared.export, to: folder)
     }
 
     private func prepareExport(of session: Session?, locale: Locale) async throws -> PreparedExport? {

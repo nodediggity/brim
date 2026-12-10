@@ -34,13 +34,13 @@
         }
       }
     },
-    "Saves the session's events (.ndjson) and a readable summary (.summary.json) next to it.": {
+    "Saves a folder with the session's events (.ndjson) and a readable summary (.summary.json).": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Saves the session's events (.ndjson) and a readable summary (.summary.json) next to it."
+            "value": "Saves a folder with the session's events (.ndjson) and a readable summary (.summary.json)."
           }
         }
       }
