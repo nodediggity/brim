@@ -40,3 +40,9 @@ func placeUnderTheMenuBar(_ statusItem: NSStatusItem) {
 final class MenuBarGlyphViewDummy: MenuBarGlyphView {
     func display(_ glyph: MenuBarGlyph) {}
 }
+
+extension NSMenuItem {
+    func performAction() {
+        _ = NSApp.sendAction(action!, to: target, from: self)
+    }
+}

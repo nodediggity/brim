@@ -52,9 +52,9 @@ private extension InspectorContentViewModel.Chart {
     }
 }
 
-/// The inspector's content, scrolling in the grown popover's pane or the window.
-final class InspectorScrollView: NSScrollView {
-    init(_ content: InspectorContentStack) {
+/// A pane's content, scrolling in the grown popover or a window.
+final class PaneScrollView: NSScrollView {
+    init(_ content: NSView) {
         super.init(frame: .zero)
         let document = FlippedView()
         document.translatesAutoresizingMaskIntoConstraints = false

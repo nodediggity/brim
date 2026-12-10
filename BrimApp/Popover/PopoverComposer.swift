@@ -6,7 +6,8 @@ import Cocoa
 @MainActor
 enum PopoverComposer {
     static func panel(
-        tracking: Tracking, dependencies: AppDependencies, showSettings: @escaping () -> Void = {}, showInspectorWindow: @escaping () -> Void = {}
+        tracking: Tracking, dependencies: AppDependencies, showSettings: @escaping () -> Void = {}, showInspectorWindow: @escaping () -> Void = {},
+        showCompareWindow: @escaping () -> Void = {}
     ) -> MenuBarPanelController {
         let popover = PopoverViewController()
         _ = popover.view
@@ -39,6 +40,17 @@ enum PopoverComposer {
             inspector?.moveToWindow()
             showInspectorWindow()
         }
+        popover.menuRows.onCompare = { [weak tracking] in tracking?.openCompare() }
+        popover.inspectorBar.onCompare = { [weak tracking] in tracking?.compareInspected() }
+        let compare = tracking.compare
+        popover.compareBar.onBack = { [weak compare] in compare?.closePane() }
+        popover.compareBar.onOpenInWindow = { [weak tracking] in
+            tracking?.moveCompareToWindow()
+            showCompareWindow()
+        }
+        popover.compareContent.pickers.onPickA = { [weak compare] in compare?.setA($0) }
+        popover.compareContent.pickers.onPickB = { [weak compare] in compare?.setB($0) }
+        popover.compareContent.pickers.onSwap = { [weak compare] in compare?.swap() }
         popover.content.emptyStateActions = EmptyStateActions(openSettings: dependencies.openAppleIntelligenceSettings, openSimulator: dependencies.openSimulator)
         popover.menuRows.onShowSettings = showSettings
         popover.menuRows.onQuit = { NSApp.terminate(nil) }

@@ -105,9 +105,3 @@ final class CompareViewsTests: XCTestCase {
         view.subviews.flatMap { [$0.toolTip].compactMap { $0 } + toolTips(in: $0) }
     }
 }
-
-private extension NSMenuItem {
-    func performAction() {
-        _ = NSApp.sendAction(action!, to: target, from: self)
-    }
-}

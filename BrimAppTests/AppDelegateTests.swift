@@ -93,7 +93,7 @@ struct AppDelegateTests {
         defer { cleanup() }
         let popover = try #require(sut.panel?.content as? PopoverViewController)
 
-        popover.menuRows.rows[1].press()
+        popover.menuRows.rows[2].press()
 
         #expect(sut.settingsWindow?.window?.isVisible == true)
     }

@@ -10,7 +10,7 @@ final class InspectorWindowController: NSWindowController, NSWindowDelegate, Ins
     var onWillShow: () -> Void = {}
     /// Presents what changed while the window shows.
     var refresh: () -> Void = {}
-    private lazy var scrollView = InspectorScrollView(content)
+    private lazy var scrollView = PaneScrollView(content)
     private let fill = NSStackView()
     private let toolbarItems = InspectorToolbarItems()
 

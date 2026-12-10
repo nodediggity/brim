@@ -1,8 +1,8 @@
 import BrimCore
 import Cocoa
 
-/// The content scrolls beyond the height `ContentHeight` allows it. Grown, the popover shows a pane below its header
-/// instead of its content and menu.
+/// The content scrolls beyond the height `ContentHeight` allows it. Grown, the popover shows the inspector's or Compare's
+/// pane below its header instead of its content and menu.
 final class PopoverViewController: NSViewController {
     let header = PopoverHeaderBar()
     let banner = PausedBannerBar()
@@ -11,6 +11,8 @@ final class PopoverViewController: NSViewController {
     let scrollView = NSScrollView()
     let inspectorBar = InspectorBarView()
     let inspectorContent = InspectorContentStack()
+    let compareBar = CompareBarView()
+    let compareContent = CompareContentView()
     /// The visible height of the screen the popover opens on, which the grown pane fits within.
     var screenHeight: CGFloat? {
         didSet { paneHeight.constant = Self.paneHeight(screenHeight: screenHeight) }
@@ -24,6 +26,8 @@ final class PopoverViewController: NSViewController {
     private var height = ContentHeight()
     private lazy var heightConstraint = scrollView.heightAnchor.constraint(equalToConstant: height.value)
     private let pane = NSStackView()
+    private lazy var inspectorViews: [NSView] = [inspectorBar, PaneScrollView(inspectorContent)]
+    private lazy var compareViews: [NSView] = [compareBar, PaneScrollView(compareContent)]
     private lazy var paneHeight = pane.heightAnchor.constraint(equalToConstant: 0)
     private lazy var widthConstraint = view.widthAnchor.constraint(equalToConstant: Self.width)
     private var normalViews: [NSView] = []
@@ -71,7 +75,7 @@ final class PopoverViewController: NSViewController {
     }
 
     private func buildPane() {
-        let views = [Self.divider(), inspectorBar, Self.divider(), InspectorScrollView(inspectorContent)]
+        let views = [Self.divider(), inspectorBar, compareBar, Self.divider(), inspectorViews[1], compareViews[1]]
         pane.setViews(views, in: .top)
         pane.orientation = .vertical
         pane.spacing = 0
@@ -112,10 +116,18 @@ final class PopoverViewController: NSViewController {
 
 extension PopoverViewController: PopoverPaneView {
     func display(_ viewModel: PopoverPaneViewModel?) {
-        if case let .inspector(inspector) = viewModel {
-            inspectorBar.display(inspector.header, view: inspector.view)
+        switch viewModel {
+        case let .inspector(inspector):
+            inspectorBar.display(inspector.header, view: inspector.view, canCompare: inspector.canCompare)
             inspectorContent.display(inspector.content)
+        case let .compare(compare):
+            compareBar.display(compare.bar)
+            compareContent.display(compare.content)
+        case nil: break
         }
+        let isComparing = if case .compare = viewModel { true } else { false }
+        inspectorViews.forEach { $0.isHidden = isComparing }
+        compareViews.forEach { $0.isHidden = !isComparing }
         let isGrown = viewModel != nil
         normalViews.forEach { $0.isHidden = isGrown }
         pane.isHidden = !isGrown

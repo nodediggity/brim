@@ -19,7 +19,7 @@ public enum CompareContentPresenter {
     }
 
     /// Compare's bar, whose Back returns to the inspector when Compare was opened over it.
-    static func bar(overInspector: Bool, locale: Locale) -> CompareBarViewModel {
+    public static func bar(overInspector: Bool, locale: Locale) -> CompareBarViewModel {
         CompareBarViewModel(
             title: compareLocalized("Compare Runs", locale: locale),
             subtitle: compareLocalized("A is the baseline, B the change", locale: locale),
