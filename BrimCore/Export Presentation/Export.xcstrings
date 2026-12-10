@@ -1,0 +1,50 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Brim has no stored events for this session. History is kept for the retention period only.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brim has no stored events for this session. History is kept for the retention period only."
+          }
+        }
+      }
+    },
+    "Couldn't export the session": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't export the session"
+          }
+        }
+      }
+    },
+    "Export Session": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export Session"
+          }
+        }
+      }
+    },
+    "Saves the session's events (.ndjson) and a readable summary (.summary.json) next to it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saves the session's events (.ndjson) and a readable summary (.summary.json) next to it."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

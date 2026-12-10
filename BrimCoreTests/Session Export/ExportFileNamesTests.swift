@@ -6,6 +6,10 @@ final class ExportFileNamesTests: XCTestCase {
         XCTAssertEqual(ExportFileNames.suggestedName(app: "RecipeRemix", title: "Trip planner chat"), "RecipeRemix - Trip planner chat.ndjson")
     }
 
+    func test_suggestedName_isTheTitleAloneWithoutAnApp() {
+        XCTAssertEqual(ExportFileNames.suggestedName(app: nil, title: "Trip planner chat"), "Trip planner chat.ndjson")
+    }
+
     func test_suggestedName_replacesEachCharacterUnsafeInAFileName() {
         XCTAssertEqual(ExportFileNames.suggestedName(app: "RecipeRemix", title: "Session 2 · 10:40"), "RecipeRemix - Session 2 · 10-40.ndjson")
         XCTAssertEqual(ExportFileNames.suggestedName(app: "App", title: #"a/b\c?"d""#), "App - a-b-c--d-.ndjson")

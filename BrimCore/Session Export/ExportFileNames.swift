@@ -5,10 +5,10 @@ public enum ExportFileNames {
     /// The longest name suggested, in characters, before its extension.
     public static let maxLength = 120
 
-    /// `<app> - <title>.ndjson`, with the characters unsafe in a file name replaced by `-`.
-    public static func suggestedName(app: String, title: String) -> String {
+    /// `<app> - <title>.ndjson`, or `<title>.ndjson` without an app, with the characters unsafe in a file name replaced by `-`.
+    public static func suggestedName(app: String?, title: String) -> String {
         let unsafe = CharacterSet(charactersIn: #"/:\?%*|"<>"#).union(.newlines).union(.controlCharacters)
-        let safe = "\(app) - \(title)".unicodeScalars.map { unsafe.contains($0) ? "-" : String($0) }.joined()
+        let safe = (app.map { "\($0) - \(title)" } ?? title).unicodeScalars.map { unsafe.contains($0) ? "-" : String($0) }.joined()
         return String(safe.prefix(maxLength)).trimmingCharacters(in: .whitespaces) + ".ndjson"
     }
 
