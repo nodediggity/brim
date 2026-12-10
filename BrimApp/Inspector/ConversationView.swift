@@ -58,7 +58,7 @@ final class ConversationView: NSView {
         let value = NSTextField.label(row.value, .callout, color: row.isLong ? .brimAmber : color)
         value.font = .monospacedDigits(.callout, weight: row.isLong ? .semibold : .regular)
         value.setContentCompressionResistancePriority(.required, for: .horizontal)
-        views += [.flexibleSpace(), value]
+        views += [PopoverLayout.flexibleSpace(), value]
         if let mark = row.mark { views.append(ExactnessMarkView(mark.exactness, toolTip: mark.toolTip)) }
         return InspectorRowView(views, accessibilityLabel: row.accessibilityLabel)
     }
@@ -69,7 +69,7 @@ final class ConversationView: NSView {
         value.font = .monospacedDigits(.headline, weight: .bold)
         value.setContentCompressionResistancePriority(.required, for: .horizontal)
         let mark = ExactnessMarkView(total.mark.exactness, toolTip: total.mark.toolTip)
-        let row = InspectorRowView([title, .flexibleSpace(), value, mark], accessibilityLabel: total.accessibilityLabel)
+        let row = InspectorRowView([title, PopoverLayout.flexibleSpace(), value, mark], accessibilityLabel: total.accessibilityLabel)
         row.edgeInsets = NSEdgeInsets(top: 0, left: 20, bottom: 0, right: 0)
         return row
     }

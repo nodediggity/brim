@@ -42,12 +42,8 @@ enum PopoverComposer {
         popover.content.emptyStateActions = EmptyStateActions(openSettings: dependencies.openAppleIntelligenceSettings, openSimulator: dependencies.openSimulator)
         popover.menuRows.onShowSettings = showSettings
         popover.menuRows.onQuit = { NSApp.terminate(nil) }
-        panel.onEscape = { [weak model, weak inspector, weak panel] in
-            if let inspector, inspector.isInPopover {
-                inspector.closePane()
-            } else if model?.goBack() != true {
-                panel?.close()
-            }
+        panel.onEscape = { [weak tracking, weak panel] in
+            if tracking?.goBack() != true { panel?.close() }
         }
 
         // The actions are in place before the first presentation builds the views that use them.
@@ -60,7 +56,7 @@ enum PopoverComposer {
             }
             popover.releaseHeldHeight(within: room)
         }
-        tracking.onChange = { [weak tracking, weak panel] in
+        panel.refresh = { [weak tracking, weak panel] in
             guard let tracking, let panel, panel.isShown, presenter.present(tracking.popoverState) else { return }
             popover.fitContent()
             panel.fitToContent()

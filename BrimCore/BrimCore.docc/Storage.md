@@ -4,7 +4,7 @@ What Brim keeps between launches, how it keeps it private, and how long.
 
 ## Overview
 
-Brim keeps four things: the events it received, in the event history, the names the user gave sessions, the settings, and the inspector's view. Sessions themselves are never stored; a launch folds them again from the restored events.
+Brim keeps five things: the events it received, in the event history, the names the user gave sessions, the settings, the inspector's view, and the inspector window's frame. Sessions themselves are never stored; a launch folds them again from the restored events.
 
 ### The event history
 

@@ -111,6 +111,17 @@
         }
       }
     },
+    "Context": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Context"
+          }
+        }
+      }
+    },
     "duration unknown": {
       "extractionState": "manual",
       "localizations": {
@@ -254,17 +265,6 @@
         }
       }
     },
-    "Earlier turns": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Earlier turns"
-          }
-        }
-      }
-    },
     "Estimate": {
       "extractionState": "manual",
       "localizations": {
@@ -298,17 +298,6 @@
         }
       }
     },
-    "Free": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Free"
-          }
-        }
-      }
-    },
     "Input cached": {
       "extractionState": "manual",
       "localizations": {
@@ -316,28 +305,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Input cached"
-          }
-        }
-      }
-    },
-    "Instructions": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Instructions"
-          }
-        }
-      }
-    },
-    "Latest response": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Latest response"
           }
         }
       }
@@ -415,17 +382,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Open the inspector in its own window, which stays open while you use the Simulator"
-          }
-        }
-      }
-    },
-    "Output format": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Output format"
           }
         }
       }
@@ -723,17 +679,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tool descriptions (%lld)"
-          }
-        }
-      }
-    },
-    "Tools": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tools"
           }
         }
       }

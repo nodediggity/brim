@@ -43,6 +43,8 @@ enum MenuBarPanelPlacement {
 final class MenuBarPanelController: NSObject, NSWindowDelegate {
     let panel = MenuBarPanel()
     var onEscape: () -> Void = {}
+    /// Presents what changed while the panel is shown.
+    var refresh: () -> Void = {}
     /// Told before the panel is shown and sized, with the height it has room for and the screen's visible height.
     var onWillShow: (_ room: CGFloat, _ screenHeight: CGFloat) -> Void = { _, _ in }
     private weak var button: NSStatusBarButton?

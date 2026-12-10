@@ -8,7 +8,9 @@ final class InspectorWindowController: NSWindowController, NSWindowDelegate, Ins
     let placeholder = InspectorPlaceholderView()
     let viewSwitch = InspectorViewSwitch()
     var onWillShow: () -> Void = {}
-    private let scrollView = NSScrollView()
+    /// Presents what changed while the window shows.
+    var refresh: () -> Void = {}
+    private lazy var scrollView = InspectorScrollView(content)
     private let fill = NSStackView()
     private let toolbarItems = InspectorToolbarItems()
 
@@ -22,14 +24,6 @@ final class InspectorWindowController: NSWindowController, NSWindowDelegate, Ins
         window.contentMinSize = NSSize(width: 860, height: 640)
         window.toolbarStyle = .unified
         super.init(window: window)
-        let document = FlippedDocumentView()
-        document.translatesAutoresizingMaskIntoConstraints = false
-        document.addPinned(content)
-        scrollView.documentView = document
-        scrollView.drawsBackground = false
-        scrollView.hasVerticalScroller = true
-        scrollView.autohidesScrollers = true
-        document.widthAnchor.constraint(equalTo: scrollView.contentView.widthAnchor).isActive = true
         let body = NSView()
         body.addPinned(scrollView)
         body.addPinned(placeholder)
@@ -67,6 +61,7 @@ final class InspectorWindowController: NSWindowController, NSWindowDelegate, Ins
             window?.subtitle = inspector.header.windowSubtitle
             fill.setViews([InspectorFillView.make(inspector.header.fill)], in: .leading)
             viewSwitch.display(inspector.header, view: inspector.view)
+            toolbarItems.name(window?.toolbar?.items ?? [], fill: inspector.header.fillTitle, view: inspector.header.viewTitle)
             content.display(inspector.content)
         case let .empty(empty):
             window?.title = empty.windowTitle
@@ -93,6 +88,17 @@ private final class InspectorToolbarItems: NSObject, NSToolbarDelegate {
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
         toolbarDefaultItemIdentifiers(toolbar)
+    }
+
+    /// Named as the toolbar's overflow menu shows them.
+    func name(_ items: [NSToolbarItem], fill: String, view: String) {
+        for item in items {
+            switch item.itemIdentifier {
+            case Self.fillItem: item.label = fill
+            case Self.viewItem: item.label = view
+            default: break
+            }
+        }
     }
 
     func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier identifier: NSToolbarItem.Identifier, willBeInsertedIntoToolbar flag: Bool) -> NSToolbarItem? {
@@ -135,8 +141,4 @@ final class InspectorPlaceholderView: NSView {
         title.stringValue = viewModel.title
         text.stringValue = viewModel.text
     }
-}
-
-private final class FlippedDocumentView: NSView {
-    override var isFlipped: Bool { true }
 }

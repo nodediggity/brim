@@ -77,16 +77,6 @@ final class InspectorRowView: NSStackView {
     override func accessibilityChildren() -> [Any]? { [] }
 }
 
-extension NSView {
-    /// A spacer that takes the room left in a stack.
-    static func flexibleSpace() -> NSView {
-        let spacer = NSView()
-        spacer.setContentHuggingPriority(.init(1), for: .horizontal)
-        spacer.setContentCompressionResistancePriority(.init(1), for: .horizontal)
-        return spacer
-    }
-}
-
 /// The Tokens/Timing switch, in the popover's bar and the window's toolbar.
 final class InspectorViewSwitch: NSSegmentedControl {
     var onView: (InspectorView) -> Void = { _ in }

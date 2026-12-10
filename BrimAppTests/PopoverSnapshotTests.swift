@@ -43,9 +43,12 @@ final class PopoverSnapshotTests: XCTestCase {
     func test_grownIntoTheInspector() {
         let sut = popover(content: .live(.overview(PopoverSamples.overview()), endedToday: nil), isPaused: false)
         let session = PopoverSamples.aggregator([.tripPlanner]).sessionsByRecentActivity[0]
-        let inputs = PopoverSamples.inputs(numbers: [session.key: 1], names: [session.key: "Trip planner chat"])
+        let inputs = PopoverSamples.inputs(numbers: [:])
         sut.display(.inspector(InspectorPaneViewModel(
-            header: InspectorHeaderPresenter.map(session: session, inputs: inputs), view: .tokens,
+            header: InspectorHeaderPresenter.map(
+                session: session, number: 1, name: "Trip planner chat", simulators: inputs.simulators, host: inputs.host, budget: .default,
+                locale: inputs.locale, calendar: inputs.calendar),
+            view: .tokens,
             content: InspectorContentPresenter.map(session: session, view: .tokens, budget: .default, locale: locale))))
         assert(sut, width: 900, named: "popover-inspector")
     }

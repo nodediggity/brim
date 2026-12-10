@@ -104,7 +104,7 @@ public enum SessionCardPresenter {
     private static func legend(of shares: [SessionInsights.Share], locale: Locale) -> PartsLegendViewModel? {
         guard !shares.isEmpty else { return nil }
         let entries = shares.map { share in
-            let label = partLabel(share.part, locale: locale)
+            let label = PartWording.title(share.part, locale: locale)
             let count = TokenWording.count(share.tokens.count, locale: locale)
             return PartsLegendViewModel.Entry(part: share.part, label: label, tokens: TokenWording.number(
                 count, describing: popoverLocalized("\(label), \(count) tokens", locale: locale), exactness: share.tokens.exactness, locale: locale))
@@ -112,16 +112,5 @@ public enum SessionCardPresenter {
         let hasSetup = shares.contains { [.instructions, .toolDefinitions, .outputFormat].contains($0.part) }
         return PartsLegendViewModel(
             entries: entries, note: hasSetup ? popoverLocalized("Parts counted by Brim with Apple's token counter", locale: locale) : nil)
-    }
-
-    private static func partLabel(_ part: SessionInsights.Part, locale: Locale) -> String {
-        switch part {
-        case .instructions: popoverLocalized("Instructions", locale: locale)
-        case .toolDefinitions: popoverLocalized("Tool descriptions", locale: locale)
-        case .outputFormat: popoverLocalized("Output format", locale: locale)
-        case .earlierTurns: popoverLocalized("Earlier turns", locale: locale)
-        case .latestResponse: popoverLocalized("Latest response", locale: locale)
-        case .free: popoverLocalized("Free", locale: locale)
-        }
     }
 }

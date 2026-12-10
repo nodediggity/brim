@@ -37,7 +37,7 @@ public enum ContextChartPresenter {
         if timeline.toolDefinitions != nil { parts.append(.toolDefinitions) }
         if timeline.outputFormat != nil { parts.append(.outputFormat) }
         parts += [.earlierTurns, .latestResponse]
-        var entries = parts.map { ContextChartViewModel.LegendEntry(key: .part($0), title: partTitle($0, locale: locale)) }
+        var entries = parts.map { ContextChartViewModel.LegendEntry(key: .part($0), title: PartWording.title($0, brief: true, locale: locale)) }
         if !timeline.projections.isEmpty {
             entries.append(ContextChartViewModel.LegendEntry(key: .projected, title: inspectorLocalized("Projected", locale: locale)))
         }
@@ -57,9 +57,9 @@ public enum ContextChartPresenter {
         let layers = bar.shares.filter { $0.tokens.count > 0 }
         let exactness = bar.shares.last?.tokens.exactness ?? .exact
         let total = TokenWording.count(bar.total, locale: locale)
-        let spokenLayers = layers.map { "\(partTitle($0.part, locale: locale)) \(TokenWording.count($0.tokens.count, locale: locale))" }
+        let spokenLayers = layers.map { "\(PartWording.title($0.part, brief: true, locale: locale)) \(TokenWording.count($0.tokens.count, locale: locale))" }
         return ContextChartViewModel.Bar(
-            number: number(bar.number, locale: locale),
+            number: RequestWording.number(bar.number, locale: locale),
             layers: layers.map { .init(part: $0.part, height: Double($0.tokens.count) / Double(size)) },
             totalLabel: isLatest ? total : nil,
             toolTip: TokenWording.toolTip(for: exactness, locale: locale),
@@ -71,12 +71,12 @@ public enum ContextChartPresenter {
     private static func failed(_ number: Int, needed: Int?, locale: Locale) -> ContextChartViewModel.Failed {
         guard let needed else {
             return .init(
-                number: self.number(number, locale: locale), label: inspectorLocalized("overflow", locale: locale),
+                number: RequestWording.number(number, locale: locale), label: inspectorLocalized("overflow", locale: locale),
                 accessibilityLabel: inspectorLocalized("Request \(number) ran out of context", locale: locale))
         }
         let count = TokenWording.count(needed, locale: locale)
         return .init(
-            number: self.number(number, locale: locale), label: inspectorLocalized("needed \(count)", locale: locale),
+            number: RequestWording.number(number, locale: locale), label: inspectorLocalized("needed \(count)", locale: locale),
             accessibilityLabel: inspectorLocalized("Request \(number) ran out of context, needed \(count) tokens", locale: locale))
     }
 
@@ -89,7 +89,7 @@ public enum ContextChartPresenter {
             : inspectorLocalized(
                 "Request \(projection.number), projected, \(TokenWording.count(projection.total, locale: locale)) tokens, estimated", locale: locale)
         return .init(
-            number: number(projection.number, locale: locale), height: Double(projection.total) / Double(size),
+            number: RequestWording.number(projection.number, locale: locale), height: Double(projection.total) / Double(size),
             isAlarming: projection.overflows || level >= .critical,
             overflowLabel: projection.overflows ? inspectorLocalized("overflow", locale: locale) : nil,
             accessibilityLabel: spoken)
@@ -116,20 +116,5 @@ public enum ContextChartPresenter {
             return .projection(inspectorLocalized("Projection at \(signed) tokens per request (estimate): \(says).", locale: locale))
         }
         return overflowRequest.map { .overflow(inspectorLocalized("Request \($0) ran out of context.", locale: locale)) }
-    }
-
-    private static func number(_ number: Int, locale: Locale) -> String {
-        number.formatted(.number.grouping(.never).locale(locale))
-    }
-
-    private static func partTitle(_ part: SessionInsights.Part, locale: Locale) -> String {
-        switch part {
-        case .instructions: inspectorLocalized("Instructions", locale: locale)
-        case .toolDefinitions: inspectorLocalized("Tools", locale: locale)
-        case .outputFormat: inspectorLocalized("Output format", locale: locale)
-        case .earlierTurns: inspectorLocalized("Earlier turns", locale: locale)
-        case .latestResponse: inspectorLocalized("Latest response", locale: locale)
-        case .free: inspectorLocalized("Free", locale: locale)
-        }
     }
 }

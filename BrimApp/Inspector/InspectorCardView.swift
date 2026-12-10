@@ -31,7 +31,7 @@ extension NSStackView {
     static func inspectorHeader(title: String, trailing: NSView) -> NSStackView {
         let label = NSTextField.label(title, .headline)
         label.setContentHuggingPriority(.defaultHigh, for: .horizontal)
-        let row = NSStackView(views: [label, .flexibleSpace(), trailing])
+        let row = NSStackView(views: [label, PopoverLayout.flexibleSpace(), trailing])
         row.alignment = .firstBaseline
         return row
     }

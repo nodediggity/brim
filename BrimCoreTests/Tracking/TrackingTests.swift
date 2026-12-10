@@ -489,6 +489,23 @@ final class TrackingTests: XCTestCase {
         XCTAssertEqual(sut.popover.navigation.selectedSession, try key(of: "s1", in: sut))
     }
 
+    func test_goBack_leavesTheInspectorsPaneBeforeGoingBackInThePopover() throws {
+        let (sut, _, _, _, _) = makeSUT()
+        sut.apply(event(makeSessionStarted("s1")))
+        sut.apply(event(makeSessionStarted("s2")))
+        sut.popover.select(try key(of: "s1", in: sut))
+        sut.openInspector()
+
+        XCTAssertTrue(sut.goBack(), "Expected the pane left")
+        XCTAssertNil(sut.popoverState.inspected)
+        XCTAssertEqual(sut.popover.navigation.selectedSession, try key(of: "s1", in: sut))
+
+        XCTAssertTrue(sut.goBack(), "Expected the popover back on its list")
+        XCTAssertNil(sut.popover.navigation.selectedSession)
+
+        XCTAssertFalse(sut.goBack(), "Expected nothing left to go back from")
+    }
+
     func test_inspector_tellsOfItsChanges() {
         let (sut, _, _, _, _) = makeSUT()
         var changes = 0

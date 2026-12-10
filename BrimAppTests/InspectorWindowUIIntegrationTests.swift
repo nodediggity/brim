@@ -42,6 +42,21 @@ struct InspectorWindowUIIntegrationTests {
         #expect(sut.inspectorWindow?.window?.subtitle.hasSuffix("1 request") == true)
     }
 
+    @Test("The window's toolbar items are named for its overflow menu")
+    func toolbarLabels() throws {
+        let (sut, _, cleanup) = makeSUT()
+        defer { cleanup() }
+        let tracking = try #require(sut.tracking)
+        tracking.apply(makeSessionStarted("s1"))
+        tracking.openInspector()
+        tracking.inspector.moveToWindow()
+
+        sut.showInspectorWindow()
+
+        let items = try #require(sut.inspectorWindow?.window?.toolbar?.items).filter { $0.itemIdentifier != .flexibleSpace }
+        #expect(items.map(\.label) == ["Context", "View"])
+    }
+
     @Test("The popover keeps following its sessions once the window listens too")
     func popoverStillFollows() throws {
         let (sut, popover, cleanup) = makeSUT()

@@ -2,21 +2,23 @@ import Foundation
 
 /// Words the inspector's bar and its window's title and toolbar.
 public enum InspectorHeaderPresenter {
-    public static func map(session: Session, inputs: PopoverInputs) -> InspectorHeaderViewModel {
-        let locale = inputs.locale
+    public static func map(
+        session: Session, number: Int?, name: String?, simulators: [SimulatorDevice], host: HostModel, budget: ContextBudget, locale: Locale,
+        calendar: Calendar
+    ) -> InspectorHeaderViewModel {
         let appName = AppNameWording.appName(session.appName, pid: session.key.processID.pid, locale: locale)
-        let title = SessionWording.title(
-            of: session, number: inputs.numbers[session.key], name: inputs.names[session.key], locale: locale, calendar: inputs.calendar)
-        let device = session.key.processID.udid.flatMap { udid in inputs.simulators.first { $0.udid == udid } }
+        let title = SessionWording.title(of: session, number: number, name: name, locale: locale, calendar: calendar)
+        let device = session.key.processID.udid.flatMap { udid in simulators.first { $0.udid == udid } }
         let simulator = device.map { SessionWording.deviceName($0, locale: locale) }
         let requests = inspectorLocalized("\(session.requests.count) requests", locale: locale)
-        let hostModel = popoverLocalized("macOS \(inputs.host.majorVersion).\(inputs.host.minorVersion) model", locale: locale)
+        let hostModel = popoverLocalized("macOS \(host.majorVersion).\(host.minorVersion) model", locale: locale)
         return InspectorHeaderViewModel(
             avatar: SessionWording.avatar(bundleID: session.bundleID, appName: appName),
             title: inspectorLocalized("\(appName) — \(title)", locale: locale),
             subtitle: [simulator, requests].compactMap(\.self).joined(separator: " · "),
             windowSubtitle: [simulator, hostModel, requests].compactMap(\.self).joined(separator: " · "),
-            fill: fill(of: session, budget: inputs.budget, locale: locale),
+            fill: fill(of: session, budget: budget, locale: locale),
+            fillTitle: inspectorLocalized("Context", locale: locale),
             backTitle: inspectorLocalized("Back", locale: locale),
             backToolTip: inspectorLocalized("Back to the session", locale: locale),
             viewTitle: inspectorLocalized("View", locale: locale),

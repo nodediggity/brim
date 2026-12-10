@@ -174,9 +174,7 @@ final class ContextPlotView: NSView {
         if let label = bar.totalLabel {
             let text = NSAttributedString(
                 string: label, attributes: [.font: NSFont.monospacedDigits(.callout, weight: .bold), .foregroundColor: NSColor.labelColor])
-            let size = text.size()
-            let center = min(top + 12, column.maxY - 10)
-            text.draw(at: NSPoint(x: column.midX - size.width / 2, y: center - size.height / 2))
+            text.draw(centeredAt: NSPoint(x: column.midX, y: min(top + 12, column.maxY - 10)))
         }
     }
 
@@ -204,17 +202,14 @@ final class ContextPlotView: NSView {
     }
 
     private func drawLabel(_ text: String, centeredAt center: NSPoint) {
-        let label = NSAttributedString(
-            string: text, attributes: [.font: NSFont.textStyle(.caption1, weight: .semibold), .foregroundColor: NSColor.brimRed])
-        let size = label.size()
-        label.draw(at: NSPoint(x: center.x - size.width / 2, y: center.y - size.height / 2))
+        NSAttributedString(string: text, attributes: [.font: NSFont.textStyle(.caption1, weight: .semibold), .foregroundColor: NSColor.brimRed])
+            .draw(centeredAt: center)
     }
 
     private func drawNumber(_ number: String, in column: NSRect, bold: Bool, color: NSColor) {
-        let label = NSAttributedString(
+        NSAttributedString(
             string: number, attributes: [.font: NSFont.monospacedDigits(.callout, weight: bold ? .bold : .regular), .foregroundColor: color])
-        let size = label.size()
-        label.draw(at: NSPoint(x: column.midX - size.width / 2, y: bottom - 14 - size.height / 2))
+            .draw(centeredAt: NSPoint(x: column.midX, y: bottom - 14))
     }
 
     /// The bar under `point`'s exactness.

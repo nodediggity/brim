@@ -37,9 +37,9 @@ public enum ConversationPresenter {
             ? inspectorLocalized("Tool description", locale: locale)
             : inspectorLocalized("Tool descriptions (\(timeline.toolCount ?? 0))", locale: locale)
         let parts: [(SessionInsights.Part, String, Int?)] = [
-            (.instructions, inspectorLocalized("Instructions", locale: locale), timeline.instructions),
+            (.instructions, PartWording.title(.instructions, locale: locale), timeline.instructions),
             (.toolDefinitions, tools, timeline.toolDefinitions),
-            (.outputFormat, inspectorLocalized("Output format", locale: locale), timeline.outputFormat),
+            (.outputFormat, PartWording.title(.outputFormat, locale: locale), timeline.outputFormat),
         ]
         return parts.compactMap { part, title, tokens in
             tokens.map { row(.part(part), title, TokenWording.count($0, locale: locale), exactness: .counted, locale: locale) }

@@ -64,7 +64,7 @@ public final class Tracking {
     /// The window shows the inspected session whether or not the popover has grown to show it too.
     public var inspectorState: InspectorState {
         InspectorState(
-            inspected: inspected, numbers: tracker.aggregator.sessionNumbers, simulators: simulators.devices, budget: settings.budget, time: tracker.time)
+            inspected: inspected, numbers: tracker.aggregator.sessionNumbers, simulators: simulators.devices, budget: settings.budget)
     }
 
     private var inspected: InspectedSession? {
@@ -75,6 +75,14 @@ public final class Tracking {
     public func openSession(_ key: Session.Key) {
         popover.open(key)
         inspector.closePane()
+    }
+
+    /// Steps back once, as Escape asks: out of the inspector's pane, else back in the popover. Whether there was a step back.
+    @discardableResult
+    public func goBack() -> Bool {
+        guard inspector.isInPopover else { return popover.goBack() }
+        inspector.closePane()
+        return true
     }
 
     /// Grows the popover on the session picked in it, else the most recently active one.

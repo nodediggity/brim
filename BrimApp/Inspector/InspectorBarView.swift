@@ -39,7 +39,7 @@ final class InspectorBarView: NSView {
         openInWindow.setAccessibilityLabel(header.openInWindowTitle)
         viewSwitch.display(header, view: view)
         row.setViews(
-            [back, AvatarView(header.avatar, size: 26), Self.titles(header), .flexibleSpace(), InspectorFillView.make(header.fill), viewSwitch, openInWindow],
+            [back, AvatarView(header.avatar, size: 26), Self.titles(header), PopoverLayout.flexibleSpace(), InspectorFillView.make(header.fill), viewSwitch, openInWindow],
             in: .leading)
     }
 

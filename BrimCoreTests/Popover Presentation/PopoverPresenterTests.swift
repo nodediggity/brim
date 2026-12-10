@@ -73,7 +73,10 @@ final class PopoverPresenterTests: XCTestCase {
 
         sut.present(parts.state)
 
-        let header = InspectorHeaderPresenter.map(session: session, inputs: parts.inputs)
+        let inputs = parts.inputs
+        let header = InspectorHeaderPresenter.map(
+            session: session, number: inputs.numbers[session.key], name: nil, simulators: [], host: inputs.host, budget: .default,
+            locale: inputs.locale, calendar: inputs.calendar)
         let content = InspectorContentPresenter.map(session: session, view: .timing, budget: .default, locale: Locale(identifier: "en_GB"))
         XCTAssertEqual(views.panes, [.inspector(InspectorPaneViewModel(header: header, view: .timing, content: content))])
     }

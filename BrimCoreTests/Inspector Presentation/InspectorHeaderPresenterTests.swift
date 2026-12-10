@@ -74,6 +74,7 @@ final class InspectorHeaderPresenterTests: XCTestCase {
 
         XCTAssertEqual(header.backTitle, "Back")
         XCTAssertEqual(header.backToolTip, "Back to the session")
+        XCTAssertEqual(header.fillTitle, "Context")
         XCTAssertEqual(header.viewTitle, "View")
         XCTAssertEqual(header.tokensTitle, "Tokens")
         XCTAssertEqual(header.timingTitle, "Timing")
@@ -92,10 +93,9 @@ final class InspectorHeaderPresenterTests: XCTestCase {
     ) -> InspectorHeaderViewModel {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC")!
-        return InspectorHeaderPresenter.map(session: session, inputs: PopoverInputs(
-            numbers: number.map { [session.key: $0] } ?? [:], names: name.map { [session.key: $0] } ?? [:], simulators: simulators,
-            host: HostModel(majorVersion: 27, minorVersion: 0, availability: .available), budget: .default, now: nowMs, locale: locale,
-            calendar: calendar))
+        return InspectorHeaderPresenter.map(
+            session: session, number: number, name: name, simulators: simulators,
+            host: HostModel(majorVersion: 27, minorVersion: 0, availability: .available), budget: .default, locale: locale, calendar: calendar)
     }
 
     private func makeSession(

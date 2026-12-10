@@ -25,6 +25,7 @@ public struct InspectorHeaderViewModel: Equatable, Sendable {
     /// The window's, which adds the host's model since the popover's header isn't beside it.
     public let windowSubtitle: String
     public let fill: Fill
+    public let fillTitle: String
     public let backTitle: String
     public let backToolTip: String
     public let viewTitle: String

@@ -1101,6 +1101,17 @@
         }
       }
     },
+    "Tools": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tools"
+          }
+        }
+      }
+    },
     "Output format": {
       "extractionState": "manual",
       "localizations": {

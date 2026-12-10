@@ -35,12 +35,7 @@ public final class InspectorPresenter {
                 windowTitle: inspectorLocalized("Inspector", locale: locale), title: inspectorLocalized("No session", locale: locale),
                 text: inspectorLocalized("Pick a session in Brim's menu, then choose Open Inspector.", locale: locale)))
         }
-        let key = inspected.session.key
-        let inputs = PopoverInputs(
-            numbers: state.numbers, names: inspected.name.map { [key: $0] } ?? [:], simulators: state.simulators, host: host(),
-            budget: state.budget, now: state.time, locale: locale, calendar: calendar)
-        return .session(InspectorPaneViewModel(
-            header: InspectorHeaderPresenter.map(session: inspected.session, inputs: inputs), view: inspected.view,
-            content: InspectorContentPresenter.map(session: inspected.session, view: inspected.view, budget: state.budget, locale: locale)))
+        return .session(InspectorPanePresenter.map(
+            inspected, numbers: state.numbers, simulators: state.simulators, host: host(), budget: state.budget, locale: locale, calendar: calendar))
     }
 }

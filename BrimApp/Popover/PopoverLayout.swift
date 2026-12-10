@@ -30,6 +30,11 @@ enum PopoverLayout {
     }
 }
 
+/// Lays its content out from the top, as a scroll view's document does.
+final class FlippedView: NSView {
+    override var isFlipped: Bool { true }
+}
+
 extension NSStackView {
     func arrangeAsColumn(spacing: CGFloat) {
         orientation = .vertical

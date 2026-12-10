@@ -63,6 +63,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         let tracking = AppComposer.tracking(statusItem: statusItem, dependencies: dependencies)
         self.tracking = tracking
         notifier = AppComposer.notifier(for: tracking, dependencies: dependencies)
+        tracking.onChange = { [weak self] in
+            self?.panel?.refresh()
+            self?.inspectorWindow?.refresh()
+        }
         panel = PopoverComposer.panel(
             tracking: tracking, dependencies: dependencies, showSettings: { [weak self] in self?.showSettings(nil) },
             showInspectorWindow: { [weak self] in self?.showInspectorWindow() })

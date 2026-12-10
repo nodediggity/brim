@@ -19,10 +19,8 @@ final class InspectorPresenterTests: XCTestCase {
 
         sut.present(state(InspectedSession(session: session, view: .timing, name: "Trip planner")))
 
-        let inputs = PopoverInputs(
-            numbers: [session.key: 3], names: [session.key: "Trip planner"], simulators: [], host: host, budget: .default, now: time,
-            locale: locale, calendar: calendar)
-        let header = InspectorHeaderPresenter.map(session: session, inputs: inputs)
+        let header = InspectorHeaderPresenter.map(
+            session: session, number: 3, name: "Trip planner", simulators: [], host: host, budget: .default, locale: locale, calendar: calendar)
         XCTAssertTrue(header.title.hasSuffix("— Trip planner"), header.title)
         XCTAssertEqual(window.displayed, [.session(InspectorPaneViewModel(
             header: header, view: .timing, content: InspectorContentPresenter.map(session: session, view: .timing, budget: .default, locale: locale)))])
@@ -51,7 +49,6 @@ final class InspectorPresenterTests: XCTestCase {
     // MARK: - Helpers
 
     private let locale = Locale(identifier: "en_GB")
-    private let time: Double = 1_800_000_000_000
     private let host = HostModel(majorVersion: 27, minorVersion: 1, availability: .available)
 
     private var calendar: Calendar {
@@ -69,7 +66,7 @@ final class InspectorPresenterTests: XCTestCase {
     }
 
     private func state(_ inspected: InspectedSession?) -> InspectorState {
-        InspectorState(inspected: inspected, numbers: [session(tokens: 1).key: 3], simulators: [], budget: .default, time: time)
+        InspectorState(inspected: inspected, numbers: [session(tokens: 1).key: 3], simulators: [], budget: .default)
     }
 
     private func session(tokens totals: Int...) -> Session {

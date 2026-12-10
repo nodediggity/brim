@@ -15,7 +15,7 @@ final class PopoverViewController: NSViewController {
     var screenHeight: CGFloat? {
         didSet { paneHeight.constant = Self.paneHeight(screenHeight: screenHeight) }
     }
-    private(set) var isGrown = false
+    var isGrown: Bool { !pane.isHidden }
 
     private static let width: CGFloat = 360
     private static let grownWidth: CGFloat = 900
@@ -62,7 +62,7 @@ final class PopoverViewController: NSViewController {
             widthConstraint,
             heightConstraint,
             document.widthAnchor.constraint(equalTo: scrollView.contentView.widthAnchor),
-            body.widthAnchor.constraint(equalToConstant: 360),
+            body.widthAnchor.constraint(equalToConstant: Self.width),
             body.leadingAnchor.constraint(equalTo: document.leadingAnchor), body.topAnchor.constraint(equalTo: document.topAnchor),
             body.bottomAnchor.constraint(equalTo: document.bottomAnchor),
             banner.widthAnchor.constraint(equalTo: body.widthAnchor, constant: -20),
@@ -70,18 +70,8 @@ final class PopoverViewController: NSViewController {
         ])
     }
 
-    /// A divider, the pane's bar, a divider, then its content, which scrolls.
     private func buildPane() {
-        let content = NSScrollView()
-        let document = FlippedView()
-        document.translatesAutoresizingMaskIntoConstraints = false
-        document.addPinned(inspectorContent)
-        content.documentView = document
-        content.drawsBackground = false
-        content.hasVerticalScroller = true
-        content.autohidesScrollers = true
-        document.widthAnchor.constraint(equalTo: content.contentView.widthAnchor).isActive = true
-        let views = [Self.divider(), inspectorBar, Self.divider(), content]
+        let views = [Self.divider(), inspectorBar, Self.divider(), InspectorScrollView(inspectorContent)]
         pane.setViews(views, in: .top)
         pane.orientation = .vertical
         pane.spacing = 0
@@ -126,13 +116,9 @@ extension PopoverViewController: PopoverPaneView {
             inspectorBar.display(inspector.header, view: inspector.view)
             inspectorContent.display(inspector.content)
         }
-        isGrown = viewModel != nil
+        let isGrown = viewModel != nil
         normalViews.forEach { $0.isHidden = isGrown }
         pane.isHidden = !isGrown
         widthConstraint.constant = isGrown ? Self.grownWidth : Self.width
     }
-}
-
-private final class FlippedView: NSView {
-    override var isFlipped: Bool { true }
 }

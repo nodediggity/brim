@@ -51,3 +51,21 @@ private extension InspectorContentViewModel.Chart {
         return false
     }
 }
+
+/// The inspector's content, scrolling in the grown popover's pane or the window.
+final class InspectorScrollView: NSScrollView {
+    init(_ content: InspectorContentStack) {
+        super.init(frame: .zero)
+        let document = FlippedView()
+        document.translatesAutoresizingMaskIntoConstraints = false
+        document.addPinned(content)
+        documentView = document
+        drawsBackground = false
+        hasVerticalScroller = true
+        autohidesScrollers = true
+        document.widthAnchor.constraint(equalTo: contentView.widthAnchor).isActive = true
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+}

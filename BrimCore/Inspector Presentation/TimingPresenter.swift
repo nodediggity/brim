@@ -14,7 +14,7 @@ public enum TimingPresenter {
                 return inspectorLocalized("Request \(number), \(text), first token after \(DurationWording.duration(capped, locale: locale))", locale: locale)
             } ?? inspectorLocalized("Request \(number), \(text)", locale: locale)
             return TimingChartViewModel.Bar(
-                number: self.number(number, locale: locale), duration: text, height: duration / longest,
+                number: RequestWording.number(number, locale: locale), duration: text, height: duration / longest,
                 firstTokenShare: firstToken.map { min(max($0, 0), duration) / duration }, accessibilityLabel: spoken)
         }
         let measuresFirstTokens = session.requests.contains { $0.timing?.ttftMs != nil }
@@ -42,7 +42,7 @@ public enum TimingPresenter {
                 cached.map { inspectorLocalized("\($0) of the input cached", locale: locale) },
             ]
             return TimingTableViewModel.Row(
-                number: number(row.number, locale: locale), duration: duration, firstToken: firstToken, cachedShare: share,
+                number: RequestWording.number(row.number, locale: locale), duration: duration, firstToken: firstToken, cachedShare: share,
                 cached: cached ?? TokenWording.missing, accessibilityLabel: spoken.compactMap(\.self).joined(separator: ", "))
         }
         return TimingTableViewModel(
@@ -58,9 +58,5 @@ public enum TimingPresenter {
     private static func cachedShare(of usage: Event.TokenUsage?) -> Double? {
         guard let input = usage?.input, input > 0, let cached = usage?.cached else { return nil }
         return min(max(Double(cached) / Double(input), 0), 1)
-    }
-
-    private static func number(_ number: Int, locale: Locale) -> String {
-        number.formatted(.number.grouping(.never).locale(locale))
     }
 }
