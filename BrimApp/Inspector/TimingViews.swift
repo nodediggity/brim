@@ -142,12 +142,12 @@ final class TimingTableView: NSView {
             bar.rowAlignment = .none
             bar.yPlacement = .center
         }
-        card.setRows([NSTextField.label(viewModel.title, .headline), TimingRowsView(grid, accessibilityLabels: viewModel.rows.map(\.accessibilityLabel))])
+        card.setRows([NSTextField.label(viewModel.title, .headline), GridRowsView(grid, accessibilityLabels: viewModel.rows.map(\.accessibilityLabel))])
     }
 }
 
-/// The timing card's grid, each of its rows one accessibility element, so a row reads as one sentence.
-final class TimingRowsView: NSView {
+/// A table's grid, each of its rows below the headings one accessibility element, so a row reads as one sentence.
+final class GridRowsView: NSView {
     private let grid: NSGridView
     private let accessibilityLabels: [String]
 

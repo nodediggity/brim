@@ -29,9 +29,30 @@ final class CompareSnapshotTests: XCTestCase {
         assert(cards, named: "compare-cards")
     }
 
+    func test_table() {
+        let table = CompareTableView()
+        table.display(comparison().table)
+        assert(table, named: "compare-table")
+    }
+
+    func test_content() {
+        let content = CompareContentView()
+        content.display(PopoverSamples.compareContent())
+        assert(content, width: 1040, named: "compare-content")
+    }
+
+    func test_content_withANote() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        let content = CompareContentView()
+        content.display(CompareContentPresenter.map(
+            ComparedRuns(runs: [], a: nil, b: nil, names: [:]), numbers: [:], simulators: [], budget: .default, locale: Locale(identifier: "en_US"),
+            calendar: calendar))
+        assert(content, width: 1040, named: "compare-content-note")
+    }
+
     // MARK: - Helpers
 
-    /// The window's default width less Compare's padding.
     private static let width: CGFloat = 992
 
     private func comparison() -> ComparisonViewModel {
@@ -44,9 +65,11 @@ final class CompareSnapshotTests: XCTestCase {
         return view
     }
 
+    /// The content at the window's default width; its parts at that width less the content's padding.
     private func assert(
-        _ view: @autoclosure () -> NSView, named name: String, record: Bool = false, file: StaticString = #filePath, line: UInt = #line
+        _ view: @autoclosure () -> NSView, width: CGFloat = width, named name: String, record: Bool = false, file: StaticString = #filePath,
+        line: UInt = #line
     ) {
-        assertSnapshots(of: view, width: Self.width, named: name, record: record, file: file, line: line)
+        assertSnapshots(of: view, width: width, named: name, record: record, file: file, line: line)
     }
 }

@@ -32,7 +32,7 @@ final class InspectorCardsTests: XCTestCase {
         let view = TimingTableView()
         view.display(viewModel)
 
-        let rows = try XCTUnwrap(descendants(of: view).first { $0 is TimingRowsView })
+        let rows = try XCTUnwrap(descendants(of: view).first { $0 is GridRowsView })
 
         XCTAssertEqual(labels(of: rows), viewModel.rows.map(\.accessibilityLabel))
         XCTAssertFalse(viewModel.rows.isEmpty)

@@ -68,7 +68,38 @@ final class CompareViewsTests: XCTestCase {
         XCTAssertEqual(toolTips(in: cards.difference), [comparison.difference.valueToolTip])
     }
 
+    func test_table_readsEachRowAsOneSentenceAndGivesEachNumbersExactness() throws {
+        let table = try XCTUnwrap(PopoverSamples.compareContent().comparison).table
+        let sut = CompareTableView()
+        sut.display(table)
+
+        let rows = try XCTUnwrap(descendants(of: sut).compactMap { $0 as? GridRowsView }.first)
+
+        XCTAssertEqual((rows.accessibilityChildren() ?? []).compactMap { ($0 as? NSAccessibilityElement)?.accessibilityLabel() }, table.rows.map(\.accessibilityLabel))
+        XCTAssertEqual(toolTips(in: sut), table.rows.flatMap { [$0.aToolTip, $0.bToolTip, $0.deltaToolTip].compactMap(\.self) })
+    }
+
+    func test_content_showsTheComparisonOrTheNote() throws {
+        let sut = CompareContentView()
+        let compared = PopoverSamples.compareContent()
+
+        sut.display(compared)
+        XCTAssertFalse(sut.banner.isHidden)
+        XCTAssertTrue(sut.note.isHiddenOrHasHiddenAncestor)
+
+        sut.display(CompareContentPresenter.map(
+            ComparedRuns(runs: [], a: nil, b: nil, names: [:]), numbers: [:], simulators: [], budget: .default, locale: Locale(identifier: "en_US"),
+            calendar: Calendar(identifier: .gregorian)))
+        XCTAssertTrue([sut.banner, sut.cards, sut.table].allSatisfy(\.isHidden))
+        XCTAssertFalse(sut.note.isHiddenOrHasHiddenAncestor)
+        XCTAssertEqual(sut.note.stringValue, "Compare needs two runs with token counts. Run your app twice, before and after a change.")
+    }
+
     // MARK: - Helpers
+
+    private func descendants(of view: NSView) -> [NSView] {
+        view.subviews.flatMap { [$0] + descendants(of: $0) }
+    }
 
     private func toolTips(in view: NSView) -> [String] {
         view.subviews.flatMap { [$0.toolTip].compactMap { $0 } + toolTips(in: $0) }
