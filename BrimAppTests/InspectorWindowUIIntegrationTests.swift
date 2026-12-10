@@ -54,7 +54,7 @@ struct InspectorWindowUIIntegrationTests {
         sut.showInspectorWindow()
 
         let items = try #require(sut.inspectorWindow?.window?.toolbar?.items).filter { $0.itemIdentifier != .flexibleSpace }
-        #expect(items.map(\.label) == ["Context", "View"])
+        #expect(items.map(\.label) == ["Context", "View", "Compare…"])
     }
 
     @Test("The popover keeps following its sessions once the window listens too")
@@ -142,6 +142,7 @@ struct InspectorWindowUIIntegrationTests {
         let popover = sut.panel?.content as! PopoverViewController
         return (sut, popover, {
             sut.inspectorWindow?.close()
+            sut.compareWindow?.close()
             sut.panel?.close()
             NSStatusBar.system.removeStatusItem(statusItem)
         })

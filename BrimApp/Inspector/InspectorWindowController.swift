@@ -1,12 +1,13 @@
 import BrimCore
 import Cocoa
 
-/// The one inspector window, beside the Simulator: the session's title and subtitle, its fill and the Tokens/Timing
-/// switch in the toolbar, and the content, or what to do without a session. It keeps its frame across launches.
+/// The one inspector window, beside the Simulator: the session's title and subtitle, its fill, the Tokens/Timing switch
+/// and Compare… in the toolbar, and the content, or what to do without a session. It keeps its frame across launches.
 final class InspectorWindowController: NSWindowController, NSWindowDelegate, InspectorWindowView {
     let content = InspectorContentStack()
     let placeholder = InspectorPlaceholderView()
     let viewSwitch = InspectorViewSwitch()
+    let compare = ActionButton(title: "")
     var onWillShow: () -> Void = {}
     /// Presents what changed while the window shows.
     var refresh: () -> Void = {}
@@ -30,6 +31,8 @@ final class InspectorWindowController: NSWindowController, NSWindowDelegate, Ins
         window.contentView = body
         toolbarItems.fill = fill
         toolbarItems.viewSwitch = viewSwitch
+        compare.bezelStyle = .push
+        toolbarItems.compare = compare
         let toolbar = NSToolbar(identifier: "Inspector")
         toolbar.delegate = toolbarItems
         toolbar.displayMode = .iconOnly
@@ -61,7 +64,11 @@ final class InspectorWindowController: NSWindowController, NSWindowDelegate, Ins
             window?.subtitle = inspector.header.windowSubtitle
             fill.setViews([InspectorFillView.make(inspector.header.fill)], in: .leading)
             viewSwitch.display(inspector.header, view: inspector.view)
-            toolbarItems.name(window?.toolbar?.items ?? [], fill: inspector.header.fillTitle, view: inspector.header.viewTitle)
+            compare.title = inspector.header.compareTitle
+            compare.toolTip = inspector.header.compareToolTip
+            compare.isEnabled = inspector.canCompare
+            toolbarItems.name(
+                window?.toolbar?.items ?? [], fill: inspector.header.fillTitle, view: inspector.header.viewTitle, compare: inspector.header.compareTitle)
             content.display(inspector.content)
         case let .empty(empty):
             window?.title = empty.windowTitle
@@ -75,15 +82,17 @@ final class InspectorWindowController: NSWindowController, NSWindowDelegate, Ins
     }
 }
 
-/// The toolbar's items: the session's fill and the view switch, at the trailing end.
+/// The toolbar's items: the session's fill, the view switch and Compare…, at the trailing end.
 private final class InspectorToolbarItems: NSObject, NSToolbarDelegate {
     var fill: NSView?
     var viewSwitch: NSView?
+    var compare: NSView?
     private static let fillItem = NSToolbarItem.Identifier("fill")
     private static let viewItem = NSToolbarItem.Identifier("view")
+    private static let compareItem = NSToolbarItem.Identifier("compare")
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.flexibleSpace, Self.fillItem, Self.viewItem]
+        [.flexibleSpace, Self.fillItem, Self.viewItem, Self.compareItem]
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
@@ -91,11 +100,12 @@ private final class InspectorToolbarItems: NSObject, NSToolbarDelegate {
     }
 
     /// Named as the toolbar's overflow menu shows them.
-    func name(_ items: [NSToolbarItem], fill: String, view: String) {
+    func name(_ items: [NSToolbarItem], fill: String, view: String, compare: String) {
         for item in items {
             switch item.itemIdentifier {
             case Self.fillItem: item.label = fill
             case Self.viewItem: item.label = view
+            case Self.compareItem: item.label = compare
             default: break
             }
         }
@@ -103,7 +113,11 @@ private final class InspectorToolbarItems: NSObject, NSToolbarDelegate {
 
     func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier identifier: NSToolbarItem.Identifier, willBeInsertedIntoToolbar flag: Bool) -> NSToolbarItem? {
         let item = NSToolbarItem(itemIdentifier: identifier)
-        item.view = identifier == Self.fillItem ? fill : viewSwitch
+        item.view = switch identifier {
+        case Self.fillItem: fill
+        case Self.viewItem: viewSwitch
+        default: compare
+        }
         return item
     }
 }

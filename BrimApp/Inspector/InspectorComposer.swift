@@ -2,16 +2,20 @@ import BrimCore
 import Cocoa
 
 /// Builds the inspector window. It's presented as it's shown and on each refresh while it shows, its view switch going to
-/// the inspector.
+/// the inspector and Compare… to the Compare window on the inspected session.
 @MainActor
 enum InspectorComposer {
-    static func window(tracking: Tracking, dependencies: AppDependencies) -> InspectorWindowController {
+    static func window(tracking: Tracking, dependencies: AppDependencies, showCompareWindow: @escaping () -> Void = {}) -> InspectorWindowController {
         let window = InspectorWindowController()
         let presenter = InspectorPresenter(window: WeakInspectorWindowView(window), host: dependencies.hostModel)
         window.onWillShow = { [weak tracking] in
             if let tracking { presenter.present(tracking.inspectorState) }
         }
         window.viewSwitch.onView = { [weak tracking] in tracking?.inspector.setView($0) }
+        window.compare.onPress = { [weak tracking] in
+            tracking?.compareInspectedInWindow()
+            showCompareWindow()
+        }
         window.refresh = { [weak tracking, weak window] in
             guard let tracking, window?.window?.isVisible == true else { return }
             presenter.present(tracking.inspectorState)

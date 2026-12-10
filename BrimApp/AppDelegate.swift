@@ -11,6 +11,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private(set) var settingsWindow: SettingsWindowController?
     /// Made the first time the inspector moves to its window, then kept for the run.
     private(set) var inspectorWindow: InspectorWindowController?
+    private(set) var compareWindow: CompareWindowController?
     private var ticks: Timer?
     private var dependencies = AppDependencies()
     private let runner: ProcessRunner
@@ -66,10 +67,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         tracking.onChange = { [weak self] in
             self?.panel?.refresh()
             self?.inspectorWindow?.refresh()
+            self?.compareWindow?.refresh()
         }
         panel = PopoverComposer.panel(
             tracking: tracking, dependencies: dependencies, showSettings: { [weak self] in self?.showSettings(nil) },
-            showInspectorWindow: { [weak self] in self?.showInspectorWindow() })
+            showInspectorWindow: { [weak self] in self?.showInspectorWindow() }, showCompareWindow: { [weak self] in self?.showCompareWindow() })
         dependencies.listenForNotificationClicks { [weak self] in self?.openSession($0) }
     }
 
@@ -111,8 +113,18 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     /// Activated first, as Settings is, so the window comes in front of the app in use.
     func showInspectorWindow() {
         guard let tracking else { return }
-        let window = inspectorWindow ?? InspectorComposer.window(tracking: tracking, dependencies: dependencies)
+        let window = inspectorWindow
+            ?? InspectorComposer.window(tracking: tracking, dependencies: dependencies, showCompareWindow: { [weak self] in self?.showCompareWindow() })
         inspectorWindow = window
+        NSApp.activate()
+        window.showWindow(nil)
+    }
+
+    /// Activated first, as the inspector is, so the window comes in front of the app in use.
+    func showCompareWindow() {
+        guard let tracking else { return }
+        let window = compareWindow ?? CompareComposer.window(tracking: tracking)
+        compareWindow = window
         NSApp.activate()
         window.showWindow(nil)
     }

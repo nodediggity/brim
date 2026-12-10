@@ -14,18 +14,21 @@ struct AppDelegateTests {
         weak var weakTracking: Tracking?
         weak var weakSettings: SettingsWindowController?
         weak var weakInspector: InspectorWindowController?
+        weak var weakCompare: CompareWindowController?
         await {
             let (sut, _, cleanup) = makeSUT()
             sut.start()
             sut.showSettings(nil)
             sut.showInspectorWindow()
+            sut.showCompareWindow()
             await sut.launching?.value
             cleanup()
-            (weakDelegate, weakPanel, weakTracking, weakSettings, weakInspector) = (sut, sut.panel, sut.tracking, sut.settingsWindow, sut.inspectorWindow)
+            (weakDelegate, weakPanel, weakTracking, weakSettings, weakInspector, weakCompare) =
+                (sut, sut.panel, sut.tracking, sut.settingsWindow, sut.inspectorWindow, sut.compareWindow)
         }()
 
         #expect(await eventually {
-            weakDelegate == nil && weakPanel == nil && weakTracking == nil && weakSettings == nil && weakInspector == nil
+            weakDelegate == nil && weakPanel == nil && weakTracking == nil && weakSettings == nil && weakInspector == nil && weakCompare == nil
         })
     }
 
@@ -366,6 +369,7 @@ private extension AppDelegateTests {
         return (sut, statusItem, {
             sut.settingsWindow?.close()
             sut.inspectorWindow?.close()
+            sut.compareWindow?.close()
             sut.panel?.close()
             NSStatusBar.system.removeStatusItem(statusItem)
         })
