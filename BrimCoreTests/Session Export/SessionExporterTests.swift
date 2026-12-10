@@ -14,7 +14,7 @@ final class SessionExporterTests: XCTestCase {
         XCTAssertEqual(store.messages, [.retrieve(since: session.startedAt - 60_000)])
     }
 
-    func test_prepare_givesTheChosenEventsAsNDJSONAndTheSummaryAsOfNow() async throws {
+    func test_prepare_givesTheChosenEventsAsNDJSONAndTheSummaryAsOfTheExport() async throws {
         let (sut, store, _) = makeSUT()
         let other = makeEvent(makeSessionStarted("s2"), origin: origin, timestamp: session.startedAt)
         store.stub { $0.retrieval = .success(StoredEvents(events: [other, ownEvent])) }
@@ -85,14 +85,13 @@ final class SessionExporterTests: XCTestCase {
     private func makeSUT(file: StaticString = #filePath, line: UInt = #line) -> (sut: SessionExporter, store: EventStoreSpy, writer: FileWriterSpy) {
         let (history, store) = makeEventHistory(file: file, line: line)
         let writer = FileWriterSpy()
-        let now = now
-        let sut = SessionExporter(history: history, writer: writer, now: { now })
+        let sut = SessionExporter(history: history, writer: writer)
         trackForMemoryLeaks(writer, file: file, line: line)
         return (sut, store, writer)
     }
 
     private func prepare(_ sut: SessionExporter) async throws -> SessionExport {
-        try await sut.prepare(session, foldedKeys: [], title: "Trip planner chat", device: nil, budget: .default)
+        try await sut.prepare(session, foldedKeys: [], title: "Trip planner chat", device: nil, budget: .default, exportedAt: now)
     }
 
     private final class FileWriterSpy: ExportFileWriter {

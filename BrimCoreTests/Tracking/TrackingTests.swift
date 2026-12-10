@@ -758,6 +758,7 @@ final class TrackingTests: XCTestCase {
 
         func save(_ event: Event) { state.withLock { $0.saved.append(event) } }
         func setCaptureText(_ captureText: Bool) -> Int { 0 }
+        func stored(since timestamp: Double) -> [Event] { [] }
         func setRetention(_ retention: Retention) {}
         func deleteAll() {}
         func applyRetention() {}

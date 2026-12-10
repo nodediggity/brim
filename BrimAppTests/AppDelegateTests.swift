@@ -408,6 +408,7 @@ private extension AppDelegateTests {
 
         func save(_ event: Event) {}
         func setCaptureText(_ captureText: Bool) -> Int { 0 }
+        func stored(since timestamp: Double) -> [Event] { [] }
         func setRetention(_ retention: Retention) {}
         func applyRetention() {}
         func deleteAll() {}

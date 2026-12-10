@@ -231,6 +231,7 @@ final class EventRecorderTests: XCTestCase {
         }
 
         func setCaptureText(_ captureText: Bool) -> Int { 0 }
+        func stored(since timestamp: Double) -> [Event] { [] }
 
         func restore() async throws -> StoredEvents {
             let holds = state.withLock {

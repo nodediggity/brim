@@ -25,6 +25,7 @@ public final class Tracking {
     private let now: () -> Date
     private let calendar: Calendar
     private let history: any EventArchive
+    private lazy var exporter = SessionExporter(history: history, writer: AtomicFileWriter())
 
     public init(
         menuBar: any MenuBarGlyphView, history: any EventArchive, names: any SessionNamesStore, settings: any SettingsStore,
@@ -134,6 +135,33 @@ public final class Tracking {
     public func moveCompareToWindow() {
         compare.moveToWindow()
         inspector.closePane()
+    }
+
+    /// Reads the session the popover's Export Session… saves: the one picked in it, else the most recently active.
+    /// None without a session.
+    public func prepareExport(locale: Locale) async throws -> PreparedExport? {
+        let picked = popover.navigation.selectedSession.flatMap(tracker.aggregator.session)
+        return try await prepareExport(of: picked ?? tracker.aggregator.sessionsByRecentActivity.first, locale: locale)
+    }
+
+    public func prepareInspectedExport(locale: Locale) async throws -> PreparedExport? {
+        try await prepareExport(of: inspector.session, locale: locale)
+    }
+
+    /// The URLs written.
+    public func writeExport(_ prepared: PreparedExport, to url: URL) throws -> [URL] {
+        try exporter.write(prepared.export, to: url)
+    }
+
+    private func prepareExport(of session: Session?, locale: Locale) async throws -> PreparedExport? {
+        guard let session else { return nil }
+        let title = SessionWording.title(
+            of: session, number: tracker.aggregator.sessionNumbers[session.key], name: popover.name(for: session.key), locale: locale,
+            calendar: calendar)
+        let export = try await exporter.prepare(
+            session, foldedKeys: tracker.aggregator.foldedKeys(into: session.key), title: title,
+            device: simulators.devices.first { $0.udid == session.key.processID.udid }, budget: settings.budget, exportedAt: now())
+        return PreparedExport(panel: ExportPresenter.panel(app: session.appName, title: title, locale: locale), export: export)
     }
 
     public func start() {
