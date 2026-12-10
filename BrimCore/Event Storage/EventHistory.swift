@@ -49,6 +49,12 @@ public actor EventHistory {
         try store.deleteEvents(before: Retention.cutoff(days: retention.days, before: now()))
     }
 
+    /// The stored events since `timestamp` as the policy allows them now, without applying retention.
+    public func stored(since timestamp: Double) throws -> [Event] {
+        let policy = storagePolicy
+        return try store.retrieve(since: timestamp).events.compactMap(policy.storable)
+    }
+
     /// Applies retention, removes stored text while capture is off (in case an earlier removal failed), then gives back
     /// the events of the retention's restored days as the policy allows them now. Events it drops count as unreadable.
     public func restore() throws -> StoredEvents {
