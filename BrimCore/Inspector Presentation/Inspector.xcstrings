@@ -133,6 +133,28 @@
         }
       }
     },
+    "Export Session": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export Session"
+          }
+        }
+      }
+    },
+    "Save this session's events and a readable summary.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save this session's events and a readable summary."
+          }
+        }
+      }
+    },
     "Context": {
       "extractionState": "manual",
       "localizations": {

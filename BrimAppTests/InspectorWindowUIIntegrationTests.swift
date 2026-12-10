@@ -54,7 +54,7 @@ struct InspectorWindowUIIntegrationTests {
         sut.showInspectorWindow()
 
         let items = try #require(sut.inspectorWindow?.window?.toolbar?.items).filter { $0.itemIdentifier != .flexibleSpace }
-        #expect(items.map(\.label) == ["Context", "View", "Compare…"])
+        #expect(items.map(\.label) == ["Context", "View", "Compare…", "Export Session"])
     }
 
     @Test("The popover keeps following its sessions once the window listens too")

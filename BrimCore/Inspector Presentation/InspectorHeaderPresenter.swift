@@ -26,6 +26,8 @@ public enum InspectorHeaderPresenter {
             timingTitle: inspectorLocalized("Timing", locale: locale),
             compareTitle: inspectorLocalized("Compare…", locale: locale),
             compareToolTip: inspectorLocalized("Compare this run with another, e.g. before and after a prompt change.", locale: locale),
+            exportTitle: inspectorLocalized("Export Session", locale: locale),
+            exportToolTip: inspectorLocalized("Save this session's events and a readable summary.", locale: locale),
             openInWindowTitle: inspectorLocalized("Open in Window", locale: locale),
             openInWindowToolTip: inspectorLocalized(
                 "Open the inspector in its own window, which stays open while you use the Simulator", locale: locale))

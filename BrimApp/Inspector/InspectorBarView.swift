@@ -1,16 +1,18 @@
 import BrimCore
 import Cocoa
 
-/// The inspector's bar in the grown popover: Back, the session, its fill, the Tokens/Timing switch, Compare…, and Open in
-/// Window.
+/// The inspector's bar in the grown popover: Back, the session, its fill, the Tokens/Timing switch, Compare…, Export and
+/// Open in Window.
 final class InspectorBarView: NSView {
     var onBack: () -> Void = {}
     var onCompare: () -> Void = {}
+    var onExport: () -> Void = {}
     var onOpenInWindow: () -> Void = {}
 
     let back = ActionButton.paneBack()
     let viewSwitch = InspectorViewSwitch()
     let compare = ActionButton(title: "")
+    let export = ActionButton.share()
     let openInWindow = ActionButton.openInWindow()
     private let row = NSStackView()
 
@@ -19,6 +21,7 @@ final class InspectorBarView: NSView {
         back.onPress = { [weak self] in self?.onBack() }
         compare.onPress = { [weak self] in self?.onCompare() }
         compare.bezelStyle = .push
+        export.onPress = { [weak self] in self?.onExport() }
         openInWindow.onPress = { [weak self] in self?.onOpenInWindow() }
         row.spacing = 12
         row.alignment = .centerY
@@ -35,11 +38,13 @@ final class InspectorBarView: NSView {
         compare.title = header.compareTitle
         compare.toolTip = header.compareToolTip
         compare.isEnabled = canCompare
+        export.toolTip = header.exportToolTip
+        export.setAccessibilityLabel(header.exportTitle)
         openInWindow.toolTip = header.openInWindowToolTip
         openInWindow.setAccessibilityLabel(header.openInWindowTitle)
         viewSwitch.display(header, view: view)
         row.setViews(
-            [back, AvatarView(header.avatar, size: 26), Self.titles(header), PopoverLayout.flexibleSpace(), InspectorFillView.make(header.fill), viewSwitch, compare, openInWindow],
+            [back, AvatarView(header.avatar, size: 26), Self.titles(header), PopoverLayout.flexibleSpace(), InspectorFillView.make(header.fill), viewSwitch, compare, export, openInWindow],
             in: .leading)
     }
 
@@ -69,6 +74,15 @@ extension ActionButton {
         back.widthAnchor.constraint(equalToConstant: 24).isActive = true
         back.heightAnchor.constraint(equalToConstant: 24).isActive = true
         return back
+    }
+
+    /// Export: a push button showing the share icon.
+    static func share() -> ActionButton {
+        let button = ActionButton(title: "")
+        button.bezelStyle = .push
+        button.image = .symbol("square.and.arrow.up", pointSize: 13, weight: .regular)
+        button.imagePosition = .imageOnly
+        return button
     }
 
     /// A pane bar's Open in Window: a push button showing a window over a rectangle.

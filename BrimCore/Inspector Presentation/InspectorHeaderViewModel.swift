@@ -33,6 +33,8 @@ public struct InspectorHeaderViewModel: Equatable, Sendable {
     public let timingTitle: String
     public let compareTitle: String
     public let compareToolTip: String
+    public let exportTitle: String
+    public let exportToolTip: String
     public let openInWindowTitle: String
     public let openInWindowToolTip: String
 }

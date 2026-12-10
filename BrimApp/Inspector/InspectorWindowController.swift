@@ -1,13 +1,14 @@
 import BrimCore
 import Cocoa
 
-/// The one inspector window: the session's title and subtitle, its fill, the Tokens/Timing switch and Compare… in the
-/// toolbar, and the content, or what to do without a session.
+/// The one inspector window: the session's title and subtitle, its fill, the Tokens/Timing switch, Compare… and Export in
+/// the toolbar, and the content, or what to do without a session.
 final class InspectorWindowController: PaneWindowController, InspectorWindowView {
     let content = InspectorContentStack()
     let placeholder = InspectorPlaceholderView()
     let viewSwitch = InspectorViewSwitch()
     let compare = ActionButton(title: "")
+    let export = ActionButton.share()
     private lazy var scrollView = PaneScrollView(content)
     private let fill = NSStackView()
     private let toolbarItems = InspectorToolbarItems()
@@ -24,6 +25,7 @@ final class InspectorWindowController: PaneWindowController, InspectorWindowView
         toolbarItems.viewSwitch = viewSwitch
         compare.bezelStyle = .push
         toolbarItems.compare = compare
+        toolbarItems.export = export
         let toolbar = NSToolbar(identifier: "Inspector")
         toolbar.delegate = toolbarItems
         toolbar.displayMode = .iconOnly
@@ -43,8 +45,9 @@ final class InspectorWindowController: PaneWindowController, InspectorWindowView
             compare.title = inspector.header.compareTitle
             compare.toolTip = inspector.header.compareToolTip
             compare.isEnabled = inspector.canCompare
-            toolbarItems.name(
-                window?.toolbar?.items ?? [], fill: inspector.header.fillTitle, view: inspector.header.viewTitle, compare: inspector.header.compareTitle)
+            export.toolTip = inspector.header.exportToolTip
+            export.setAccessibilityLabel(inspector.header.exportTitle)
+            toolbarItems.name(window?.toolbar?.items ?? [], header: inspector.header)
             content.display(inspector.content)
         case let .empty(empty):
             window?.title = empty.windowTitle
@@ -58,17 +61,19 @@ final class InspectorWindowController: PaneWindowController, InspectorWindowView
     }
 }
 
-/// The toolbar's items: the session's fill, the view switch and Compare…, at the trailing end.
+/// The toolbar's items: the session's fill, the view switch, Compare… and Export, at the trailing end.
 private final class InspectorToolbarItems: NSObject, NSToolbarDelegate {
     var fill: NSView?
     var viewSwitch: NSView?
     var compare: NSView?
+    var export: NSView?
     private static let fillItem = NSToolbarItem.Identifier("fill")
     private static let viewItem = NSToolbarItem.Identifier("view")
     private static let compareItem = NSToolbarItem.Identifier("compare")
+    private static let exportItem = NSToolbarItem.Identifier("export")
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.flexibleSpace, Self.fillItem, Self.viewItem, Self.compareItem]
+        [.flexibleSpace, Self.fillItem, Self.viewItem, Self.compareItem, Self.exportItem]
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
@@ -76,12 +81,13 @@ private final class InspectorToolbarItems: NSObject, NSToolbarDelegate {
     }
 
     /// Named as the toolbar's overflow menu shows them.
-    func name(_ items: [NSToolbarItem], fill: String, view: String, compare: String) {
+    func name(_ items: [NSToolbarItem], header: InspectorHeaderViewModel) {
         for item in items {
             switch item.itemIdentifier {
-            case Self.fillItem: item.label = fill
-            case Self.viewItem: item.label = view
-            case Self.compareItem: item.label = compare
+            case Self.fillItem: item.label = header.fillTitle
+            case Self.viewItem: item.label = header.viewTitle
+            case Self.compareItem: item.label = header.compareTitle
+            case Self.exportItem: item.label = header.exportTitle
             default: break
             }
         }
@@ -92,7 +98,8 @@ private final class InspectorToolbarItems: NSObject, NSToolbarDelegate {
         item.view = switch identifier {
         case Self.fillItem: fill
         case Self.viewItem: viewSwitch
-        default: compare
+        case Self.compareItem: compare
+        default: export
         }
         return item
     }
