@@ -157,8 +157,4 @@ struct PopoverInspectorUIIntegrationTests {
     private func event(_ payload: Event.Payload) -> Event {
         Event(timestamp: Date().timeIntervalSince1970 * 1000, source: .probe, origin: Event.Origin(pid: 4242, process: "Notes"), payload: payload)
     }
-
-    private func labels(in view: NSView) -> [String] {
-        descendants(of: view).compactMap { ($0 as? NSTextField)?.stringValue }
-    }
 }

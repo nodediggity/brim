@@ -11,8 +11,8 @@ struct CompareWindowUIIntegrationTests {
         defer { cleanup() }
         let tracking = try #require(sut.tracking)
         try open(sut)
-        run("s1", at: 1_000, in: tracking)
-        run("s2", at: 2_000, in: tracking)
+        startComparableRun("s1", at: 1_000, in: tracking)
+        startComparableRun("s2", at: 2_000, in: tracking)
         tracking.openCompare()
 
         popover.compareBar.openInWindow.performClick(nil)
@@ -30,8 +30,8 @@ struct CompareWindowUIIntegrationTests {
         let (sut, _, cleanup) = makeSUT()
         defer { cleanup() }
         let tracking = try #require(sut.tracking)
-        run("s1", at: 1_000, in: tracking)
-        run("s2", at: 2_000, in: tracking)
+        startComparableRun("s1", at: 1_000, in: tracking)
+        startComparableRun("s2", at: 2_000, in: tracking)
 
         sut.showCompareWindow()
 
@@ -44,12 +44,12 @@ struct CompareWindowUIIntegrationTests {
         let (sut, _, cleanup) = makeSUT()
         defer { cleanup() }
         let tracking = try #require(sut.tracking)
-        run("s1", at: 1_000, in: tracking)
+        startComparableRun("s1", at: 1_000, in: tracking)
         sut.showCompareWindow()
         let window = try #require(sut.compareWindow)
         #expect(window.content.banner.isHidden)
 
-        run("s2", at: 2_000, in: tracking)
+        startComparableRun("s2", at: 2_000, in: tracking)
         tracking.compare.choose(b: tracking.compare.comparableSessions.first?.key)
 
         #expect(!window.content.banner.isHidden)
@@ -60,9 +60,9 @@ struct CompareWindowUIIntegrationTests {
         let (sut, _, cleanup) = makeSUT()
         defer { cleanup() }
         let tracking = try #require(sut.tracking)
-        run("s1", at: 1_000, in: tracking)
-        run("s2", at: 2_000, in: tracking)
-        run("s3", at: 3_000, in: tracking)
+        startComparableRun("s1", at: 1_000, in: tracking)
+        startComparableRun("s2", at: 2_000, in: tracking)
+        startComparableRun("s3", at: 3_000, in: tracking)
         sut.showCompareWindow()
         let pickers = try #require(sut.compareWindow?.content.pickers)
 
@@ -78,8 +78,8 @@ struct CompareWindowUIIntegrationTests {
         let (sut, _, cleanup) = makeSUT()
         defer { cleanup() }
         let tracking = try #require(sut.tracking)
-        run("s1", at: 1_000, in: tracking)
-        run("s2", at: 2_000, in: tracking)
+        startComparableRun("s1", at: 1_000, in: tracking)
+        startComparableRun("s2", at: 2_000, in: tracking)
         tracking.inspector.open(preferring: try #require(tracking.compare.comparableSessions.last).key)
         tracking.inspector.moveToWindow()
         sut.showInspectorWindow()
@@ -98,7 +98,7 @@ struct CompareWindowUIIntegrationTests {
         let (sut, _, cleanup) = makeSUT()
         defer { cleanup() }
         let tracking = try #require(sut.tracking)
-        run("s1", at: 1_000, in: tracking)
+        startComparableRun("s1", at: 1_000, in: tracking)
         tracking.openInspector()
         tracking.inspector.moveToWindow()
 
@@ -154,19 +154,5 @@ struct CompareWindowUIIntegrationTests {
     private func open(_ sut: AppDelegate) throws {
         let button = try #require(sut.statusItem?.button)
         if sut.panel?.isShown == false { sut.panel?.show(under: button) }
-    }
-
-    /// A session started `offset` milliseconds into the last ten seconds, with one completed request that has a token total.
-    private func run(_ id: SessionID, at offset: Double, in tracking: Tracking) {
-        let timestamp = Date().timeIntervalSince1970 * 1000 - 10_000 + offset
-        let request = RequestID(rawValue: "\(id.rawValue)-r1")
-        tracking.apply(event(.sessionStarted(.init(session: id)), at: timestamp))
-        tracking.apply(event(.requestStarted(.init(session: id, request: request)), at: timestamp))
-        tracking.apply(event(.requestCompleted(.init(
-            session: id, request: request, usage: .init(input: 900, output: 100, total: 1_000, exactness: .exact))), at: timestamp))
-    }
-
-    private func event(_ payload: Event.Payload, at timestamp: Double) -> Event {
-        Event(timestamp: timestamp, source: .probe, origin: Event.Origin(pid: 4242, process: "Notes"), payload: payload)
     }
 }

@@ -125,6 +125,11 @@ public final class Tracking {
         compare.choose(b: inspector.inspectedKey)
     }
 
+    /// Chooses the runs the Compare window shows: those chosen before, else the latest two.
+    public func compareInWindow() {
+        compare.choose(b: nil)
+    }
+
     /// The popover returns to its own size, out of the inspector too.
     public func moveCompareToWindow() {
         compare.moveToWindow()

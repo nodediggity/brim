@@ -8,7 +8,7 @@ final class CompareContentView: NSView {
     let banner = CompareBannerView()
     let cards = CompareCardsView()
     let table = CompareTableView()
-    private var noteArea = NSView()
+    private let noteArea = NSView()
 
     init() {
         super.init(frame: .zero)

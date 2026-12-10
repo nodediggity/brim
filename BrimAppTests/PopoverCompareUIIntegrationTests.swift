@@ -5,12 +5,12 @@ import Testing
 
 @MainActor
 struct PopoverCompareUIIntegrationTests {
-    @Test("Compare Runs… grows the popover to 900 on the selected run and the run before it, and Back returns it to its own size")
+    @Test("Compare Runs… grows the popover to 900 on the most recently active run and the one started before it, and Back returns it to its own size")
     func compareRunsAndBack() throws {
         let (sut, popover, tracking, open, cleanup) = makeSUT()
         defer { cleanup() }
-        run("s1", at: 1_000, in: tracking)
-        run("s2", at: 2_000, in: tracking)
+        startComparableRun("s1", at: 1_000, in: tracking)
+        startComparableRun("s2", at: 2_000, in: tracking)
         try open()
 
         popover.menuRows.rows[1].press()
@@ -32,7 +32,7 @@ struct PopoverCompareUIIntegrationTests {
     func compareRunsNeedsTwoRuns() throws {
         let (_, popover, tracking, open, cleanup) = makeSUT()
         defer { cleanup() }
-        run("s1", at: 1_000, in: tracking)
+        startComparableRun("s1", at: 1_000, in: tracking)
         try open()
 
         popover.menuRows.rows[1].press()
@@ -44,8 +44,8 @@ struct PopoverCompareUIIntegrationTests {
     func compareFromTheInspector() throws {
         let (sut, popover, tracking, open, cleanup) = makeSUT()
         defer { cleanup() }
-        run("s1", at: 1_000, in: tracking)
-        run("s2", at: 2_000, in: tracking)
+        startComparableRun("s1", at: 1_000, in: tracking)
+        startComparableRun("s2", at: 2_000, in: tracking)
         try open()
         tracking.inspector.open(preferring: try #require(tracking.compare.comparableSessions.last).key)
         #expect(popover.inspectorBar.compare.isEnabled)
@@ -67,7 +67,7 @@ struct PopoverCompareUIIntegrationTests {
     func compareFromTheInspectorNeedsTwoRuns() throws {
         let (_, popover, tracking, open, cleanup) = makeSUT()
         defer { cleanup() }
-        run("s1", at: 1_000, in: tracking)
+        startComparableRun("s1", at: 1_000, in: tracking)
         try open()
         tracking.openInspector()
 
@@ -75,13 +75,13 @@ struct PopoverCompareUIIntegrationTests {
         #expect(popover.inspectorBar.compare.title == "Compare…")
     }
 
-    @Test("The pickers and the swap choose the runs, and the comparison follows them")
+    @Test("The pickers and the swap choose the runs, and picking one run for both shows the note in place of the comparison")
     func pickersChooseTheRuns() throws {
         let (_, popover, tracking, open, cleanup) = makeSUT()
         defer { cleanup() }
-        run("s1", at: 1_000, in: tracking)
-        run("s2", at: 2_000, in: tracking)
-        run("s3", at: 3_000, in: tracking)
+        startComparableRun("s1", at: 1_000, in: tracking)
+        startComparableRun("s2", at: 2_000, in: tracking)
+        startComparableRun("s3", at: 3_000, in: tracking)
         try open()
         tracking.openCompare()
         let pickers = popover.compareContent.pickers
@@ -101,8 +101,8 @@ struct PopoverCompareUIIntegrationTests {
         var shown = 0
         let (_, popover, tracking, open, cleanup) = makeSUT(showCompareWindow: { shown += 1 })
         defer { cleanup() }
-        run("s1", at: 1_000, in: tracking)
-        run("s2", at: 2_000, in: tracking)
+        startComparableRun("s1", at: 1_000, in: tracking)
+        startComparableRun("s2", at: 2_000, in: tracking)
         try open()
         tracking.openCompare()
 
@@ -117,8 +117,8 @@ struct PopoverCompareUIIntegrationTests {
     func barWording() throws {
         let (_, popover, tracking, open, cleanup) = makeSUT()
         defer { cleanup() }
-        run("s1", at: 1_000, in: tracking)
-        run("s2", at: 2_000, in: tracking)
+        startComparableRun("s1", at: 1_000, in: tracking)
+        startComparableRun("s2", at: 2_000, in: tracking)
         try open()
         tracking.openCompare()
 
@@ -148,24 +148,6 @@ struct PopoverCompareUIIntegrationTests {
             withExtendedLifetime(tracking) { sut.close() }
             NSStatusBar.system.removeStatusItem(statusItem)
         })
-    }
-
-    /// A session started `offset` milliseconds into the last ten seconds, with one completed request that has a token total.
-    private func run(_ id: SessionID, at offset: Double, in tracking: Tracking) {
-        let timestamp = Date().timeIntervalSince1970 * 1000 - 10_000 + offset
-        tracking.apply(event(.sessionStarted(.init(session: id)), at: timestamp))
-        tracking.apply(event(.requestStarted(.init(session: id, request: RequestID(rawValue: "\(id.rawValue)-r1"))), at: timestamp))
-        tracking.apply(event(.requestCompleted(.init(
-            session: id, request: RequestID(rawValue: "\(id.rawValue)-r1"), usage: .init(input: 900, output: 100, total: 1_000, exactness: .exact))),
-            at: timestamp))
-    }
-
-    private func event(_ payload: Event.Payload, at timestamp: Double) -> Event {
-        Event(timestamp: timestamp, source: .probe, origin: Event.Origin(pid: 4242, process: "Notes"), payload: payload)
-    }
-
-    private func labels(in view: NSView) -> [String] {
-        descendants(of: view).compactMap { ($0 as? NSTextField)?.stringValue }
     }
 }
 

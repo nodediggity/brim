@@ -8,21 +8,24 @@ enum CompareComposer {
     static func window(tracking: Tracking) -> CompareWindowController {
         let window = CompareWindowController()
         let presenter = ComparePresenter(window: WeakCompareWindowView(window))
-        let compare = tracking.compare
         window.onWillShow = { [weak tracking] in
             guard let tracking else { return }
-            // Keeps the runs chosen before; without them, the window compares the latest two.
-            tracking.compare.choose(b: nil)
+            tracking.compareInWindow()
             presenter.present(tracking.compareState)
         }
-        window.content.pickers.onPickA = { [weak compare] in compare?.setA($0) }
-        window.content.pickers.onPickB = { [weak compare] in compare?.setB($0) }
-        window.content.pickers.onSwap = { [weak compare] in compare?.swap() }
+        connect(window.content.pickers, to: tracking.compare)
         window.refresh = { [weak tracking, weak window] in
             guard let tracking, window?.window?.isVisible == true else { return }
             presenter.present(tracking.compareState)
         }
         return window
+    }
+
+    /// The pickers and the swap set Compare's runs, in the popover and the window alike.
+    static func connect(_ pickers: ComparePickersView, to compare: CompareModel) {
+        pickers.onPickA = { [weak compare] in compare?.setA($0) }
+        pickers.onPickB = { [weak compare] in compare?.setB($0) }
+        pickers.onSwap = { [weak compare] in compare?.swap() }
     }
 }
 

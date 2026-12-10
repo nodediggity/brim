@@ -8,26 +8,18 @@ final class InspectorBarView: NSView {
     var onCompare: () -> Void = {}
     var onOpenInWindow: () -> Void = {}
 
-    let back = ActionButton(title: "")
+    let back = ActionButton.paneBack()
     let viewSwitch = InspectorViewSwitch()
     let compare = ActionButton(title: "")
-    let openInWindow = ActionButton(title: "")
+    let openInWindow = ActionButton.openInWindow()
     private let row = NSStackView()
 
     init() {
         super.init(frame: .zero)
         back.onPress = { [weak self] in self?.onBack() }
-        back.isBordered = false
-        back.image = .symbol("chevron.left", pointSize: 13, weight: .semibold)
-        back.imagePosition = .imageOnly
-        back.widthAnchor.constraint(equalToConstant: 24).isActive = true
-        back.heightAnchor.constraint(equalToConstant: 24).isActive = true
         compare.onPress = { [weak self] in self?.onCompare() }
         compare.bezelStyle = .push
         openInWindow.onPress = { [weak self] in self?.onOpenInWindow() }
-        openInWindow.bezelStyle = .push
-        openInWindow.image = .symbol("macwindow.on.rectangle", pointSize: 13, weight: .regular)
-        openInWindow.imagePosition = .imageOnly
         row.spacing = 12
         row.alignment = .centerY
         row.edgeInsets = NSEdgeInsets(top: 8, left: 14, bottom: 8, right: 14)
@@ -64,5 +56,27 @@ extension NSView {
         titles.alignment = .leading
         titles.spacing = 1
         return titles
+    }
+}
+
+extension ActionButton {
+    /// A pane bar's Back: a borderless chevron, 24 square.
+    static func paneBack() -> ActionButton {
+        let back = ActionButton(title: "")
+        back.isBordered = false
+        back.image = .symbol("chevron.left", pointSize: 13, weight: .semibold)
+        back.imagePosition = .imageOnly
+        back.widthAnchor.constraint(equalToConstant: 24).isActive = true
+        back.heightAnchor.constraint(equalToConstant: 24).isActive = true
+        return back
+    }
+
+    /// A pane bar's Open in Window: a push button showing a window over a rectangle.
+    static func openInWindow() -> ActionButton {
+        let button = ActionButton(title: "")
+        button.bezelStyle = .push
+        button.image = .symbol("macwindow.on.rectangle", pointSize: 13, weight: .regular)
+        button.imagePosition = .imageOnly
+        return button
     }
 }

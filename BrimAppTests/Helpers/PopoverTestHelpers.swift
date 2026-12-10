@@ -25,6 +25,26 @@ func descendants(of view: NSView) -> [NSView] {
 }
 
 @MainActor
+func labels(in view: NSView) -> [String] {
+    descendants(of: view).compactMap { ($0 as? NSTextField)?.stringValue }
+}
+
+/// A Notes session started `offset` milliseconds into the last ten seconds, with one completed request that has a token
+/// total, so it can be compared.
+@MainActor
+func startComparableRun(_ id: SessionID, at offset: Double, in tracking: Tracking) {
+    let timestamp = Date().timeIntervalSince1970 * 1000 - 10_000 + offset
+    let request = RequestID(rawValue: "\(id.rawValue)-r1")
+    let origin = Event.Origin(pid: 4242, process: "Notes")
+    for payload: Event.Payload in [
+        .sessionStarted(.init(session: id)), .requestStarted(.init(session: id, request: request)),
+        .requestCompleted(.init(session: id, request: request, usage: .init(input: 900, output: 100, total: 1_000, exactness: .exact))),
+    ] {
+        tracking.apply(Event(timestamp: timestamp, source: .probe, origin: origin, payload: payload))
+    }
+}
+
+@MainActor
 func button(titled title: String, in view: NSView) -> NSButton? {
     descendants(of: view).compactMap { $0 as? NSButton }.first { $0.title == title }
 }

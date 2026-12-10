@@ -1,17 +1,18 @@
 import Cocoa
 
-/// The inspector's card: its rows stacked 12 apart inside 18 of padding, on the quaternary tone at half strength.
-final class InspectorCardView: RoundedBackgroundView {
+/// The inspector's and Compare's card: its rows stacked 12 apart inside 18 of padding unless given others, on the
+/// quaternary tone at half strength.
+class InspectorCardView: RoundedBackgroundView {
     let stack = NSStackView()
 
-    init() {
+    init(spacing: CGFloat = 12, padding: CGFloat = 18) {
         super.init(frame: .zero)
         fillColor = .quaternaryFill(0.5)
         cornerRadius = 14
         stack.orientation = .vertical
         stack.alignment = .leading
-        stack.spacing = 12
-        addPinned(stack, insets: NSEdgeInsets(top: 18, left: 18, bottom: 18, right: 18))
+        stack.spacing = spacing
+        addPinned(stack, insets: NSEdgeInsets(uniform: padding))
     }
 
     @available(*, unavailable)
@@ -36,10 +37,10 @@ extension NSStackView {
         return row
     }
 
-    /// Swatches with their titles, 14 apart, in the callout style's secondary colour.
-    static func inspectorLegend(_ entries: [(swatch: NSView, title: String)]) -> NSStackView {
+    /// Swatches with their titles, 14 apart, in the style's secondary colour.
+    static func inspectorLegend(_ entries: [(swatch: NSView, title: String)], style: NSFont.TextStyle = .callout) -> NSStackView {
         let row = NSStackView(views: entries.map { entry in
-            let item = NSStackView(views: [entry.swatch, NSTextField.label(entry.title, .callout, color: .secondaryLabelColor)])
+            let item = NSStackView(views: [entry.swatch, NSTextField.label(entry.title, style, color: .secondaryLabelColor)])
             item.spacing = 5
             item.alignment = .centerY
             return item
@@ -49,11 +50,12 @@ extension NSStackView {
     }
 }
 
-/// A 10-point legend square: filled, or outlined with a dashed line for what's projected.
+/// A 10-point legend square, filled or outlined with a dashed line for what's projected, or a 14 by 6 capsule.
 final class LegendSwatchView: NSView {
     enum Style {
         case fill(NSColor)
         case dashed
+        case capsule(NSColor)
     }
 
     private let style: Style
@@ -67,7 +69,10 @@ final class LegendSwatchView: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    override var intrinsicContentSize: NSSize { NSSize(width: 10, height: 10) }
+    override var intrinsicContentSize: NSSize {
+        if case .capsule = style { return NSSize(width: 14, height: 6) }
+        return NSSize(width: 10, height: 10)
+    }
 
     override func draw(_ dirtyRect: NSRect) {
         switch style {
@@ -80,6 +85,9 @@ final class LegendSwatchView: NSView {
             outline.setLineDash([2, 2], count: 2, phase: 0)
             NSColor.secondaryLabelColor.setStroke()
             outline.stroke()
+        case let .capsule(color):
+            color.setFill()
+            NSBezierPath(roundedRect: bounds, xRadius: bounds.height / 2, yRadius: bounds.height / 2).fill()
         }
     }
 }

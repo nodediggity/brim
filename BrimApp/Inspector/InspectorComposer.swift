@@ -5,7 +5,7 @@ import Cocoa
 /// the inspector and Compare… to the Compare window on the inspected session.
 @MainActor
 enum InspectorComposer {
-    static func window(tracking: Tracking, dependencies: AppDependencies, showCompareWindow: @escaping () -> Void = {}) -> InspectorWindowController {
+    static func window(tracking: Tracking, dependencies: AppDependencies, showCompareWindow: @escaping () -> Void) -> InspectorWindowController {
         let window = InspectorWindowController()
         let presenter = InspectorPresenter(window: WeakInspectorWindowView(window), host: dependencies.hostModel)
         window.onWillShow = { [weak tracking] in

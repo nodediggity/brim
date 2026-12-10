@@ -1,30 +1,21 @@
 import BrimCore
 import Cocoa
 
-/// The one inspector window, beside the Simulator: the session's title and subtitle, its fill, the Tokens/Timing switch
-/// and Compare… in the toolbar, and the content, or what to do without a session. It keeps its frame across launches.
-final class InspectorWindowController: NSWindowController, NSWindowDelegate, InspectorWindowView {
+/// The one inspector window: the session's title and subtitle, its fill, the Tokens/Timing switch and Compare… in the
+/// toolbar, and the content, or what to do without a session.
+final class InspectorWindowController: PaneWindowController, InspectorWindowView {
     let content = InspectorContentStack()
     let placeholder = InspectorPlaceholderView()
     let viewSwitch = InspectorViewSwitch()
     let compare = ActionButton(title: "")
-    var onWillShow: () -> Void = {}
-    /// Presents what changed while the window shows.
-    var refresh: () -> Void = {}
     private lazy var scrollView = PaneScrollView(content)
     private let fill = NSStackView()
     private let toolbarItems = InspectorToolbarItems()
 
-    static let frameName = "Inspector"
-
     init() {
-        let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 1040, height: 780), styleMask: [.titled, .closable, .miniaturizable, .resizable],
-            backing: .buffered, defer: true)
-        window.isReleasedWhenClosed = false
-        window.contentMinSize = NSSize(width: 860, height: 640)
+        super.init(frameName: "Inspector", minimumHeight: 640)
+        guard let window else { return }
         window.toolbarStyle = .unified
-        super.init(window: window)
         let body = NSView()
         body.addPinned(scrollView)
         body.addPinned(placeholder)
@@ -37,25 +28,10 @@ final class InspectorWindowController: NSWindowController, NSWindowDelegate, Ins
         toolbar.delegate = toolbarItems
         toolbar.displayMode = .iconOnly
         window.toolbar = toolbar
-        window.delegate = self
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
-
-    /// The frame's name is held only while the window shows, since AppKit lets one window at a time hold it.
-    override func showWindow(_ sender: Any?) {
-        onWillShow()
-        if let window, window.frameAutosaveName.isEmpty {
-            if !window.setFrameUsingName(Self.frameName) { window.center() }
-            window.setFrameAutosaveName(Self.frameName)
-        }
-        super.showWindow(sender)
-    }
-
-    func windowWillClose(_ notification: Notification) {
-        window?.setFrameAutosaveName("")
-    }
 
     func display(_ viewModel: InspectorWindowViewModel) {
         switch viewModel {

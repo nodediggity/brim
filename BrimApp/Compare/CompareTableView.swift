@@ -2,26 +2,17 @@ import BrimCore
 import Cocoa
 
 /// Input tokens per request: a row for each request with A's and B's input as paired bars, their counts and B − A.
-final class CompareTableView: RoundedBackgroundView {
-    private let stack = NSStackView()
-    static let aColor = NSColor.scaled(.labelColor, 0.7)
-
+final class CompareTableView: InspectorCardView {
     init() {
-        super.init(frame: .zero)
-        fillColor = .quaternaryFill(0.5)
-        cornerRadius = 14
-        stack.orientation = .vertical
-        stack.alignment = .leading
-        stack.spacing = 12
-        addPinned(stack, insets: NSEdgeInsets(uniform: 20))
+        super.init(padding: 20)
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     func display(_ table: ComparisonViewModel.Table) {
-        let legend = NSStackView(views: [Self.legend(Self.aColor, table.legendA), Self.legend(.brimBlue, table.legendB)])
-        legend.spacing = 14
+        let legend = NSStackView.inspectorLegend(
+            [(LegendSwatchView(.capsule(.runA)), table.legendA), (LegendSwatchView(.capsule(.brimBlue)), table.legendB)], style: .body)
         let header = NSStackView.inspectorHeader(title: table.title, trailing: legend)
         let headings = [table.numberHeading, "", table.aHeading, table.bHeading, table.deltaHeading]
             .map { NSTextField.label($0, .title3, color: .secondaryLabelColor) }
@@ -42,8 +33,7 @@ final class CompareTableView: RoundedBackgroundView {
         }
         let rows = GridRowsView(grid, accessibilityLabels: table.rows.map(\.accessibilityLabel))
         grid.trailingAnchor.constraint(equalTo: rows.trailingAnchor).isActive = true
-        stack.setViews([header, rows], in: .top)
-        [header, rows].forEach { $0.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true }
+        setRows([header, rows])
     }
 
     private static func cells(_ row: ComparisonViewModel.Row) -> [NSView] {
@@ -59,13 +49,6 @@ final class CompareTableView: RoundedBackgroundView {
         delta.font = .monospacedDigits(.title3, weight: row.direction == nil ? .regular : .semibold)
         for label in [number, a, b, delta] { label.setContentCompressionResistancePriority(.required, for: .horizontal) }
         return [number, PairedBarsView(a: row.aFraction, b: row.bFraction), a, b, delta]
-    }
-
-    private static func legend(_ color: NSColor, _ title: String) -> NSView {
-        let item = NSStackView(views: [CapsuleSwatchView(color), NSTextField.label(title, .body, color: .secondaryLabelColor)])
-        item.spacing = 5
-        item.alignment = .centerY
-        return item
     }
 }
 
@@ -90,30 +73,9 @@ private final class PairedBarsView: NSView {
 
     override func draw(_ dirtyRect: NSRect) {
         let middle = bounds.midY
-        for (share, color, y) in [(a, CompareTableView.aColor, middle + 1.5), (b, NSColor.brimBlue, middle - 7.5)] where share > 0 {
+        for (share, color, y) in [(a, NSColor.runA, middle + 1.5), (b, NSColor.brimBlue, middle - 7.5)] where share > 0 {
             color.setFill()
             NSBezierPath(roundedRect: NSRect(x: 0, y: y, width: bounds.width * share, height: 6), xRadius: 3, yRadius: 3).fill()
         }
-    }
-}
-
-/// A legend's 14 × 6 capsule.
-private final class CapsuleSwatchView: NSView {
-    private let color: NSColor
-
-    init(_ color: NSColor) {
-        self.color = color
-        super.init(frame: .zero)
-        setAccessibilityElement(false)
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
-
-    override var intrinsicContentSize: NSSize { NSSize(width: 14, height: 6) }
-
-    override func draw(_ dirtyRect: NSRect) {
-        color.setFill()
-        NSBezierPath(roundedRect: bounds, xRadius: 3, yRadius: 3).fill()
     }
 }

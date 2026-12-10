@@ -6,6 +6,9 @@ extension NSColor {
     static func compare(_ direction: ComparisonViewModel.Direction) -> NSColor {
         direction == .less ? .brimBlue : .brimAmber
     }
+
+    /// Run A's bars, beside B's blue.
+    static let runA = NSColor.scaled(.labelColor, 0.7)
 }
 
 /// The banner: the relative difference in large type, beside the summary.
@@ -53,19 +56,10 @@ final class CompareBannerView: RoundedBackgroundView {
     }
 }
 
-/// A card of the comparison: its rows 10 apart inside 18 of padding, on the quaternary tone at half strength, read as one
-/// accessibility element.
-class CompareCardView: RoundedBackgroundView {
-    let stack = NSStackView()
-
+/// A card of the comparison: its rows 10 apart, read as one accessibility element.
+class CompareCardView: InspectorCardView {
     init() {
-        super.init(frame: .zero)
-        fillColor = .quaternaryFill(0.5)
-        cornerRadius = 14
-        stack.orientation = .vertical
-        stack.alignment = .leading
-        stack.spacing = 10
-        addPinned(stack, insets: NSEdgeInsets(uniform: 18))
+        super.init(spacing: 10)
         stack.setHuggingPriority(.required, for: .vertical)
         setAccessibilityElement(true)
         setAccessibilityRole(.staticText)
@@ -75,11 +69,6 @@ class CompareCardView: RoundedBackgroundView {
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     override func accessibilityChildren() -> [Any]? { [] }
-
-    func setRows(_ rows: [NSView]) {
-        stack.setViews(rows, in: .top)
-        rows.forEach { $0.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true }
-    }
 
     static func figure(_ value: String, toolTip: String, detail: String?, color: NSColor, detailColor: NSColor) -> NSView {
         let number = NSTextField.label(value, .largeTitle, color: color)
@@ -115,7 +104,7 @@ final class RunCardView: CompareCardView {
         case .warning: .brimAmber
         case .critical, .exceeded: .brimRed
         }
-        let bar = RunFillBarView(fraction: card.barFraction, warning: card.warningFraction, color: isChange ? .brimBlue : .scaled(.labelColor, 0.7))
+        let bar = RunFillBarView(fraction: card.barFraction, warning: card.warningFraction, color: isChange ? .brimBlue : .runA)
         let caption = NSTextField.label(card.caption ?? " ", .body, color: card.ranOut ? .brimRed : .secondaryLabelColor)
         let title = NSTextField.label(card.title, .body, color: .secondaryLabelColor)
         let figure = Self.figure(card.context, toolTip: card.contextToolTip, detail: card.fill, color: .labelColor, detailColor: fillColor)

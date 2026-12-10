@@ -126,10 +126,6 @@ final class CompareViewsTests: XCTestCase {
             charactersIgnoringModifiers: " ", isARepeat: false, keyCode: keyCode))
     }
 
-    private func descendants(of view: NSView) -> [NSView] {
-        view.subviews.flatMap { [$0] + descendants(of: $0) }
-    }
-
     private func toolTips(in view: NSView) -> [String] {
         view.subviews.flatMap { [$0.toolTip].compactMap { $0 } + toolTips(in: $0) }
     }

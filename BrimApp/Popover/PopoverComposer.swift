@@ -48,9 +48,7 @@ enum PopoverComposer {
             tracking?.moveCompareToWindow()
             showCompareWindow()
         }
-        popover.compareContent.pickers.onPickA = { [weak compare] in compare?.setA($0) }
-        popover.compareContent.pickers.onPickB = { [weak compare] in compare?.setB($0) }
-        popover.compareContent.pickers.onSwap = { [weak compare] in compare?.swap() }
+        CompareComposer.connect(popover.compareContent.pickers, to: compare)
         popover.content.emptyStateActions = EmptyStateActions(openSettings: dependencies.openAppleIntelligenceSettings, openSimulator: dependencies.openSimulator)
         popover.menuRows.onShowSettings = showSettings
         popover.menuRows.onQuit = { NSApp.terminate(nil) }

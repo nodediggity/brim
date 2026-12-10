@@ -26,8 +26,8 @@ final class PopoverViewController: NSViewController {
     private var height = ContentHeight()
     private lazy var heightConstraint = scrollView.heightAnchor.constraint(equalToConstant: height.value)
     private let pane = NSStackView()
-    private lazy var inspectorViews: [NSView] = [inspectorBar, PaneScrollView(inspectorContent)]
-    private lazy var compareViews: [NSView] = [compareBar, PaneScrollView(compareContent)]
+    private lazy var inspectorScroll = PaneScrollView(inspectorContent)
+    private lazy var compareScroll = PaneScrollView(compareContent)
     private lazy var paneHeight = pane.heightAnchor.constraint(equalToConstant: 0)
     private lazy var widthConstraint = view.widthAnchor.constraint(equalToConstant: Self.width)
     private var normalViews: [NSView] = []
@@ -75,7 +75,7 @@ final class PopoverViewController: NSViewController {
     }
 
     private func buildPane() {
-        let views = [Self.divider(), inspectorBar, compareBar, Self.divider(), inspectorViews[1], compareViews[1]]
+        let views = [Self.divider(), inspectorBar, compareBar, Self.divider(), inspectorScroll, compareScroll]
         pane.setViews(views, in: .top)
         pane.orientation = .vertical
         pane.spacing = 0
@@ -126,8 +126,8 @@ extension PopoverViewController: PopoverPaneView {
         case nil: break
         }
         let isComparing = if case .compare = viewModel { true } else { false }
-        inspectorViews.forEach { $0.isHidden = isComparing }
-        compareViews.forEach { $0.isHidden = !isComparing }
+        for view in [inspectorBar, inspectorScroll] as [NSView] { view.isHidden = isComparing }
+        for view in [compareBar, compareScroll] as [NSView] { view.isHidden = !isComparing }
         let isGrown = viewModel != nil
         normalViews.forEach { $0.isHidden = isGrown }
         pane.isHidden = !isGrown
