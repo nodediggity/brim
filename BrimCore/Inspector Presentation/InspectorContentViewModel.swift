@@ -15,9 +15,3 @@ public struct InspectorContentViewModel: Equatable, Sendable {
         self.timing = timing
     }
 }
-
-/// Displays the inspector's content.
-@MainActor
-public protocol InspectorContentView: AnyObject {
-    func display(_ viewModel: InspectorContentViewModel)
-}

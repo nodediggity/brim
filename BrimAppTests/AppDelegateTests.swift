@@ -7,22 +7,26 @@ import Testing
 @MainActor
 struct AppDelegateTests {
 
-    @Test("Once started, cleaned up and let go, the delegate, its panel, its settings window and its tracking are released")
+    @Test("Once started, cleaned up and let go, the delegate, its panel, its windows and its tracking are released")
     func releasedOnceLetGo() async {
         weak var weakDelegate: AppDelegate?
         weak var weakPanel: MenuBarPanelController?
         weak var weakTracking: Tracking?
         weak var weakSettings: SettingsWindowController?
+        weak var weakInspector: InspectorWindowController?
         await {
             let (sut, _, cleanup) = makeSUT()
             sut.start()
             sut.showSettings(nil)
+            sut.showInspectorWindow()
             await sut.launching?.value
             cleanup()
-            (weakDelegate, weakPanel, weakTracking, weakSettings) = (sut, sut.panel, sut.tracking, sut.settingsWindow)
+            (weakDelegate, weakPanel, weakTracking, weakSettings, weakInspector) = (sut, sut.panel, sut.tracking, sut.settingsWindow, sut.inspectorWindow)
         }()
 
-        #expect(await eventually { weakDelegate == nil && weakPanel == nil && weakTracking == nil && weakSettings == nil })
+        #expect(await eventually {
+            weakDelegate == nil && weakPanel == nil && weakTracking == nil && weakSettings == nil && weakInspector == nil
+        })
     }
 
     @Test("Configure status item wires the button action to the delegate")
@@ -342,6 +346,7 @@ private extension AppDelegateTests {
         sut.configure(statusItem: statusItem, dependencies: dependencies)
         return (sut, statusItem, {
             sut.settingsWindow?.close()
+            sut.inspectorWindow?.close()
             sut.panel?.close()
             NSStatusBar.system.removeStatusItem(statusItem)
         })

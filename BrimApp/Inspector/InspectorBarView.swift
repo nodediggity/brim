@@ -1,15 +1,15 @@
 import BrimCore
 import Cocoa
 
-/// The inspector's bar in the grown popover: Back, the session, its fill, and the Tokens/Timing switch.
+/// The inspector's bar in the grown popover: Back, the session, its fill, the Tokens/Timing switch, and Open in Window.
 final class InspectorBarView: NSView {
     var onBack: () -> Void = {}
-    var onView: (InspectorView) -> Void = { _ in }
+    var onOpenInWindow: () -> Void = {}
 
     let back = ActionButton(title: "")
-    let viewSwitch = NSSegmentedControl()
+    let viewSwitch = InspectorViewSwitch()
+    let openInWindow = ActionButton(title: "")
     private let row = NSStackView()
-    private static let views: [InspectorView] = [.tokens, .timing]
 
     init() {
         super.init(frame: .zero)
@@ -19,11 +19,10 @@ final class InspectorBarView: NSView {
         back.imagePosition = .imageOnly
         back.widthAnchor.constraint(equalToConstant: 24).isActive = true
         back.heightAnchor.constraint(equalToConstant: 24).isActive = true
-        viewSwitch.segmentCount = Self.views.count
-        viewSwitch.trackingMode = .selectOne
-        viewSwitch.target = self
-        viewSwitch.action = #selector(switchView)
-        viewSwitch.setContentHuggingPriority(.required, for: .horizontal)
+        openInWindow.onPress = { [weak self] in self?.onOpenInWindow() }
+        openInWindow.bezelStyle = .push
+        openInWindow.image = .symbol("macwindow.on.rectangle", pointSize: 13, weight: .regular)
+        openInWindow.imagePosition = .imageOnly
         row.spacing = 12
         row.alignment = .centerY
         row.edgeInsets = NSEdgeInsets(top: 8, left: 14, bottom: 8, right: 14)
@@ -36,15 +35,12 @@ final class InspectorBarView: NSView {
     func display(_ header: InspectorHeaderViewModel, view: InspectorView) {
         back.toolTip = header.backToolTip
         back.setAccessibilityLabel(header.backTitle)
-        viewSwitch.setLabel(header.tokensTitle, forSegment: 0)
-        viewSwitch.setLabel(header.timingTitle, forSegment: 1)
-        viewSwitch.selectedSegment = Self.views.firstIndex(of: view) ?? 0
-        viewSwitch.setAccessibilityLabel(header.viewTitle)
-        row.setViews([back, AvatarView(header.avatar, size: 26), Self.titles(header), .flexibleSpace(), Self.fill(header.fill), viewSwitch], in: .leading)
-    }
-
-    @objc private func switchView() {
-        onView(Self.views[viewSwitch.selectedSegment])
+        openInWindow.toolTip = header.openInWindowToolTip
+        openInWindow.setAccessibilityLabel(header.openInWindowTitle)
+        viewSwitch.display(header, view: view)
+        row.setViews(
+            [back, AvatarView(header.avatar, size: 26), Self.titles(header), .flexibleSpace(), InspectorFillView.make(header.fill), viewSwitch, openInWindow],
+            in: .leading)
     }
 
     private static func titles(_ header: InspectorHeaderViewModel) -> NSView {
@@ -55,16 +51,5 @@ final class InspectorBarView: NSView {
         titles.alignment = .leading
         titles.spacing = 1
         return titles
-    }
-
-    private static func fill(_ fill: InspectorHeaderViewModel.Fill) -> NSView {
-        let glyph = NSImageView(image: MenuBarGlyphImage.make(fill.glyph))
-        let counts = NSTextField.label(fill.counts, .headline, color: .bar(fill.level))
-        counts.font = .monospacedDigits(.headline, weight: .bold)
-        counts.setContentCompressionResistancePriority(.required, for: .horizontal)
-        let view = InspectorRowView([glyph, counts], accessibilityLabel: fill.accessibilityLabel)
-        view.spacing = 6
-        view.toolTip = fill.toolTip
-        return view
     }
 }

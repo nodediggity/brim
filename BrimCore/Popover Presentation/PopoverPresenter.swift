@@ -52,8 +52,14 @@ public final class PopoverPresenter {
         return shown.contains(true)
     }
 
+    /// The session's name comes with it, as the popover's screen may not list it.
     private func pane(_ inspected: InspectedSession, inputs: PopoverInputs) -> PopoverPaneViewModel {
-        .inspector(InspectorPaneViewModel(
+        var names = inputs.names
+        names[inspected.session.key] = inspected.name
+        let inputs = PopoverInputs(
+            numbers: inputs.numbers, names: names, simulators: inputs.simulators, host: inputs.host, budget: inputs.budget, now: inputs.now,
+            locale: inputs.locale, calendar: inputs.calendar)
+        return .inspector(InspectorPaneViewModel(
             header: InspectorHeaderPresenter.map(session: inspected.session, inputs: inputs), view: inspected.view,
             content: InspectorContentPresenter.map(session: inspected.session, view: inspected.view, budget: inputs.budget, locale: locale)))
     }

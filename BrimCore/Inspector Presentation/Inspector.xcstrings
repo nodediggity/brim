@@ -100,6 +100,39 @@
         }
       }
     },
+    "Inspector": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inspector"
+          }
+        }
+      }
+    },
+    "No session": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No session"
+          }
+        }
+      }
+    },
+    "Pick a session in Brim's menu, then choose Open Inspector.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick a session in Brim's menu, then choose Open Inspector."
+          }
+        }
+      }
+    },
     "Back": {
       "extractionState": "manual",
       "localizations": {

@@ -41,6 +41,13 @@ final class InspectorSnapshotTests: XCTestCase {
         assert(content(of: .tripPlanner, view: .timing), width: 1040, named: "inspector-content-timing")
     }
 
+    func test_placeholder() {
+        let placeholder = InspectorPlaceholderView()
+        placeholder.display(InspectorPlaceholderViewModel(
+            windowTitle: "Inspector", title: "No session", text: "Pick a session in Brim's menu, then choose Open Inspector."))
+        assert(placeholder, width: 860, named: "inspector-placeholder")
+    }
+
     // MARK: - Helpers
 
     /// The window's default width.

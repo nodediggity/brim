@@ -78,6 +78,18 @@ final class PopoverPresenterTests: XCTestCase {
         XCTAssertEqual(views.panes, [.inspector(InspectorPaneViewModel(header: header, view: .timing, content: content))])
     }
 
+    func test_present_namesTheInspectedSessionByTheNameItCarries() throws {
+        let (sut, views, parts) = makeSUT()
+        parts.tracker.apply(makeEvent(makeRequestCompleted("s1", "r1", usage: usage(1_277), contextSize: 4096), timestamp: nowMs))
+        let session = try XCTUnwrap(parts.tracker.aggregator.sessionsByRecentActivity.first)
+        parts.inspected = InspectedSession(session: session, view: .tokens, name: "Trip planner")
+
+        sut.present(parts.state)
+
+        guard case let .inspector(pane)?? = views.panes.last else { return XCTFail("Expected the inspector, got \(String(describing: views.panes.last))") }
+        XCTAssertTrue(pane.header.title.hasSuffix("— Trip planner"), pane.header.title)
+    }
+
     func test_present_showsThePaneAgainOnlyWhenItChanges() throws {
         let (sut, views, parts) = makeSUT()
         parts.tracker.apply(makeEvent(makeRequestCompleted("s1", "r1", usage: usage(1_277), contextSize: 4096), timestamp: nowMs))

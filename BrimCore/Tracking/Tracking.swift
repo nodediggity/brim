@@ -58,7 +58,17 @@ public final class Tracking {
         PopoverState(
             sessions: popover.sessions, pausedAt: intake.pausedAt, sourceHealth: intake.sourceHealth, latency: intake.latency,
             simulators: simulators.devices, budget: settings.budget, canOpenInspector: inspector.canOpen,
-            inspected: inspector.isInPopover ? inspector.session.map { InspectedSession(session: $0, view: inspector.view) } : nil)
+            inspected: inspector.isInPopover ? inspected : nil)
+    }
+
+    /// The window shows the inspected session whether or not the popover has grown to show it too.
+    public var inspectorState: InspectorState {
+        InspectorState(
+            inspected: inspected, numbers: tracker.aggregator.sessionNumbers, simulators: simulators.devices, budget: settings.budget, time: tracker.time)
+    }
+
+    private var inspected: InspectedSession? {
+        inspector.session.map { InspectedSession(session: $0, view: inspector.view, name: popover.name(for: $0.key)) }
     }
 
     /// Grows the popover on the session picked in it, else the most recently active one.

@@ -3,7 +3,7 @@ import Cocoa
 
 /// The inspector's content, 20 in from its edges: the chart of the chosen view, then the conversation and timing
 /// cards side by side, each half the width.
-final class InspectorContentStack: NSView, InspectorContentView {
+final class InspectorContentStack: NSView {
     private let tokens = ContextChartView()
     private let timingChart = TimingChartView()
     private let conversation = ConversationView()

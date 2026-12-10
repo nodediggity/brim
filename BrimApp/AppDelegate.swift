@@ -9,6 +9,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private(set) var notifier: AlertNotifier?
     /// Made the first time Settings opens, then kept for the run.
     private(set) var settingsWindow: SettingsWindowController?
+    /// Made the first time the inspector moves to its window, then kept for the run.
+    private(set) var inspectorWindow: InspectorWindowController?
     private var ticks: Timer?
     private var dependencies = AppDependencies()
     private let runner: ProcessRunner
@@ -61,7 +63,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         let tracking = AppComposer.tracking(statusItem: statusItem, dependencies: dependencies)
         self.tracking = tracking
         notifier = AppComposer.notifier(for: tracking, dependencies: dependencies)
-        panel = PopoverComposer.panel(tracking: tracking, dependencies: dependencies) { [weak self] in self?.showSettings(nil) }
+        panel = PopoverComposer.panel(
+            tracking: tracking, dependencies: dependencies, showSettings: { [weak self] in self?.showSettings(nil) },
+            showInspectorWindow: { [weak self] in self?.showInspectorWindow() })
         dependencies.listenForNotificationClicks { [weak self] in self?.openSession($0) }
     }
 
@@ -98,6 +102,15 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         settingsWindow = window
         NSApp.activate()
         window.showWindow(sender)
+    }
+
+    /// Activated first, as Settings is, so the window comes in front of the app in use.
+    func showInspectorWindow() {
+        guard let tracking else { return }
+        let window = inspectorWindow ?? InspectorComposer.window(tracking: tracking, dependencies: dependencies)
+        inspectorWindow = window
+        NSApp.activate()
+        window.showWindow(nil)
     }
 
     /// Brim's popover is its own panel, so a click on a notification can show it: on the session, or as it was once the

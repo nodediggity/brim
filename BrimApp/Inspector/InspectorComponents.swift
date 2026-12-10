@@ -86,3 +86,47 @@ extension NSView {
         return spacer
     }
 }
+
+/// The Tokens/Timing switch, in the popover's bar and the window's toolbar.
+final class InspectorViewSwitch: NSSegmentedControl {
+    var onView: (InspectorView) -> Void = { _ in }
+    private static let views: [InspectorView] = [.tokens, .timing]
+
+    init() {
+        super.init(frame: .zero)
+        segmentCount = Self.views.count
+        trackingMode = .selectOne
+        target = self
+        action = #selector(switchView)
+        setContentHuggingPriority(.required, for: .horizontal)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    func display(_ header: InspectorHeaderViewModel, view: InspectorView) {
+        setLabel(header.tokensTitle, forSegment: 0)
+        setLabel(header.timingTitle, forSegment: 1)
+        selectedSegment = Self.views.firstIndex(of: view) ?? 0
+        setAccessibilityLabel(header.viewTitle)
+    }
+
+    @objc private func switchView() {
+        onView(Self.views[selectedSegment])
+    }
+}
+
+/// The session's glyph as the menu bar draws it, then its tokens and size in its level's colour, with their
+/// exactness in a tooltip and one spoken sentence.
+enum InspectorFillView {
+    static func make(_ fill: InspectorHeaderViewModel.Fill) -> NSView {
+        let glyph = NSImageView(image: MenuBarGlyphImage.make(fill.glyph))
+        let counts = NSTextField.label(fill.counts, .headline, color: .bar(fill.level))
+        counts.font = .monospacedDigits(.headline, weight: .bold)
+        counts.setContentCompressionResistancePriority(.required, for: .horizontal)
+        let view = InspectorRowView([glyph, counts], accessibilityLabel: fill.accessibilityLabel)
+        view.spacing = 6
+        view.toolTip = fill.toolTip
+        return view
+    }
+}
