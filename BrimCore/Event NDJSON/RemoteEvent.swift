@@ -365,7 +365,7 @@ private struct Count: Codable {
 }
 
 /// A closed set: an unknown value makes the line malformed.
-private enum RemoteExactness: String, Codable {
+enum RemoteExactness: String, Codable {
     case estimated, counted, exact
 
     init(_ exactness: Event.Exactness) {
