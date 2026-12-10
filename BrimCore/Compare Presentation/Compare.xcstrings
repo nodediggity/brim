@@ -1,6 +1,28 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ %@. %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ %@. %@"
+          }
+        }
+      }
+    },
+    "%@ input tokens per request from request %lld on": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ input tokens per request from request %lld on"
+          }
+        }
+      }
+    },
     "%@ tokens": {
       "extractionState": "manual",
       "localizations": {
@@ -8,6 +30,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ tokens"
+          }
+        }
+      }
+    },
+    "%@ tokens, %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ tokens, %@"
           }
         }
       }
@@ -41,6 +74,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@, %@, %@"
+          }
+        }
+      }
+    },
+    "%@: %@ → %@ (%@)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: %@ → %@ (%@)"
           }
         }
       }
@@ -89,6 +133,39 @@
         }
       }
     },
+    "About %lld turns left": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About %#@turns@ left"
+          },
+          "substitutions": {
+            "turns": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg turn"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg turns"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "B": {
       "extractionState": "manual",
       "localizations": {
@@ -122,6 +199,50 @@
         }
       }
     },
+    "Compared after %lld requests: the runs have %lld and %lld.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compared after %#@requests@: the runs have %2$lld and %3$lld."
+          },
+          "substitutions": {
+            "requests": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg request"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg requests"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Difference": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Difference"
+          }
+        }
+      }
+    },
     "Pick a run for A and for B.": {
       "extractionState": "manual",
       "localizations": {
@@ -144,6 +265,17 @@
         }
       }
     },
+    "Ran out of context": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ran out of context"
+          }
+        }
+      }
+    },
     "Run A": {
       "extractionState": "manual",
       "localizations": {
@@ -155,6 +287,17 @@
         }
       }
     },
+    "Run A · context used": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run A · context used"
+          }
+        }
+      }
+    },
     "Run B": {
       "extractionState": "manual",
       "localizations": {
@@ -162,6 +305,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Run B"
+          }
+        }
+      }
+    },
+    "Run B · context used": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run B · context used"
           }
         }
       }
@@ -184,6 +338,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Swap runs A and B"
+          }
+        }
+      }
+    },
+    "less": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "less"
+          }
+        }
+      }
+    },
+    "more": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "more"
+          }
+        }
+      }
+    },
+    "unknown": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "unknown"
           }
         }
       }
