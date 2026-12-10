@@ -5,6 +5,7 @@ public final class CompareModel {
     private let changed: @MainActor () -> Void
     private var keyA: Session.Key?
     private var keyB: Session.Key?
+    public private(set) var isInPopover = false
 
     public init(tracker: SessionTracker, changed: @escaping @MainActor () -> Void) {
         self.tracker = tracker
@@ -26,15 +27,25 @@ public final class CompareModel {
     /// asked for. A stays unless it's empty, gone or B; then it's the latest run started before B, of B's app if
     /// there is one, else any other run.
     public func choose(b key: Session.Key?) {
-        let comparable = comparableSessions
-        guard let b = key.flatMap(tracker.aggregator.session) ?? self.b ?? comparable.first else { return }
-        var a = self.a
-        if a == nil || a?.key == b.key {
-            let others = comparable.filter { $0.key != b.key }
-            let before = others.filter { $0.startedAt < b.startedAt }
-            a = before.first { $0.appName == b.appName } ?? before.first ?? others.first
-        }
-        update(a: a?.key, b: b.key)
+        if pick(b: key) { changed() }
+    }
+
+    /// Chooses the runs as `choose(b:)` does and grows the popover into Compare, once there are two runs to compare.
+    public func open(preferring key: Session.Key?) {
+        guard canOpen else { return }
+        pick(b: key)
+        isInPopover = true
+        changed()
+    }
+
+    public func moveToWindow() {
+        closePane()
+    }
+
+    public func closePane() {
+        guard isInPopover else { return }
+        isInPopover = false
+        changed()
     }
 
     public func setA(_ key: Session.Key) {
@@ -49,10 +60,28 @@ public final class CompareModel {
         update(a: keyB, b: keyA)
     }
 
+    /// Whether a run changed.
+    @discardableResult
+    private func pick(b key: Session.Key?) -> Bool {
+        let comparable = comparableSessions
+        guard let b = key.flatMap(tracker.aggregator.session) ?? self.b ?? comparable.first else { return false }
+        var a = self.a
+        if a == nil || a?.key == b.key {
+            let others = comparable.filter { $0.key != b.key }
+            let before = others.filter { $0.startedAt < b.startedAt }
+            a = before.first { $0.appName == b.appName } ?? before.first ?? others.first
+        }
+        return set(a: a?.key, b: b.key)
+    }
+
     private func update(a: Session.Key?, b: Session.Key?) {
-        guard a != keyA || b != keyB else { return }
+        if set(a: a, b: b) { changed() }
+    }
+
+    private func set(a: Session.Key?, b: Session.Key?) -> Bool {
+        guard a != keyA || b != keyB else { return false }
         keyA = a
         keyB = b
-        changed()
+        return true
     }
 }

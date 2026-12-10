@@ -228,6 +228,55 @@ final class CompareModelTests: XCTestCase {
         XCTAssertEqual(changes.count, 2)
     }
 
+    func test_open_choosesTheRunsAndGrowsThePopover() {
+        let (sut, tracker, changes) = makeSUT()
+        let a = run("s1", in: tracker, at: nowMs - 1000)
+        let b = run("s2", in: tracker, at: nowMs)
+
+        sut.open(preferring: nil)
+
+        XCTAssertEqual(sut.a?.key, a)
+        XCTAssertEqual(sut.b?.key, b)
+        XCTAssertTrue(sut.isInPopover)
+        XCTAssertEqual(changes.count, 1)
+    }
+
+    func test_open_withFewerThanTwoRunsDoesNothing() {
+        let (sut, tracker, changes) = makeSUT()
+        let only = run("s1", in: tracker, at: nowMs)
+
+        sut.open(preferring: only)
+
+        XCTAssertNil(sut.b)
+        XCTAssertFalse(sut.isInPopover)
+        XCTAssertEqual(changes.count, 0)
+    }
+
+    func test_moveToWindowAndClosePane_leaveThePopoverAndKeepTheRuns() {
+        let (sut, tracker, changes) = makeSUT()
+        run("s1", in: tracker, at: nowMs - 1000)
+        let b = run("s2", in: tracker, at: nowMs)
+        sut.open(preferring: nil)
+
+        sut.moveToWindow()
+        XCTAssertFalse(sut.isInPopover)
+        XCTAssertEqual(sut.b?.key, b)
+
+        sut.open(preferring: nil)
+        sut.closePane()
+        XCTAssertFalse(sut.isInPopover)
+        XCTAssertEqual(sut.b?.key, b)
+        XCTAssertEqual(changes.count, 4)
+    }
+
+    func test_closePane_outsideThePopoverDoesNothing() {
+        let (sut, _, changes) = makeSUT()
+
+        sut.closePane()
+
+        XCTAssertEqual(changes.count, 0)
+    }
+
     // MARK: - Helpers
 
     private let nowMs: Double = 1_800_000_000_000

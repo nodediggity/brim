@@ -4,8 +4,13 @@ public struct InspectorState {
     public var numbers: [Session.Key: Int]
     public var simulators: [SimulatorDevice]
     public var budget: ContextBudget
+    /// Whether two runs can be compared.
+    public var canCompare: Bool
 
-    public init(inspected: InspectedSession?, numbers: [Session.Key: Int], simulators: [SimulatorDevice], budget: ContextBudget) {
+    public init(
+        inspected: InspectedSession?, numbers: [Session.Key: Int], simulators: [SimulatorDevice], budget: ContextBudget, canCompare: Bool = false
+    ) {
+        self.canCompare = canCompare
         self.inspected = inspected
         self.numbers = numbers
         self.simulators = simulators

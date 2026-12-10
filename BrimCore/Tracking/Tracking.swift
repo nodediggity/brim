@@ -5,6 +5,7 @@ import Foundation
 public final class Tracking {
     public private(set) lazy var popover = PopoverModel(tracker: tracker, naming: naming, calendar: calendar) { [weak self] in self?.present() }
     public private(set) lazy var inspector = InspectorModel(tracker: tracker, store: inspectorViewStore) { [weak self] in self?.present() }
+    public private(set) lazy var compare = CompareModel(tracker: tracker) { [weak self] in self?.present() }
     public var onChange: (@MainActor () -> Void)?
     /// Told of each alert while notifications are on.
     public var onAlert: (@MainActor (ThresholdAlerts.Alert) -> Void)?
@@ -58,13 +59,14 @@ public final class Tracking {
         PopoverState(
             sessions: popover.sessions, pausedAt: intake.pausedAt, sourceHealth: intake.sourceHealth, latency: intake.latency,
             simulators: simulators.devices, budget: settings.budget, canOpenInspector: inspector.canOpen,
-            inspected: inspector.isInPopover ? inspected : nil)
+            inspected: inspector.isInPopover ? inspected : nil, canCompare: compare.canOpen, compared: compare.isInPopover ? compared : nil)
     }
 
     /// The window shows the inspected session whether or not the popover has grown to show it too.
     public var inspectorState: InspectorState {
         InspectorState(
-            inspected: inspected, numbers: tracker.aggregator.sessionNumbers, simulators: simulators.devices, budget: settings.budget)
+            inspected: inspected, numbers: tracker.aggregator.sessionNumbers, simulators: simulators.devices, budget: settings.budget,
+            canCompare: compare.canOpen)
     }
 
     private var inspected: InspectedSession? {
@@ -74,12 +76,18 @@ public final class Tracking {
     /// Shows the session in the popover at its own size, as a notification's click asks.
     public func openSession(_ key: Session.Key) {
         popover.open(key)
+        compare.closePane()
         inspector.closePane()
     }
 
-    /// Steps back once, as Escape asks: out of the inspector's pane, else back in the popover. Whether there was a step back.
+    /// Steps back once, as Escape asks: out of Compare's pane, else the inspector's, else back in the popover. Whether
+    /// there was a step back.
     @discardableResult
     public func goBack() -> Bool {
+        if compare.isInPopover {
+            compare.closePane()
+            return true
+        }
         guard inspector.isInPopover else { return popover.goBack() }
         inspector.closePane()
         return true
@@ -88,6 +96,39 @@ public final class Tracking {
     /// Grows the popover on the session picked in it, else the most recently active one.
     public func openInspector() {
         inspector.open(preferring: popover.navigation.selectedSession)
+    }
+
+    /// The window shows the chosen runs whether or not the popover has grown to show them too.
+    public var compareState: CompareState {
+        CompareState(compared: compared, numbers: tracker.aggregator.sessionNumbers, simulators: simulators.devices, budget: settings.budget)
+    }
+
+    private var compared: ComparedRuns {
+        let (runs, a, b) = (compare.comparableSessions, compare.a, compare.b)
+        let keys = Set((runs + [a, b].compactMap(\.self)).map(\.key))
+        return ComparedRuns(runs: runs, a: a, b: b, names: keys.reduce(into: [:]) { names, key in names[key] = popover.name(for: key) })
+    }
+
+    /// Grows the popover into Compare, with B the session picked in it, else the run chosen before or the most recently
+    /// active one.
+    public func openCompare() {
+        compare.open(preferring: popover.navigation.selectedSession)
+    }
+
+    /// Compare over the inspector, with B the inspected session.
+    public func compareInspected() {
+        compare.open(preferring: inspector.inspectedKey)
+    }
+
+    /// Chooses the inspected session for B, for the Compare window.
+    public func compareInspectedInWindow() {
+        compare.choose(b: inspector.inspectedKey)
+    }
+
+    /// The popover returns to its own size, out of the inspector too.
+    public func moveCompareToWindow() {
+        compare.moveToWindow()
+        inspector.closePane()
     }
 
     public func start() {

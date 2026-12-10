@@ -11,11 +11,18 @@ public struct PopoverState {
     public var canOpenInspector: Bool
     /// The session the popover has grown to inspect.
     public var inspected: InspectedSession?
+    /// Whether two runs can be compared.
+    public var canCompare: Bool
+    /// The runs the popover has grown to compare, over the inspector when it shows one too.
+    public var compared: ComparedRuns?
 
     public init(
         sessions: PopoverSessions, pausedAt: Date?, sourceHealth: [Event.SourceKind: SourceHealth], latency: LatencyStatistics,
-        simulators: [SimulatorDevice], budget: ContextBudget, canOpenInspector: Bool = false, inspected: InspectedSession? = nil
+        simulators: [SimulatorDevice], budget: ContextBudget, canOpenInspector: Bool = false, inspected: InspectedSession? = nil,
+        canCompare: Bool = false, compared: ComparedRuns? = nil
     ) {
+        self.canCompare = canCompare
+        self.compared = compared
         self.canOpenInspector = canOpenInspector
         self.inspected = inspected
         self.sessions = sessions

@@ -516,6 +516,133 @@ final class TrackingTests: XCTestCase {
         XCTAssertEqual(changes, 1)
     }
 
+    func test_states_offerCompareOnceTwoRunsHaveTokenCounts() {
+        let (sut, _, _, _, _) = makeSUT()
+        sut.apply(event(completed("s1", "r1", tokens: 1_000)))
+        sut.apply(event(makeSessionStarted("s2")))
+        XCTAssertFalse(sut.popoverState.canCompare)
+        XCTAssertFalse(sut.inspectorState.canCompare)
+
+        sut.apply(event(completed("s2", "r1", tokens: 1_000)))
+
+        XCTAssertTrue(sut.popoverState.canCompare)
+        XCTAssertTrue(sut.inspectorState.canCompare)
+    }
+
+    func test_openCompare_takesTheSessionPickedInThePopoverForB() throws {
+        let (sut, _, _, _, _) = makeSUT()
+        let (first, _) = try startTwoRuns(in: sut)
+        sut.popover.select(first)
+
+        sut.openCompare()
+
+        XCTAssertEqual(sut.popoverState.compared?.b?.key, first)
+        XCTAssertNil(sut.popoverState.inspected)
+    }
+
+    func test_openCompare_withoutAPickTakesTheMostRecentlyActiveRunForB() throws {
+        let (sut, _, _, _, _) = makeSUT()
+        let (first, second) = try startTwoRuns(in: sut)
+
+        sut.openCompare()
+
+        XCTAssertEqual(sut.popoverState.compared?.a?.key, first)
+        XCTAssertEqual(sut.popoverState.compared?.b?.key, second)
+        XCTAssertEqual(sut.popoverState.compared?.runs.map(\.key), [second, first])
+    }
+
+    func test_compareInspected_comparesTheInspectedSessionOverTheInspector() throws {
+        let (sut, _, _, _, _) = makeSUT()
+        let (first, second) = try startTwoRuns(in: sut)
+        sut.popover.select(first)
+        sut.openInspector()
+        sut.popover.select(second)
+
+        sut.compareInspected()
+
+        XCTAssertEqual(sut.popoverState.compared?.b?.key, first)
+        XCTAssertEqual(sut.popoverState.inspected?.session.key, first)
+    }
+
+    func test_goBack_leavesCompareThenTheInspectorThenGoesBackInThePopover() throws {
+        let (sut, _, _, _, _) = makeSUT()
+        let (first, _) = try startTwoRuns(in: sut)
+        sut.popover.select(first)
+        sut.openInspector()
+        sut.compareInspected()
+
+        XCTAssertTrue(sut.goBack(), "Expected Compare left")
+        XCTAssertNil(sut.popoverState.compared)
+        XCTAssertNotNil(sut.popoverState.inspected)
+
+        XCTAssertTrue(sut.goBack(), "Expected the inspector left")
+        XCTAssertNil(sut.popoverState.inspected)
+
+        XCTAssertTrue(sut.goBack(), "Expected the popover back on its list")
+        XCTAssertFalse(sut.goBack(), "Expected nothing left to go back from")
+    }
+
+    func test_moveCompareToWindow_returnsThePopoverToItsOwnSizeAndKeepsTheRuns() throws {
+        let (sut, _, _, _, _) = makeSUT()
+        let (first, second) = try startTwoRuns(in: sut)
+        sut.openInspector()
+        sut.compareInspected()
+
+        sut.moveCompareToWindow()
+
+        XCTAssertNil(sut.popoverState.compared)
+        XCTAssertNil(sut.popoverState.inspected)
+        XCTAssertEqual(sut.compareState.compared.a?.key, first)
+        XCTAssertEqual(sut.compareState.compared.b?.key, second)
+    }
+
+    func test_compareInspectedInWindow_comparesTheInspectedSessionWithoutGrowingThePopover() throws {
+        let (sut, _, _, _, _) = makeSUT()
+        let (first, second) = try startTwoRuns(in: sut)
+        sut.popover.select(first)
+        sut.openInspector()
+        sut.inspector.moveToWindow()
+
+        sut.compareInspectedInWindow()
+
+        XCTAssertNil(sut.popoverState.compared)
+        XCTAssertEqual(sut.compareState.compared.b?.key, first)
+        XCTAssertEqual(sut.compareState.compared.a?.key, second)
+    }
+
+    func test_openSession_leavesCompare() throws {
+        let (sut, _, _, _, _) = makeSUT()
+        let (first, _) = try startTwoRuns(in: sut)
+        sut.openCompare()
+
+        sut.openSession(first)
+
+        XCTAssertNil(sut.popoverState.compared)
+    }
+
+    func test_compareState_carriesTheNamesTheUserGaveTheRuns() throws {
+        let (sut, _, _, _, _) = makeSUT()
+        let (first, second) = try startTwoRuns(in: sut)
+        sut.popover.rename(first, to: "Trip planner")
+
+        let compared = sut.compareState.compared
+
+        XCTAssertEqual(compared.names, [first: "Trip planner"])
+        XCTAssertEqual(sut.compareState.numbers[second], sut.inspectorState.numbers[second])
+    }
+
+    func test_compare_tellsOfItsChanges() throws {
+        let (sut, _, _, _, _) = makeSUT()
+        try startTwoRuns(in: sut)
+        sut.openCompare()
+        var changes = 0
+        sut.onChange = { changes += 1 }
+
+        sut.compare.swap()
+
+        XCTAssertEqual(changes, 1)
+    }
+
     func test_deleteAllData_forgetsWhatWasAlerted() {
         let (sut, _, _, _, _) = makeSUT()
         let alerts = alerts(from: sut)
@@ -664,6 +791,14 @@ final class TrackingTests: XCTestCase {
 
     private func key(of session: SessionID, in sut: Tracking, file: StaticString = #filePath, line: UInt = #line) throws -> Session.Key {
         try XCTUnwrap(sut.popover.screen.sessions.first { $0.key.session == session }?.key, file: file, line: line)
+    }
+
+    /// Two sessions with token counts, the second the more recently active.
+    @discardableResult
+    private func startTwoRuns(in sut: Tracking) throws -> (Session.Key, Session.Key) {
+        sut.apply(event(completed("s1", "r1", tokens: 1_000)))
+        sut.apply(event(completed("s2", "r1", tokens: 900), at: nowMs + 1000))
+        return (try key(of: "s1", in: sut), try key(of: "s2", in: sut))
     }
 
     private func deletions(in store: EventStoreSpy) -> [Double] {
