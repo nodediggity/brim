@@ -1,6 +1,6 @@
 # Presentation
 
-How state becomes what the menu bar, the popover, Settings and notifications show.
+How state becomes what the menu bar, the popover, the inspector, Settings and notifications show.
 
 ## Overview
 
@@ -10,7 +10,7 @@ So the views hold no rules, and everything a user reads is tested in the core.
 
 ### Wording and localisation
 
-The text presenters word comes from string catalogs in `BrimCore`: one for the menu bar, one for the popover, one for the comparison's banner, one for Settings, one for notifications, and a shared one for wording several use, such as an app's `pid N` fallback. The app's own catalog holds its main menu. Presenters take the `Locale` and `Calendar` they word with, so tests fix both.
+The text presenters word comes from string catalogs in `BrimCore`: one for the menu bar, one for the popover, one for the inspector, one for the comparison's banner, one for Settings, one for notifications, and a shared one for wording several use, such as an app's `pid N` fallback. The app's own catalog holds its main menu. Presenters take the `Locale` and `Calendar` they word with, so tests fix both.
 
 - Token counts are grouped for the locale, and `—` when unknown. Each count's ``Event/Exactness`` shows as a small badge (`exact`, `counted`, `~ est.`), or in its tooltip and spoken label when the number has no badge.
 - A session's title is the user's name for it, else `Session <number> · <start time>`, in the locale's short time style.
@@ -47,8 +47,23 @@ Renaming happens in place. An edit ends when its session is no longer shown alon
 - **The paused banner** shows while tracking is paused, with the time it paused.
 - **The empty state** shows cards when no session is shown: problems first (the Mac's model unavailable, a simulator whose major version differs from the Mac's), then what Brim is listening on, or that no simulator is booted.
 - **The overview** has three summary tiles over the sessions grouped by simulator and app. The tiles count the shown sessions, the critical ones, and those that ran out of context. The last two filter the list while their count is above 0 or while chosen, and choosing the chosen one, or the first tile, lists every session again. Each row has a small bar, the menu bar's glyph for that session alone, and a caption: `<tokens> / <size> · <N> requests`, or what an overflow needed and by how much.
-- **The focus layout** shows one session: its card (the title, the big number, the context bar and its parts' legend), then either the overflow card with what to try or the turns left, then the 8 newest requests with how each grew the context. A request still waiting shows a spinner while its session is live; the largest growth is highlighted, and the setup row captioned.
-- **The menu** has Settings…, the Debug menu's latency line, and Quit.
+- **The focus layout** shows one session: its card (the title, the big number, the context bar and its parts' legend), then either the overflow card with what to try and Open in Inspector, or the turns left, then the 8 newest requests with how each grew the context. A request still waiting shows a spinner while its session is live; the largest growth is highlighted, and the setup row captioned.
+- **The menu** has Open Inspector (`⌘I`), enabled while there's a session, then Settings…, the Debug menu's latency line, and Quit.
+- **The pane.** While the inspector is in the popover, the presenter also tells the pane: an ``InspectorPaneViewModel`` with the bar's header, the view and the content, or `nil` when the popover is its own size.
+
+### The inspector
+
+The inspector shows one session in depth, in the popover grown to 900 points or in one window of its own. ``InspectorModel`` holds which session that is, by its own key so a fold keeps it, whether the popover shows it, and the view, Tokens or Timing, which is one choice for both and kept across launches behind ``InspectorViewStore``.
+
+- **Opening.** Open Inspector takes the session picked in the popover, else the most recently active one, which is the one the menu bar shows. Open in Window returns the popover to its own size, and the window shows the same session. Back and Escape return the popover to its own size, and so does the session going.
+- **The header.** ``InspectorHeaderPresenter`` words the bar and the window's title and toolbar: the avatar, `<app> — <session title>`, the simulator and the number of requests (the window adds the Mac's model), and the fill as the menu bar would draw it for the session alone, with its tokens and size in the level's colour and their exactness in a tooltip and the spoken label.
+- **The Tokens view.** ``ContextChartPresenter`` words ``SessionTimeline`` as a chart of the context after each request: a bar per measured request, layered by part, with the latest one's total above it; the request that ran out of context, when it has no bar of its own, with what it needed; and the projected requests, dashed, alarming from the critical level, and striped where they overflow. The axis marks the size, the critical and warning thresholds and 0. A footnote gives the projection's step and where it crosses each threshold and overflows, or which request ran out of context. Without a bar it says why: no completed request yet, or a runtime that logs no counts per request, as on iOS 26, where each request is still a turn and not a failure.
+- **The Timing view.** ``TimingPresenter`` charts each completed request's duration against the longest, its first token below the rest when the log measured it, with a note when none was.
+- **The conversation card.** ``ConversationPresenter`` lists what fills the context, in order: the setup's parts, then a row per earlier turn and the latest prompt and response apart, each with its exactness mark, a `long` tag on a long prompt, the request that ran out of context in red, and the total. A request without counts reads `Request N` with `—`.
+- **The timing card.** Each completed request, newest first: its duration, its first token, and the share of its input that was cached, as a bar and a percentage, at most the whole input.
+- **Accessibility.** Each bar, real, projected or failed, and each row is one spoken sentence with its number, total and exactness, as in the popover.
+
+``InspectorContentPresenter`` puts the chosen view's chart above the two cards as an ``InspectorContentViewModel``. ``InspectorPresenter`` tells the window, through ``InspectorWindowView``, only when what it shows changes: the session's ``InspectorPaneViewModel`` from an ``InspectorState``, or the ``InspectorPlaceholderViewModel`` saying how to inspect a session when there's none. The session's name comes with the ``InspectedSession``, since the popover's list may not show it.
 
 ### Settings
 

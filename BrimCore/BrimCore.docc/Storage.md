@@ -4,7 +4,7 @@ What Brim keeps between launches, how it keeps it private, and how long.
 
 ## Overview
 
-Brim keeps three things: the events it received, in the event history, the names the user gave sessions, and the settings. Sessions themselves are never stored; a launch folds them again from the restored events.
+Brim keeps four things: the events it received, in the event history, the names the user gave sessions, the settings, and the inspector's view. Sessions themselves are never stored; a launch folds them again from the restored events.
 
 ### The event history
 
@@ -48,3 +48,7 @@ The stored line is the wire format, and fixtures pin it: a change that would cha
 - A predicate is trimmed, and a blank one, or the built-in one, is kept as none.
 
 ``SettingsModel`` saves a change only when it changes a value. ``UserDefaultsSettingsStore`` saves the settings as JSON under `settings`, in a form with its own types and every key optional, so a key added later reads from an older save. Each value is checked again as it loads, and settings that can't be read load as the defaults.
+
+### The inspector's view
+
+``UserDefaultsInspectorViewStore`` keeps the inspector's Tokens or Timing choice under `inspectorView`, behind ``InspectorViewStore`` rather than in ``Settings``, which holds what the Settings window sets. A missing or unreadable value loads as Tokens. The inspector window's frame is kept by AppKit, in the app.

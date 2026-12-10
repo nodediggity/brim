@@ -1,5 +1,6 @@
 import Foundation
 
+/// Words the inspector's content: the chosen view's chart, the conversation card and the timing card.
 public enum InspectorContentPresenter {
     public static func map(session: Session, view: InspectorView, budget: ContextBudget, locale: Locale) -> InspectorContentViewModel {
         let chart: InspectorContentViewModel.Chart = switch view {
