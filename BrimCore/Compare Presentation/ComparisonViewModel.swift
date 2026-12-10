@@ -1,4 +1,4 @@
-/// The comparison of two runs: the banner, a card for each run's context and one for their difference.
+/// The comparison of two runs: the banner, a card for each run's context and one for their difference, and the table.
 public struct ComparisonViewModel: Equatable, Sendable {
     /// Which way B moved from A; no difference counts as less.
     public enum Direction: Equatable, Sendable {
@@ -79,8 +79,55 @@ public struct ComparisonViewModel: Equatable, Sendable {
         }
     }
 
+    /// One measured request of each run: the paired bars, both inputs and B's minus A's.
+    public struct Row: Equatable, Sendable {
+        public let number: String
+        /// Each a share of the table's largest input, within 0...1.
+        public let aFraction: Double
+        public let bFraction: Double
+        public let a: String
+        public let b: String
+        public let delta: String
+        /// `nil` when there's no difference, or no input to take it from.
+        public let direction: Direction?
+        public let aToolTip: String?
+        public let bToolTip: String?
+        public let deltaToolTip: String?
+        public let accessibilityLabel: String
+
+        public init(
+            number: String, aFraction: Double, bFraction: Double, a: String, b: String, delta: String, direction: Direction?,
+            aToolTip: String?, bToolTip: String?, deltaToolTip: String?, accessibilityLabel: String
+        ) {
+            self.number = number
+            self.aFraction = aFraction
+            self.bFraction = bFraction
+            self.a = a
+            self.b = b
+            self.delta = delta
+            self.direction = direction
+            self.aToolTip = aToolTip
+            self.bToolTip = bToolTip
+            self.deltaToolTip = deltaToolTip
+            self.accessibilityLabel = accessibilityLabel
+        }
+    }
+
+    /// Input tokens per request, a row for each request of the longer run.
+    public struct Table: Equatable, Sendable {
+        public let title: String
+        public let legendA: String
+        public let legendB: String
+        public let numberHeading: String
+        public let aHeading: String
+        public let bHeading: String
+        public let deltaHeading: String
+        public let rows: [Row]
+    }
+
     public let banner: Banner
     public let a: RunCard
     public let b: RunCard
     public let difference: DifferenceCard
+    public let table: Table
 }

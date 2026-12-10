@@ -1,13 +1,14 @@
 import Foundation
 
-/// Words a comparison's banner and cards.
+/// Words a comparison's banner, cards and table.
 public enum ComparisonPresenter {
     public static func map(_ comparison: SessionComparison, budget: ContextBudget, locale: Locale) -> ComparisonViewModel {
         ComparisonViewModel(
             banner: banner(of: comparison, locale: locale),
             a: card(comparison.a, title: compareLocalized("Run A · context used", locale: locale), budget: budget, locale: locale),
             b: card(comparison.b, title: compareLocalized("Run B · context used", locale: locale), budget: budget, locale: locale),
-            difference: difference(of: comparison, locale: locale))
+            difference: difference(of: comparison, locale: locale),
+            table: table(of: comparison, locale: locale))
     }
 
     private static func banner(of comparison: SessionComparison, locale: Locale) -> ComparisonViewModel.Banner {
@@ -71,6 +72,48 @@ public enum ComparisonPresenter {
             "Compared after \(comparison.comparedRequests) requests: the runs have \(comparison.a.requests) and \(comparison.b.requests).",
             locale: locale)
         return parts + [steady, lengths].compactMap(\.self)
+    }
+
+    private static func table(of comparison: SessionComparison, locale: Locale) -> ComparisonViewModel.Table {
+        let largest = comparison.rows.flatMap { [$0.inputA?.count ?? 0, $0.inputB?.count ?? 0] }.max() ?? 0
+        return ComparisonViewModel.Table(
+            title: compareLocalized("Input tokens per request", locale: locale),
+            legendA: compareLocalized("Run A", locale: locale), legendB: compareLocalized("Run B", locale: locale),
+            numberHeading: compareLocalized("#", locale: locale), aHeading: compareLocalized("A", locale: locale),
+            bHeading: compareLocalized("B", locale: locale), deltaHeading: compareLocalized("Δ", locale: locale),
+            rows: comparison.rows.map { row(of: $0, largest: largest, locale: locale) })
+    }
+
+    private static func row(of row: SessionComparison.Row, largest: Int, locale: Locale) -> ComparisonViewModel.Row {
+        let number = RequestWording.number(row.number, locale: locale)
+        let (a, b) = (TokenWording.count(row.inputA?.count, locale: locale), TokenWording.count(row.inputB?.count, locale: locale))
+        let delta = row.delta.map { signed($0.count, locale: locale) }
+        let none = compareLocalized("none", locale: locale)
+        let exactness = [row.inputA, row.inputB].compactMap { $0?.exactness }.min()
+        let spoken = [
+            compareLocalized("Request \(number)", locale: locale),
+            compareLocalized("run A \(row.inputA == nil ? none : a)", locale: locale),
+            compareLocalized("run B \(row.inputB == nil ? none : b)", locale: locale),
+            delta.map { compareLocalized("difference \($0)", locale: locale) },
+            exactness.map { TokenWording.text(for: $0, locale: locale) },
+        ]
+        let direction: ComparisonViewModel.Direction? = switch row.delta?.count {
+        case let count? where count < 0: .less
+        case let count? where count > 0: .more
+        default: nil
+        }
+        return ComparisonViewModel.Row(
+            number: number, aFraction: fraction(row.inputA, of: largest), bFraction: fraction(row.inputB, of: largest), a: a, b: b,
+            delta: delta ?? TokenWording.missing, direction: direction,
+            aToolTip: row.inputA.map { TokenWording.toolTip(for: $0.exactness, locale: locale) },
+            bToolTip: row.inputB.map { TokenWording.toolTip(for: $0.exactness, locale: locale) },
+            deltaToolTip: row.delta.map { TokenWording.toolTip(for: $0.exactness, locale: locale) },
+            accessibilityLabel: spoken.compactMap(\.self).joined(separator: ", "))
+    }
+
+    private static func fraction(_ input: SessionInsights.Tokens?, of largest: Int) -> Double {
+        guard let input, largest > 0 else { return 0 }
+        return Double(input.count) / Double(largest)
     }
 
     private static func spoken(_ tokens: SessionInsights.Tokens, signed isSigned: Bool = false, locale: Locale) -> String {

@@ -1,6 +1,17 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "#": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "#"
+          }
+        }
+      }
+    },
     "%@ %@. %@": {
       "extractionState": "manual",
       "localizations": {
@@ -243,6 +254,17 @@
         }
       }
     },
+    "Input tokens per request": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Input tokens per request"
+          }
+        }
+      }
+    },
     "Pick a run for A and for B.": {
       "extractionState": "manual",
       "localizations": {
@@ -272,6 +294,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ran out of context"
+          }
+        }
+      }
+    },
+    "Request %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request %@"
           }
         }
       }
@@ -342,6 +375,17 @@
         }
       }
     },
+    "difference %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "difference %@"
+          }
+        }
+      }
+    },
     "less": {
       "extractionState": "manual",
       "localizations": {
@@ -364,6 +408,39 @@
         }
       }
     },
+    "none": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "none"
+          }
+        }
+      }
+    },
+    "run A %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "run A %@"
+          }
+        }
+      }
+    },
+    "run B %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "run B %@"
+          }
+        }
+      }
+    },
     "unknown": {
       "extractionState": "manual",
       "localizations": {
@@ -371,6 +448,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "unknown"
+          }
+        }
+      }
+    },
+    "Δ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Δ"
           }
         }
       }
