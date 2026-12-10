@@ -4,7 +4,7 @@ What Brim keeps between launches, how it keeps it private, and how long.
 
 ## Overview
 
-Brim keeps five things: the events it received, in the event history, the names the user gave sessions, the settings, the inspector's view, and the inspector window's frame. Sessions themselves are never stored; a launch folds them again from the restored events.
+Brim keeps five things: the events it received, in the event history, the names the user gave sessions, the settings, the inspector's view, and the inspector and Compare windows' frames. Sessions themselves are never stored; a launch folds them again from the restored events.
 
 ### The event history
 
@@ -51,4 +51,4 @@ The stored line is the wire format, and fixtures pin it: a change that would cha
 
 ### The inspector's view
 
-``UserDefaultsInspectorViewStore`` keeps the inspector's Tokens or Timing choice under `inspectorView`, behind ``InspectorViewStore`` rather than in ``Settings``, which holds what the Settings window sets. A missing or unreadable value loads as Tokens. The inspector window's frame is kept by AppKit, in the app.
+``UserDefaultsInspectorViewStore`` keeps the inspector's Tokens or Timing choice under `inspectorView`, behind ``InspectorViewStore`` rather than in ``Settings``, which holds what the Settings window sets. A missing or unreadable value loads as Tokens. The inspector and Compare windows' frames are kept by AppKit, in the app. The runs Compare shows aren't kept across launches.

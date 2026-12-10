@@ -4,7 +4,7 @@ Everything Brim knows about on-device model sessions, without AppKit.
 
 ## Overview
 
-Brim watches apps that use Foundation Models in the iOS Simulator. It reads their activity from the simulator's log, folds it into sessions, and shows how full each session's context window is, in the menu bar, in a popover, and in an inspector for one session in depth.
+Brim watches apps that use Foundation Models in the iOS Simulator. It reads their activity from the simulator's log, folds it into sessions, and shows how full each session's context window is, in the menu bar, in a popover, in an inspector for one session in depth, and in Compare, which sets two runs side by side.
 
 `BrimCore` holds the domain, the use cases, the infrastructure behind its ports, and the presenters that turn state into localised view models. The app, `BrimApp`, composes it and draws the views.
 
@@ -233,6 +233,29 @@ Brim watches apps that use Foundation Models in the iOS Simulator. It reads thei
 - ``ConversationViewModel``
 - ``TimingChartViewModel``
 - ``TimingTableViewModel``
+
+### Compare
+
+- ``CompareModel``
+- ``ComparedRuns``
+- ``CompareState``
+
+### Compare presentation
+
+- ``ComparePresenter``
+- ``CompareContentPresenter``
+- ``ComparePickersPresenter``
+- ``ComparisonPresenter``
+- ``CompareWindowView``
+
+### Compare view models
+
+- ``CompareWindowViewModel``
+- ``ComparePaneViewModel``
+- ``CompareBarViewModel``
+- ``CompareContentViewModel``
+- ``ComparePickersViewModel``
+- ``ComparisonViewModel``
 
 ### Wording
 
