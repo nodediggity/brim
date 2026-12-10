@@ -12,6 +12,17 @@
         }
       }
     },
+    "%@ of the input cached": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ of the input cached"
+          }
+        }
+      }
+    },
     "%@ · %@": {
       "extractionState": "manual",
       "localizations": {
@@ -96,6 +107,28 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "duration unknown": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "duration unknown"
+          }
+        }
+      }
+    },
+    "first token after %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "first token after %@"
           }
         }
       }
@@ -602,6 +635,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Setup + prompt %lld"
+          }
+        }
+      }
+    },
+    "The context window's size isn't known yet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The context window's size isn't known yet."
           }
         }
       }

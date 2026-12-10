@@ -97,7 +97,7 @@ final class ContextChartPresenterTests: XCTestCase {
 
     func test_content_withoutACountOrASizeSaysSo() {
         XCTAssertEqual(map([]).content, .empty("No completed request with token counts yet."))
-        XCTAssertEqual(map(tripPlanner, contextSize: nil).content, .empty("No completed request with token counts yet."))
+        XCTAssertEqual(map(tripPlanner, contextSize: nil).content, .empty("The context window's size isn't known yet."))
     }
 
     func test_content_ofARuntimeWithoutCountsPerRequestSaysSo() {

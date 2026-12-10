@@ -24,7 +24,10 @@ final class TimingPresenterTests: XCTestCase {
     }
 
     func test_chart_capsTheFirstTokenAtTheDuration() throws {
-        XCTAssertEqual(try bars(chart([request(1, duration: 500, firstToken: 900)])).first?.firstTokenShare, 1)
+        let bar = try bars(chart([request(1, duration: 500, firstToken: 900)])).first
+
+        XCTAssertEqual(bar?.firstTokenShare, 1)
+        XCTAssertEqual(bar?.accessibilityLabel, "Request 1, 500 ms, first token after 500 ms")
     }
 
     func test_chart_withoutADurationSaysSo() {
@@ -55,9 +58,31 @@ final class TimingPresenterTests: XCTestCase {
         ])
 
         XCTAssertEqual(table.rows, [
-            TimingTableViewModel.Row(number: "2", duration: "650 ms", firstToken: "520 ms", cachedShare: 0.84, cached: "84%"),
-            TimingTableViewModel.Row(number: "1", duration: "1.4 s", firstToken: "—", cachedShare: 0, cached: "0%"),
+            TimingTableViewModel.Row(
+                number: "2", duration: "650 ms", firstToken: "520 ms", cachedShare: 0.84, cached: "84%",
+                accessibilityLabel: "Request 2, 650 ms, first token after 520 ms, 84% of the input cached"),
+            TimingTableViewModel.Row(
+                number: "1", duration: "1.4 s", firstToken: "—", cachedShare: 0, cached: "0%",
+                accessibilityLabel: "Request 1, 1.4 s, 0% of the input cached"),
         ])
+    }
+
+    func test_table_speaksARowWithoutItsTimingOrCountsAsUnknown() {
+        XCTAssertEqual(table([request(1)]).rows.map(\.accessibilityLabel), ["Request 1, duration unknown"])
+    }
+
+    func test_durations_belowZeroAreUnknown() throws {
+        let table = table([request(1, duration: -5, firstToken: -1)])
+
+        XCTAssertEqual(table.rows.map(\.duration), ["—"])
+        XCTAssertEqual(table.rows.map(\.firstToken), ["—"])
+    }
+
+    func test_durations_outOfRangeAreUnknown() throws {
+        let table = table([request(1, duration: .infinity, firstToken: -1e300), request(2, duration: .nan, firstToken: 1e300)])
+
+        XCTAssertEqual(table.rows.map(\.duration), ["—", "—"])
+        XCTAssertEqual(table.rows.map(\.firstToken).last, "—")
     }
 
     func test_table_hasNoCachedShareWithoutBothCountsOrWithoutInput() {

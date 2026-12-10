@@ -51,7 +51,7 @@ final class PopoverMenuRows: NSStackView, PopoverMenuView {
 
     /// ⌘I belongs to the row, so it works only while the rows show.
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
-        guard event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command, event.charactersIgnoringModifiers == "i",
+        guard event.modifierFlags.intersection([.command, .option, .control, .shift]) == .command, event.charactersIgnoringModifiers == "i",
               !isHiddenOrHasHiddenAncestor
         else { return super.performKeyEquivalent(with: event) }
         openInspectorRow.press()

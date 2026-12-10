@@ -22,6 +22,9 @@ public enum ContextChartPresenter {
 
     /// A completed request without counts is no failure: on iOS 26 every request is one.
     private static func emptyText(_ timeline: SessionTimeline, locale: Locale) -> String {
+        if !timeline.bars.isEmpty || timeline.failedSlot != nil {
+            return inspectorLocalized("The context window's size isn't known yet.", locale: locale)
+        }
         let withoutCounts = !timeline.turns.isEmpty && timeline.turns.allSatisfy { $0.prompt == nil && $0.response == nil && !$0.ranOutOfContext }
         return withoutCounts
             ? inspectorLocalized("This session's runtime logs no token counts per request.", locale: locale)

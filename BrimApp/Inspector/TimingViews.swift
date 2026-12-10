@@ -61,12 +61,13 @@ final class TimingBarsView: NSView {
 
     override var intrinsicContentSize: NSSize { NSSize(width: NSView.noIntrinsicMetric, height: Self.height) }
 
-    /// The bar's column, from the foot of the bars to the line of durations.
+    /// The bar's column, from the foot of the bars to the line of durations. Many bars close up, so each keeps a width.
     private func column(_ index: Int) -> NSRect {
         let count = CGFloat(bars.count)
-        let width = min(Self.maximumWidth, (bounds.width - Self.spacing * (count - 1)) / count)
+        let spacing = min(Self.spacing, bounds.width / count / 4)
+        let width = min(Self.maximumWidth, (bounds.width - spacing * (count - 1)) / count)
         return NSRect(
-            x: (width + Self.spacing) * CGFloat(index), y: Self.numbersHeight,
+            x: (width + spacing) * CGFloat(index), y: Self.numbersHeight,
             width: width, height: Self.height - Self.numbersHeight - Self.durationsHeight)
     }
 
@@ -141,16 +142,43 @@ final class TimingTableView: NSView {
             bar.rowAlignment = .none
             bar.yPlacement = .center
         }
-        let holder = NSView()
+        card.setRows([NSTextField.label(viewModel.title, .headline), TimingRowsView(grid, accessibilityLabels: viewModel.rows.map(\.accessibilityLabel))])
+    }
+}
+
+/// The timing card's grid, each of its rows one accessibility element, so a row reads as one sentence.
+final class TimingRowsView: NSView {
+    private let grid: NSGridView
+    private let accessibilityLabels: [String]
+
+    init(_ grid: NSGridView, accessibilityLabels: [String]) {
+        self.grid = grid
+        self.accessibilityLabels = accessibilityLabels
+        super.init(frame: .zero)
         grid.translatesAutoresizingMaskIntoConstraints = false
-        holder.addSubview(grid)
+        addSubview(grid)
         NSLayoutConstraint.activate([
-            grid.leadingAnchor.constraint(equalTo: holder.leadingAnchor),
-            grid.trailingAnchor.constraint(lessThanOrEqualTo: holder.trailingAnchor),
-            grid.topAnchor.constraint(equalTo: holder.topAnchor),
-            grid.bottomAnchor.constraint(equalTo: holder.bottomAnchor),
+            grid.leadingAnchor.constraint(equalTo: leadingAnchor),
+            grid.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor),
+            grid.topAnchor.constraint(equalTo: topAnchor),
+            grid.bottomAnchor.constraint(equalTo: bottomAnchor),
         ])
-        card.setRows([NSTextField.label(viewModel.title, .headline), holder])
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    /// The header's row comes first in the grid, so a request's row is one below its index.
+    override func accessibilityChildren() -> [Any]? {
+        accessibilityLabels.enumerated().map { index, label in
+            let element = NSAccessibilityElement()
+            element.setAccessibilityRole(.staticText)
+            element.setAccessibilityLabel(label)
+            element.setAccessibilityParent(self)
+            let frames = (0..<grid.numberOfColumns).compactMap { grid.cell(atColumnIndex: $0, rowIndex: index + 1).contentView?.frame }
+            element.setAccessibilityFrameInParentSpace(convert(frames.reduce(NSRect.null) { $0.union($1) }, from: grid))
+            return element
+        }
     }
 }
 

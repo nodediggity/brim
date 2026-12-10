@@ -27,6 +27,8 @@ final class PopoverViewController: NSViewController {
     private lazy var paneHeight = pane.heightAnchor.constraint(equalToConstant: 0)
     private lazy var widthConstraint = view.widthAnchor.constraint(equalToConstant: Self.width)
     private var normalViews: [NSView] = []
+    /// Measured while the popover is its own size, since the pane hides what's around the content while it has grown.
+    private var aroundTheContent: CGFloat?
 
     override func loadView() {
         body.setViews([banner, content], in: .top)
@@ -106,7 +108,8 @@ final class PopoverViewController: NSViewController {
     /// Lets the content take its natural height again, as when the popover reopens, keeping the whole popover within
     /// `room`.
     func releaseHeldHeight(within room: CGFloat = .greatestFiniteMagnitude) {
-        let aroundTheContent = view.fittingSize.height - heightConstraint.constant
+        if !isGrown { aroundTheContent = view.fittingSize.height - heightConstraint.constant }
+        guard let aroundTheContent else { return }
         height.release(measured: measuredHeight(), limit: room - aroundTheContent)
         heightConstraint.constant = height.value
     }

@@ -477,6 +477,18 @@ final class TrackingTests: XCTestCase {
         XCTAssertEqual(sut.popoverState.inspected?.name, "Trip planner")
     }
 
+    func test_openSession_showsTheSessionWithThePopoverAtItsOwnSize() throws {
+        let (sut, _, _, _, _) = makeSUT()
+        sut.apply(event(makeSessionStarted("s1")))
+        sut.apply(event(makeSessionStarted("s2")))
+        sut.openInspector()
+
+        sut.openSession(try key(of: "s1", in: sut))
+
+        XCTAssertNil(sut.popoverState.inspected)
+        XCTAssertEqual(sut.popover.navigation.selectedSession, try key(of: "s1", in: sut))
+    }
+
     func test_inspector_tellsOfItsChanges() {
         let (sut, _, _, _, _) = makeSUT()
         var changes = 0

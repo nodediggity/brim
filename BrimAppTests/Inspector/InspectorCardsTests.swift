@@ -14,6 +14,30 @@ final class InspectorCardsTests: XCTestCase {
         XCTAssertEqual(bars.count, 3)
     }
 
+    func test_timingBars_keepAWidthWithManyBars() {
+        let bars = (1...200).map {
+            TimingChartViewModel.Bar(number: "\($0)", duration: "1.0 s", height: 1, firstTokenShare: nil, accessibilityLabel: "Request \($0)")
+        }
+        let view = TimingBarsView(bars, title: "Time per request")
+        view.frame = NSRect(x: 0, y: 0, width: 820, height: 320)
+
+        let frames = (view.accessibilityChildren() ?? []).compactMap { ($0 as? NSAccessibilityElement)?.accessibilityFrameInParentSpace() }
+
+        XCTAssertEqual(frames.count, 200)
+        XCTAssertTrue(frames.allSatisfy { $0.width > 0 && $0.minX >= 0 && $0.maxX <= 820 }, "\(frames.prefix(3))")
+    }
+
+    func test_timingTable_readsEachRowAsOneSentence() throws {
+        let viewModel = TimingPresenter.table(session: session(.firstTokens), locale: locale)
+        let view = TimingTableView()
+        view.display(viewModel)
+
+        let rows = try XCTUnwrap(descendants(of: view).first { $0 is TimingRowsView })
+
+        XCTAssertEqual(labels(of: rows), viewModel.rows.map(\.accessibilityLabel))
+        XCTAssertFalse(viewModel.rows.isEmpty)
+    }
+
     func test_conversation_readsEachRowAsOneSentence() {
         let viewModel = ConversationPresenter.map(session: session(.overflowed), budget: .default, locale: locale)
         let view = ConversationView()

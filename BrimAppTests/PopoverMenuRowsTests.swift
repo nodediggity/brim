@@ -27,8 +27,9 @@ struct PopoverMenuRowsTests {
 
         sut.rows[0].press()
         #expect(sut.performKeyEquivalent(with: commandI()))
+        #expect(sut.performKeyEquivalent(with: commandI(modifierFlags: [.command, .capsLock])))
 
-        #expect(opened == 2)
+        #expect(opened == 3)
     }
 
     @Test("Without a session, Open Inspector is dimmed and does nothing") func openInspectorDisabled() {
@@ -81,9 +82,9 @@ struct PopoverMenuRowsTests {
         PopoverMenuPresenter.map(latency: latency, canOpenInspector: canOpenInspector, locale: Locale(identifier: "en_US"))
     }
 
-    private func commandI() -> NSEvent {
+    private func commandI(modifierFlags: NSEvent.ModifierFlags = .command) -> NSEvent {
         NSEvent.keyEvent(
-            with: .keyDown, location: .zero, modifierFlags: .command, timestamp: 0, windowNumber: 0, context: nil, characters: "i",
+            with: .keyDown, location: .zero, modifierFlags: modifierFlags, timestamp: 0, windowNumber: 0, context: nil, characters: "i",
             charactersIgnoringModifiers: "i", isARepeat: false, keyCode: 34)!
     }
 }

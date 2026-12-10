@@ -71,6 +71,12 @@ public final class Tracking {
         inspector.session.map { InspectedSession(session: $0, view: inspector.view, name: popover.name(for: $0.key)) }
     }
 
+    /// Shows the session in the popover at its own size, as a notification's click asks.
+    public func openSession(_ key: Session.Key) {
+        popover.open(key)
+        inspector.closePane()
+    }
+
     /// Grows the popover on the session picked in it, else the most recently active one.
     public func openInspector() {
         inspector.open(preferring: popover.navigation.selectedSession)

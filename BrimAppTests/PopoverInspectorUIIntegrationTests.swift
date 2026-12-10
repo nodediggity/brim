@@ -53,6 +53,22 @@ struct PopoverInspectorUIIntegrationTests {
         #expect(sut.panel.frame.width == 900)
     }
 
+    @Test("Reopened grown, the popover keeps the room its own content had once it returns to its size")
+    func keepsItsRoomAfterReopeningGrown() throws {
+        let (_, popover, tracking, open, cleanup) = makeSUT()
+        defer { cleanup() }
+        for number in 1...12 { tracking.apply(makeSessionStarted(SessionID(rawValue: "s\(number)"))) }
+        try open()
+        popover.releaseHeldHeight(within: 700)
+        let ownHeight = popover.view.fittingSize.height
+
+        tracking.openInspector()
+        popover.releaseHeldHeight(within: 700)
+        tracking.inspector.closePane()
+
+        #expect(popover.view.fittingSize.height == ownHeight)
+    }
+
     @Test("The grown popover follows its session as it changes")
     func followsTheSession() throws {
         let (_, popover, tracking, open, cleanup) = makeSUT()

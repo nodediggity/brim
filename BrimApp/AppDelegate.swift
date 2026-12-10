@@ -119,7 +119,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         Task { [weak self] in
             await self?.launching?.value
             guard let self else { return }
-            tracking?.popover.open(key)
+            tracking?.openSession(key)
             guard let button = statusItem?.button, panel?.isShown == false else { return }
             panel?.show(under: button)
         }

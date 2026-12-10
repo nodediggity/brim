@@ -48,13 +48,15 @@ public struct TimingTableViewModel: Equatable, Sendable {
         /// Of the request's input, drawn as a bar; none when unknown.
         public let cachedShare: Double?
         public let cached: String
+        public let accessibilityLabel: String
 
-        public init(number: String, duration: String, firstToken: String, cachedShare: Double?, cached: String) {
+        public init(number: String, duration: String, firstToken: String, cachedShare: Double?, cached: String, accessibilityLabel: String) {
             self.number = number
             self.duration = duration
             self.firstToken = firstToken
             self.cachedShare = cachedShare
             self.cached = cached
+            self.accessibilityLabel = accessibilityLabel
         }
     }
 

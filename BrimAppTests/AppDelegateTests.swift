@@ -139,6 +139,25 @@ struct AppDelegateTests {
         #expect(sut.tracking?.popover.navigation.selectedSession == key)
     }
 
+    @Test("Clicking a notification while the popover shows the inspector opens the popover on its session at its own size")
+    func clickLeavesTheInspector() async throws {
+        let clicks = ClickListener()
+        let (sut, _, cleanup) = makeSUT(dependencies: AppDependencies(listenForNotificationClicks: { [clicks] in clicks.open = $0 }))
+        defer { cleanup() }
+        sut.start()
+        sut.tracking?.apply(makeSessionStarted("s1"))
+        sut.tracking?.apply(makeSessionStarted("s2"))
+        sut.tracking?.openInspector()
+        let key = Session.Key(pid: 4242, session: "s1")
+
+        let open = try #require(clicks.open)
+        open(key)
+
+        #expect(await eventually { sut.panel?.isShown == true })
+        #expect(sut.tracking?.popoverState.inspected == nil)
+        #expect((sut.panel?.content as? PopoverViewController)?.isGrown == false)
+    }
+
     @Test("A click that arrives while the launch restores the history opens its session once it's restored")
     func clickDuringTheRestore() async throws {
         let clicks = ClickListener()
