@@ -18,6 +18,14 @@ Brim keeps five things: the events it received, in the event history, the names 
 - **Deleting everything.** Removes every stored event, after the saves already asked for and before any later one, and clears the counts of what the launch restored. A launch restore still reading when it's asked gives back nothing, so deleted sessions don't return.
 - **Failures.** A failed save, restore or retention is written to the unified log and Brim carries on. When the store can't be opened at all, the app hands over a null archive and Brim runs without a history.
 
+### Exporting a session
+
+``SessionExporter`` makes an export from the history, never from what's shown, so it holds only what the store keeps: nothing from while tracking was paused or older than the retention.
+
+- **The events.** ``ExportedEvents`` reads from a minute before the session's start, and keeps the events of its process (simulator and pid) that carry its id or that of a session folded into it, every `probe.status` of the process, and each overflow without a session from the start to a second after the end, or after the last activity while it goes on. They're written in timestamp order, ties in stored order, in the wire format, schema 1, so exports stay comparable with one another and can be replayed. With none, the export fails as nothing stored.
+- **The summary.** ``SessionSummary`` is built from the session in memory, tagged `brim-session-summary`, version 1: the app, the simulator, the ids, the title, the times, the context and its exactness, the fill and level, the setup, the overflow, each request, and whether text was captured. It's pretty-printed with sorted keys and a trailing newline, so two exports diff cleanly, and a field without a value is left out.
+- **The files.** ``ExportFileNames`` suggests a name safe for a file and puts the summary beside the events, the last extension replaced by `summary.json`. Each file is written whole through ``ExportFileWriter``, the events first; the summary replaces one already there without asking.
+
 ### The Core Data store
 
 ``CoreDataEventStore`` keeps events in a SQLite store, `events.sqlite`, in `Application Support/Brim/events/`, which in the App Sandbox is inside the app's container. `/dev/null` keeps them in memory, for tests.
