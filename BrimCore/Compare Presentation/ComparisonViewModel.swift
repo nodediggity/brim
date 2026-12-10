@@ -1,6 +1,6 @@
 /// The comparison of two runs: the banner, a card for each run's context and one for their difference, and the table.
 public struct ComparisonViewModel: Equatable, Sendable {
-    /// Which way B moved from A; no difference counts as less.
+    /// Which way B moved from A.
     public enum Direction: Equatable, Sendable {
         case less, more
     }
@@ -62,12 +62,13 @@ public struct ComparisonViewModel: Equatable, Sendable {
         public let value: String
         public let valueToolTip: String
         public let percent: String?
-        public let direction: Direction
+        /// `nil` without a difference.
+        public let direction: Direction?
         public let lines: [String]
         public let accessibilityLabel: String
 
         public init(
-            title: String, value: String, valueToolTip: String, percent: String?, direction: Direction, lines: [String], accessibilityLabel: String
+            title: String, value: String, valueToolTip: String, percent: String?, direction: Direction?, lines: [String], accessibilityLabel: String
         ) {
             self.title = title
             self.value = value

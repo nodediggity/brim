@@ -67,6 +67,19 @@ final class CompareModelTests: XCTestCase {
         XCTAssertEqual(sut.a?.key, before)
     }
 
+    func test_choose_takesTheLatestStartedRunBeforeBNotTheMostRecentlyActive() {
+        let (sut, tracker, _) = makeSUT()
+        let longRunning = run("s1", in: tracker, at: nowMs - 3000)
+        let latestStarted = run("s2", in: tracker, at: nowMs - 2000)
+        let b = run("s3", in: tracker, at: nowMs - 1000)
+        tracker.apply(makeEvent(makeRequestCompleted("s1", "s1-r2", usage: total(1_200)), origin: Event.Origin(pid: 4242, process: "App"), timestamp: nowMs))
+        XCTAssertEqual(sut.comparableSessions.first?.key, longRunning)
+
+        sut.choose(b: b)
+
+        XCTAssertEqual(sut.a?.key, latestStarted)
+    }
+
     func test_choose_withNoRunStartedBeforeTakesAnyOtherRun() {
         let (sut, tracker, _) = makeSUT()
         let b = run("s1", in: tracker, at: nowMs - 1000)

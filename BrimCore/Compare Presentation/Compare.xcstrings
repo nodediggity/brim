@@ -67,17 +67,6 @@
         }
       }
     },
-    "%@ — %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ — %@"
-          }
-        }
-      }
-    },
     "%@, %@, %@": {
       "extractionState": "manual",
       "localizations": {
@@ -228,6 +217,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Back to the session"
+          }
+        }
+      }
+    },
+    "Back to the sessions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to the sessions"
           }
         }
       }

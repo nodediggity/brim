@@ -108,7 +108,7 @@ struct CompareWindowUIIntegrationTests {
         #expect(sut.inspectorWindow?.compare.title == "Compare…")
     }
 
-    @Test("The window keeps its frame across launches, and opens 1040 by 780, no smaller than 860 by 640")
+    @Test("The window keeps its frame across launches, and opens 1040 by 780, no smaller than 860 by 620")
     func frame() throws {
         let (sut, _, cleanup) = makeSUT()
         defer { cleanup() }
@@ -116,7 +116,7 @@ struct CompareWindowUIIntegrationTests {
 
         let window = try #require(sut.compareWindow?.window)
         #expect(window.frameAutosaveName == "Compare")
-        #expect(window.contentMinSize == NSSize(width: 860, height: 640))
+        #expect(window.contentMinSize == NSSize(width: 860, height: 620))
     }
 
     @Test("The window reopens where it was left")

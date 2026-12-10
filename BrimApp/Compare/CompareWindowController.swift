@@ -15,7 +15,7 @@ final class CompareWindowController: NSWindowController, NSWindowDelegate, Compa
             contentRect: NSRect(x: 0, y: 0, width: 1040, height: 780), styleMask: [.titled, .closable, .miniaturizable, .resizable],
             backing: .buffered, defer: true)
         window.isReleasedWhenClosed = false
-        window.contentMinSize = NSSize(width: 860, height: 640)
+        window.contentMinSize = NSSize(width: 860, height: 620)
         super.init(window: window)
         window.contentView = PaneScrollView(content)
         window.delegate = self

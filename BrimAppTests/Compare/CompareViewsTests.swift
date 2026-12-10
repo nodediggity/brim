@@ -21,6 +21,29 @@ final class CompareViewsTests: XCTestCase {
         XCTAssertEqual(picked, ["A 4242-1", "B 4343-1"])
     }
 
+    func test_pickers_tickTheChosenRunInTheirMenus() {
+        let viewModel = PopoverSamples.compareContent().pickers
+        let sut = ComparePickersView()
+        sut.display(viewModel)
+
+        XCTAssertEqual(sut.a.menuOfRuns.items.map(\.state), [.off, .on])
+        XCTAssertEqual(sut.b.menuOfRuns.items.map(\.state), [.on, .off])
+    }
+
+    func test_picker_isReachedByTabAndOpensItsMenuFromTheKeyboard() throws {
+        let sut = ComparePickersView()
+        sut.display(PopoverSamples.compareContent().pickers)
+        var shown: [NSMenu] = []
+        sut.b.showMenu = { menu, _ in shown.append(menu) }
+
+        for keyCode: UInt16 in [49, 36, 125, 0] { sut.b.keyDown(with: try key(keyCode)) }
+
+        XCTAssertTrue(sut.b.acceptsFirstResponder)
+        XCTAssertTrue(sut.b.canBecomeKeyView)
+        XCTAssertEqual(shown.count, 3)
+        XCTAssertTrue(shown.allSatisfy { $0 === sut.b.menuOfRuns })
+    }
+
     func test_pickers_readAsPopUpButtonsNamingTheirRuns() {
         let viewModel = PopoverSamples.compareContent().pickers
         let sut = ComparePickersView()
@@ -96,6 +119,12 @@ final class CompareViewsTests: XCTestCase {
     }
 
     // MARK: - Helpers
+
+    private func key(_ keyCode: UInt16) throws -> NSEvent {
+        try XCTUnwrap(NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil, characters: " ",
+            charactersIgnoringModifiers: " ", isARepeat: false, keyCode: keyCode))
+    }
 
     private func descendants(of view: NSView) -> [NSView] {
         view.subviews.flatMap { [$0] + descendants(of: $0) }

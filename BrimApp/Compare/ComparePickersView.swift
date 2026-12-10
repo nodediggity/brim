@@ -39,9 +39,12 @@ final class ComparePickersView: NSView {
     }
 }
 
-/// A bordered box naming a run, or asking for one, that opens a menu of the runs.
+/// A bordered box naming a run, or asking for one, that opens a menu of the runs, by a click, VoiceOver's press, or
+/// Space, Return or Down Arrow once Tab has reached it.
 final class RunPickerView: NSView {
     var onPick: (Session.Key) -> Void = { _ in }
+    /// Pops the menu up under the picker; tests replace it, since a menu that pops up runs until it closes.
+    var showMenu: (NSMenu, RunPickerView) -> Void = { menu, picker in menu.popUp(positioning: nil, at: NSPoint(x: 0, y: -4), in: picker) }
     private(set) var menuOfRuns = NSMenu()
     private let isChange: Bool
     private let badge = RoundedBackgroundView()
@@ -94,6 +97,7 @@ final class RunPickerView: NSView {
         for entry in entries {
             let item = ClosureMenuItem(title: entry.title) { [weak self] in self?.onPick(entry.key) }
             item.subtitle = entry.detail
+            item.state = entry.key == picker.chosen ? .on : .off
             menuOfRuns.addItem(item)
         }
     }
@@ -109,16 +113,26 @@ final class RunPickerView: NSView {
         box.stroke()
     }
 
+    override var acceptsFirstResponder: Bool { true }
+    override var canBecomeKeyView: Bool { true }
+    override var focusRingMaskBounds: NSRect { bounds }
+
+    override func drawFocusRingMask() {
+        NSBezierPath(roundedRect: bounds, xRadius: 12, yRadius: 12).fill()
+    }
+
+    override func keyDown(with event: NSEvent) {
+        let opens: Set<UInt16> = [49, 36, 76, 125]
+        guard opens.contains(event.keyCode) else { return super.keyDown(with: event) }
+        showMenu(menuOfRuns, self)
+    }
+
     override func mouseDown(with event: NSEvent) {
-        showMenu()
+        showMenu(menuOfRuns, self)
     }
 
     override func accessibilityPerformPress() -> Bool {
-        showMenu()
+        showMenu(menuOfRuns, self)
         return true
-    }
-
-    private func showMenu() {
-        menuOfRuns.popUp(positioning: nil, at: NSPoint(x: 0, y: -4), in: self)
     }
 }

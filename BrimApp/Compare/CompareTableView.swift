@@ -25,7 +25,7 @@ final class CompareTableView: RoundedBackgroundView {
         let header = NSStackView.inspectorHeader(title: table.title, trailing: legend)
         let headings = [table.numberHeading, "", table.aHeading, table.bHeading, table.deltaHeading]
             .map { NSTextField.label($0, .title3, color: .secondaryLabelColor) }
-        let cells = [headings] + table.rows.map(Self.cells)
+        let cells = [headings] + table.rows.map { Self.cells($0) }
         let grid = NSGridView(views: cells)
         grid.rowSpacing = 10
         grid.columnSpacing = 16

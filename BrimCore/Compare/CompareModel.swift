@@ -25,7 +25,7 @@ public final class CompareModel {
 
     /// B becomes the given session, else stays, else is the most recently active run, even one without counts when
     /// asked for. A stays unless it's empty, gone or B; then it's the latest run started before B, of B's app if
-    /// there is one, else any other run.
+    /// there is one, else the most recently active other run.
     public func choose(b key: Session.Key?) {
         if pick(b: key) { changed() }
     }
@@ -68,7 +68,7 @@ public final class CompareModel {
         var a = self.a
         if a == nil || a?.key == b.key {
             let others = comparable.filter { $0.key != b.key }
-            let before = others.filter { $0.startedAt < b.startedAt }
+            let before = others.filter { $0.startedAt < b.startedAt }.sorted { $0.startedAt > $1.startedAt }
             a = before.first { $0.appName == b.appName } ?? before.first ?? others.first
         }
         return set(a: a?.key, b: b.key)

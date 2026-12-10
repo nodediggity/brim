@@ -7,9 +7,12 @@ public struct ComparePickersViewModel: Equatable, Sendable {
         public let detail: String?
         /// The detail's tokens' exactness.
         public let detailToolTip: String?
-        public let isChosen: Bool
+        /// The chosen run, which its menu ticks.
+        public let chosen: Session.Key?
         public let accessibilityLabel: String
         public let accessibilityValue: String
+
+        public var isChosen: Bool { chosen != nil }
     }
 
     /// A run in the pickers' menu.

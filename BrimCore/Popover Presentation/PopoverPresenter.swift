@@ -50,7 +50,7 @@ public final class PopoverPresenter {
             show(
                 state.compared.map {
                     .compare(ComparePaneViewModel(
-                        bar: CompareContentPresenter.bar(overInspector: state.inspected != nil, locale: locale),
+                        bar: CompareContentPresenter.bar(backTo: compareBack(state), locale: locale),
                         content: CompareContentPresenter.map(
                             $0, numbers: inputs.numbers, simulators: state.simulators, budget: state.budget, locale: locale, calendar: calendar)))
                 } ?? state.inspected.map {
@@ -69,5 +69,11 @@ public final class PopoverPresenter {
         last = value
         display(value)
         return true
+    }
+
+    private func compareBack(_ state: PopoverState) -> CompareContentPresenter.Back {
+        if state.inspected != nil { return .inspector }
+        if case .session = state.sessions.screen { return .session }
+        return .sessions
     }
 }

@@ -33,6 +33,24 @@ final class ComparisonPresenterTests: XCTestCase {
         XCTAssertEqual(banner.summary, "Not enough requests with token counts to compare yet.")
     }
 
+    func test_banner_hasNoHeadlineWhenTheDifferenceRoundsToNone() {
+        let a = run([exact(10_000, 0)])
+        let b = run([exact(9_990, 0)])
+
+        let banner = map(SessionComparison(a: a, b: b, budget: .default)).banner
+
+        XCTAssertNil(banner.headline)
+        XCTAssertEqual(banner.accessibilityLabel, banner.summary)
+    }
+
+    func test_banner_hasNoHeadlineWhenNothingIsComparedEvenWithMeasuredContexts() {
+        let unmeasured = makeMeasuredSession(tokens: 3_000, requests: makeCompletedRequests([nil]))
+
+        let banner = map(SessionComparison(a: unmeasured, b: run(tripPlanner), budget: .default)).banner
+
+        XCTAssertNil(banner.headline)
+    }
+
     func test_runCards_giveTheContextAtTheComparedRequest() {
         let content = map(designComparison())
 
@@ -99,7 +117,7 @@ final class ComparisonPresenterTests: XCTestCase {
 
         XCTAssertEqual(card.value, "0")
         XCTAssertEqual(card.percent, "0%")
-        XCTAssertEqual(card.direction, .less)
+        XCTAssertNil(card.direction)
         XCTAssertEqual(card.lines, [])
     }
 
@@ -108,6 +126,7 @@ final class ComparisonPresenterTests: XCTestCase {
 
         XCTAssertEqual(card.value, "—")
         XCTAssertNil(card.percent)
+        XCTAssertNil(card.direction)
         XCTAssertEqual(card.valueToolTip, "No token count for this item.")
         XCTAssertEqual(card.accessibilityLabel, "Difference, unknown")
     }
@@ -137,6 +156,21 @@ final class ComparisonPresenterTests: XCTestCase {
         let card = map(SessionComparison(a: run(tripPlanner), b: run(Array(tripPlanner.prefix(1))), budget: .default)).difference
 
         XCTAssertEqual(card.lines, ["Compared after 1 request: the runs have 5 and 1."])
+    }
+
+    func test_differenceCard_countsMeasuredRequestsWhenTheRunsDiffer() {
+        let a = run(Array(tripPlanner.prefix(3)) + [nil])
+        let b = run(Array(tripPlanner.prefix(4)))
+
+        XCTAssertEqual(
+            map(SessionComparison(a: a, b: b, budget: .default)).difference.lines.last, "Compared after 3 requests: the runs have 3 and 4.")
+    }
+
+    func test_differenceCard_saysNothingOfAnUnmeasuredRequestWhenTheMeasuredOnesMatch() {
+        let a = run(Array(tripPlanner.prefix(3)) + [nil])
+        let b = run(Array(tripPlanner.prefix(3)))
+
+        XCTAssertEqual(map(SessionComparison(a: a, b: b, budget: .default)).difference.lines, [])
     }
 
     func test_table_isTitledWithItsLegendAndHeadings() {

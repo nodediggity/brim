@@ -116,7 +116,7 @@ final class PopoverPresenterTests: XCTestCase {
         let inputs = parts.inputs
         XCTAssertEqual(views.panes, [.compare(ComparePaneViewModel(
             bar: CompareBarViewModel(
-                title: "Compare Runs", subtitle: "A is the baseline, B the change", backTitle: "Back", backToolTip: "Back to the session",
+                title: "Compare Runs", subtitle: "A is the baseline, B the change", backTitle: "Back", backToolTip: "Back to the sessions",
                 openInWindowTitle: "Open in Window",
                 openInWindowToolTip: "Open Compare in its own window, which stays open while you use the Simulator"),
             content: CompareContentPresenter.map(
@@ -132,6 +132,17 @@ final class PopoverPresenterTests: XCTestCase {
 
         guard case let .compare(pane)?? = views.panes.last else { return XCTFail("Expected Compare, got \(String(describing: views.panes.last))") }
         XCTAssertEqual(pane.bar.backToolTip, "Back to the inspector")
+    }
+
+    func test_present_showsCompareOverASessionWithBackToTheSession() throws {
+        let (sut, views, parts) = makeSUT()
+        let compared = try compareTwoRuns(in: parts)
+        parts.popover.select(try XCTUnwrap(compared.b).key)
+
+        sut.present(parts.state)
+
+        guard case let .compare(pane)?? = views.panes.last else { return XCTFail("Expected Compare, got \(String(describing: views.panes.last))") }
+        XCTAssertEqual(pane.bar.backToolTip, "Back to the session")
     }
 
     func test_present_offersCompareInTheMenuAndTheInspector() throws {

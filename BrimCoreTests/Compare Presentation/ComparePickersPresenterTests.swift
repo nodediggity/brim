@@ -11,6 +11,7 @@ final class ComparePickersPresenterTests: XCTestCase {
         XCTAssertEqual(pickers.a.badge, "A")
         XCTAssertEqual(pickers.a.title, "RecipeRemix · Session 2 · 10:40")
         XCTAssertTrue(pickers.a.isChosen)
+        XCTAssertEqual(pickers.a.chosen, run.key)
     }
 
     func test_picker_takesTheSessionsName() {
@@ -58,6 +59,7 @@ final class ComparePickersPresenterTests: XCTestCase {
         XCTAssertNil(pickers.a.detail)
         XCTAssertNil(pickers.a.detailToolTip)
         XCTAssertFalse(pickers.a.isChosen)
+        XCTAssertNil(pickers.a.chosen)
         XCTAssertEqual(pickers.a.accessibilityLabel, "Run A")
         XCTAssertEqual(pickers.a.accessibilityValue, "Choose a run")
         XCTAssertEqual(pickers.b.badge, "B")
@@ -70,8 +72,8 @@ final class ComparePickersPresenterTests: XCTestCase {
         let pickers = map(runs: [first, second], numbers: [first.key: 2, second.key: 1], names: [second.key: "Checkout"])
 
         XCTAssertEqual(pickers.entries, [
-            ComparePickersViewModel.Entry(key: first.key, title: "RecipeRemix — Session 2 · 10:40", detail: "5 requests · 2,277 tokens"),
-            ComparePickersViewModel.Entry(key: second.key, title: "RecipeRemix — Checkout", detail: "1 request · 900 tokens"),
+            ComparePickersViewModel.Entry(key: first.key, title: "RecipeRemix · Session 2 · 10:40", detail: "5 requests · 2,277 tokens"),
+            ComparePickersViewModel.Entry(key: second.key, title: "RecipeRemix · Checkout", detail: "1 request · 900 tokens"),
         ])
     }
 

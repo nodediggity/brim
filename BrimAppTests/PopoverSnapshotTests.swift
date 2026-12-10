@@ -56,7 +56,7 @@ final class PopoverSnapshotTests: XCTestCase {
     func test_grownIntoCompare() {
         let sut = popover(content: .live(.overview(PopoverSamples.overview()), endedToday: nil), isPaused: false)
         sut.display(.compare(ComparePaneViewModel(
-            bar: CompareContentPresenter.bar(overInspector: false, locale: locale), content: PopoverSamples.compareContent(locale: locale))))
+            bar: CompareContentPresenter.bar(backTo: .sessions, locale: locale), content: PopoverSamples.compareContent(locale: locale))))
         assert(sut, width: 900, named: "popover-compare")
     }
 

@@ -53,8 +53,6 @@ final class CompareSnapshotTests: XCTestCase {
 
     // MARK: - Helpers
 
-    private static let width: CGFloat = 992
-
     private func comparison() -> ComparisonViewModel {
         PopoverSamples.compareContent().comparison!
     }
@@ -65,9 +63,9 @@ final class CompareSnapshotTests: XCTestCase {
         return view
     }
 
-    /// The content at the window's default width; its parts at that width less the content's padding.
+    /// The content at the window's default width; its parts, by default, at that width less the content's padding.
     private func assert(
-        _ view: @autoclosure () -> NSView, width: CGFloat = width, named name: String, record: Bool = false, file: StaticString = #filePath,
+        _ view: @autoclosure () -> NSView, width: CGFloat = 992, named name: String, record: Bool = false, file: StaticString = #filePath,
         line: UInt = #line
     ) {
         assertSnapshots(of: view, width: width, named: name, record: record, file: file, line: line)

@@ -13,7 +13,7 @@ public enum ComparisonPresenter {
 
     private static func banner(of comparison: SessionComparison, locale: Locale) -> ComparisonViewModel.Banner {
         let summary = SessionComparisonPresenter.summary(of: comparison, locale: locale)
-        guard let relative = comparison.relativeDifference, relative != 0 else {
+        guard let relative = comparison.relativeDifference, TokenWording.wholePercent(abs(relative)) != 0 else {
             return .init(headline: nil, summary: summary, accessibilityLabel: summary)
         }
         let direction: ComparisonViewModel.Direction = relative < 0 ? .less : .more
@@ -53,7 +53,7 @@ public enum ComparisonPresenter {
         return ComparisonViewModel.DifferenceCard(
             title: title, value: difference.map { signed($0.count, locale: locale) } ?? TokenWording.missing,
             valueToolTip: toolTip(for: difference, locale: locale), percent: percent,
-            direction: (difference?.count ?? 0) > 0 ? .more : .less, lines: lines,
+            direction: direction(of: difference?.count), lines: lines,
             accessibilityLabel: ([title] + spoken + lines).joined(separator: ", "))
     }
 
@@ -68,9 +68,10 @@ public enum ComparisonPresenter {
         let steady = comparison.steadyChange.map { change in
             compareLocalized("\(signed(change.perRequest.count, locale: locale)) input tokens per request from request \(change.from) on", locale: locale)
         }
-        let lengths = comparison.a.requests == comparison.b.requests || comparison.comparedRequests == 0 ? nil : compareLocalized(
-            "Compared after \(comparison.comparedRequests) requests: the runs have \(comparison.a.requests) and \(comparison.b.requests).",
-            locale: locale)
+        let measuredA = comparison.rows.count { $0.inputA != nil }
+        let measuredB = comparison.rows.count { $0.inputB != nil }
+        let lengths = measuredA == measuredB || comparison.comparedRequests == 0 ? nil : compareLocalized(
+            "Compared after \(comparison.comparedRequests) requests: the runs have \(measuredA) and \(measuredB).", locale: locale)
         return parts + [steady, lengths].compactMap(\.self)
     }
 
@@ -97,11 +98,7 @@ public enum ComparisonPresenter {
             delta.map { compareLocalized("difference \($0)", locale: locale) },
             exactness.map { TokenWording.text(for: $0, locale: locale) },
         ]
-        let direction: ComparisonViewModel.Direction? = switch row.delta?.count {
-        case let count? where count < 0: .less
-        case let count? where count > 0: .more
-        default: nil
-        }
+        let direction = direction(of: row.delta?.count)
         return ComparisonViewModel.Row(
             number: number, aFraction: fraction(row.inputA, of: largest), bFraction: fraction(row.inputB, of: largest), a: a, b: b,
             delta: delta ?? TokenWording.missing, direction: direction,
@@ -128,5 +125,14 @@ public enum ComparisonPresenter {
     /// With its sign, except for 0.
     private static func signed(_ count: Int, locale: Locale) -> String {
         count.formatted(.number.sign(strategy: .always(includingZero: false)).locale(locale))
+    }
+
+    /// None without a difference.
+    private static func direction(of delta: Int?) -> ComparisonViewModel.Direction? {
+        switch delta {
+        case let count? where count < 0: .less
+        case let count? where count > 0: .more
+        default: nil
+        }
     }
 }

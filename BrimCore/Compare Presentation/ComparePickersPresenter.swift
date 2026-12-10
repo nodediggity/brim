@@ -12,7 +12,7 @@ public enum ComparePickersPresenter {
             b: wording.picker(badge: compareLocalized("B", locale: locale), run: b, label: compareLocalized("Run B", locale: locale)),
             entries: runs.map { run in
                 ComparePickersViewModel.Entry(
-                    key: run.key, title: compareLocalized("\(wording.appName(of: run)) — \(wording.title(of: run))", locale: locale),
+                    key: run.key, title: compareLocalized("\(wording.appName(of: run)) · \(wording.title(of: run))", locale: locale),
                     detail: wording.detail(of: run))
             },
             swapToolTip: compareLocalized("Swap A and B", locale: locale),
@@ -41,7 +41,7 @@ private struct RunWording {
     func picker(badge: String, run: Session?, label: String) -> ComparePickersViewModel.Picker {
         guard let run else {
             let ask = compareLocalized("Choose a run", locale: locale)
-            return .init(badge: badge, title: ask, detail: nil, detailToolTip: nil, isChosen: false, accessibilityLabel: label, accessibilityValue: ask)
+            return .init(badge: badge, title: ask, detail: nil, detailToolTip: nil, chosen: nil, accessibilityLabel: label, accessibilityValue: ask)
         }
         let title = compareLocalized("\(appName(of: run)) · \(self.title(of: run))", locale: locale)
         let detail = detail(of: run)
@@ -49,7 +49,7 @@ private struct RunWording {
         return .init(
             badge: badge, title: title, detail: detail,
             detailToolTip: exactness.map { TokenWording.toolTip(for: $0, locale: locale) } ?? TokenWording.badge(for: nil, locale: locale).toolTip,
-            isChosen: true, accessibilityLabel: label,
+            chosen: run.key, accessibilityLabel: label,
             accessibilityValue: compareLocalized("\(title), \(detail), \(TokenWording.text(for: exactness, locale: locale))", locale: locale))
     }
 

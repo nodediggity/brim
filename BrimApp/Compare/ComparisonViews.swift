@@ -130,7 +130,7 @@ final class RunCardView: CompareCardView {
 /// B's context minus A's, then a line for each thing that changed.
 final class DifferenceCardView: CompareCardView {
     func display(_ card: ComparisonViewModel.DifferenceCard) {
-        let color = NSColor.compare(card.direction)
+        let color = card.direction.map { NSColor.compare($0) } ?? .labelColor
         let title = NSTextField.label(card.title, .body, color: .secondaryLabelColor)
         let figure = Self.figure(card.value, toolTip: card.valueToolTip, detail: card.percent, color: color, detailColor: color)
         let lines = PopoverLayout.column(card.lines.map { PopoverLayout.wrapping($0, .body, color: .secondaryLabelColor) }, spacing: 3)
