@@ -71,6 +71,17 @@ enum PopoverSamples {
             budget: .default, now: now, locale: Locale(identifier: "en_US"), calendar: calendar, renaming: renaming, filter: filter)
     }
 
+    /// Compare between the trip planner and the same chat sending its output format once, named as the design names them.
+    static func compareContent(locale: Locale = Locale(identifier: "en_US")) -> CompareContentViewModel {
+        let runs = aggregator([.compareA, .compareB]).sessionsByRecentActivity
+        let (a, b) = (runs[1], runs[0])
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return CompareContentPresenter.map(
+            ComparedRuns(runs: runs, a: a, b: b, names: [a.key: "Trip planner chat", b.key: "Trip planner chat (format once)"]),
+            numbers: [:], simulators: [phone], budget: .default, locale: locale, calendar: calendar)
+    }
+
     static func aggregator(_ samples: [Sample]) -> SessionAggregator {
         var aggregator = SessionAggregator()
         for sample in samples { send(sample, to: &aggregator) }
@@ -126,6 +137,16 @@ extension PopoverSamples.Sample {
     static let overflowed = Self(
         device: PopoverSamples.pad, pid: 6161, process: "SignalSample", id: "s1", startMinutesAgo: 1,
         usage: [(738, 0, 400), (1817, 1138, 400), (2896, 2217, 400)], overflow: 4308)
+    /// Compare's baseline: the trip planner, its output format sent with every request.
+    static let compareA = Self(
+        device: PopoverSamples.phone, pid: 4242, process: "SignalSample", id: "4242-1", startMinutesAgo: 30,
+        usage: [(1121, 0, 156), (1355, 1277, 171), (1610, 1526, 188), (1872, 1798, 214), (2476, 2086, 142)],
+        setup: .init(session: "4242-1", instructions: 412, toolDefinitions: 286, toolCount: 1, outputFormat: 341, exactness: .counted))
+    /// Compare's change: the same chat sending its output format once.
+    static let compareB = Self(
+        device: PopoverSamples.phone, pid: 4343, process: "SignalSample", id: "4343-1", startMinutesAgo: 2,
+        usage: [(1121, 0, 156), (1014, 936, 171), (1269, 1185, 188), (1531, 1457, 214), (2135, 1745, 142)],
+        setup: .init(session: "4343-1", instructions: 412, toolDefinitions: 286, toolCount: 1, exactness: .counted))
     /// A session on the Mac whose requests' first tokens were measured.
     static let firstTokens = Self(
         device: nil, pid: 7171, process: "SignalSample", id: "s1", startMinutesAgo: 1,
