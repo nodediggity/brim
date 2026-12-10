@@ -151,7 +151,7 @@ final class RunFillBarView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         let track = NSRect(x: 0, y: (bounds.height - Self.barHeight) / 2, width: bounds.width, height: Self.barHeight)
         let radius = Self.barHeight / 2
-        NSColor.quaternaryLabelColor.setFill()
+        NSColor.quaternaryFill(1).setFill()
         NSBezierPath(roundedRect: track, xRadius: radius, yRadius: radius).fill()
         var filled = track
         filled.size.width = track.width * fraction

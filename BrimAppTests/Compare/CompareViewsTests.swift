@@ -68,6 +68,18 @@ final class CompareViewsTests: XCTestCase {
         XCTAssertEqual(sut.swap.accessibilityLabel(), viewModel.swapAccessibilityLabel)
     }
 
+    func test_runFillBar_drawsInThePopoversVibrantAppearanceAsInAWindow() throws {
+        let sut = RunFillBarView(fraction: 0.3, warning: 0.6, color: .runA)
+        let size = NSSize(width: 200, height: 14)
+        sut.frame = NSRect(origin: .zero, size: size)
+
+        let drawings = try [NSAppearance.Name.vibrantDark, .darkAqua].map { name in
+            snapshot(size: size, appearance: try XCTUnwrap(NSAppearance(named: name))) { sut.draw($0) }
+        }
+
+        XCTAssertEqual(drawings[0], drawings[1])
+    }
+
     func test_bannerAndCards_readAsOneSentenceEach() throws {
         let comparison = try XCTUnwrap(PopoverSamples.compareContent().comparison)
         let banner = CompareBannerView()

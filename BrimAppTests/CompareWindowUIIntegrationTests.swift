@@ -55,6 +55,26 @@ struct CompareWindowUIIntegrationTests {
         #expect(!window.content.banner.isHidden)
     }
 
+    @Test("The window opens with no picker focused, and shown again keeps the one the keyboard moved to")
+    func focus() throws {
+        let (sut, _, cleanup) = makeSUT()
+        defer { cleanup() }
+        let tracking = try #require(sut.tracking)
+        startComparableRun("s1", at: 1_000, in: tracking)
+        startComparableRun("s2", at: 2_000, in: tracking)
+
+        sut.showCompareWindow()
+
+        let controller = try #require(sut.compareWindow)
+        let window = try #require(controller.window)
+        #expect(window.firstResponder === window)
+
+        window.makeFirstResponder(controller.content.pickers.b)
+        sut.showCompareWindow()
+
+        #expect(window.firstResponder === controller.content.pickers.b)
+    }
+
     @Test("The window's pickers and swap choose the runs")
     func pickersChooseTheRuns() throws {
         let (sut, _, cleanup) = makeSUT()

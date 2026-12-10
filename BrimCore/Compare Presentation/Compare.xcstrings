@@ -265,13 +265,13 @@
         }
       }
     },
-    "Compared after %lld requests: the runs have %lld and %lld.": {
+    "Compared after %lld requests: the runs have %lld and %lld measured.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compared after %#@requests@: the runs have %2$lld and %3$lld."
+            "value": "Compared after %#@requests@: the runs have %2$lld and %3$lld measured."
           },
           "substitutions": {
             "requests": {

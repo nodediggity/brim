@@ -71,7 +71,7 @@ public enum ComparisonPresenter {
         let measuredA = comparison.rows.count { $0.inputA != nil }
         let measuredB = comparison.rows.count { $0.inputB != nil }
         let lengths = measuredA == measuredB || comparison.comparedRequests == 0 ? nil : compareLocalized(
-            "Compared after \(comparison.comparedRequests) requests: the runs have \(measuredA) and \(measuredB).", locale: locale)
+            "Compared after \(comparison.comparedRequests) requests: the runs have \(measuredA) and \(measuredB) measured.", locale: locale)
         return parts + [steady, lengths].compactMap(\.self)
     }
 

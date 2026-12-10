@@ -30,7 +30,7 @@ struct MainMenuTests {
     @Test("The Edit menu gives text fields undo, redo, cut, copy, paste and select all")
     func edits() throws {
         let menu = MainMenu.make()
-        try #require(menu.items.count == 2)
+        try #require(menu.items.count == 3)
         let edit = try #require(menu.items[1].submenu)
 
         #expect(edit.title == "Edit")
@@ -42,6 +42,20 @@ struct MainMenuTests {
             Selector(("undo:")), Selector(("redo:")), #selector(NSText.cut(_:)), #selector(NSText.copy(_:)),
             #selector(NSText.paste(_:)), #selector(NSText.selectAll(_:)),
         ])
+    }
+
+    @Test("The Window menu closes the key window with Command-W")
+    func closes() throws {
+        let menu = MainMenu.make()
+        try #require(menu.items.count == 3)
+        let window = try #require(menu.items[2].submenu)
+
+        #expect(window.title == "Window")
+        let close = try #require(window.items.first)
+        #expect(close.title == "Close")
+        #expect(close.keyEquivalent == "w")
+        #expect(close.keyEquivalentModifierMask == .command)
+        #expect(close.action == #selector(NSWindow.performClose(_:)))
     }
 
     @Test("Configuring the app delegate installs the main menu")

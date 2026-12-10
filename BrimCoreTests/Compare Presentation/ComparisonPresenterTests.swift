@@ -149,13 +149,13 @@ final class ComparisonPresenterTests: XCTestCase {
     func test_differenceCard_saysWhenTheRunsHaveDifferentLengths() {
         let card = map(SessionComparison(a: run(tripPlanner), b: run(Array(tripPlanner.prefix(3))), budget: .default)).difference
 
-        XCTAssertEqual(card.lines, ["Compared after 3 requests: the runs have 5 and 3."])
+        XCTAssertEqual(card.lines, ["Compared after 3 requests: the runs have 5 and 3 measured."])
     }
 
     func test_differenceCard_saysWhenOneRequestIsCompared() {
         let card = map(SessionComparison(a: run(tripPlanner), b: run(Array(tripPlanner.prefix(1))), budget: .default)).difference
 
-        XCTAssertEqual(card.lines, ["Compared after 1 request: the runs have 5 and 1."])
+        XCTAssertEqual(card.lines, ["Compared after 1 request: the runs have 5 and 1 measured."])
     }
 
     func test_differenceCard_countsMeasuredRequestsWhenTheRunsDiffer() {
@@ -163,7 +163,7 @@ final class ComparisonPresenterTests: XCTestCase {
         let b = run(Array(tripPlanner.prefix(4)))
 
         XCTAssertEqual(
-            map(SessionComparison(a: a, b: b, budget: .default)).difference.lines.last, "Compared after 3 requests: the runs have 3 and 4.")
+            map(SessionComparison(a: a, b: b, budget: .default)).difference.lines.last, "Compared after 3 requests: the runs have 3 and 4 measured.")
     }
 
     func test_differenceCard_saysNothingOfAnUnmeasuredRequestWhenTheMeasuredOnesMatch() {

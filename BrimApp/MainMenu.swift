@@ -1,7 +1,8 @@
 import Cocoa
 
 /// The main menu of an app that has no menu bar of its own: it never shows, but its key equivalents work whenever
-/// the panel or a Brim window is key, and its Edit menu gives text fields undo, the clipboard and select all.
+/// the panel or a Brim window is key, its Edit menu gives text fields undo, the clipboard and select all, and its
+/// Window menu closes the window in front.
 enum MainMenu {
     static func make() -> NSMenu {
         let menu = NSMenu()
@@ -21,6 +22,10 @@ enum MainMenu {
         edit.addItem(withTitle: String(localized: "Paste", comment: "Edit menu."), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
         edit.addItem(withTitle: String(localized: "Select All", comment: "Edit menu."), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
         menu.addItem(withSubmenu: edit)
+
+        let window = NSMenu(title: String(localized: "Window", comment: "The main menu's Window menu."))
+        window.addItem(withTitle: String(localized: "Close", comment: "Window menu: closes the window in front."), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        menu.addItem(withSubmenu: window)
         return menu
     }
 }

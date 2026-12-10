@@ -58,15 +58,27 @@ extension NSColor {
     }
 
     /// `color` as the appearance resolves it, its own alpha scaled by `opacity`; setting the alpha of a system colour
-    /// directly replaces it instead.
+    /// directly replaces it instead. A vibrant appearance's colours are opaque greys made to be blended, so drawn as
+    /// they are they barely show; the plain appearance's are resolved instead.
     static func scaled(_ color: NSColor, _ opacity: CGFloat) -> NSColor {
         NSColor(name: nil) { appearance in
             var resolved = NSColor.clear
-            appearance.performAsCurrentDrawingAppearance {
+            appearance.withoutVibrancy.performAsCurrentDrawingAppearance {
                 resolved = color.usingColorSpace(.sRGB) ?? .clear
             }
             return resolved.withAlphaComponent(resolved.alphaComponent * opacity)
         }
+    }
+}
+
+private extension NSAppearance {
+    var withoutVibrancy: NSAppearance {
+        let plain: [NSAppearance.Name: NSAppearance.Name] = [
+            .vibrantDark: .darkAqua, .vibrantLight: .aqua,
+            .accessibilityHighContrastVibrantDark: .accessibilityHighContrastDarkAqua,
+            .accessibilityHighContrastVibrantLight: .accessibilityHighContrastAqua,
+        ]
+        return plain[name].flatMap(NSAppearance.init(named:)) ?? self
     }
 }
 

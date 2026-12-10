@@ -63,7 +63,10 @@ private final class PairedBarsView: NSView {
         super.init(frame: .zero)
         setAccessibilityElement(false)
         setContentHuggingPriority(.init(1), for: .horizontal)
-        widthAnchor.constraint(greaterThanOrEqualToConstant: 300).isActive = true
+        // Not required, so the popover returns to its own width while the hidden table keeps its rows.
+        let minimum = widthAnchor.constraint(greaterThanOrEqualToConstant: 300)
+        minimum.priority = .init(999)
+        minimum.isActive = true
     }
 
     @available(*, unavailable)

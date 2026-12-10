@@ -25,11 +25,14 @@ class PaneWindowController: NSWindowController, NSWindowDelegate {
     /// The frame's name is held only while the window shows, since AppKit lets one window at a time hold it.
     override func showWindow(_ sender: Any?) {
         onWillShow()
+        let opens = window?.isVisible == false
         if let window, window.frameAutosaveName.isEmpty {
             if !window.setFrameUsingName(frameName) { window.center() }
             window.setFrameAutosaveName(frameName)
         }
         super.showWindow(sender)
+        // AppKit focuses the first control as the window opens; its focus ring should show only once the keyboard moves.
+        if opens { window?.makeFirstResponder(nil) }
     }
 
     func windowWillClose(_ notification: Notification) {

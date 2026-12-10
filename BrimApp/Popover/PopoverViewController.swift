@@ -126,11 +126,14 @@ extension PopoverViewController: PopoverPaneView {
         case nil: break
         }
         let isComparing = if case .compare = viewModel { true } else { false }
+        let entersCompare = isComparing && compareScroll.isHidden
         for view in [inspectorBar, inspectorScroll] as [NSView] { view.isHidden = isComparing }
         for view in [compareBar, compareScroll] as [NSView] { view.isHidden = !isComparing }
         let isGrown = viewModel != nil
         normalViews.forEach { $0.isHidden = isGrown }
         pane.isHidden = !isGrown
         widthConstraint.constant = isGrown ? Self.grownWidth : Self.width
+        // AppKit focuses the first picker as Compare shows; its focus ring should show only once the keyboard moves.
+        if entersCompare { view.window?.makeFirstResponder(nil) }
     }
 }

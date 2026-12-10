@@ -40,6 +40,24 @@ struct PopoverCompareUIIntegrationTests {
         #expect(!popover.isGrown)
     }
 
+    @Test("Compare opens with no picker focused, and a picker the keyboard moved to keeps its focus as the runs change")
+    func focus() throws {
+        let (sut, popover, tracking, open, cleanup) = makeSUT()
+        defer { cleanup() }
+        startComparableRun("s1", at: 1_000, in: tracking)
+        startComparableRun("s2", at: 2_000, in: tracking)
+        try open()
+
+        popover.menuRows.rows[1].press()
+
+        #expect(sut.panel.firstResponder === sut.panel)
+
+        sut.panel.makeFirstResponder(popover.compareContent.pickers.b)
+        startComparableRun("s3", at: 3_000, in: tracking)
+
+        #expect(sut.panel.firstResponder === popover.compareContent.pickers.b)
+    }
+
     @Test("Compare… in the inspector's bar compares the inspected run, and Escape steps back to the inspector, then the popover")
     func compareFromTheInspector() throws {
         let (sut, popover, tracking, open, cleanup) = makeSUT()
