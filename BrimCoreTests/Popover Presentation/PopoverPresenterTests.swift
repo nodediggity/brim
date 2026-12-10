@@ -78,7 +78,7 @@ final class PopoverPresenterTests: XCTestCase {
             session: session, number: inputs.numbers[session.key], name: nil, simulators: [], host: inputs.host, budget: .default,
             locale: inputs.locale, calendar: inputs.calendar)
         let content = InspectorContentPresenter.map(session: session, view: .timing, budget: .default, locale: Locale(identifier: "en_GB"))
-        XCTAssertEqual(views.panes, [.inspector(InspectorPaneViewModel(header: header, view: .timing, content: content))])
+        XCTAssertEqual(views.panes, [.inspector(InspectorPaneViewModel(header: header, view: .timing, content: content, canCompare: false))])
     }
 
     func test_present_namesTheInspectedSessionByTheNameItCarries() throws {
@@ -105,6 +105,46 @@ final class PopoverPresenterTests: XCTestCase {
         sut.present(parts.state)
 
         XCTAssertEqual(views.panes.count, 2)
+    }
+
+    func test_present_growsThePopoverToCompareTheRuns() throws {
+        let (sut, views, parts) = makeSUT()
+        let compared = try compareTwoRuns(in: parts)
+
+        sut.present(parts.state)
+
+        let inputs = parts.inputs
+        XCTAssertEqual(views.panes, [.compare(ComparePaneViewModel(
+            bar: CompareBarViewModel(
+                title: "Compare Runs", subtitle: "A is the baseline, B the change", backTitle: "Back", backToolTip: "Back to the session",
+                openInWindowTitle: "Open in Window",
+                openInWindowToolTip: "Open Compare in its own window, which stays open while you use the Simulator"),
+            content: CompareContentPresenter.map(
+                compared, numbers: inputs.numbers, simulators: [], budget: .default, locale: inputs.locale, calendar: inputs.calendar)))])
+    }
+
+    func test_present_showsCompareOverTheInspectorWithBackToTheInspector() throws {
+        let (sut, views, parts) = makeSUT()
+        let compared = try compareTwoRuns(in: parts)
+        parts.inspected = InspectedSession(session: try XCTUnwrap(compared.b), view: .tokens)
+
+        sut.present(parts.state)
+
+        guard case let .compare(pane)?? = views.panes.last else { return XCTFail("Expected Compare, got \(String(describing: views.panes.last))") }
+        XCTAssertEqual(pane.bar.backToolTip, "Back to the inspector")
+    }
+
+    func test_present_offersCompareInTheMenuAndTheInspector() throws {
+        let (sut, views, parts) = makeSUT()
+        parts.tracker.apply(makeEvent(makeRequestCompleted("s1", "r1", usage: usage(1_277), contextSize: 4096), timestamp: nowMs))
+        parts.inspected = InspectedSession(session: try XCTUnwrap(parts.tracker.aggregator.sessionsByRecentActivity.first), view: .tokens)
+        parts.canCompare = true
+
+        sut.present(parts.state)
+
+        XCTAssertEqual(views.menus.last?.canCompare, true)
+        guard case let .inspector(pane)?? = views.panes.last else { return XCTFail("Expected the inspector, got \(String(describing: views.panes.last))") }
+        XCTAssertTrue(pane.canCompare)
     }
 
     func test_present_offersTheInspectorWhenThereIsASession() {
@@ -186,6 +226,16 @@ final class PopoverPresenterTests: XCTestCase {
         Event.TokenUsage(input: total - 100, output: 100, total: total, exactness: .exact)
     }
 
+    /// Two runs in the tracker, compared with the popover grown to show them.
+    private func compareTwoRuns(in parts: Parts) throws -> ComparedRuns {
+        parts.tracker.apply(makeEvent(makeRequestCompleted("s1", "r1", usage: usage(1_277), contextSize: 4096), timestamp: nowMs))
+        parts.tracker.apply(makeEvent(makeRequestCompleted("s2", "r1", usage: usage(1_185), contextSize: 4096), timestamp: nowMs + 1000))
+        let runs = parts.tracker.aggregator.sessionsByRecentActivity
+        let compared = ComparedRuns(runs: runs, a: runs.last, b: runs.first, names: [:])
+        parts.compared = compared
+        return compared
+    }
+
     @MainActor
     private final class Parts {
         let tracker: SessionTracker
@@ -194,6 +244,8 @@ final class PopoverPresenterTests: XCTestCase {
         var budget = ContextBudget.default
         var canOpenInspector = false
         var inspected: InspectedSession?
+        var canCompare = false
+        var compared: ComparedRuns?
 
         init(tracker: SessionTracker, popover: PopoverModel) {
             self.tracker = tracker
@@ -203,7 +255,7 @@ final class PopoverPresenterTests: XCTestCase {
         var state: PopoverState {
             PopoverState(
                sessions: popover.sessions, pausedAt: pausedAt, sourceHealth: [:], latency: LatencyStatistics(), simulators: [], budget: budget,
-               canOpenInspector: canOpenInspector, inspected: inspected)
+               canOpenInspector: canOpenInspector, inspected: inspected, canCompare: canCompare, compared: compared)
         }
 
         /// What the presenter words the inspector's bar with.

@@ -27,7 +27,7 @@ final class PopoverContentSnapshotTests: XCTestCase {
 
     func test_menuRows() {
         let menu = PopoverMenuRows()
-        menu.display(PopoverMenuPresenter.map(latency: LatencyStatistics(), canOpenInspector: true, locale: Locale(identifier: "en_US")))
+        menu.display(PopoverMenuPresenter.map(latency: LatencyStatistics(), canOpenInspector: true, canCompare: true, locale: Locale(identifier: "en_US")))
         assert(menu, width: 360, named: "menu-rows")
     }
 

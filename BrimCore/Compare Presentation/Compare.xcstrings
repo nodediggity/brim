@@ -144,6 +144,17 @@
         }
       }
     },
+    "A is the baseline, B the change": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A is the baseline, B the change"
+          }
+        }
+      }
+    },
     "About %lld turns left": {
       "extractionState": "manual",
       "localizations": {
@@ -188,6 +199,39 @@
         }
       }
     },
+    "Back": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back"
+          }
+        }
+      }
+    },
+    "Back to the inspector": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to the inspector"
+          }
+        }
+      }
+    },
+    "Back to the session": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to the session"
+          }
+        }
+      }
+    },
     "Choose a run": {
       "extractionState": "manual",
       "localizations": {
@@ -195,6 +239,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Choose a run"
+          }
+        }
+      }
+    },
+    "Compare Runs": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare Runs"
           }
         }
       }
@@ -261,6 +316,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Input tokens per request"
+          }
+        }
+      }
+    },
+    "Open Compare in its own window, which stays open while you use the Simulator": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Compare in its own window, which stays open while you use the Simulator"
+          }
+        }
+      }
+    },
+    "Open in Window": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in Window"
           }
         }
       }

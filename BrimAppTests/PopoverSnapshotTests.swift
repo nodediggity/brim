@@ -49,7 +49,7 @@ final class PopoverSnapshotTests: XCTestCase {
                 session: session, number: 1, name: "Trip planner chat", simulators: inputs.simulators, host: inputs.host, budget: .default,
                 locale: inputs.locale, calendar: inputs.calendar),
             view: .tokens,
-            content: InspectorContentPresenter.map(session: session, view: .tokens, budget: .default, locale: locale))))
+            content: InspectorContentPresenter.map(session: session, view: .tokens, budget: .default, locale: locale), canCompare: true)))
         assert(sut, width: 900, named: "popover-inspector")
     }
 
@@ -68,7 +68,7 @@ final class PopoverSnapshotTests: XCTestCase {
             host: HostModel(majorVersion: 27, minorVersion: 0, availability: .available), sourceHealth: [:], isPaused: isPaused, locale: locale))
         sut.banner.display(nil)
         sut.content.display(content)
-        sut.menuRows.display(PopoverMenuPresenter.map(latency: LatencyStatistics(), canOpenInspector: true, locale: locale))
+        sut.menuRows.display(PopoverMenuPresenter.map(latency: LatencyStatistics(), canOpenInspector: true, canCompare: true, locale: locale))
         sut.fitContent()
         return sut
     }

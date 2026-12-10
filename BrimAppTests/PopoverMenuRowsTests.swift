@@ -79,7 +79,7 @@ struct PopoverMenuRowsTests {
     }
 
     private func menu(latency: LatencyStatistics = LatencyStatistics(), canOpenInspector: Bool = true) -> PopoverMenuViewModel {
-        PopoverMenuPresenter.map(latency: latency, canOpenInspector: canOpenInspector, locale: Locale(identifier: "en_US"))
+        PopoverMenuPresenter.map(latency: latency, canOpenInspector: canOpenInspector, canCompare: true, locale: Locale(identifier: "en_US"))
     }
 
     private func commandI(modifierFlags: NSEvent.ModifierFlags = .command) -> NSEvent {

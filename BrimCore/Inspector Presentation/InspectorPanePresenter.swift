@@ -5,7 +5,7 @@ enum InspectorPanePresenter {
     /// The session's name comes with it, as the popover's screen may not list it.
     static func map(
         _ inspected: InspectedSession, numbers: [Session.Key: Int], simulators: [SimulatorDevice], host: HostModel, budget: ContextBudget,
-        locale: Locale, calendar: Calendar
+        canCompare: Bool, locale: Locale, calendar: Calendar
     ) -> InspectorPaneViewModel {
         let session = inspected.session
         return InspectorPaneViewModel(
@@ -13,6 +13,7 @@ enum InspectorPanePresenter {
                 session: session, number: numbers[session.key], name: inspected.name, simulators: simulators, host: host, budget: budget,
                 locale: locale, calendar: calendar),
             view: inspected.view,
-            content: InspectorContentPresenter.map(session: session, view: inspected.view, budget: budget, locale: locale))
+            content: InspectorContentPresenter.map(session: session, view: inspected.view, budget: budget, locale: locale),
+            canCompare: canCompare)
     }
 }

@@ -23,7 +23,17 @@ final class InspectorPresenterTests: XCTestCase {
             session: session, number: 3, name: "Trip planner", simulators: [], host: host, budget: .default, locale: locale, calendar: calendar)
         XCTAssertTrue(header.title.hasSuffix("— Trip planner"), header.title)
         XCTAssertEqual(window.displayed, [.session(InspectorPaneViewModel(
-            header: header, view: .timing, content: InspectorContentPresenter.map(session: session, view: .timing, budget: .default, locale: locale)))])
+            header: header, view: .timing, content: InspectorContentPresenter.map(session: session, view: .timing, budget: .default, locale: locale),
+            canCompare: false))])
+    }
+
+    func test_present_offersCompareWithTwoRunsToCompare() {
+        let (sut, window) = makeSUT()
+
+        sut.present(state(InspectedSession(session: session(tokens: 1_277), view: .tokens), canCompare: true))
+
+        guard case let .session(pane) = window.displayed.last else { return XCTFail("Expected the session, got \(String(describing: window.displayed.last))") }
+        XCTAssertTrue(pane.canCompare)
     }
 
     func test_present_showsNothingAgainWhenNothingChanged() {
@@ -65,8 +75,8 @@ final class InspectorPresenterTests: XCTestCase {
         return (sut, window)
     }
 
-    private func state(_ inspected: InspectedSession?) -> InspectorState {
-        InspectorState(inspected: inspected, numbers: [session(tokens: 1).key: 3], simulators: [], budget: .default)
+    private func state(_ inspected: InspectedSession?, canCompare: Bool = false) -> InspectorState {
+        InspectorState(inspected: inspected, numbers: [session(tokens: 1).key: 3], simulators: [], budget: .default, canCompare: canCompare)
     }
 
     private func session(tokens totals: Int...) -> Session {

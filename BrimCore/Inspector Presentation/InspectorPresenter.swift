@@ -36,6 +36,7 @@ public final class InspectorPresenter {
                 text: inspectorLocalized("Pick a session in Brim's menu, then choose Open Inspector.", locale: locale)))
         }
         return .session(InspectorPanePresenter.map(
-            inspected, numbers: state.numbers, simulators: state.simulators, host: host(), budget: state.budget, locale: locale, calendar: calendar))
+            inspected, numbers: state.numbers, simulators: state.simulators, host: host(), budget: state.budget, canCompare: state.canCompare,
+            locale: locale, calendar: calendar))
     }
 }

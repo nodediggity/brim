@@ -6,6 +6,8 @@ final class PopoverMenuPresenterTests: XCTestCase {
         let sut = map()
 
         XCTAssertEqual(sut.openInspectorTitle, "Open Inspector")
+        XCTAssertEqual(sut.compareTitle, "Compare Runs…")
+        XCTAssertEqual(sut.compareToolTip, "Compare two runs, e.g. before and after a prompt change.")
         XCTAssertEqual(sut.settingsTitle, "Settings…")
         XCTAssertEqual(sut.debugTitle, "Debug")
         XCTAssertEqual(sut.quitTitle, "Quit Brim")
@@ -14,6 +16,11 @@ final class PopoverMenuPresenterTests: XCTestCase {
     func test_map_offersTheInspectorOnlyWithASessionToInspect() {
         XCTAssertTrue(map(canOpenInspector: true).canOpenInspector)
         XCTAssertFalse(map(canOpenInspector: false).canOpenInspector)
+    }
+
+    func test_map_offersCompareOnlyWithTwoRunsToCompare() {
+        XCTAssertTrue(map(canCompare: true).canCompare)
+        XCTAssertFalse(map(canCompare: false).canCompare)
     }
 
     func test_map_saysThereIsNoLatencyBeforeTheFirstLiveEvent() {
@@ -36,7 +43,7 @@ final class PopoverMenuPresenterTests: XCTestCase {
 
     // MARK: - Helpers
 
-    private func map(latency: LatencyStatistics = LatencyStatistics(), canOpenInspector: Bool = true) -> PopoverMenuViewModel {
-        PopoverMenuPresenter.map(latency: latency, canOpenInspector: canOpenInspector, locale: Locale(identifier: "en_US"))
+    private func map(latency: LatencyStatistics = LatencyStatistics(), canOpenInspector: Bool = true, canCompare: Bool = true) -> PopoverMenuViewModel {
+        PopoverMenuPresenter.map(latency: latency, canOpenInspector: canOpenInspector, canCompare: canCompare, locale: Locale(identifier: "en_US"))
     }
 }

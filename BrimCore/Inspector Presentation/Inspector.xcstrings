@@ -111,6 +111,28 @@
         }
       }
     },
+    "Compare this run with another, e.g. before and after a prompt change.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare this run with another, e.g. before and after a prompt change."
+          }
+        }
+      }
+    },
+    "Compare…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare…"
+          }
+        }
+      }
+    },
     "Context": {
       "extractionState": "manual",
       "localizations": {

@@ -78,6 +78,8 @@ final class InspectorHeaderPresenterTests: XCTestCase {
         XCTAssertEqual(header.viewTitle, "View")
         XCTAssertEqual(header.tokensTitle, "Tokens")
         XCTAssertEqual(header.timingTitle, "Timing")
+        XCTAssertEqual(header.compareTitle, "Compare…")
+        XCTAssertEqual(header.compareToolTip, "Compare this run with another, e.g. before and after a prompt change.")
         XCTAssertEqual(header.openInWindowTitle, "Open in Window")
         XCTAssertEqual(header.openInWindowToolTip, "Open the inspector in its own window, which stays open while you use the Simulator")
     }

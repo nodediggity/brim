@@ -1,6 +1,28 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Compare Runs…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare Runs…"
+          }
+        }
+      }
+    },
+    "Compare two runs, e.g. before and after a prompt change.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare two runs, e.g. before and after a prompt change."
+          }
+        }
+      }
+    },
     "macOS %lld.%lld model": {
       "extractionState": "manual",
       "localizations": {

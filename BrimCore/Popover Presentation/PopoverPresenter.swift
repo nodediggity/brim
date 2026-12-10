@@ -45,12 +45,18 @@ public final class PopoverPresenter {
             show(PausedBannerPresenter.map(pausedAt: state.pausedAt, locale: locale, calendar: calendar), last: &shownBanner, in: banner.display),
             show(PopoverContentPresenter.map(screen: state.sessions.screen, groups: state.sessions.groups, inputs: inputs), last: &shownContent, in: content.display),
             show(
-                PopoverMenuPresenter.map(latency: state.latency, canOpenInspector: state.canOpenInspector, locale: locale),
+                PopoverMenuPresenter.map(latency: state.latency, canOpenInspector: state.canOpenInspector, canCompare: state.canCompare, locale: locale),
                 last: &shownMenu, in: menu.display),
             show(
-                state.inspected.map {
+                state.compared.map {
+                    .compare(ComparePaneViewModel(
+                        bar: CompareContentPresenter.bar(overInspector: state.inspected != nil, locale: locale),
+                        content: CompareContentPresenter.map(
+                            $0, numbers: inputs.numbers, simulators: state.simulators, budget: state.budget, locale: locale, calendar: calendar)))
+                } ?? state.inspected.map {
                     .inspector(InspectorPanePresenter.map(
-                        $0, numbers: inputs.numbers, simulators: state.simulators, host: host, budget: state.budget, locale: locale, calendar: calendar))
+                        $0, numbers: inputs.numbers, simulators: state.simulators, host: host, budget: state.budget, canCompare: state.canCompare,
+                        locale: locale, calendar: calendar))
                 },
                 last: &shownPane, in: pane.display),
         ]
