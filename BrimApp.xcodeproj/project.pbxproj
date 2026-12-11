@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		F8743F0830B1DF6C003533B1 /* libBrimProbe.dylib in Embed Probe */ = {isa = PBXBuildFile; fileRef = F8743F0030B1DF6C003533B1 /* libBrimProbe.dylib */; };
 		F8743B0A30B1DF68003533B1 /* BrimCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F8743B0030B1DF68003533B1 /* BrimCore.framework */; };
 		F8743C0130B1DF69003533B1 /* BrimCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F8743B0030B1DF68003533B1 /* BrimCore.framework */; };
 		F8743C0230B1DF69003533B1 /* BrimCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = F8743B0030B1DF68003533B1 /* BrimCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
@@ -57,6 +58,13 @@
 			remoteGlobalIDString = F8743B1230B1DF68003533B1;
 			remoteInfo = BrimCore;
 		};
+		F8743F0A30B1DF6C003533B1 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F874374830B1DF64003533B1 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F8743F0430B1DF6C003533B1;
+			remoteInfo = BrimProbe;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -68,6 +76,15 @@
 				F8743C0230B1DF69003533B1 /* BrimCore.framework in Embed Frameworks */,
 			);
 			name = "Embed Frameworks";
+		};
+		F8743F0930B1DF6C003533B1 /* Embed Probe */ = {
+			isa = PBXCopyFilesBuildPhase;
+			dstPath = Probe;
+			dstSubfolder = Resources;
+			files = (
+				F8743F0830B1DF6C003533B1 /* libBrimProbe.dylib in Embed Probe */,
+			);
+			name = "Embed Probe";
 		};
 /* End PBXCopyFilesBuildPhase section */
 
@@ -81,6 +98,7 @@
 		F8743D0030B1DF6A003533B1 /* BrimDemo.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BrimDemo.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		F8743E0030B1DF6B003533B1 /* BrimProbeCore.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = BrimProbeCore.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		F8743E0130B1DF6B003533B1 /* BrimProbeCoreTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BrimProbeCoreTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		F8743F0030B1DF6C003533B1 /* libBrimProbe.dylib */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; includeInIndex = 0; path = libBrimProbe.dylib; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -122,6 +140,11 @@
 		F8743E0330B1DF6B003533B1 /* BrimProbeCoreTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = BrimProbeCoreTests;
+			sourceTree = "<group>";
+		};
+		F8743F0130B1DF6C003533B1 /* BrimProbe */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = BrimProbe;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -171,6 +194,11 @@
 				F8743E0B30B1DF6B003533B1 /* BrimCore.framework in Frameworks */,
 			);
 		};
+		F8743F0330B1DF6C003533B1 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+			);
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -183,6 +211,7 @@
 				F8743B0230B1DF68003533B1 /* BrimCore */,
 				F8743B0330B1DF68003533B1 /* BrimCoreTests */,
 				F8743D0130B1DF6A003533B1 /* BrimDemo */,
+				F8743F0130B1DF6C003533B1 /* BrimProbe */,
 				F8743E0230B1DF6B003533B1 /* BrimProbeCore */,
 				F8743E0330B1DF6B003533B1 /* BrimProbeCoreTests */,
 				F8743A0130B1DF67003533B1 /* Config */,
@@ -199,6 +228,7 @@
 				F8743B0030B1DF68003533B1 /* BrimCore.framework */,
 				F8743B0130B1DF68003533B1 /* BrimCoreTests.xctest */,
 				F8743D0030B1DF6A003533B1 /* BrimDemo.app */,
+				F8743F0030B1DF6C003533B1 /* libBrimProbe.dylib */,
 				F8743E0030B1DF6B003533B1 /* BrimProbeCore.framework */,
 				F8743E0130B1DF6B003533B1 /* BrimProbeCoreTests.xctest */,
 			);
@@ -224,11 +254,13 @@
 				F874374D30B1DF64003533B1 /* Frameworks */,
 				F874374E30B1DF64003533B1 /* Resources */,
 				F8743C0330B1DF69003533B1 /* Embed Frameworks */,
+				F8743F0930B1DF6C003533B1 /* Embed Probe */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				F8743C0530B1DF69003533B1 /* PBXTargetDependency */,
+				F8743F0B30B1DF6C003533B1 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				F874375230B1DF64003533B1 /* BrimApp */,
@@ -377,6 +409,23 @@
 			productReference = F8743E0130B1DF6B003533B1 /* BrimProbeCoreTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		F8743F0430B1DF6C003533B1 /* BrimProbe */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F8743F0530B1DF6C003533B1 /* Build configuration list for PBXNativeTarget "BrimProbe" */;
+			buildPhases = (
+				F8743F0230B1DF6C003533B1 /* Sources */,
+				F8743F0330B1DF6C003533B1 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			fileSystemSynchronizedGroups = (
+				F8743F0130B1DF6C003533B1 /* BrimProbe */,
+			);
+			name = BrimProbe;
+			productName = BrimProbe;
+			productReference = F8743F0030B1DF6C003533B1 /* libBrimProbe.dylib */;
+			productType = "com.apple.product-type.library.dynamic";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -407,6 +456,9 @@
 					F8743D0530B1DF6A003533B1 = {
 						CreatedOnToolsVersion = 27.1;
 					};
+					F8743F0430B1DF6C003533B1 = {
+						CreatedOnToolsVersion = 27.1;
+					};
 					F8743E1230B1DF6B003533B1 = {
 						CreatedOnToolsVersion = 27.1;
 					};
@@ -435,6 +487,7 @@
 				F8743B1230B1DF68003533B1 /* BrimCore */,
 				F8743B1330B1DF68003533B1 /* BrimCoreTests */,
 				F8743D0530B1DF6A003533B1 /* BrimDemo */,
+				F8743F0430B1DF6C003533B1 /* BrimProbe */,
 				F8743E1230B1DF6B003533B1 /* BrimProbeCore */,
 				F8743E1330B1DF6B003533B1 /* BrimProbeCoreTests */,
 			);
@@ -525,6 +578,11 @@
 			files = (
 			);
 		};
+		F8743F0230B1DF6C003533B1 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -557,6 +615,11 @@
 			isa = PBXTargetDependency;
 			target = F8743B1230B1DF68003533B1 /* BrimCore */;
 			targetProxy = F8743E1A30B1DF6B003533B1 /* PBXContainerItemProxy */;
+		};
+		F8743F0B30B1DF6C003533B1 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F8743F0430B1DF6C003533B1 /* BrimProbe */;
+			targetProxy = F8743F0A30B1DF6C003533B1 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -1051,6 +1114,54 @@
 			};
 			name = Release;
 		};
+		F8743F0630B1DF6C003533B1 /* Debug configuration for PBXNativeTarget "BrimProbe" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				ENABLE_CODE_COVERAGE = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				EXECUTABLE_PREFIX = lib;
+				GCC_TREAT_WARNINGS_AS_ERRORS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_NAME = BrimProbe;
+				SDKROOT = iphonesimulator;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = iphonesimulator;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		F8743F0730B1DF6C003533B1 /* Release configuration for PBXNativeTarget "BrimProbe" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				ENABLE_CODE_COVERAGE = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				EXECUTABLE_PREFIX = lib;
+				GCC_TREAT_WARNINGS_AS_ERRORS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_NAME = BrimProbe;
+				SDKROOT = iphonesimulator;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = iphonesimulator;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -1123,6 +1234,14 @@
 			buildConfigurations = (
 				F8743E1830B1DF6B003533B1 /* Debug configuration for PBXNativeTarget "BrimProbeCoreTests" */,
 				F8743E1930B1DF6B003533B1 /* Release configuration for PBXNativeTarget "BrimProbeCoreTests" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		F8743F0530B1DF6C003533B1 /* Build configuration list for PBXNativeTarget "BrimProbe" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F8743F0630B1DF6C003533B1 /* Debug configuration for PBXNativeTarget "BrimProbe" */,
+				F8743F0730B1DF6C003533B1 /* Release configuration for PBXNativeTarget "BrimProbe" */,
 			);
 			defaultConfigurationName = Release;
 		};
