@@ -12,6 +12,7 @@ public actor ProbeServer: EventSource {
     public private(set) var health = SourceHealth.idle
 
     private let path: String
+    private let user: uid_t
     private let now: @Sendable () -> Date
     /// The actor runs on it, so the sockets' handlers, which run there too, can assume its isolation.
     private let queue = DispatchSerialQueue(label: "sh.brim.probe-server", qos: .userInitiated)
@@ -44,8 +45,9 @@ public actor ProbeServer: EventSource {
 
     public nonisolated var unownedExecutor: UnownedSerialExecutor { queue.asUnownedSerialExecutor() }
 
-    public init(path: String, now: @escaping @Sendable () -> Date = Date.init) {
+    public init(path: String, user: uid_t = geteuid(), now: @escaping @Sendable () -> Date = Date.init) {
         self.path = path
+        self.user = user
         self.now = now
         (events, eventContinuation) = AsyncStream.makeStream(bufferingPolicy: .unbounded)
         (healthUpdates, healthContinuation) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(16))
@@ -121,7 +123,8 @@ public actor ProbeServer: EventSource {
 
     private func acceptPending(on listener: Int32) {
         while let fd = UnixSocket.accept(on: listener) {
-            guard fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK) == 0 else {
+            // The directory is private already; this is the second check.
+            guard UnixSocket.peerUser(of: fd) == user, fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK) == 0 else {
                 Foundation.close(fd)
                 continue
             }

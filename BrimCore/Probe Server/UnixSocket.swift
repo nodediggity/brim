@@ -54,6 +54,13 @@ enum UnixSocket {
         return fd >= 0 ? fd : nil
     }
 
+    /// `nil` when the system can't tell.
+    static func peerUser(of fd: Int32) -> uid_t? {
+        var user: uid_t = 0
+        var group: gid_t = 0
+        return getpeereid(fd, &user, &group) == 0 ? user : nil
+    }
+
     private static func makeSocket() -> Result<Int32, Failure> {
         let fd = socket(AF_UNIX, SOCK_STREAM, 0)
         guard fd >= 0 else { return .failure(Failure("socket")) }
