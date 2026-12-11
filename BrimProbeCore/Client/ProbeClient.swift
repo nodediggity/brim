@@ -45,14 +45,18 @@ public final class ProbeClient: @unchecked Sendable {
     private var buffer: DropOldestBuffer<Data>
     /// Written before the buffer, and kept out of it so it never drops an event.
     private var pendingReport: Line?
+    /// An event cut off by a lost connection, resent whole after the next connection's report.
+    private var resend: Data?
     /// The line being written; it leaves the buffer before its first byte goes out, so a drop never cuts a line.
     private var current: Line?
     /// Bytes of `current` already written.
     private var written = 0
     private var fd: Int32 = -1
-    /// Failures in a row.
+    private var writeSource: (any DispatchSourceWrite)?
+    /// Failures since the last complete write, not the last connection, so a Brim that accepts and closes can't make the client spin.
     private var attempt = 0
     private var retryPending = false
+    private var hasConnected = false
     private var sent = 0
     private var isClosed = false
 
@@ -64,6 +68,7 @@ public final class ProbeClient: @unchecked Sendable {
     }
 
     deinit {
+        // A watched socket or a pending retry holds the client, so neither is left here.
         if fd >= 0 { Darwin.close(fd) }
     }
 
@@ -78,7 +83,7 @@ public final class ProbeClient: @unchecked Sendable {
 
     public func statistics() -> Statistics {
         queue.sync {
-            let inFlight = current.map { $0.reportedDrops == nil ? 1 : 0 } ?? 0
+            let inFlight = (current.map { $0.reportedDrops == nil ? 1 : 0 } ?? 0) + (resend == nil ? 0 : 1)
             return Statistics(isConnected: fd >= 0, queued: buffer.count + inFlight, sent: sent, droppedSinceReport: buffer.dropped)
         }
     }
@@ -88,18 +93,19 @@ public final class ProbeClient: @unchecked Sendable {
         queue.sync {
             isClosed = true
             disconnect()
+            resend = nil
             while buffer.removeFirst() != nil {}
         }
     }
 
     private func pump() {
-        guard !isClosed, current != nil || !buffer.isEmpty else { return }
+        guard !isClosed, current != nil || resend != nil || !buffer.isEmpty else { return }
         if fd < 0 {
             guard !retryPending else { return }
             connect()
             guard fd >= 0 else { return }
         }
-        flush()
+        if writeSource == nil { flush() }
     }
 
     private func connect() {
@@ -107,9 +113,10 @@ public final class ProbeClient: @unchecked Sendable {
         case let .success(socket):
             fd = socket
             let dropped = buffer.dropped
-            if dropped > 0, let data = try? ProbeEventEncoder.encode(statusReport(dropped)) {
+            if dropped > 0 || hasConnected, let data = try? ProbeEventEncoder.encode(statusReport(dropped)) {
                 pendingReport = Line(data: data, reportedDrops: dropped)
             }
+            hasConnected = true
         case .failure:
             attempt += 1
             scheduleRetry()
@@ -127,22 +134,45 @@ public final class ProbeClient: @unchecked Sendable {
         }
     }
 
-    /// Writes the report, then queued lines, until none is left.
+    /// Writes the report, a line to resend, then queued lines, until none is left or the socket is full.
     private func flush() {
         while let line = current ?? nextLine() {
             current = line
             let result = line.data.withUnsafeBytes { Darwin.write(fd, $0.baseAddress! + written, $0.count - written) }
-            guard result >= 0 else {
+            if result >= 0 {
+                written += result
+                if written == line.data.count {
+                    if let reported = line.reportedDrops { buffer.acknowledgeDropped(reported) } else { sent += 1 }
+                    current = nil
+                    written = 0
+                    attempt = 0
+                }
+                continue
+            }
+            switch errno {
+            case EINTR:
+                continue
+            case EAGAIN:
+                waitUntilWritable()
+            default:
                 disconnect()
-                return
+                attempt += 1
+                scheduleRetry()
             }
-            written += result
-            if written == line.data.count {
-                if let reported = line.reportedDrops { buffer.acknowledgeDropped(reported) } else { sent += 1 }
-                current = nil
-                written = 0
-            }
+            return
         }
+    }
+
+    /// Brim closing its end counts as writable, and the write then fails.
+    private func waitUntilWritable() {
+        let source = DispatchSource.makeWriteSource(fileDescriptor: fd, queue: queue)
+        source.setEventHandler {
+            self.writeSource?.cancel()
+            self.writeSource = nil
+            self.flush()
+        }
+        writeSource = source
+        source.resume()
     }
 
     private func nextLine() -> Line? {
@@ -150,15 +180,29 @@ public final class ProbeClient: @unchecked Sendable {
             pendingReport = nil
             return report
         }
+        if let data = resend {
+            resend = nil
+            return Line(data: data)
+        }
         return buffer.removeFirst().map { Line(data: $0) }
     }
 
+    /// A report is built again for the next connection; an event is kept and resent after it.
     private func disconnect() {
+        if let line = current, line.reportedDrops == nil { resend = line.data }
         current = nil
         pendingReport = nil
         written = 0
         guard fd >= 0 else { return }
-        Darwin.close(fd)
-        fd = -1
+        let fd = self.fd
+        self.fd = -1
+        if let source = writeSource {
+            // The descriptor stays open until dispatch has stopped watching it.
+            writeSource = nil
+            source.setCancelHandler { Darwin.close(fd) }
+            source.cancel()
+        } else {
+            Darwin.close(fd)
+        }
     }
 }
