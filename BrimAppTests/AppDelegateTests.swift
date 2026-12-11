@@ -294,21 +294,59 @@ struct AppDelegateTests {
         #expect(watched.withLock { $0 } == 1)
     }
 
-    @Test("BRIM_LOG_SOURCE=0 leaves the log source off, and nothing else does; the log source reads the host's context size")
-    func logSourceOffFromEnvironment() async {
-        let cases: [([String: String], Bool)] = [
-            (["BRIM_LOG_SOURCE": "0"], false), (["BRIM_LOG_SOURCE": "1"], true), (["SIGNAL_LOG_SOURCE": "0"], true), ([:], true),
+    @Test("BRIM_LOG_SOURCE=0 leaves the log source out and BRIM_PROBE_SERVER=0 the probe server, and nothing else does")
+    func sourcesLeftOutFromEnvironment() {
+        let cases: [([String: String], [Event.SourceKind])] = [
+            ([:], [.log, .probe]), (["BRIM_LOG_SOURCE": "0"], [.probe]), (["BRIM_PROBE_SERVER": "0"], [.log]),
+            (["BRIM_LOG_SOURCE": "0", "BRIM_PROBE_SERVER": "0"], []), (["BRIM_LOG_SOURCE": "1", "BRIM_PROBE_SERVER": "1"], [.log, .probe]),
+            (["SIGNAL_LOG_SOURCE": "0", "SIGNAL_PROBE_SERVER": "0"], [.log, .probe]),
         ]
-        for (environment, makesOne) in cases {
-            let recorder = Recorder()
+        for (environment, kinds) in cases {
             let makeSources = AppComposer.sourcesFactory(
-                environment: environment, runner: ProcessRunner(), monitor: SimulatorMonitor(list: { [] }),
-                readHostContextSize: { recorder.record("read host context size"); return nil })
-            #expect(makeSources().map(\.kind) == (makesOne ? [.log] : []), "For \(environment)")
-            if makesOne {
-                #expect(await eventually { recorder.calls == ["read host context size"] }, "For \(environment)")
-            }
+                environment: environment, runner: ProcessRunner(), monitor: SimulatorMonitor(list: { [] }), readHostContextSize: { nil })
+            #expect(makeSources().map(\.kind) == kinds, "For \(environment)")
         }
+    }
+
+    @Test("The host's context size is read once for both sources")
+    func hostContextSizeReadOnce() async throws {
+        let recorder = Recorder()
+        let makeSources = AppComposer.sourcesFactory(
+            environment: [:], runner: ProcessRunner(), monitor: SimulatorMonitor(list: { [] }),
+            readHostContextSize: { recorder.record("read host context size"); return 4096 })
+
+        let sources = makeSources()
+
+        #expect(await eventually { recorder.calls == ["read host context size"] })
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(recorder.calls == ["read host context size"])
+        #expect(sources.count == 2)
+    }
+
+    @Test("The probe server listens at the socket path")
+    func probeServerAtTheSocketPath() async throws {
+        let relative = "tmp/brim-\(UUID().uuidString.prefix(8))/probe.sock"
+        let path = AppComposer.probeSocketPath(environment: ["BRIM_SOCKET": relative])
+        defer { try? FileManager.default.removeItem(atPath: (path as NSString).deletingLastPathComponent) }
+        let makeSources = AppComposer.sourcesFactory(
+            environment: ["BRIM_SOCKET": relative, "BRIM_LOG_SOURCE": "0"], runner: ProcessRunner(), monitor: SimulatorMonitor(list: { [] }),
+            readHostContextSize: { nil })
+        let probe = try #require(makeSources().first)
+
+        await probe.start()
+
+        #expect(FileManager.default.fileExists(atPath: path))
+        await probe.stop()
+    }
+
+    @Test("The probe's socket is Brim/probe.sock in the home directory, the app's container in the sandbox, or BRIM_SOCKET when set")
+    func probeSocketLocation() {
+        let home = URL(fileURLWithPath: "/Users/someone/Library/Containers/sh.brim.macos/Data", isDirectory: true)
+
+        #expect(AppComposer.probeSocketPath(environment: [:], home: home) == "/Users/someone/Library/Containers/sh.brim.macos/Data/Brim/probe.sock")
+        #expect(AppComposer.probeSocketPath(environment: ["BRIM_SOCKET": "/tmp/p.sock"], home: home) == "/tmp/p.sock")
+        #expect(AppComposer.probeSocketPath(environment: ["BRIM_SOCKET": "tmp/p.sock"], home: home) == "/Users/someone/Library/Containers/sh.brim.macos/Data/tmp/p.sock")
+        #expect(AppComposer.probeSocketPath(environment: ["SIGNAL_SOCKET": "/tmp/p.sock"], home: home) == "/Users/someone/Library/Containers/sh.brim.macos/Data/Brim/probe.sock")
     }
 
     @Test("Quitting sends every running child SIGTERM")

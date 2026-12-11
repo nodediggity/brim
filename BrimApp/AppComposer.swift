@@ -72,13 +72,21 @@ enum AppComposer {
         }
     }
 
-    /// `BRIM_LOG_SOURCE=0` leaves the log source off.
+    /// `BRIM_LOG_SOURCE=0` leaves the log source out, and `BRIM_PROBE_SERVER=0` the probe server.
     nonisolated static func sourcesFactory(
         environment: [String: String], runner: ProcessRunner, monitor: SimulatorMonitor,
         readHostContextSize: @escaping @Sendable () async -> Int?
     ) -> @MainActor () -> [any EventSource] {
-        guard environment["BRIM_LOG_SOURCE"] != "0" else { return { [] } }
-        return { [withHostContextSize(makeLogSource(runner: runner, monitor: monitor), read: readHostContextSize)] }
+        let withLog = environment["BRIM_LOG_SOURCE"] != "0"
+        let socketPath = environment["BRIM_PROBE_SERVER"] == "0" ? nil : probeSocketPath(environment: environment)
+        return {
+            let size = Task { await readHostContextSize() }
+            let read: @Sendable () async -> Int? = { await size.value }
+            var sources: [any EventSource] = []
+            if withLog { sources.append(withHostContextSize(makeLogSource(runner: runner, monitor: monitor), read: read)) }
+            if let socketPath { sources.append(withHostContextSize(ProbeServer(path: socketPath), read: read)) }
+            return sources
+        }
     }
 
     /// Hands the source the host's context size once it's read, without holding up its start.
@@ -111,6 +119,13 @@ enum AppComposer {
             deviceUpdates: { monitor.updates() },
             lines: { udid, predicate in runner.lines(CoreSimulator.simctl, LogStreamCommand.arguments(udid: udid, predicate: predicate)) },
             bundleIdentifier: { resolver.bundleIdentifier(forExecutable: $0) })
+    }
+
+    /// In the sandbox the home is the app's container, whose Application Support is too deep for a socket's path.
+    /// `BRIM_SOCKET` moves it, a relative path taken from the home.
+    nonisolated static func probeSocketPath(environment: [String: String], home: URL = .homeDirectory) -> String {
+        environment["BRIM_SOCKET"].map { URL(fileURLWithPath: $0, relativeTo: home).absoluteURL.path }
+            ?? home.appending(path: "Brim/probe.sock").path
     }
 
     /// The log tool's non-zero exit is its verdict on the predicate; ended by a signal, it gave none.
