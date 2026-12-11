@@ -52,4 +52,18 @@ int brim_probe_hook(brim_probe_rebinder *rebinder, const char *symbol, long slot
 /// Returns 0, or -1 when it was already installed or `bundle` is missing.
 int brim_probe_install(const char *bundle);
 
+/// Called at every untyped Swift throw, on the throwing thread, with the error's box, before it unwinds.
+typedef void (*brim_probe_throw_callback)(void *error);
+
+/// The Swift runtime's variable holding its throw handler, or NULL when it has none.
+void *brim_probe_swift_throw_hook(void);
+
+/// Sets the error hook's callback; it isn't called for a NULL error.
+void brim_probe_set_throw_callback(brim_probe_throw_callback callback);
+
+/// Puts the error hook in `hook`, a variable holding a throw handler, chaining to the handler already there,
+/// which is called first. Once per process. Returns 0, or -1 when `hook` is NULL, it was already installed,
+/// or the handler changed while it was being installed.
+int brim_probe_install_throw_hook(void *hook);
+
 #endif

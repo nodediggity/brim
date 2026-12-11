@@ -18,6 +18,6 @@ struct RebindingHooks: ProbeHooks {
     }
 
     func installThrowHook() -> Bool {
-        false
+        brim_probe_install_throw_hook(brim_probe_swift_throw_hook()) == 0
     }
 }
