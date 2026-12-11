@@ -64,6 +64,7 @@ Brim watches apps that use Foundation Models in the iOS Simulator. It reads thei
 - ``EventIntake``
 - ``SourceHealth``
 - ``LatencyStatistics``
+- ``HostContextSizeReceiving``
 
 ### The log source
 
@@ -75,8 +76,11 @@ Brim watches apps that use Foundation Models in the iOS Simulator. It reads thei
 - ``LogTimestamp``
 - ``FoundationModelsLogParser``
 - ``HostContextSizeReader``
-- ``HostContextSizeReceiving``
 - ``ProcessRunner``
+
+### The probe server
+
+- ``ProbeServer``
 
 ### Simulators
 

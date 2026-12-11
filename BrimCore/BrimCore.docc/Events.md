@@ -9,7 +9,7 @@ Every source reports what it sees as ``Event`` values. An event is an envelope (
 ### The envelope
 
 - `timestamp` is in milliseconds since the Unix epoch, and may be fractional.
-- `source` is an ``Event/SourceKind``: `probe` for a probe injected into the app under test (planned, not yet built), `log` for the unified log, and `trace`, kept for an Instruments trace import. The set is open, so a kind this build doesn't know is kept as it is.
+- `source` is an ``Event/SourceKind``: `probe` for a probe injected into the app under test, received by ``ProbeServer``, `log` for the unified log, and `trace`, kept for an Instruments trace import. The set is open, so a kind this build doesn't know is kept as it is.
 - `origin` is the process the event is about: its pid, the simulator's UDID (absent for a process on the Mac itself), and the executable's name when known. ``ProcessID`` identifies a process the same way, and describes itself as `<udid>/<pid>`, or `host/<pid>` on the Mac.
 - `sessionID` is the session the payload names, if any. A process's implicit session, `<pid>-implicit`, takes what can't be put in a named one.
 

@@ -1,10 +1,10 @@
 # Event sources
 
-Where events come from: the simulators' unified log, read through processes Brim starts, and the simulators it watches.
+Where events come from: the simulators' unified log, read through processes Brim starts, probes in the apps themselves, and the simulators Brim watches.
 
 ## Overview
 
-An ``EventSource`` produces events and reports its health, each as a stream with one consumer that finishes when the source goes away. Sources fail and restart independently. Brim has one, ``LogStreamSource``, which reads every booted simulator's unified log.
+An ``EventSource`` produces events and reports its health, each as a stream with one consumer that finishes when the source goes away. Sources fail and restart independently. Brim has two: ``LogStreamSource``, which reads every booted simulator's unified log, and ``ProbeServer``, which takes events from probes injected into the apps.
 
 ### The intake
 
@@ -35,7 +35,18 @@ Degraded and failed carry a ``SourceHealth/Problem``, as data a view can word in
 - **Restarts.** A stream that ends, cleanly or not, starts again with a new parser for as long as its simulator stays booted. It waits 1, 2, 4, 8 and 16 seconds, then 30 for every later attempt (``LogStreamBackoff``). A run of at least 10 seconds counts as having worked, so the attempts start again from the first. A restarted stream stays reconnecting until it gives a line.
 - **Health.** The source's health is a failure to list the simulators first, then any stream's problem, then the highest reconnecting attempt.
 - **The predicate.** ``LogStreamCommand`` picks the Foundation Models lines the parser reads and the lines that give the model's context size. Settings offers a replacement. ``LogPredicateChecker`` checks it first by running a booted simulator's `log show` with it, the same tool the streams use. The app counts a non-zero exit as a rejection, with what the tool wrote to standard error as the reason, unless a signal ended it. ``LogPredicateEditor`` applies a replacement only once it's accepted, keeps why one wasn't, and ignores another while a check runs; the built-in predicate needs no check, and choosing it while a check runs wins over that check. A changed predicate restarts every stream from the first attempt.
-- **Context size.** A simulator's requests run against the Mac's model. Its context size, read through ``HostContextSizeReader``, is preferred over the size a process logs, which can be the model's full window rather than a session's. The model reads 0 until its metadata loads, so the reader tries up to 20 times.
+- **Context size.** A simulator's requests run against the Mac's model. Its context size, read through ``HostContextSizeReader``, is preferred over the size a process logs, which can be the model's full window rather than a session's. The model reads 0 until its metadata loads, so the reader tries up to 20 times. The size is read once and given to both sources through ``HostContextSizeReceiving``.
+
+### The probe server
+
+``ProbeServer`` listens on a Unix socket for probes, each sending its events one per line in the wire format, the one the history is saved and exported in.
+
+- **The socket.** `Brim/probe.sock` in the home directory, which in the sandbox is the app's container: its Application Support is too deep for a socket's path, which may be at most 103 bytes. The directory is made private to the user, and the socket readable and writable by the user alone. A socket left by a Brim that crashed is replaced; one something accepts on belongs to another Brim, and the server fails rather than cut it off. Stopping removes the socket.
+- **Who connects.** Only the user's own processes: the private directory is the first check, and the peer's user, asked of the system, the second. Any other connection is closed unread.
+- **Reading.** Each connection is read as its bytes arrive. Lines are split at the last newline, and an unfinished one waits for the rest, or is dropped when its probe closes. A line that doesn't decode is skipped and counted against its connection. A probe never sends a line of more than 1 MiB, so a connection whose pending line grows past that is closed.
+- **Sessions ended for the app.** A connection keeps the origin of its last event and the sessions started on it and not yet ended. When it closes, the app is gone, so each of those sessions gets a `session.ended` from the probe source, at the server's time. Stopping the server ends none: Brim is stopping, not the apps.
+- **Context size.** A `request.completed` without a context size gets the host's, since the probe's own lookup in the app can come up empty; one with its own keeps it.
+- **Health.** A failure to listen first, then a connected probe whose last `probe.status` is degraded, then one that is disabled, the earliest connected named by its process or bundle identifier, then the unreadable lines of the connections still open. A probe's trouble and its unreadable lines go with its connection, so the source recovers when that app goes away.
 
 ### Reading the log
 
