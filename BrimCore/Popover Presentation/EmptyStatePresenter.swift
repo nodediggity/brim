@@ -2,7 +2,7 @@ import Foundation
 
 /// Words the live screen's cards when no session is shown.
 public enum EmptyStatePresenter {
-    public static func map(host: HostModel, simulators: [SimulatorDevice], locale: Locale) -> [EmptyStateCard] {
+    public static func map(host: HostModel, simulators: [SimulatorDevice], sourcesOff: Bool = false, locale: Locale) -> [EmptyStateCard] {
         let booted = simulators.filter(\.isBooted).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         var cards: [EmptyStateCard] = []
         if case let .unavailable(reason) = host.availability {
@@ -11,7 +11,10 @@ public enum EmptyStatePresenter {
         if let mismatched = booted.first(where: { isMismatched($0, host: host) }) {
             cards.append(.versionMismatch(versionMismatch(mismatched, host: host, locale: locale)))
         }
-        cards.append(booted.isEmpty ? .nothingToWatch(nothingToWatch(locale: locale)) : .listening(listening(on: booted, locale: locale)))
+        cards.append(
+            sourcesOff ? .sourcesOff(sourcesOffCard(locale: locale))
+                : booted.isEmpty ? .nothingToWatch(nothingToWatch(locale: locale))
+                : .listening(listening(on: booted, locale: locale)))
         return cards
     }
 
@@ -59,6 +62,13 @@ public enum EmptyStatePresenter {
                 : popoverLocalized("Listening on \(booted.count) simulators", locale: locale),
             detail: popoverLocalized("Sessions appear as soon as your app calls the model.", locale: locale),
             simulators: booted.map { SessionWording.deviceName($0, locale: locale) })
+    }
+
+    private static func sourcesOffCard(locale: Locale) -> SourcesOffViewModel {
+        SourcesOffViewModel(
+            title: popoverLocalized("Not listening", locale: locale),
+            detail: popoverLocalized("The log and the probe are both off. Turn one on in Settings to pick up model sessions.", locale: locale),
+            openSettingsTitle: popoverLocalized("Open Sources Settings…", locale: locale))
     }
 
     private static func nothingToWatch(locale: Locale) -> NothingToWatchViewModel {

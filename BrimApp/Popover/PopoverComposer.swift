@@ -6,7 +6,8 @@ import Cocoa
 @MainActor
 enum PopoverComposer {
     static func panel(
-        tracking: Tracking, dependencies: AppDependencies, showSettings: @escaping () -> Void = {}, showInspectorWindow: @escaping () -> Void = {},
+        tracking: Tracking, dependencies: AppDependencies, showSettings: @escaping () -> Void = {}, showSourcesSettings: @escaping () -> Void = {},
+        showInspectorWindow: @escaping () -> Void = {},
         showCompareWindow: @escaping () -> Void = {}
     ) -> MenuBarPanelController {
         let popover = PopoverViewController()
@@ -57,7 +58,8 @@ enum PopoverComposer {
             showCompareWindow()
         }
         CompareComposer.connect(popover.compareContent.pickers, to: compare)
-        popover.content.emptyStateActions = EmptyStateActions(openSettings: dependencies.openAppleIntelligenceSettings, openSimulator: dependencies.openSimulator)
+        popover.content.emptyStateActions = EmptyStateActions(
+            openSettings: dependencies.openAppleIntelligenceSettings, openSimulator: dependencies.openSimulator, openSourcesSettings: showSourcesSettings)
         popover.menuRows.onShowSettings = showSettings
         popover.menuRows.onQuit = { NSApp.terminate(nil) }
         panel.onEscape = { [weak tracking, weak panel] in

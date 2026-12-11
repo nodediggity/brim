@@ -22,6 +22,10 @@ final class EmptyStateCardsSnapshotTests: XCTestCase {
         assert(cards()[0], named: "empty-nothing-to-watch")
     }
 
+    func test_sourcesOff() {
+        assert(cards(sourcesOff: true)[0], named: "empty-sources-off")
+    }
+
     // MARK: - Helpers
 
     /// Compares the card's light and dark snapshots, at the content's 340, with the stored ones, or records them when

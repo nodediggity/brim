@@ -458,6 +458,17 @@ final class TrackingTests: XCTestCase {
         XCTAssertEqual(sut.inspector.inspectedKey, try key(of: "s2", in: sut))
     }
 
+    func test_popoverState_saysTheSourcesAreOffOnlyWhileBothAre() {
+        let (sut, _, _, _, _) = makeSUT()
+        XCTAssertFalse(sut.popoverState.sourcesOff)
+
+        sut.updateSettings { $0.setLogSourceEnabled(false) }
+        XCTAssertFalse(sut.popoverState.sourcesOff)
+
+        sut.updateSettings { $0.setProbeSourceEnabled(false) }
+        XCTAssertTrue(sut.popoverState.sourcesOff)
+    }
+
     func test_popoverState_offersTheInspectorOnceThereIsASession() {
         let (sut, _, _, _, _) = makeSUT()
         XCTAssertFalse(sut.popoverState.canOpenInspector)

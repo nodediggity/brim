@@ -8,6 +8,8 @@ public struct PopoverState {
     public var latency: LatencyStatistics
     public var simulators: [SimulatorDevice]
     public var budget: ContextBudget
+    /// Every source is turned off in Settings.
+    public var sourcesOff = false
     public var canOpenInspector: Bool
     /// The session the popover has grown to inspect.
     public var inspected: InspectedSession?

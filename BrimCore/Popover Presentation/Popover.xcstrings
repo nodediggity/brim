@@ -2266,6 +2266,39 @@
           }
         }
       }
+    },
+    "Not listening": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not listening"
+          }
+        }
+      }
+    },
+    "The log and the probe are both off. Turn one on in Settings to pick up model sessions.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The log and the probe are both off. Turn one on in Settings to pick up model sessions."
+          }
+        }
+      }
+    },
+    "Open Sources Settings…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Sources Settings…"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

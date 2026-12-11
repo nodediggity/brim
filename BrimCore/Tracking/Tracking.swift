@@ -60,10 +60,12 @@ public final class Tracking {
     public var restored: (events: Int, unreadable: Int) { recorder.restored }
 
     public var popoverState: PopoverState {
-        PopoverState(
+        var state = PopoverState(
             sessions: popover.sessions, pausedAt: intake.pausedAt, sourceHealth: intake.sourceHealth, latency: intake.latency,
             simulators: simulators.devices, budget: settings.budget, canOpenInspector: inspector.canOpen,
             inspected: inspector.isInPopover ? inspected : nil, canCompare: compare.canOpen, compared: compare.isInPopover ? compared : nil)
+        state.sourcesOff = !settings.logSourceEnabled && !settings.probeSourceEnabled
+        return state
     }
 
     /// The window shows the inspected session whether or not the popover has grown to show it too.

@@ -101,6 +101,24 @@ struct AppDelegateTests {
         #expect(sut.settingsWindow?.window?.isVisible == true)
     }
 
+    @Test("With every source off, the popover's Open Sources Settings… opens Settings on its Sources tab")
+    func sourcesSettingsFromThePopover() throws {
+        let (sut, statusItem, cleanup) = makeSUT()
+        defer { cleanup() }
+        sut.tracking?.updateSettings {
+            $0.setLogSourceEnabled(false)
+            $0.setProbeSourceEnabled(false)
+        }
+        let popover = try #require(sut.panel?.content as? PopoverViewController)
+        sut.togglePanel(try #require(statusItem.button))
+
+        try #require(button(titled: "Open Sources Settings…", in: popover.content)).performClick(nil)
+
+        let settings = try #require(sut.settingsWindow)
+        #expect(settings.window?.isVisible == true)
+        #expect(settings.tabs.selectedTabViewItemIndex == 1)
+    }
+
     @Test("A session reaching critical is posted as a notification")
     func postsANotification() async {
         let delivery = NotificationDeliverySpy(authorization: .authorized)

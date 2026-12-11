@@ -12,11 +12,13 @@ public struct PopoverInputs {
     public let calendar: Calendar
     public let renaming: Session.Key?
     public let filter: SessionFilter?
+    /// Every source is turned off in Settings.
+    public let sourcesOff: Bool
 
     public init(
         numbers: [Session.Key: Int], names: [Session.Key: String], simulators: [SimulatorDevice], host: HostModel, budget: ContextBudget,
         now: Double, locale: Locale, calendar: Calendar, renaming: Session.Key? = nil,
-        filter: SessionFilter? = nil
+        filter: SessionFilter? = nil, sourcesOff: Bool = false
     ) {
         self.numbers = numbers
         self.names = names
@@ -28,11 +30,15 @@ public struct PopoverInputs {
         self.calendar = calendar
         self.renaming = renaming
         self.filter = filter
+        self.sourcesOff = sourcesOff
     }
 
-    public init(sessions: PopoverSessions, simulators: [SimulatorDevice], host: HostModel, budget: ContextBudget, locale: Locale, calendar: Calendar) {
+    public init(
+        sessions: PopoverSessions, simulators: [SimulatorDevice], host: HostModel, budget: ContextBudget, locale: Locale, calendar: Calendar,
+        sourcesOff: Bool = false
+    ) {
         self.init(
             numbers: sessions.numbers, names: sessions.names, simulators: simulators, host: host, budget: budget, now: sessions.time,
-            locale: locale, calendar: calendar, renaming: sessions.renaming, filter: sessions.filter)
+            locale: locale, calendar: calendar, renaming: sessions.renaming, filter: sessions.filter, sourcesOff: sourcesOff)
     }
 }

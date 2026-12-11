@@ -4,6 +4,7 @@ import Cocoa
 struct EmptyStateActions {
     var openSettings: () -> Void = {}
     var openSimulator: () -> Void = {}
+    var openSourcesSettings: () -> Void = {}
 }
 
 enum EmptyStateCardViews {
@@ -12,7 +13,10 @@ enum EmptyStateCardViews {
         case let .modelUnavailable(viewModel): modelUnavailable(viewModel, openSettings: actions.openSettings)
         case let .versionMismatch(viewModel): versionMismatch(viewModel)
         case let .listening(viewModel): listening(viewModel)
-        case let .nothingToWatch(viewModel): nothingToWatch(viewModel, openSimulator: actions.openSimulator)
+        case let .nothingToWatch(viewModel):
+            idle(title: viewModel.title, detail: viewModel.detail, button: viewModel.openSimulatorTitle, onPress: actions.openSimulator)
+        case let .sourcesOff(viewModel):
+            idle(title: viewModel.title, detail: viewModel.detail, button: viewModel.openSettingsTitle, onPress: actions.openSourcesSettings)
         }
     }
 
@@ -59,13 +63,14 @@ enum EmptyStateCardViews {
         ], alignment: .centerX, spacing: 10), insets: centredInsets)
     }
 
-    private static func nothingToWatch(_ viewModel: NothingToWatchViewModel, openSimulator: @escaping () -> Void) -> NSView {
-        let openButton = ActionButton(title: viewModel.openSimulatorTitle, onPress: openSimulator)
+    /// The idle glyph over a title, a line and one prominent button.
+    private static func idle(title: String, detail: String, button: String, onPress: @escaping () -> Void) -> NSView {
+        let openButton = ActionButton(title: button, onPress: onPress)
         openButton.bezelColor = .controlAccentColor
         return CardView(stack([
             IdleSquare(),
-            NSTextField.label(viewModel.title, .headline),
-            wrapping(viewModel.detail, .callout, color: .secondaryLabelColor, centred: true),
+            NSTextField.label(title, .headline),
+            wrapping(detail, .callout, color: .secondaryLabelColor, centred: true),
             openButton,
         ], alignment: .centerX, spacing: 10), insets: centredInsets)
     }

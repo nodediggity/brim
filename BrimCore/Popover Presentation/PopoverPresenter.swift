@@ -41,7 +41,9 @@ public final class PopoverPresenter {
     @discardableResult
     public func present(_ state: PopoverState) -> Bool {
         let host = host()
-        let inputs = PopoverInputs(sessions: state.sessions, simulators: state.simulators, host: host, budget: state.budget, locale: locale, calendar: calendar)
+        let inputs = PopoverInputs(
+            sessions: state.sessions, simulators: state.simulators, host: host, budget: state.budget, locale: locale, calendar: calendar,
+            sourcesOff: state.sourcesOff)
         let shown = [
             show(
                 PopoverHeaderPresenter.map(host: host, sourceHealth: state.sourceHealth, isPaused: state.pausedAt != nil, locale: locale, home: home),

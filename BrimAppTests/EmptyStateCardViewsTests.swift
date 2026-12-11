@@ -23,6 +23,15 @@ struct EmptyStateCardViewsTests {
         #expect(opened == 1)
     }
 
+    @Test("Open Sources Settings… opens Settings on its Sources tab") func openSourcesSettings() throws {
+        var opened = 0
+        let card = EmptyStateCardViews.make(cards(sourcesOff: true)[0], actions: EmptyStateActions(openSourcesSettings: { opened += 1 }))
+
+        try #require(button(titled: "Open Sources Settings…", in: card)).performClick(nil)
+
+        #expect(opened == 1)
+    }
+
     @Test("The mismatch reads as the two versions and that they don't match") func mismatchAccessibility() {
         let card = EmptyStateCardViews.make(cards(simulators: [device("iPhone 17", runtime: "iOS-26-5")])[0], actions: EmptyStateActions())
 

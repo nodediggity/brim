@@ -10,7 +10,7 @@ public enum PopoverContentPresenter {
         switch screen {
         case let .live(live, endedToday):
             let content: PopoverContentViewModel.Live = switch live {
-            case .empty: .empty(EmptyStatePresenter.map(host: inputs.host, simulators: inputs.simulators, locale: locale))
+            case .empty: .empty(EmptyStatePresenter.map(host: inputs.host, simulators: inputs.simulators, sourcesOff: inputs.sourcesOff, locale: locale))
             case let .overview(sessions): .overview(SessionListPresenter.overview(sessions: sessions, groups: groups, inputs: inputs))
             }
             return .live(content, endedToday: endedToday > 0 ? endedTodayRow(count: endedToday, locale: locale) : nil)

@@ -71,6 +71,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
         panel = PopoverComposer.panel(
             tracking: tracking, dependencies: dependencies, showSettings: { [weak self] in self?.showSettings(nil) },
+            showSourcesSettings: { [weak self] in self?.showSourcesSettings() },
             showInspectorWindow: { [weak self] in self?.showInspectorWindow() }, showCompareWindow: { [weak self] in self?.showCompareWindow() })
         dependencies.listenForNotificationClicks { [weak self] in self?.openSession($0) }
     }
@@ -110,6 +111,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         settingsWindow = window
         NSApp.activate()
         window.showWindow(sender)
+    }
+
+    func showSourcesSettings() {
+        showSettings(nil)
+        settingsWindow?.showSources()
     }
 
     /// Activated first, as Settings is, so the window comes in front of the app in use.

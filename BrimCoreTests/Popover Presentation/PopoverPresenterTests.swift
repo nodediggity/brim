@@ -25,6 +25,18 @@ final class PopoverPresenterTests: XCTestCase {
         XCTAssertEqual(views.headers.last?.problems.map(\.text), ["Counter failed: Another Brim is already listening on ~/Brim/probe.sock."])
     }
 
+    func test_present_showsTheSourcesOffCardWhileEverySourceIsOff() {
+        let (sut, views, parts) = makeSUT()
+        var state = parts.state
+        state.sourcesOff = true
+
+        sut.present(state)
+
+        guard case let .live(.empty(cards), _)? = views.contents.last, case .sourcesOff = cards.last else {
+            return XCTFail("Got \(String(describing: views.contents.last))")
+        }
+    }
+
     func test_present_showsNothingAgainWhenNothingChanged() {
         let (sut, views, parts) = makeSUT()
 

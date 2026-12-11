@@ -11,6 +11,23 @@ final class EmptyStatePresenterTests: XCTestCase {
             openSimulatorTitle: "Open Simulator"))])
     }
 
+    func test_map_withEverySourceOffSaysNothingIsListeningWhateverIsBooted() {
+        let sourcesOff = EmptyStateCard.sourcesOff(SourcesOffViewModel(
+            title: "Not listening",
+            detail: "The log and the probe are both off. Turn one on in Settings to pick up model sessions.",
+            openSettingsTitle: "Open Sources Settings…"))
+
+        XCTAssertEqual(map(simulators: [], sourcesOff: true), [sourcesOff])
+        XCTAssertEqual(map(simulators: [device("iPhone 17")], sourcesOff: true), [sourcesOff])
+    }
+
+    func test_map_withEverySourceOffKeepsTheProblemsFirst() {
+        let cards = map(availability: .unavailable(.modelNotReady), simulators: [device("iPhone 16", runtime: "iOS-26-5")], sourcesOff: true)
+
+        XCTAssertEqual(cards.count, 3)
+        guard case .modelUnavailable = cards[0], case .versionMismatch = cards[1], case .sourcesOff = cards[2] else { return XCTFail("Got \(cards)") }
+    }
+
     func test_map_listensOnTheOneBootedSimulator() {
         let cards = map(simulators: [device("iPhone 17"), device("iPad", state: "Shutdown")])
 
@@ -66,9 +83,9 @@ final class EmptyStatePresenterTests: XCTestCase {
 
     // MARK: - Helpers
 
-    private func map(availability: HostModel.Availability = .available, simulators: [SimulatorDevice]) -> [EmptyStateCard] {
+    private func map(availability: HostModel.Availability = .available, simulators: [SimulatorDevice], sourcesOff: Bool = false) -> [EmptyStateCard] {
         EmptyStatePresenter.map(
-            host: HostModel(majorVersion: 27, minorVersion: 1, availability: availability), simulators: simulators,
+            host: HostModel(majorVersion: 27, minorVersion: 1, availability: availability), simulators: simulators, sourcesOff: sourcesOff,
             locale: Locale(identifier: "en_US"))
     }
 

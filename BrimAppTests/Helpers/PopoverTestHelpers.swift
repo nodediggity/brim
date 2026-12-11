@@ -3,9 +3,10 @@ import BrimCore
 import Foundation
 
 @MainActor
-func cards(host availability: HostModel.Availability = .available, simulators: [SimulatorDevice] = []) -> [EmptyStateCard] {
+func cards(host availability: HostModel.Availability = .available, simulators: [SimulatorDevice] = [], sourcesOff: Bool = false) -> [EmptyStateCard] {
     EmptyStatePresenter.map(
-        host: HostModel(majorVersion: 27, minorVersion: 1, availability: availability), simulators: simulators, locale: Locale(identifier: "en_US"))
+        host: HostModel(majorVersion: 27, minorVersion: 1, availability: availability), simulators: simulators, sourcesOff: sourcesOff,
+        locale: Locale(identifier: "en_US"))
 }
 
 func device(_ name: String, runtime: String = "iOS-27-1", booted: Bool = true) -> SimulatorDevice {

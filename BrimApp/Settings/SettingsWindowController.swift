@@ -29,6 +29,10 @@ final class SettingsWindowController: NSWindowController, SettingsView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
+    func showSources() {
+        tabs.selectedTabViewItemIndex = 1
+    }
+
     /// Centred the first time; later it opens where the user left it, on the tab they left.
     override func showWindow(_ sender: Any?) {
         onWillShow()

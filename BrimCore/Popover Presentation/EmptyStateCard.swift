@@ -4,6 +4,7 @@ public enum EmptyStateCard: Equatable, Sendable {
     case versionMismatch(VersionMismatchViewModel)
     case listening(ListeningViewModel)
     case nothingToWatch(NothingToWatchViewModel)
+    case sourcesOff(SourcesOffViewModel)
 }
 
 /// The Mac's model can't serve requests; the link opens Apple Intelligence & Siri settings.
@@ -69,5 +70,18 @@ public struct NothingToWatchViewModel: Equatable, Sendable {
         self.title = title
         self.detail = detail
         self.openSimulatorTitle = openSimulatorTitle
+    }
+}
+
+/// Says nothing is listened to while every source is off, with a way to Settings.
+public struct SourcesOffViewModel: Equatable, Sendable {
+    public let title: String
+    public let detail: String
+    public let openSettingsTitle: String
+
+    public init(title: String, detail: String, openSettingsTitle: String) {
+        self.title = title
+        self.detail = detail
+        self.openSettingsTitle = openSettingsTitle
     }
 }
