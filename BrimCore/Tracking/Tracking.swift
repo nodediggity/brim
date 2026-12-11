@@ -26,16 +26,17 @@ public final class Tracking {
     private let calendar: Calendar
     private let history: any EventArchive
     private var isExporting = false
-    private lazy var exporter = SessionExporter(reader: recorder, writer: AtomicFileWriter())
+    private let exporter: SessionExporter
 
     public init(
         menuBar: any MenuBarGlyphView, history: any EventArchive, names: any SessionNamesStore, settings: any SettingsStore,
-        inspectorView: any InspectorViewStore,
+        inspectorView: any InspectorViewStore, exportFiles: any ExportFileWriter,
         now: @escaping () -> Date = Date.init, calendar: Calendar = .current,
         storeFailed: @escaping @MainActor (any Error) -> Void
     ) {
         tracker = SessionTracker(now: now)
         recorder = EventRecorder(history: history, now: now, failed: storeFailed)
+        exporter = SessionExporter(reader: recorder, writer: exportFiles)
         naming = SessionNaming(store: names)
         self.menuBar = MenuBarPresenter(view: menuBar)
         settingsStore = settings
@@ -141,8 +142,7 @@ public final class Tracking {
     /// Reads the session the popover's Export Session… saves: the one picked in it, else the most recently active.
     /// None without a session.
     public func prepareExport(locale: Locale) async throws -> PreparedExport? {
-        let picked = popover.navigation.selectedSession.flatMap(tracker.aggregator.session)
-        return try await prepareExport(of: picked ?? tracker.aggregator.sessionsByRecentActivity.first, locale: locale)
+        try await prepareExport(of: inspector.session(preferring: popover.navigation.selectedSession), locale: locale)
     }
 
     public func prepareInspectedExport(locale: Locale) async throws -> PreparedExport? {
@@ -185,7 +185,7 @@ public final class Tracking {
             calendar: calendar)
         let export = try await exporter.prepare(
             session, foldedKeys: tracker.aggregator.foldedKeys(into: session.key), title: title,
-            device: simulators.devices.first { $0.udid == session.key.processID.udid }, budget: settings.budget, exportedAt: now())
+            device: simulators.devices.device(udid: session.key.processID.udid), budget: settings.budget, exportedAt: now())
         return (export, title)
     }
 

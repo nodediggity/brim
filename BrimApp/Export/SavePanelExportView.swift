@@ -33,7 +33,7 @@ final class SavePanelExportView: ExportView {
         NSWorkspace.shared.activateFileViewerSelecting(urls)
     }
 
-    static func savePanel(_ viewModel: ExportPanelViewModel) -> NSSavePanel {
+    private static func savePanel(_ viewModel: ExportPanelViewModel) -> NSSavePanel {
         let panel = NSSavePanel()
         panel.title = viewModel.title
         panel.message = viewModel.message

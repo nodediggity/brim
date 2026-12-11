@@ -26,3 +26,10 @@ extension [SimulatorDevice] {
         sorted { ($0.runtime.identifier, $0.name, $0.udid) < ($1.runtime.identifier, $1.name, $1.udid) }
     }
 }
+
+extension [SimulatorDevice] {
+    /// The listed simulator with `udid`; none for the Mac.
+    func device(udid: String?) -> SimulatorDevice? {
+        udid.flatMap { udid in first { $0.udid == udid } }
+    }
+}

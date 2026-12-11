@@ -1,7 +1,6 @@
 @testable import BrimApp
 import BrimCore
 import Cocoa
-import Synchronization
 import Testing
 
 @MainActor
@@ -83,7 +82,7 @@ struct SettingsUIIntegrationTests {
 
     @Test("Delete all data, once confirmed, empties the history")
     func deletesAll() async {
-        let archive = ArchiveSpy()
+        let archive = EventArchiveStub()
         let (sut, _, cleanup) = makeSUT(archive: archive)
         defer { cleanup() }
         sut.showWindow(nil)
@@ -179,7 +178,7 @@ struct SettingsUIIntegrationTests {
     }
 
     private func makeTracking(archive: any EventArchive = NullEventArchive(), store: any SettingsStore = NullSettingsStore()) -> Tracking {
-        Tracking(menuBar: MenuBarGlyphViewDummy(), history: archive, names: NullSessionNamesStore(), settings: store, inspectorView: NullInspectorViewStore(), storeFailed: { _ in })
+        Tracking(menuBar: MenuBarGlyphViewDummy(), history: archive, names: NullSessionNamesStore(), settings: store, inspectorView: NullInspectorViewStore(), exportFiles: AtomicFileWriter(), storeFailed: { _ in })
     }
 
 }
@@ -194,19 +193,4 @@ private final class SettingsStoreStub: SettingsStore {
 
     func load() -> Settings { saved ?? Settings() }
     func save(_ settings: Settings) { saved = settings }
-}
-
-private final class ArchiveSpy: EventArchive {
-    private let deleted = Mutex(0)
-    let storagePolicy = StoragePolicy()
-
-    var deletions: Int { deleted.withLock { $0 } }
-
-    func save(_ event: Event) {}
-    func setCaptureText(_ captureText: Bool) -> Int { 0 }
-    func stored(since timestamp: Double) -> [Event] { [] }
-    func restore() -> StoredEvents { StoredEvents(events: []) }
-    func setRetention(_ retention: Retention) {}
-    func applyRetention() {}
-    func deleteAll() { deleted.withLock { $0 += 1 } }
 }

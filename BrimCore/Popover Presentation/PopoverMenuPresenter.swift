@@ -11,7 +11,7 @@ public enum PopoverMenuPresenter {
             compareToolTip: popoverLocalized("Compare two runs, e.g. before and after a prompt change.", locale: locale),
             canCompare: canCompare,
             exportTitle: popoverLocalized("Export Session…", locale: locale),
-            exportToolTip: popoverLocalized("Save this session's events and a readable summary.", locale: locale),
+            exportToolTip: exportLocalized("Save this session's events and a readable summary.", locale: locale),
             canExport: canOpenInspector,
             settingsTitle: popoverLocalized("Settings…", locale: locale),
             debugTitle: popoverLocalized("Debug", locale: locale),

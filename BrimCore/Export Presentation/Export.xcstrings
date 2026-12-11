@@ -34,6 +34,17 @@
         }
       }
     },
+    "Save this session's events and a readable summary.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save this session's events and a readable summary."
+          }
+        }
+      }
+    },
     "Saves a folder with the session's events (.ndjson) and a readable summary (.summary.json).": {
       "extractionState": "manual",
       "localizations": {

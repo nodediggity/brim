@@ -150,7 +150,7 @@ final class TrackingTests: XCTestCase {
 
     func test_launch_consumesNoSourceUntilTheHistoryIsRestored() async throws {
         let archive = HeldRestoreArchive()
-        let sut = Tracking(menuBar: MenuBarGlyphViewSpy(), history: archive, names: SessionNamesStoreSpy(), settings: SettingsStoreSpy(), inspectorView: InspectorViewStoreSpy(), storeFailed: { _ in })
+        let sut = Tracking(menuBar: MenuBarGlyphViewSpy(), history: archive, names: SessionNamesStoreSpy(), settings: SettingsStoreSpy(), inspectorView: InspectorViewStoreSpy(), exportFiles: ExportFileWriterSpy(), storeFailed: { _ in })
         let source = EventSourceSpy(kind: .log)
         let launching = Task { await sut.launch(makeSources: { [source] }) }
         await assertEventually { archive.isRestoring }
@@ -783,37 +783,42 @@ final class TrackingTests: XCTestCase {
         return spy
     }
 
-    private func completed(_ session: SessionID, _ request: RequestID, tokens: Int) -> Event.Payload {
+    func completed(_ session: SessionID, _ request: RequestID, tokens: Int) -> Event.Payload {
         makeRequestCompleted(session, request, usage: Event.TokenUsage(input: tokens, output: 0, total: tokens, exactness: .exact), contextSize: 4096)
     }
 
-    private let nowMs: Double = 1_800_000_000_000
+    var nowMs: Double { 1_800_000_000_000 }
+    var utcCalendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }
     private let dayMs: Double = 86_400_000
 
-    private func event(
+    func event(
         _ payload: Event.Payload, origin: Event.Origin = Event.Origin(pid: 4242, process: "Notes"), source: Event.SourceKind = .log,
         at timestamp: Double? = nil
     ) -> Event {
         makeEvent(payload, origin: origin, source: source, timestamp: timestamp ?? nowMs)
     }
 
-    private func makeSUT(
+    func makeSUT(
         names: SessionNamesStoreSpy = SessionNamesStoreSpy(), settings: SettingsStoreSpy = SettingsStoreSpy(), policy: StoragePolicy = StoragePolicy(),
-        file: StaticString = #filePath, line: UInt = #line
+        exportFiles: ExportFileWriterSpy = ExportFileWriterSpy(), file: StaticString = #filePath, line: UInt = #line
     ) -> (sut: Tracking, store: EventStoreSpy, glyphs: MenuBarGlyphViewSpy, time: TimeSpy, history: EventHistory) {
         let time = TimeSpy(now: Date(timeIntervalSince1970: nowMs / 1000))
         let store = EventStoreSpy()
         let glyphs = MenuBarGlyphViewSpy()
         let history = EventHistory(store: store, policy: policy, now: { time.now() })
         let sut = Tracking(
-            menuBar: glyphs, history: history, names: names, settings: settings, inspectorView: InspectorViewStoreSpy(), now: { time.now() },
-            storeFailed: { _ in })
+            menuBar: glyphs, history: history, names: names, settings: settings, inspectorView: InspectorViewStoreSpy(), exportFiles: exportFiles,
+            now: { time.now() }, calendar: utcCalendar, storeFailed: { _ in })
         trackForMemoryLeaks(sut, file: file, line: line)
         trackForMemoryLeaks(history, file: file, line: line)
         return (sut, store, glyphs, time, history)
     }
 
-    private func key(of session: SessionID, in sut: Tracking, file: StaticString = #filePath, line: UInt = #line) throws -> Session.Key {
+    func key(of session: SessionID, in sut: Tracking, file: StaticString = #filePath, line: UInt = #line) throws -> Session.Key {
         try XCTUnwrap(sut.popover.screen.sessions.first { $0.key.session == session }?.key, file: file, line: line)
     }
 

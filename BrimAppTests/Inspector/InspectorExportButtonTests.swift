@@ -25,7 +25,7 @@ struct InspectorExportButtonTests {
         let header = header()
 
         sut.display(.session(InspectorPaneViewModel(
-            header: header, view: .tokens, content: InspectorContentPresenter.map(session: session, view: .tokens, budget: .default, locale: locale),
+            header: header, view: .tokens, content: InspectorContentPresenter.map(session: session, view: .tokens, budget: .default, locale: inputs.locale),
             canCompare: true)))
 
         #expect(sut.export.accessibilityLabel() == "Export Session")
@@ -33,12 +33,11 @@ struct InspectorExportButtonTests {
         #expect(sut.export.image != nil)
     }
 
-    private let locale = Locale(identifier: "en_US")
+    private let inputs = PopoverSamples.inputs(numbers: [:])
     private let session = PopoverSamples.aggregator([.tripPlanner]).sessionsByRecentActivity[0]
 
     private func header() -> InspectorHeaderViewModel {
-        let inputs = PopoverSamples.inputs(numbers: [:])
-        return InspectorHeaderPresenter.map(
+        InspectorHeaderPresenter.map(
             session: session, number: 1, name: "Trip planner chat", simulators: inputs.simulators, host: inputs.host, budget: .default,
             locale: inputs.locale, calendar: inputs.calendar)
     }

@@ -63,7 +63,7 @@ private struct RunWording {
 
     /// The listed simulator's name, the request count and the context's tokens.
     func detail(of run: Session) -> String {
-        let simulator = run.key.processID.udid.flatMap { udid in simulators.first { $0.udid == udid }?.name }
+        let simulator = simulators.device(udid: run.key.processID.udid)?.name
         let requests = compareLocalized("\(run.requests.count) requests", locale: locale)
         let tokens = compareLocalized("\(TokenWording.count(run.contextTokens, locale: locale)) tokens", locale: locale)
         return [simulator, requests, tokens].compactMap(\.self).joined(separator: " · ")

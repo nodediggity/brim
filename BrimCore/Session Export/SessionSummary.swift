@@ -2,8 +2,6 @@ import Foundation
 
 /// The readable summary an export writes beside a session's events.
 public enum SessionSummary {
-    public static let format = "brim-session-summary"
-
     /// Pretty-printed with sorted keys and a trailing newline, so two exports diff cleanly. A field without a value is
     /// left out. Times are ISO 8601 in UTC.
     public static func encoded(
@@ -60,7 +58,7 @@ private struct Summary: Encodable {
         var response: String?
     }
 
-    var format = SessionSummary.format
+    var format = "brim-session-summary"
     var version = 1
     var exportedAt: String
     var app: App

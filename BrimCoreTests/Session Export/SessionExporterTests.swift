@@ -1,5 +1,4 @@
 import Foundation
-import Synchronization
 import XCTest
 import BrimCore
 
@@ -91,9 +90,9 @@ final class SessionExporterTests: XCTestCase {
     private let eventsURL = URL(fileURLWithPath: "/tmp/Run/Run.ndjson")
     private let summaryURL = URL(fileURLWithPath: "/tmp/Run/Run.summary.json")
 
-    private func makeSUT(file: StaticString = #filePath, line: UInt = #line) -> (sut: SessionExporter, store: EventStoreSpy, writer: FileWriterSpy) {
+    private func makeSUT(file: StaticString = #filePath, line: UInt = #line) -> (sut: SessionExporter, store: EventStoreSpy, writer: ExportFileWriterSpy) {
         let (history, store) = makeEventHistory(file: file, line: line)
-        let writer = FileWriterSpy()
+        let writer = ExportFileWriterSpy()
         let sut = SessionExporter(reader: history, writer: writer)
         trackForMemoryLeaks(writer, file: file, line: line)
         return (sut, store, writer)
@@ -101,34 +100,5 @@ final class SessionExporterTests: XCTestCase {
 
     private func prepare(_ sut: SessionExporter) async throws -> SessionExport {
         try await sut.prepare(session, foldedKeys: [], title: "Trip planner chat", device: nil, budget: .default, exportedAt: now)
-    }
-
-    private final class FileWriterSpy: ExportFileWriter {
-        enum Action: Equatable {
-            case createFolder(URL)
-            case write(Data, URL)
-        }
-
-        private let state = Mutex<(actions: [Action], failures: Set<URL>)>(([], []))
-
-        var actions: [Action] { state.withLock { $0.actions } }
-
-        var failures: Set<URL> {
-            get { state.withLock { $0.failures } }
-            set { state.withLock { $0.failures = newValue } }
-        }
-
-        func createFolder(at url: URL) throws {
-            try record(.createFolder(url), at: url)
-        }
-
-        func write(_ data: Data, to url: URL) throws {
-            try record(.write(data, url), at: url)
-        }
-
-        private func record(_ action: Action, at url: URL) throws {
-            let fails = state.withLock { $0.actions.append(action); return $0.failures.contains(url) }
-            if fails { throw anyError() }
-        }
     }
 }

@@ -1,7 +1,7 @@
 /// The stored events an export of a session writes.
 public enum ExportedEvents {
     /// A probe's status may come just before the session starts, so reading starts a minute earlier.
-    public static func readFrom(for session: Session) -> Double {
+    static func readingStart(for session: Session) -> Double {
         session.startedAt - 60_000
     }
 

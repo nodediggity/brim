@@ -13,7 +13,7 @@ public enum SessionWording {
 
     public static func deviceLine(of session: Session, simulators: [SimulatorDevice], locale: Locale) -> String {
         guard let udid = session.key.processID.udid else { return popoverLocalized("This Mac", locale: locale) }
-        return simulatorTitle(udid: udid, device: simulators.first { $0.udid == udid }, locale: locale)
+        return simulatorTitle(udid: udid, device: simulators.device(udid: udid), locale: locale)
     }
 
     /// The simulator with its runtime, else the start of its UDID when the simulator isn't listed.

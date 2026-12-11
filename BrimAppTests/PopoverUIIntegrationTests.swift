@@ -226,7 +226,7 @@ struct PopoverUIIntegrationTests {
     private func makeSUT(dependencies: AppDependencies = AppDependencies()) -> (
         sut: MenuBarPanelController, popover: PopoverViewController, tracking: Tracking, open: () throws -> Void, cleanup: () -> Void
     ) {
-        let tracking = Tracking(menuBar: MenuBarGlyphViewDummy(), history: NullEventArchive(), names: NullSessionNamesStore(), settings: NullSettingsStore(), inspectorView: NullInspectorViewStore(), storeFailed: { _ in })
+        let tracking = Tracking(menuBar: MenuBarGlyphViewDummy(), history: NullEventArchive(), names: NullSessionNamesStore(), settings: NullSettingsStore(), inspectorView: NullInspectorViewStore(), exportFiles: AtomicFileWriter(), storeFailed: { _ in })
         let sut = PopoverComposer.panel(tracking: tracking, dependencies: dependencies)
         tracking.onChange = { [weak sut] in sut?.refresh() }
         let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)

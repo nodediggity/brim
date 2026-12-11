@@ -164,7 +164,7 @@ struct AppDelegateTests {
     @Test("A click that arrives while the launch restores the history opens its session once it's restored")
     func clickDuringTheRestore() async throws {
         let clicks = ClickListener()
-        let archive = HeldRestoreArchive(events: [makeSessionStarted("s1"), makeSessionStarted("s2")])
+        let archive = EventArchiveStub(restored: [makeSessionStarted("s1"), makeSessionStarted("s2")], holdsRestore: true)
         let (sut, _, cleanup) = makeSUT(dependencies: AppDependencies(history: archive, listenForNotificationClicks: { [clicks] in clicks.open = $0 }))
         defer { cleanup() }
         let key = Session.Key(pid: 4242, session: "s1")
@@ -392,35 +392,6 @@ private extension AppDelegateTests {
 
     final class DroppedSpy {
         var received: [(identifier: String, drop: AlertNotifier.Drop)] = []
-    }
-
-    /// Holds the launch's restore open until the test finishes it, then gives back `events`.
-    final class HeldRestoreArchive: EventArchive {
-        let storagePolicy = StoragePolicy()
-        private let events: [Event]
-        private let restore = Mutex<CheckedContinuation<Void, Never>?>(nil)
-
-        init(events: [Event]) {
-            self.events = events
-        }
-
-        var isRestoring: Bool { restore.withLock { $0 != nil } }
-
-        func save(_ event: Event) {}
-        func setCaptureText(_ captureText: Bool) -> Int { 0 }
-        func stored(since timestamp: Double) -> [Event] { [] }
-        func setRetention(_ retention: Retention) {}
-        func applyRetention() {}
-        func deleteAll() {}
-
-        func restore() async -> StoredEvents {
-            await withCheckedContinuation { continuation in restore.withLock { $0 = continuation } }
-            return StoredEvents(events: events)
-        }
-
-        func finishRestoring() {
-            restore.withLock { $0 }?.resume()
-        }
     }
 
     final class ClickListener {

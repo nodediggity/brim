@@ -2,8 +2,8 @@ import Foundation
 
 /// A session's two files, ready to be written.
 public struct SessionExport: Sendable, Hashable {
-    public var events: Data
-    public var summary: Data
+    public let events: Data
+    public let summary: Data
 
     public init(events: Data, summary: Data) {
         self.events = events
@@ -11,6 +11,7 @@ public struct SessionExport: Sendable, Hashable {
     }
 }
 
+/// Why a session couldn't be exported.
 public enum SessionExportError: Error, Equatable {
     /// Retention or Delete all data removed the session's events.
     case nothingStored
@@ -34,7 +35,7 @@ public struct SessionExporter: Sendable {
     public func prepare(
         _ session: Session, foldedKeys: [Session.Key], title: String, device: SimulatorDevice?, budget: ContextBudget, exportedAt: Date
     ) async throws -> SessionExport {
-        let stored = try await reader.stored(since: ExportedEvents.readFrom(for: session))
+        let stored = try await reader.stored(since: ExportedEvents.readingStart(for: session))
         let events = ExportedEvents.chosen(for: session, foldedKeys: foldedKeys, from: stored)
         guard !events.isEmpty else { throw SessionExportError.nothingStored }
         return SessionExport(

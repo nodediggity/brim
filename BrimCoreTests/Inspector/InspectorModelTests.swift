@@ -13,6 +13,18 @@ final class InspectorModelTests: XCTestCase {
         XCTAssertEqual(sut.view, .timing)
     }
 
+    func test_sessionPreferring_isThePickedSessionElseTheMostRecentlyActiveWithoutChangingAnything() {
+        let (sut, tracker, _, changes) = makeSUT()
+        XCTAssertNil(sut.session(preferring: nil))
+        let picked = start("s1", in: tracker)
+        let latest = start("s2", in: tracker, at: nowMs + 1_000)
+
+        XCTAssertEqual(sut.session(preferring: picked)?.key, picked)
+        XCTAssertEqual(sut.session(preferring: nil)?.key, latest)
+        XCTAssertNil(sut.inspectedKey)
+        XCTAssertEqual(changes.count, 0)
+    }
+
     func test_open_inspectsThePickedSessionInThePopover() {
         let (sut, tracker, _, changes) = makeSUT()
         let picked = start("s1", in: tracker)

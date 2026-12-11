@@ -65,7 +65,7 @@ public enum SessionListPresenter {
                 id: ProcessID.hostLabel, isHost: true, title: popoverLocalized("Host", locale: locale).uppercased(with: locale), state: nil,
                 toolTip: popoverLocalized("This Mac", locale: locale), notes: [], apps: apps)
         }
-        let device = inputs.simulators.first { $0.udid == udid }
+        let device = inputs.simulators.device(udid: udid)
         let title = SessionWording.simulatorTitle(udid: udid, device: device, locale: locale)
         let notes = device.map { RuntimeNote.notes(for: $0.runtime, hostMajor: inputs.host.majorVersion) } ?? []
         return SimulatorGroupViewModel(

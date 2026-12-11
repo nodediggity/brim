@@ -1,7 +1,6 @@
 @testable import BrimApp
 import AppKit
 import BrimCore
-import Synchronization
 import Testing
 
 @MainActor
@@ -104,7 +103,7 @@ struct ExportUIIntegrationTests {
         let sut = AppDelegate()
         let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         placeUnderTheMenuBar(statusItem)
-        sut.configure(statusItem: statusItem, dependencies: AppDependencies(history: StoredArchive(stored), exportView: { [view] window in
+        sut.configure(statusItem: statusItem, dependencies: AppDependencies(history: EventArchiveStub(stored: stored), exportView: { [view] window in
             view.windows.append(window)
             return view
         }))
@@ -142,22 +141,4 @@ private final class ExportViewSpy: ExportView {
     func reveal(_ urls: [URL]) {
         revealed.append(urls)
     }
-}
-
-/// Keeps nothing, and gives back the events it was made with.
-private final class StoredArchive: EventArchive {
-    let storagePolicy = StoragePolicy()
-    private let events: [Event]
-
-    init(_ events: [Event]) {
-        self.events = events
-    }
-
-    func save(_ event: Event) {}
-    func setCaptureText(_ captureText: Bool) -> Int { 0 }
-    func stored(since timestamp: Double) -> [Event] { events }
-    func restore() -> StoredEvents { StoredEvents(events: []) }
-    func setRetention(_ retention: Retention) {}
-    func applyRetention() {}
-    func deleteAll() {}
 }

@@ -21,10 +21,14 @@ public final class InspectorModel {
 
     public var canOpen: Bool { !tracker.aggregator.sessionsByRecentActivity.isEmpty }
 
-    /// Grows the popover on the picked session, else the most recently active one, which is the one driving the menu
-    /// bar whenever one does.
+    /// The picked session, else the most recently active one, which is the one driving the menu bar whenever one does.
+    public func session(preferring key: Session.Key?) -> Session? {
+        key.flatMap(tracker.aggregator.session) ?? tracker.aggregator.sessionsByRecentActivity.first
+    }
+
+    /// Grows the popover on ``session(preferring:)``.
     public func open(preferring key: Session.Key?) {
-        guard let session = key.flatMap(tracker.aggregator.session) ?? tracker.aggregator.sessionsByRecentActivity.first else { return }
+        guard let session = session(preferring: key) else { return }
         inspectedKey = session.key
         isInPopover = true
         changed()

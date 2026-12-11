@@ -8,7 +8,7 @@ public enum InspectorHeaderPresenter {
     ) -> InspectorHeaderViewModel {
         let appName = AppNameWording.appName(session.appName, pid: session.key.processID.pid, locale: locale)
         let title = SessionWording.title(of: session, number: number, name: name, locale: locale, calendar: calendar)
-        let device = session.key.processID.udid.flatMap { udid in simulators.first { $0.udid == udid } }
+        let device = simulators.device(udid: session.key.processID.udid)
         let simulator = device.map { SessionWording.deviceName($0, locale: locale) }
         let requests = inspectorLocalized("\(session.requests.count) requests", locale: locale)
         let hostModel = popoverLocalized("macOS \(host.majorVersion).\(host.minorVersion) model", locale: locale)
@@ -26,8 +26,8 @@ public enum InspectorHeaderPresenter {
             timingTitle: inspectorLocalized("Timing", locale: locale),
             compareTitle: inspectorLocalized("Compare…", locale: locale),
             compareToolTip: inspectorLocalized("Compare this run with another, e.g. before and after a prompt change.", locale: locale),
-            exportTitle: inspectorLocalized("Export Session", locale: locale),
-            exportToolTip: inspectorLocalized("Save this session's events and a readable summary.", locale: locale),
+            exportTitle: exportLocalized("Export Session", locale: locale),
+            exportToolTip: exportLocalized("Save this session's events and a readable summary.", locale: locale),
             openInWindowTitle: inspectorLocalized("Open in Window", locale: locale),
             openInWindowToolTip: inspectorLocalized(
                 "Open the inspector in its own window, which stays open while you use the Simulator", locale: locale))

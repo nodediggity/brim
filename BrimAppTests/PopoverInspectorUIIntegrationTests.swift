@@ -138,7 +138,7 @@ struct PopoverInspectorUIIntegrationTests {
     ) {
         let tracking = Tracking(
             menuBar: MenuBarGlyphViewDummy(), history: NullEventArchive(), names: NullSessionNamesStore(), settings: NullSettingsStore(),
-            inspectorView: NullInspectorViewStore(), storeFailed: { _ in })
+            inspectorView: NullInspectorViewStore(), exportFiles: AtomicFileWriter(), storeFailed: { _ in })
         let sut = PopoverComposer.panel(tracking: tracking, dependencies: AppDependencies())
         tracking.onChange = { [weak sut] in sut?.refresh() }
         let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)

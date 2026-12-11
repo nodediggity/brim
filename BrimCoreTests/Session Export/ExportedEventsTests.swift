@@ -2,10 +2,6 @@ import XCTest
 import BrimCore
 
 final class ExportedEventsTests: XCTestCase {
-    func test_readFrom_isAMinuteBeforeTheSessionStarted() {
-        XCTAssertEqual(ExportedEvents.readFrom(for: makeSession()), 40_000)
-    }
-
     func test_chosen_takesTheSessionsEventsOfItsProcessOnly() {
         let own = event(makeSessionStarted("s1"), at: 100_000)
         let otherSession = event(makeSessionStarted("s2"), at: 100_001)

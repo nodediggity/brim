@@ -2,10 +2,9 @@ import BrimCore
 import Foundation
 import XCTest
 
-@MainActor
-final class TrackingExportTests: XCTestCase {
+extension TrackingTests {
     func test_prepareExport_withoutASessionIsNoneAndReadsNothing() async throws {
-        let (sut, store, _) = makeSUT()
+        let (sut, store, _, _, _) = makeSUT()
 
         let prepared = try await sut.prepareExport(locale: english)
 
@@ -14,7 +13,7 @@ final class TrackingExportTests: XCTestCase {
     }
 
     func test_prepareExport_readsTheSessionPickedInThePopover() async throws {
-        let (sut, store, _) = makeSUT()
+        let (sut, store, _, _, _) = makeSUT()
         let (first, second) = (event(makeSessionStarted("s1")), event(makeSessionStarted("s2"), at: nowMs + 1_000))
         [first, second].forEach(sut.apply)
         let picked = try key(of: "s1", in: sut)
@@ -31,7 +30,7 @@ final class TrackingExportTests: XCTestCase {
     }
 
     func test_prepareExport_withoutAPickReadsTheMostRecentlyActiveSession() async throws {
-        let (sut, store, _) = makeSUT()
+        let (sut, store, _, _, _) = makeSUT()
         let (first, second) = (event(makeSessionStarted("s1")), event(makeSessionStarted("s2"), at: nowMs + 1_000))
         [first, second].forEach(sut.apply)
         store.stub { $0.retrieval = .success(StoredEvents(events: [first, second])) }
@@ -43,7 +42,7 @@ final class TrackingExportTests: XCTestCase {
     }
 
     func test_prepareInspectedExport_readsTheInspectedSession() async throws {
-        let (sut, store, _) = makeSUT()
+        let (sut, store, _, _, _) = makeSUT()
         let (first, second) = (event(makeSessionStarted("s1")), event(makeSessionStarted("s2"), at: nowMs + 1_000))
         [first, second].forEach(sut.apply)
         let (inspected, picked) = (try key(of: "s1", in: sut), try key(of: "s2", in: sut))
@@ -59,7 +58,7 @@ final class TrackingExportTests: XCTestCase {
     }
 
     func test_prepareInspectedExport_withoutAnInspectedSessionIsNone() async throws {
-        let (sut, _, _) = makeSUT()
+        let (sut, _, _, _, _) = makeSUT()
         sut.apply(event(makeSessionStarted("s1")))
 
         let prepared = try await sut.prepareInspectedExport(locale: english)
@@ -68,7 +67,7 @@ final class TrackingExportTests: XCTestCase {
     }
 
     func test_prepareExport_readsAfterTheRetentionAlreadyAskedFor() async throws {
-        let (sut, store, _) = makeSUT()
+        let (sut, store, _, _, _) = makeSUT()
         let started = event(makeSessionStarted("s1"))
         sut.apply(started)
         store.stub { $0.retrieval = .success(StoredEvents(events: [started])) }
@@ -81,7 +80,7 @@ final class TrackingExportTests: XCTestCase {
     }
 
     func test_prepareExport_deliversNothingStored() async throws {
-        let (sut, _, _) = makeSUT()
+        let (sut, _, _, _, _) = makeSUT()
         sut.apply(event(makeSessionStarted("s1")))
 
         do {
@@ -93,7 +92,8 @@ final class TrackingExportTests: XCTestCase {
     }
 
     func test_writeExport_readsAgainAndWritesTheSessionAsOfSavingInTheFolder() async throws {
-        let (sut, store, time) = makeSUT()
+        let files = ExportFileWriterSpy()
+        let (sut, store, _, time, _) = makeSUT(exportFiles: files)
         let started = event(makeSessionStarted("s1"))
         sut.apply(started)
         store.stub { $0.retrieval = .success(StoredEvents(events: [started])) }
@@ -103,40 +103,42 @@ final class TrackingExportTests: XCTestCase {
         sut.apply(later)
         store.stub { $0.retrieval = .success(StoredEvents(events: [started, later])) }
         time.advance(by: .seconds(60))
-        let folder = try makeTemporaryDirectory().appendingPathComponent("Run")
+        let folder = URL(fileURLWithPath: "/tmp/Run")
 
         let written = try await sut.writeExport(prepared, to: folder, locale: english)
 
         let (eventsURL, summaryURL) = (folder.appendingPathComponent("Run.ndjson"), folder.appendingPathComponent("Run.summary.json"))
         XCTAssertEqual(written, [eventsURL, summaryURL])
         XCTAssertEqual(store.messages, [.retrieve(since: nowMs - 60_000), .retrieve(since: nowMs - 60_000)])
-        XCTAssertEqual(try Data(contentsOf: eventsURL), try EventEncoder.encode([started, later]))
-        let summary = try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(contentsOf: summaryURL)) as? [String: Any])
+        XCTAssertEqual(files.actions.first, .createFolder(folder))
+        XCTAssertEqual(data(writtenTo: eventsURL, by: files), try EventEncoder.encode([started, later]))
+        let summary = try XCTUnwrap(try JSONSerialization.jsonObject(with: XCTUnwrap(data(writtenTo: summaryURL, by: files))) as? [String: Any])
         XCTAssertEqual(summary["exportedAt"] as? String, "2027-01-15T08:01:00Z")
     }
 
     func test_writeExport_ofASessionDeletedSincePreparedDeliversNothingStoredAndWritesNothing() async throws {
-        let (sut, store, _) = makeSUT()
+        let files = ExportFileWriterSpy()
+        let (sut, store, _, _, _) = makeSUT(exportFiles: files)
         let started = event(makeSessionStarted("s1"))
         sut.apply(started)
         store.stub { $0.retrieval = .success(StoredEvents(events: [started])) }
         let result = try await sut.prepareExport(locale: english)
         let prepared = try XCTUnwrap(result)
-        let folder = try makeTemporaryDirectory().appendingPathComponent("Run")
 
         sut.deleteAllData()
 
         do {
-            _ = try await sut.writeExport(prepared, to: folder, locale: english)
+            _ = try await sut.writeExport(prepared, to: URL(fileURLWithPath: "/tmp/Run"), locale: english)
             XCTFail("Expected nothing stored")
         } catch {
             XCTAssertEqual(error as? SessionExportError, .nothingStored)
         }
-        XCTAssertFalse(FileManager.default.fileExists(atPath: folder.path))
+        XCTAssertEqual(files.actions, [])
     }
 
     func test_writeExport_summarisesWithTheTitleTheSimulatorAndTheSettingsThresholds() async throws {
-        let (sut, store, _) = makeSUT()
+        let files = ExportFileWriterSpy()
+        let (sut, store, _, _, _) = makeSUT(exportFiles: files)
         let origin = Event.Origin(udid: "SIM-A", pid: 4242, process: "Notes")
         let started = event(makeSessionStarted("s1"), origin: origin)
         sut.apply(started)
@@ -150,12 +152,12 @@ final class TrackingExportTests: XCTestCase {
         store.stub { $0.retrieval = .success(StoredEvents(events: [started])) }
         let result = try await sut.prepareExport(locale: english)
         let prepared = try XCTUnwrap(result)
-        let folder = try makeTemporaryDirectory().appendingPathComponent("Run")
+        let folder = URL(fileURLWithPath: "/tmp/Run")
 
         _ = try await sut.writeExport(prepared, to: folder, locale: english)
 
-        let data = try Data(contentsOf: folder.appendingPathComponent("Run.summary.json"))
-        let summary = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let written = try XCTUnwrap(data(writtenTo: folder.appendingPathComponent("Run.summary.json"), by: files))
+        let summary = try XCTUnwrap(try JSONSerialization.jsonObject(with: written) as? [String: Any])
         XCTAssertEqual(summary["title"] as? String, "Trip planner chat")
         XCTAssertEqual((summary["device"] as? [String: Any])?["name"] as? String, "iPhone 17 Pro")
         XCTAssertEqual(summary["level"] as? String, "warning")
@@ -163,12 +165,12 @@ final class TrackingExportTests: XCTestCase {
     }
 
     func test_export_savesThePopoversSessionThroughTheView() async throws {
-        let (sut, store, _) = makeSUT()
+        let (sut, store, _, _, _) = makeSUT()
         let started = event(makeSessionStarted("s1"))
         sut.apply(started)
         store.stub { $0.retrieval = .success(StoredEvents(events: [started])) }
         let view = ExportViewSpy()
-        view.destination = try makeTemporaryDirectory().appendingPathComponent("Run")
+        view.destination = URL(fileURLWithPath: "/tmp/Run")
 
         await sut.export(view: view, locale: english)
 
@@ -177,7 +179,7 @@ final class TrackingExportTests: XCTestCase {
     }
 
     func test_export_whileOneIsInProgressDoesNothing() async throws {
-        let (sut, store, _) = makeSUT()
+        let (sut, store, _, _, _) = makeSUT()
         let started = event(makeSessionStarted("s1"))
         sut.apply(started)
         sut.openInspector()
@@ -198,7 +200,7 @@ final class TrackingExportTests: XCTestCase {
 
     // MARK: - Helpers
 
-    private final class ExportViewSpy: ExportView {
+    final class ExportViewSpy: ExportView {
         private(set) var asked = 0
         private(set) var revealed: [[URL]] = []
         var destination: URL?
@@ -227,32 +229,9 @@ final class TrackingExportTests: XCTestCase {
         }
     }
 
-    private let nowMs: Double = 1_800_000_000_000
-    private let english = Locale(identifier: "en_GB")
+    private var english: Locale { Locale(identifier: "en_GB") }
 
-    private func makeSUT(file: StaticString = #filePath, line: UInt = #line) -> (sut: Tracking, store: EventStoreSpy, time: TimeSpy) {
-        let store = EventStoreSpy()
-        let time = TimeSpy(now: Date(timeIntervalSince1970: nowMs / 1000))
-        let history = EventHistory(store: store, now: { time.now() })
-        let sut = Tracking(
-            menuBar: MenuBarGlyphViewSpy(), history: history, names: SessionNamesStoreSpy(), settings: SettingsStoreSpy(),
-            inspectorView: InspectorViewStoreSpy(), now: { time.now() }, storeFailed: { _ in })
-        trackForMemoryLeaks(sut, file: file, line: line)
-        trackForMemoryLeaks(history, file: file, line: line)
-        return (sut, store, time)
-    }
-
-    private func key(of session: SessionID, in sut: Tracking, file: StaticString = #filePath, line: UInt = #line) throws -> Session.Key {
-        try XCTUnwrap(sut.popover.screen.sessions.first { $0.key.session == session }?.key, file: file, line: line)
-    }
-
-    private func completed(_ session: SessionID, _ request: RequestID, tokens: Int) -> Event.Payload {
-        makeRequestCompleted(session, request, usage: Event.TokenUsage(input: tokens, output: 0, total: tokens, exactness: .exact), contextSize: 4096)
-    }
-
-    private func event(
-        _ payload: Event.Payload, origin: Event.Origin = Event.Origin(pid: 4242, process: "Notes"), at timestamp: Double? = nil
-    ) -> Event {
-        makeEvent(payload, origin: origin, source: .log, timestamp: timestamp ?? nowMs)
+    private func data(writtenTo url: URL, by files: ExportFileWriterSpy) -> Data? {
+        files.actions.lazy.compactMap { if case let .write(data, written) = $0, written == url { data } else { nil } }.first
     }
 }

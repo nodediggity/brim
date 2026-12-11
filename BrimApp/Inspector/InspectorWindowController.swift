@@ -99,7 +99,8 @@ private final class InspectorToolbarItems: NSObject, NSToolbarDelegate {
         case Self.fillItem: fill
         case Self.viewItem: viewSwitch
         case Self.compareItem: compare
-        default: export
+        case Self.exportItem: export
+        default: nil
         }
         return item
     }

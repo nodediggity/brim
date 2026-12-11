@@ -3,7 +3,7 @@ import Foundation
 /// The names of an export's folder and of its two files inside, the events and the summary.
 public enum ExportFileNames {
     /// The longest name suggested, in characters.
-    public static let maxLength = 120
+    private static let maxLength = 120
     /// Leaves room for `.summary.json` in the 255 bytes a file name may take.
     private static let maxBytes = 255 - ".summary.json".utf8.count
 
