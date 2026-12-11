@@ -7,13 +7,13 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		F8743F1030B1DF6C003533B1 /* SymbolTableData.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8743F0F30B1DF6C003533B1 /* SymbolTableData.swift */; };
 		F8743B0A30B1DF68003533B1 /* BrimCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F8743B0030B1DF68003533B1 /* BrimCore.framework */; };
 		F8743C0130B1DF69003533B1 /* BrimCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F8743B0030B1DF68003533B1 /* BrimCore.framework */; };
 		F8743C0230B1DF69003533B1 /* BrimCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = F8743B0030B1DF68003533B1 /* BrimCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		F8743E0A30B1DF6B003533B1 /* BrimProbeCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F8743E0030B1DF6B003533B1 /* BrimProbeCore.framework */; };
 		F8743E0B30B1DF6B003533B1 /* BrimCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F8743B0030B1DF68003533B1 /* BrimCore.framework */; };
 		F8743F0830B1DF6C003533B1 /* libBrimProbe.dylib in Embed Probe */ = {isa = PBXBuildFile; fileRef = F8743F0030B1DF6C003533B1 /* libBrimProbe.dylib */; };
+		F8743F1030B1DF6C003533B1 /* SymbolTableData.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8743F0F30B1DF6C003533B1 /* SymbolTableData.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -103,16 +103,6 @@
 		F8743F0F30B1DF6C003533B1 /* SymbolTableData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SymbolTableData.swift; sourceTree = DERIVED_FILE_DIR; };
 /* End PBXFileReference section */
 
-/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		F8743F0E30B1DF6C003533B1 /* Exceptions for "BrimProbe" folder in "BrimProbe" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				SymbolTable.json,
-			);
-			target = F8743F0430B1DF6C003533B1 /* BrimProbe */;
-		};
-/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
-
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		F874375230B1DF64003533B1 /* BrimApp */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
@@ -156,9 +146,6 @@
 		};
 		F8743F0130B1DF6C003533B1 /* BrimProbe */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				F8743F0E30B1DF6C003533B1 /* Exceptions for "BrimProbe" folder in "BrimProbe" target */,
-			);
 			path = BrimProbe;
 			sourceTree = "<group>";
 		};
@@ -565,24 +552,19 @@
 /* Begin PBXShellScriptBuildPhase section */
 		F8743F0D30B1DF6C003533B1 /* Embed the symbol table */ = {
 			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
 			inputPaths = (
 				"$(SRCROOT)/BrimProbe/SymbolTable.json",
 				"$(SRCROOT)/scripts/embed-symbol-table.sh",
 			);
 			name = "Embed the symbol table";
-			outputFileListPaths = (
-			);
 			outputPaths = (
 				"$(DERIVED_FILE_DIR)/SymbolTableData.swift",
 			);
-			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "sh \"$SCRIPT_INPUT_FILE_1\" \"$SCRIPT_INPUT_FILE_0\" \"$SCRIPT_OUTPUT_FILE_0\"\n";
+			shellScript = (
+				"sh \"$SCRIPT_INPUT_FILE_1\" \"$SCRIPT_INPUT_FILE_0\" \"$SCRIPT_OUTPUT_FILE_0\"",
+				"",
+			);
 		};
 /* End PBXShellScriptBuildPhase section */
 
