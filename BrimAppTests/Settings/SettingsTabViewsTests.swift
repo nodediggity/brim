@@ -55,6 +55,14 @@ struct BudgetSettingsViewTests {
         #expect(sut.deniedText.stringValue == "Notifications are turned off for Brim in System Settings → Notifications.")
     }
 
+    @Test("The notifications switch is named by its row's title for VoiceOver") func notificationsSwitchName() {
+        let sut = BudgetSettingsView()
+
+        sut.display(makeSettingsViewModel().budget)
+
+        #expect(accessibilityTitle(of: sut.notificationsSwitch) == "Notify when a session reaches critical or runs out of context")
+    }
+
     @Test("Flipping the notifications switch asks for the change") func notificationsSwitch() {
         let sut = BudgetSettingsView()
         sut.display(makeSettingsViewModel().budget)
@@ -83,6 +91,15 @@ struct SourcesSettingsViewTests {
         #expect(!sut.apply.isEnabled)
         #expect(sut.problem.isHidden)
         #expect(sut.spinner.isHidden)
+    }
+
+    @Test("The log's and the probe's switches are named by their rows' titles for VoiceOver") func switchNames() {
+        let sut = SourcesSettingsView()
+
+        sut.display(makeSettingsViewModel().sources)
+
+        #expect(accessibilityTitle(of: sut.logSwitch) == "Unified log (tier A)")
+        #expect(accessibilityTitle(of: sut.probeSwitch) == "Probe (tier C)")
     }
 
     @Test("Apply is enabled once the draft differs, and asks to apply it") func apply() {
@@ -206,4 +223,10 @@ struct DataSettingsViewTests {
         confirmations.first?.1()
         #expect(deletes == 1)
     }
+}
+
+/// What VoiceOver reads as the control's name: the text of the element that titles it.
+@MainActor
+private func accessibilityTitle(of control: NSControl) -> String? {
+    (control.accessibilityTitleUIElement() as? NSTextField)?.stringValue
 }

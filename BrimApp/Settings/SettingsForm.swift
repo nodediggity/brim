@@ -126,6 +126,8 @@ extension NSStackView {
         text.alignment = .leading
         text.spacing = 2
         text.setContentHuggingPriority(.init(1), for: .horizontal)
+        // VoiceOver names the control by the title, whatever it says when read.
+        control.setAccessibilityTitleUIElement(title)
         let row = NSStackView(views: [text, control])
         row.alignment = .centerY
         row.distribution = .fill
