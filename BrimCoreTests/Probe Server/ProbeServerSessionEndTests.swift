@@ -62,17 +62,46 @@ final class ProbeServerSessionEndTests: XCTestCase {
         XCTAssertEqual(ended.map(\.payload), [.sessionEnded(.init(session: "1-1"))])
     }
 
-    func test_stop_endsNoSessions() async throws {
+    func test_stop_endsTheOpenSessionsOfEveryProbe() async throws {
+        let (sut, path) = try await makeListeningProbeServer(now: Date(timeIntervalSince1970: 1_760_178_100))
+        let first = try connectProbe(to: path)
+        let second = try connectProbe(to: path)
+        try first.send([makeEvent(makeSessionStarted("1-1"))])
+        try second.send([makeEvent(makeSessionStarted("2-1"), origin: laterOrigin)])
+        _ = await collect(2, from: sut.events)
+
+        await sut.stop()
+
+        XCTAssertTrue(first.isClosedByServer())
+        let ended = await collect(2, from: sut.events)
+        XCTAssertEqual(Set(ended), [
+            Event(timestamp: 1_760_178_100_000, source: .probe, origin: Event.Origin(pid: 4242), payload: .sessionEnded(.init(session: "1-1"))),
+            Event(timestamp: 1_760_178_100_000, source: .probe, origin: laterOrigin, payload: .sessionEnded(.init(session: "2-1"))),
+        ])
+    }
+
+    func test_stop_publishesIdleOnceWhateverItsProbesHealth() async throws {
+        let (sut, path) = try await makeListeningProbeServer()
+        let client = try connectProbe(to: path)
+        try client.send([makeEvent(.probeStatus(.init(state: .degraded)))])
+        await assertHealth(sut, .degraded(.probeDegraded(app: nil, detail: nil)))
+
+        await sut.stop()
+
+        let published = await collect(16, from: sut.healthUpdates, timeout: .milliseconds(200))
+        XCTAssertEqual(published.suffix(2), [.degraded(.probeDegraded(app: nil, detail: nil)), .idle])
+    }
+
+    func test_startWhileListening_endsTheOpenSessions() async throws {
         let (sut, path) = try await makeListeningProbeServer()
         let client = try connectProbe(to: path)
         try client.send([makeEvent(makeSessionStarted("1-1"))])
         _ = await collect(1, from: sut.events)
 
-        await sut.stop()
+        await sut.start()
 
-        XCTAssertTrue(client.isClosedByServer())
-        let ended = await collect(1, from: sut.events, timeout: .milliseconds(200))
-        XCTAssertEqual(ended, [])
+        let ended = await collect(1, from: sut.events)
+        XCTAssertEqual(ended.map(\.payload), [.sessionEnded(.init(session: "1-1"))])
     }
 
     // MARK: - Helpers

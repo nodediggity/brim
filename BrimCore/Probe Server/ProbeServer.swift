@@ -201,22 +201,24 @@ public actor ProbeServer: EventSource {
         }
     }
 
-    /// The probe's app is gone, so the sessions it didn't end are ended for it.
     private func disconnect(_ connection: Connection) {
-        connection.source.cancel()
+        end(connection)
         connections.removeAll { $0 === connection }
-        if let origin = connection.origin {
-            let time = now().millisecondsSince1970
-            for session in connection.openSessions {
-                eventContinuation.yield(Event(timestamp: time, source: .probe, origin: origin, payload: .sessionEnded(.init(session: session))))
-            }
-        }
         updateHealth()
     }
 
-    /// Brim is stopping, not the apps, so their sessions aren't ended.
+    /// Nothing will report the sessions it didn't end any more, so they're ended for it.
+    private func end(_ connection: Connection) {
+        connection.source.cancel()
+        guard let origin = connection.origin else { return }
+        let time = now().millisecondsSince1970
+        for session in connection.openSessions {
+            eventContinuation.yield(Event(timestamp: time, source: .probe, origin: origin, payload: .sessionEnded(.init(session: session))))
+        }
+    }
+
     private func close() {
-        connections.forEach { $0.source.cancel() }
+        connections.forEach(end)
         connections = []
         guard let listener else { return }
         listener.cancel()
