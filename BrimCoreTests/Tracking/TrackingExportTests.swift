@@ -162,7 +162,70 @@ final class TrackingExportTests: XCTestCase {
         XCTAssertEqual(summary["exportedAt"] as? String, "2027-01-15T08:00:00Z")
     }
 
+    func test_export_savesThePopoversSessionThroughTheView() async throws {
+        let (sut, store, _) = makeSUT()
+        let started = event(makeSessionStarted("s1"))
+        sut.apply(started)
+        store.stub { $0.retrieval = .success(StoredEvents(events: [started])) }
+        let view = ExportViewSpy()
+        view.destination = try makeTemporaryDirectory().appendingPathComponent("Run")
+
+        await sut.export(view: view, locale: english)
+
+        XCTAssertEqual(view.asked, 1)
+        XCTAssertEqual(view.revealed.map { $0.map(\.lastPathComponent) }, [["Run.ndjson", "Run.summary.json"]])
+    }
+
+    func test_export_whileOneIsInProgressDoesNothing() async throws {
+        let (sut, store, _) = makeSUT()
+        let started = event(makeSessionStarted("s1"))
+        sut.apply(started)
+        sut.openInspector()
+        store.stub { $0.retrieval = .success(StoredEvents(events: [started])) }
+        let (first, second) = (ExportViewSpy(holds: true), ExportViewSpy())
+        let running = Task { await sut.export(view: first, locale: english) }
+        await assertEventually { first.asked == 1 }
+
+        await sut.export(view: second, locale: english)
+        await sut.exportInspected(view: second, locale: english)
+
+        XCTAssertEqual(second.asked, 0)
+        first.release()
+        await running.value
+        await sut.exportInspected(view: second, locale: english)
+        XCTAssertEqual(second.asked, 1)
+    }
+
     // MARK: - Helpers
+
+    private final class ExportViewSpy: ExportView {
+        private(set) var asked = 0
+        private(set) var revealed: [[URL]] = []
+        var destination: URL?
+        private let holds: Bool
+        private var held: CheckedContinuation<Void, Never>?
+
+        init(holds: Bool = false) {
+            self.holds = holds
+        }
+
+        func chooseDestination(_ panel: ExportPanelViewModel) async -> URL? {
+            asked += 1
+            if holds { await withCheckedContinuation { held = $0 } }
+            return destination
+        }
+
+        func release() {
+            held?.resume()
+            held = nil
+        }
+
+        func showFailure(_ alert: ExportAlertViewModel) {}
+
+        func reveal(_ urls: [URL]) {
+            revealed.append(urls)
+        }
+    }
 
     private let nowMs: Double = 1_800_000_000_000
     private let english = Locale(identifier: "en_GB")

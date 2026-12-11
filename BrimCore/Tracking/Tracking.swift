@@ -25,6 +25,7 @@ public final class Tracking {
     private let now: () -> Date
     private let calendar: Calendar
     private let history: any EventArchive
+    private var isExporting = false
     private lazy var exporter = SessionExporter(reader: recorder, writer: AtomicFileWriter())
 
     public init(
@@ -148,10 +149,27 @@ public final class Tracking {
         try await prepareExport(of: inspector.session, locale: locale)
     }
 
+    /// Exports the session Export Session… saves, through `view`. Does nothing while an export is in progress.
+    public func export(view: any ExportView, locale: Locale) async {
+        await runExport(view: view, locale: locale) { try await self.prepareExport(locale: locale) }
+    }
+
+    /// Exports the inspected session, through `view`. Does nothing while an export is in progress.
+    public func exportInspected(view: any ExportView, locale: Locale) async {
+        await runExport(view: view, locale: locale) { try await self.prepareInspectedExport(locale: locale) }
+    }
+
     /// Reads the session again, so what was removed while the panel was open stays out. Returns the files written.
     public func writeExport(_ prepared: PreparedExport, to folder: URL, locale: Locale) async throws -> [URL] {
         guard let session = tracker.aggregator.session(prepared.key) else { throw SessionExportError.nothingStored }
         return try exporter.write(try await export(of: session, locale: locale).export, to: folder)
+    }
+
+    private func runExport(view: any ExportView, locale: Locale, prepare: () async throws -> PreparedExport?) async {
+        guard !isExporting else { return }
+        isExporting = true
+        defer { isExporting = false }
+        await ExportFlow.run(prepare: prepare, write: { try await writeExport($0, to: $1, locale: locale) }, view: view, locale: locale)
     }
 
     /// Checks something is stored before asking where to save.

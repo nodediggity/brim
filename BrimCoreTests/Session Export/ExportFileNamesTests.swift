@@ -26,6 +26,18 @@ final class ExportFileNamesTests: XCTestCase {
         XCTAssertEqual(ExportFileNames.suggestedName(app: "App", title: title), "App - " + String(repeating: "x", count: 114))
     }
 
+    func test_suggestedName_cutsTheNameSoItsSummaryFitsTheBytesOfAFileName() {
+        let name = ExportFileNames.suggestedName(app: "App", title: String(repeating: "🧪", count: 120))
+
+        XCTAssertEqual(name, "App - " + String(repeating: "🧪", count: 59))
+        XCTAssertLessThanOrEqual(ExportFileNames.summaryURL(in: URL(fileURLWithPath: "/tmp/\(name)")).lastPathComponent.utf8.count, 255)
+    }
+
+    func test_suggestedName_replacesALeadingDotSoTheFolderIsntHidden() {
+        XCTAssertEqual(ExportFileNames.suggestedName(app: nil, title: ".hidden"), "-hidden")
+        XCTAssertEqual(ExportFileNames.suggestedName(app: nil, title: " .hidden"), "-hidden")
+    }
+
     func test_suggestedName_trimsSpacesAroundTheCutName() {
         XCTAssertEqual(ExportFileNames.suggestedName(app: " App", title: "Run "), "App - Run")
         XCTAssertEqual(ExportFileNames.suggestedName(app: "App", title: String(repeating: "x", count: 113) + " y"), "App - " + String(repeating: "x", count: 113))

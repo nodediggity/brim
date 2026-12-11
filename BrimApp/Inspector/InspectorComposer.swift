@@ -18,7 +18,7 @@ enum InspectorComposer {
         }
         window.export.onPress = { [weak tracking, weak window] in
             guard let tracking else { return }
-            ExportComposer.export(tracking.prepareInspectedExport, tracking: tracking, dependencies: dependencies, window: window?.window)
+            ExportComposer.export(tracking.exportInspected, dependencies: dependencies, window: window?.window)
         }
         window.refresh = { [weak tracking, weak window] in
             guard let tracking, window?.window?.isVisible == true else { return }
