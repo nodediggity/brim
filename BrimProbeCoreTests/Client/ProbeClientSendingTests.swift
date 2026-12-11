@@ -72,13 +72,4 @@ final class ProbeClientSendingTests: XCTestCase {
         XCTAssertTrue(connection.isClosedByClient())
         XCTAssertFalse(sut.statistics().isConnected)
     }
-
-    // MARK: - Helpers
-
-    private func makeSUT(path: String, capacity: Int = ProbeClient.defaultCapacity, file: StaticString = #filePath, line: UInt = #line) -> ProbeClient {
-        let sut = ProbeClient(path: path, capacity: capacity, backoff: { _ in .milliseconds(10) }, statusReport: { _ in makeEvent(0) })
-        trackForMemoryLeaks(sut, file: file, line: line)
-        addTeardownBlock { [weak sut] in sut?.close() }
-        return sut
-    }
 }

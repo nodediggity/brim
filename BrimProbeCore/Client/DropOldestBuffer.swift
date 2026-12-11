@@ -15,7 +15,6 @@ public struct DropOldestBuffer<Element> {
     }
 
     public var isEmpty: Bool { count == 0 }
-    public var first: Element? { isEmpty ? nil : storage[head] }
 
     public mutating func append(_ element: Element) {
         if count == capacity {

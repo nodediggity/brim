@@ -27,15 +27,6 @@ final class DropOldestBufferTests: XCTestCase {
 
         XCTAssertNil(sut.removeFirst())
         XCTAssertTrue(sut.isEmpty)
-        XCTAssertNil(sut.first)
-    }
-
-    func test_first_isTheOldestWithoutRemovingIt() {
-        var sut = DropOldestBuffer<Int>(capacity: 2)
-        (1...3).forEach { sut.append($0) }
-
-        XCTAssertEqual(sut.first, 2)
-        XCTAssertEqual(sut.count, 2)
     }
 
     func test_acknowledgeDropped_keepsTheDropsMadeSinceTheReport() {

@@ -23,7 +23,6 @@ public enum ProbeGuard {
         if major < minimumMajor {
             return .disable(reason: "iOS \(runtime) has no Foundation Models (needs iOS \(minimumMajor) or later)")
         }
-        // A new major can change what the trampolines and the error hook rely on, so it waits for its own symbols.
         if let newest = tableRuntimes.max(by: RuntimeVersion.precedes), let newestMajor = RuntimeVersion.components(newest).first,
            major > newestMajor, environment[allowUntestedKey] != "1" {
             return .disable(reason: "iOS \(runtime) is newer than the probe's symbol table (newest: \(newest)); set \(allowUntestedKey)=1 to try it")

@@ -62,16 +62,4 @@ final class ProbeClientConnectionStateTests: XCTestCase {
             .connected(dropped: 0),
         ])
     }
-
-    // MARK: - Helpers
-
-    private func makeSUT(
-        path: String, capacity: Int = ProbeClient.defaultCapacity, backoff: @escaping ProbeClient.Backoff = { _ in .milliseconds(10) },
-        stateHandler: @escaping ProbeClient.StateHandler, file: StaticString = #filePath, line: UInt = #line
-    ) -> ProbeClient {
-        let sut = ProbeClient(path: path, capacity: capacity, backoff: backoff, statusReport: { makeReport(dropped: $0) }, stateHandler: stateHandler)
-        trackForMemoryLeaks(sut, file: file, line: line)
-        addTeardownBlock { [weak sut] in sut?.close() }
-        return sut
-    }
 }

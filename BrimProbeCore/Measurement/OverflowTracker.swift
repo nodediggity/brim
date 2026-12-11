@@ -24,15 +24,14 @@ public struct OverflowTracker: Sendable {
         self.maxAge = maxAge
     }
 
-    /// Keeps the newest overflow, as the framework may throw one again. With no request in flight it can't have ended one.
+    /// Keeps the newest overflow; one with no request in flight is ignored.
     public mutating func record(_ overflow: Overflow, requestsInFlight: Int) {
         guard requestsInFlight > 0 else { return }
         pending = overflow
     }
 
-    /// The overflow that ended this request, if any, given once. The error is thrown before the request ends and leaves
-    /// usage unchanged, so a request with usage succeeded and leaves it for another; one from before the request started
-    /// belongs to another and is dropped, as is one older than `maxAge`, and one thrown after it ended is kept for a later one.
+    /// The overflow that ended this request, if any, given once to a request without usage. One from before the request
+    /// started, or older than `maxAge`, is dropped; one thrown after it ended is kept for a later one.
     public mutating func take(requestStartedAt start: Date?, endedAt end: Date, hadUsage: Bool) -> Overflow? {
         guard let overflow = pending, overflow.at <= end else { return nil }
         if end.timeIntervalSince(overflow.at) > maxAge || start.map({ overflow.at < $0 }) == true {

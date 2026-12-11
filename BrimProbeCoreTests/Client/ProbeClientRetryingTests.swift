@@ -115,16 +115,4 @@ final class ProbeClientRetryingTests: XCTestCase {
         XCTAssertEqual(Array(lines.dropLast()), events.map(line(of:)).filter(lines.contains), "Expected the events before the report, in order")
         XCTAssertEqual(sut.statistics().droppedSinceReport, 0)
     }
-
-    // MARK: - Helpers
-
-    private func makeSUT(
-        path: String, capacity: Int = ProbeClient.defaultCapacity, backoff: @escaping ProbeClient.Backoff = { _ in .milliseconds(10) },
-        statusReport: @escaping ProbeClient.StatusReport = { makeReport(dropped: $0) }, file: StaticString = #filePath, line: UInt = #line
-    ) -> ProbeClient {
-        let sut = ProbeClient(path: path, capacity: capacity, backoff: backoff, statusReport: statusReport)
-        trackForMemoryLeaks(sut, file: file, line: line)
-        addTeardownBlock { [weak sut] in sut?.close() }
-        return sut
-    }
 }

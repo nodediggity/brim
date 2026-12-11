@@ -1,6 +1,7 @@
 extension ProbeEvent {
     /// The probe's state in its process.
     public struct Status: Sendable, Equatable {
+        /// How far the probe got in hooking its process.
         public enum State: String, Sendable {
             case loaded, hooked, degraded, disabled
         }
@@ -39,6 +40,7 @@ extension ProbeEvent {
 
     /// A request's tokens.
     public struct Usage: Sendable, Equatable {
+        /// Whether the tokens are the request's own, or shared with requests before it.
         public enum Exactness: String, Sendable {
             case exact, estimated
         }

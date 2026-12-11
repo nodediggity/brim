@@ -4,16 +4,18 @@ import Foundation
 ///
 /// All its state is on its own serial queue: `send` only hands the event over and returns.
 public final class ProbeClient: @unchecked Sendable {
+    /// The wait before an attempt to connect, counted from 1.
     public typealias Backoff = @Sendable (_ attempt: Int) -> Duration
-    /// The status report sent first on a reconnection or after drops, given the drops it reports.
+    /// The status report of the drops given. Called on the client's queue, so it must not call back into the client.
     public typealias StatusReport = @Sendable (_ dropped: Int) -> ProbeEvent
-    /// Told on the client's queue when the connection comes up or goes down, not of every failed retry.
+    /// Told when the connection comes up or goes down, not of every failed retry. Called on the client's queue, so it must
+    /// not call back into the client.
     public typealias StateHandler = @Sendable (ConnectionChange) -> Void
 
     public static let defaultCapacity = 1_024
     /// The longest line Brim takes, without its newline; Brim closes the connection on a longer one.
     public static let maxLineLength = 1 << 20
-    /// 0.25, 0.5, 1, 2, 4, then 5 s: a failed connect costs microseconds, and Brim started after the app should hear from it within seconds.
+    /// 0.25, 0.5, 1, 2, 4, then 5 s.
     public static let defaultBackoff: Backoff = { attempt in
         .milliseconds(min(5_000, 250 << min(max(attempt - 1, 0), 5)))
     }
