@@ -4,7 +4,7 @@ import XCTest
 @MainActor
 final class ProbeServerReadingTests: XCTestCase {
     func test_eventsSent_arriveInOrder() async throws {
-        let (sut, path) = try await makeListeningServer()
+        let (sut, path) = try await makeListeningProbeServer()
         let client = try connectProbe(to: path)
         let sent = [makeEvent(makeSessionStarted("1-1")), makeEvent(makeRequestStarted("1-1", "1-1-1"))]
 
@@ -15,7 +15,7 @@ final class ProbeServerReadingTests: XCTestCase {
     }
 
     func test_eventsFromTwoProbes_allArrive() async throws {
-        let (sut, path) = try await makeListeningServer()
+        let (sut, path) = try await makeListeningProbeServer()
         let first = try connectProbe(to: path)
         let second = try connectProbe(to: path)
 
@@ -27,7 +27,7 @@ final class ProbeServerReadingTests: XCTestCase {
     }
 
     func test_aLineSentInParts_arrivesOnceWhole() async throws {
-        let (sut, path) = try await makeListeningServer()
+        let (sut, path) = try await makeListeningProbeServer()
         let client = try connectProbe(to: path)
         let sent = [makeEvent(makeSessionStarted("1-1")), makeEvent(makeRequestStarted("1-1", "1-1-1"))]
         let lines = try EventEncoder.encode(sent)
@@ -43,7 +43,7 @@ final class ProbeServerReadingTests: XCTestCase {
     }
 
     func test_emptyLines_areSkipped() async throws {
-        let (sut, path) = try await makeListeningServer()
+        let (sut, path) = try await makeListeningProbeServer()
         let client = try connectProbe(to: path)
 
         client.send("\n\n")
@@ -55,20 +55,20 @@ final class ProbeServerReadingTests: XCTestCase {
     }
 
     func test_anUnfinishedLine_isDroppedWhenTheProbeCloses() async throws {
-        let (sut, path) = try await makeListeningServer()
+        let (sut, path) = try await makeListeningProbeServer()
         let client = try connectProbe(to: path)
 
-        try client.send([makeEvent(makeSessionStarted("1-1"))])
+        try client.send([makeEvent(makeRequestStarted("1-1", "1-1-1"))])
         client.send(#"{"v":1,"ts":"#)
         client.close()
 
         let received = await collect(2, from: sut.events, timeout: .milliseconds(300))
-        XCTAssertEqual(received, [makeEvent(makeSessionStarted("1-1"))])
+        XCTAssertEqual(received, [makeEvent(makeRequestStarted("1-1", "1-1-1"))])
         await assertHealth(sut, .running)
     }
 
     func test_unreadableLines_areSkippedAndDegradeTheSourceWhileTheirProbeIsConnected() async throws {
-        let (sut, path) = try await makeListeningServer()
+        let (sut, path) = try await makeListeningProbeServer()
         let client = try connectProbe(to: path)
 
         client.send("not json\n")
@@ -87,7 +87,7 @@ final class ProbeServerReadingTests: XCTestCase {
     }
 
     func test_unreadableLines_areCountedAcrossConnectedProbes() async throws {
-        let (sut, path) = try await makeListeningServer()
+        let (sut, path) = try await makeListeningProbeServer()
         let first = try connectProbe(to: path)
         let second = try connectProbe(to: path)
 
@@ -100,7 +100,7 @@ final class ProbeServerReadingTests: XCTestCase {
     }
 
     func test_aLineLongerThanAMebibyte_closesTheConnection() async throws {
-        let (sut, path) = try await makeListeningServer()
+        let (sut, path) = try await makeListeningProbeServer()
         let client = try connectProbe(to: path)
         let other = try connectProbe(to: path)
 
@@ -114,7 +114,7 @@ final class ProbeServerReadingTests: XCTestCase {
     }
 
     func test_aLineOfAMebibyte_staysOpen() async throws {
-        let (sut, path) = try await makeListeningServer()
+        let (sut, path) = try await makeListeningProbeServer()
         let client = try connectProbe(to: path)
 
         client.send(Data(repeating: UInt8(ascii: "a"), count: 1_048_576))
@@ -124,7 +124,7 @@ final class ProbeServerReadingTests: XCTestCase {
     }
 
     func test_stop_closesTheConnections() async throws {
-        let (sut, path) = try await makeListeningServer()
+        let (sut, path) = try await makeListeningProbeServer()
         let client = try connectProbe(to: path)
         client.send("not json\n")
         await assertHealth(sut, .degraded(.unreadableProbeLines(count: 1)))
@@ -134,13 +134,5 @@ final class ProbeServerReadingTests: XCTestCase {
         XCTAssertTrue(client.isClosedByServer())
         await sut.start()
         await assertHealth(sut, .running)
-    }
-
-    // MARK: - Helpers
-
-    private func makeListeningServer(file: StaticString = #filePath, line: UInt = #line) async throws -> (sut: ProbeServer, path: String) {
-        let (sut, path) = try makeProbeServer(file: file, line: line)
-        await sut.start()
-        return (sut, path)
     }
 }

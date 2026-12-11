@@ -1,0 +1,81 @@
+import BrimCore
+import XCTest
+
+@MainActor
+final class ProbeServerSessionEndTests: XCTestCase {
+    func test_aProbeClosing_endsItsOpenSessionsInStartOrderFromItsLastOrigin() async throws {
+        let (sut, path) = try await makeListeningProbeServer(now: Date(timeIntervalSince1970: 1_760_178_100))
+        let client = try connectProbe(to: path)
+        let sent = [
+            makeEvent(makeSessionStarted("1-1")), makeEvent(makeSessionStarted("1-2")), makeEvent(makeSessionStarted("1-3")),
+            makeEvent(.sessionEnded(.init(session: "1-2"))), makeEvent(makeSessionStarted("1-1")),
+            makeEvent(makeRequestStarted("1-3", "1-3-1"), origin: laterOrigin),
+        ]
+        try client.send(sent)
+        _ = await collect(sent.count, from: sut.events)
+
+        client.close()
+
+        let ended = await collect(3, from: sut.events, timeout: .milliseconds(300))
+        XCTAssertEqual(ended, [
+            Event(timestamp: 1_760_178_100_000, source: .probe, origin: laterOrigin, payload: .sessionEnded(.init(session: "1-1"))),
+            Event(timestamp: 1_760_178_100_000, source: .probe, origin: laterOrigin, payload: .sessionEnded(.init(session: "1-3"))),
+        ])
+    }
+
+    func test_aProbeClosing_endsOnlyItsOwnSessions() async throws {
+        let (sut, path) = try await makeListeningProbeServer()
+        let first = try connectProbe(to: path)
+        let second = try connectProbe(to: path)
+        try first.send([makeEvent(makeSessionStarted("1-1"))])
+        try second.send([makeEvent(makeSessionStarted("2-1"), origin: laterOrigin)])
+        _ = await collect(2, from: sut.events)
+
+        second.close()
+
+        let ended = await collect(2, from: sut.events, timeout: .milliseconds(300))
+        XCTAssertEqual(ended.map(\.payload), [.sessionEnded(.init(session: "2-1"))])
+    }
+
+    func test_aProbeThatSentNoEvent_endsNothingWhenItCloses() async throws {
+        let (sut, path) = try await makeListeningProbeServer()
+        let client = try connectProbe(to: path)
+        client.send("not json\n")
+        await assertHealth(sut, .degraded(.unreadableProbeLines(count: 1)))
+
+        client.close()
+
+        await assertHealth(sut, .running)
+        let ended = await collect(1, from: sut.events, timeout: .milliseconds(200))
+        XCTAssertEqual(ended, [])
+    }
+
+    func test_aLineTooLong_endsTheProbesOpenSessions() async throws {
+        let (sut, path) = try await makeListeningProbeServer()
+        let client = try connectProbe(to: path)
+        try client.send([makeEvent(makeSessionStarted("1-1"))])
+        _ = await collect(1, from: sut.events)
+
+        client.send(Data(repeating: UInt8(ascii: "a"), count: 1_048_577))
+
+        let ended = await collect(1, from: sut.events)
+        XCTAssertEqual(ended.map(\.payload), [.sessionEnded(.init(session: "1-1"))])
+    }
+
+    func test_stop_endsNoSessions() async throws {
+        let (sut, path) = try await makeListeningProbeServer()
+        let client = try connectProbe(to: path)
+        try client.send([makeEvent(makeSessionStarted("1-1"))])
+        _ = await collect(1, from: sut.events)
+
+        await sut.stop()
+
+        XCTAssertTrue(client.isClosedByServer())
+        let ended = await collect(1, from: sut.events, timeout: .milliseconds(200))
+        XCTAssertEqual(ended, [])
+    }
+
+    // MARK: - Helpers
+
+    private let laterOrigin = Event.Origin(udid: "SIM-1", pid: 4242, bundleID: "com.example.app", process: "App")
+}

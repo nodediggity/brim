@@ -12,6 +12,7 @@ public actor ProbeServer: EventSource {
     public private(set) var health = SourceHealth.idle
 
     private let path: String
+    private let now: @Sendable () -> Date
     /// The actor runs on it, so the sockets' handlers, which run there too, can assume its isolation.
     private let queue = DispatchSerialQueue(label: "sh.brim.probe-server", qos: .userInitiated)
     private let eventContinuation: AsyncStream<Event>.Continuation
@@ -26,6 +27,9 @@ public actor ProbeServer: EventSource {
         let source: any DispatchSourceRead
         var pending = Data()
         var unreadableLines = 0
+        var origin: Event.Origin?
+        /// Started and not yet ended, in start order.
+        var openSessions: [SessionID] = []
 
         init(fd: Int32, source: any DispatchSourceRead) {
             self.fd = fd
@@ -35,8 +39,9 @@ public actor ProbeServer: EventSource {
 
     public nonisolated var unownedExecutor: UnownedSerialExecutor { queue.asUnownedSerialExecutor() }
 
-    public init(path: String) {
+    public init(path: String, now: @escaping @Sendable () -> Date = Date.init) {
         self.path = path
+        self.now = now
         (events, eventContinuation) = AsyncStream.makeStream(bufferingPolicy: .unbounded)
         (healthUpdates, healthContinuation) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(16))
     }
@@ -151,7 +156,9 @@ public actor ProbeServer: EventSource {
         let unreadable = connection.unreadableLines
         for line in complete.split(separator: UInt8(ascii: "\n")) {
             do {
-                eventContinuation.yield(try EventMapper.map(Data(line)))
+                let event = try EventMapper.map(Data(line))
+                track(event, on: connection)
+                eventContinuation.yield(event)
             } catch {
                 connection.unreadableLines += 1
             }
@@ -159,9 +166,28 @@ public actor ProbeServer: EventSource {
         if connection.unreadableLines != unreadable { updateHealth() }
     }
 
+    private func track(_ event: Event, on connection: Connection) {
+        connection.origin = event.origin
+        switch event.payload {
+        case let .sessionStarted(started) where !connection.openSessions.contains(started.session):
+            connection.openSessions.append(started.session)
+        case let .sessionEnded(ended):
+            connection.openSessions.removeAll { $0 == ended.session }
+        default:
+            break
+        }
+    }
+
+    /// The probe's app is gone, so the sessions it didn't end are ended for it.
     private func disconnect(_ connection: Connection) {
         connection.source.cancel()
         connections[connection.fd] = nil
+        if let origin = connection.origin {
+            let time = now().millisecondsSince1970
+            for session in connection.openSessions {
+                eventContinuation.yield(Event(timestamp: time, source: .probe, origin: origin, payload: .sessionEnded(.init(session: session))))
+            }
+        }
         updateHealth()
     }
 

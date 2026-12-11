@@ -13,10 +13,18 @@ extension XCTestCase {
 
     /// A server for `<a socket directory>/Brim/probe.sock`, not yet started.
     @MainActor
-    func makeProbeServer(file: StaticString = #filePath, line: UInt = #line) throws -> (sut: ProbeServer, path: String) {
+    func makeProbeServer(now: Date = Date(), file: StaticString = #filePath, line: UInt = #line) throws -> (sut: ProbeServer, path: String) {
         let path = try makeSocketDirectory().appending(path: "Brim/probe.sock").path
-        let sut = ProbeServer(path: path)
+        let sut = ProbeServer(path: path, now: { now })
         trackServerForMemoryLeaks(sut, file: file, line: line)
+        return (sut, path)
+    }
+
+    /// A server already listening, for `<a socket directory>/Brim/probe.sock`.
+    @MainActor
+    func makeListeningProbeServer(now: Date = Date(), file: StaticString = #filePath, line: UInt = #line) async throws -> (sut: ProbeServer, path: String) {
+        let (sut, path) = try makeProbeServer(now: now, file: file, line: line)
+        await sut.start()
         return (sut, path)
     }
 
