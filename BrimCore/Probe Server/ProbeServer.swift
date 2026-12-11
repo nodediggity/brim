@@ -21,6 +21,8 @@ public actor ProbeServer: EventSource {
     private let eventContinuation: AsyncStream<Event>.Continuation
     private let healthContinuation: AsyncStream<SourceHealth>.Continuation
     private var listener: (any DispatchSourceRead)?
+    private var acceptingPaused = false
+    private var buffer = [UInt8](repeating: 0, count: 64 * 1024)
     /// In the order they connected.
     private var connections: [Connection] = []
     private var failure: SourceHealth.Problem?
@@ -59,6 +61,7 @@ public actor ProbeServer: EventSource {
     deinit {
         if let listener {
             listener.cancel()
+            if acceptingPaused { listener.resume() }
             unlink(path)
         }
         connections.forEach { $0.source.cancel() }
@@ -128,50 +131,71 @@ public actor ProbeServer: EventSource {
     }
 
     private func acceptPending(on listener: Int32) {
-        while let fd = UnixSocket.accept(on: listener) {
-            // The directory is private already; this is the second check.
-            guard UnixSocket.peerUser(of: fd) == user, fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK) == 0 else {
-                Foundation.close(fd)
-                continue
-            }
-            let source = DispatchSource.makeReadSource(fileDescriptor: fd, queue: queue)
-            let connection = Connection(fd: fd, source: source)
-            source.setEventHandler { [weak self] in self?.assumeIsolated { $0.receive(on: connection) } }
-            source.setCancelHandler { Foundation.close(fd) }
-            connections.append(connection)
-            source.resume()
+        do {
+            while let fd = try UnixSocket.accept(on: listener) { admit(fd) }
+        } catch {
+            if error.code == EMFILE || error.code == ENFILE { pauseAccepting() }
         }
+    }
+
+    private func admit(_ fd: Int32) {
+        // The directory is private already; this is the second check.
+        guard UnixSocket.peerUser(of: fd) == user, fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK) == 0 else {
+            Foundation.close(fd)
+            return
+        }
+        let source = DispatchSource.makeReadSource(fileDescriptor: fd, queue: queue)
+        let connection = Connection(fd: fd, source: source)
+        source.setEventHandler { [weak self] in self?.assumeIsolated { $0.receive(on: connection) } }
+        source.setCancelHandler { Foundation.close(fd) }
+        connections.append(connection)
+        source.resume()
+    }
+
+    /// Out of descriptors, the connection stays waiting and the listener would fire again at once, so it rests a second.
+    private func pauseAccepting() {
+        guard let listener, !acceptingPaused else { return }
+        listener.suspend()
+        acceptingPaused = true
+        queue.asyncAfter(deadline: .now() + 1) { [weak self] in self?.assumeIsolated { $0.resumeAccepting() } }
+    }
+
+    private func resumeAccepting() {
+        guard let listener, acceptingPaused else { return }
+        acceptingPaused = false
+        listener.resume()
     }
 
     private func receive(on connection: Connection) {
-        var chunk = [UInt8](repeating: 0, count: 64 * 1024)
-        var endsALine = false
+        defer { updateHealth() }
         while true {
-            let count = read(connection.fd, &chunk, chunk.count)
+            let count = read(connection.fd, &buffer, buffer.count)
             if count > 0 {
-                connection.pending.append(contentsOf: chunk[0..<count])
-                endsALine = endsALine || chunk[0..<count].contains(UInt8(ascii: "\n"))
+                let chunk = buffer[0..<count]
+                connection.pending.append(contentsOf: chunk)
+                let linesFit = !chunk.contains(UInt8(ascii: "\n")) || decodeLines(on: connection)
+                // A probe never sends a line this long, so it's cut off before reading on.
+                guard linesFit, connection.pending.count <= Self.maxLineLength else { return disconnect(connection) }
             } else if count < 0, errno == EINTR {
                 continue
             } else if count < 0, errno == EAGAIN {
-                break
-            } else {
-                // The probe's app is gone; a line it didn't finish is dropped.
-                decodeLines(on: connection)
-                disconnect(connection)
                 return
+            } else {
+                // A line the probe didn't finish is dropped.
+                decodeLines(on: connection)
+                return disconnect(connection)
             }
         }
-        if endsALine { decodeLines(on: connection) }
-        if connection.pending.count > Self.maxLineLength { disconnect(connection) }
     }
 
-    /// Decodes every complete line; an unfinished one waits for the rest.
-    private func decodeLines(on connection: Connection) {
-        guard let last = connection.pending.lastIndex(of: UInt8(ascii: "\n")) else { return }
+    /// Decodes every complete line, an unfinished one waiting for the rest; `false` at a line too long, leaving those after it.
+    @discardableResult
+    private func decodeLines(on connection: Connection) -> Bool {
+        guard let last = connection.pending.lastIndex(of: UInt8(ascii: "\n")) else { return true }
         let complete = connection.pending[..<last]
         connection.pending = Data(connection.pending[(last + 1)...])
         for line in complete.split(separator: UInt8(ascii: "\n")) {
+            guard line.count <= Self.maxLineLength else { return false }
             do {
                 let event = withHostContextSize(try EventMapper.map(Data(line)))
                 track(event, on: connection)
@@ -180,7 +204,7 @@ public actor ProbeServer: EventSource {
                 connection.unreadableLines += 1
             }
         }
-        updateHealth()
+        return true
     }
 
     /// The probe's own lookup in the app can keep coming up empty, and simulator sessions run on the host's model.
@@ -228,6 +252,8 @@ public actor ProbeServer: EventSource {
         connections = []
         guard let listener else { return }
         listener.cancel()
+        // A suspended source runs its cancel handler, which closes the socket, only once resumed.
+        resumeAccepting()
         self.listener = nil
         unlink(path)
     }

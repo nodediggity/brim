@@ -113,6 +113,20 @@ final class ProbeServerReadingTests: XCTestCase {
         await assertHealth(sut, .running)
     }
 
+    func test_aLineLongerThanAMebibyte_closesTheConnectionBeforeReadingOn() async throws {
+        let (sut, path) = try await makeListeningProbeServer()
+        let client = try connectProbe(to: path)
+        var data = Data(repeating: UInt8(ascii: "a"), count: 1_048_577)
+        data.append(UInt8(ascii: "\n"))
+        data.append(try EventEncoder.encode([makeEvent(makeSessionStarted("1-1"))]))
+
+        client.send(data)
+
+        XCTAssertTrue(client.isClosedByServer())
+        let received = await collect(1, from: sut.events, timeout: .milliseconds(200))
+        XCTAssertEqual(received, [])
+    }
+
     func test_aLineOfAMebibyte_staysOpen() async throws {
         let (sut, path) = try await makeListeningProbeServer()
         let client = try connectProbe(to: path)

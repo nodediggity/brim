@@ -49,9 +49,11 @@ enum UnixSocket {
     }
 
     /// The next connection waiting, or `nil` when there's none.
-    static func accept(on listener: Int32) -> Int32? {
+    static func accept(on listener: Int32) throws(Failure) -> Int32? {
         let fd = Foundation.accept(listener, nil, nil)
-        return fd >= 0 ? fd : nil
+        guard fd < 0 else { return fd }
+        guard errno == EAGAIN else { throw Failure("accept") }
+        return nil
     }
 
     /// `nil` when the system can't tell.
