@@ -80,6 +80,7 @@ enum AppComposer {
         let withLog = environment["BRIM_LOG_SOURCE"] != "0"
         let socketPath = environment["BRIM_PROBE_SERVER"] == "0" ? nil : probeSocketPath(environment: environment)
         return {
+            guard withLog || socketPath != nil else { return [] }
             let size = Task { await readHostContextSize() }
             let read: @Sendable () async -> Int? = { await size.value }
             var sources: [any EventSource] = []

@@ -29,10 +29,9 @@ enum UnixSocket {
         return address
     }
 
-    /// Binds a socket only its owner may use, and listens on it.
-    static func listen(at path: String) -> Result<Int32, Failure> {
-        guard let address = address(path) else { return .failure(Failure("bind", code: ENAMETOOLONG)) }
-        return makeSocket().flatMap { fd in
+    /// Binds a socket at `address`, which is `path`'s, that only its owner may use, and listens on it.
+    static func listen(at address: sockaddr_un, path: String) -> Result<Int32, Failure> {
+        makeSocket().flatMap { fd in
             guard call(fd, address, Foundation.bind) == 0 else { return closing(fd, Failure("bind")) }
             guard chmod(path, 0o600) == 0 else { return closing(fd, Failure("chmod"), unlinking: path) }
             guard Foundation.listen(fd, 16) == 0 else { return closing(fd, Failure("listen"), unlinking: path) }
@@ -41,9 +40,8 @@ enum UnixSocket {
     }
 
     /// Never waits: a listener that can't accept at once counts as a failure.
-    static func connect(to path: String) -> Result<Int32, Failure> {
-        guard let address = address(path) else { return .failure(Failure("connect", code: ENAMETOOLONG)) }
-        return makeSocket().flatMap { fd in
+    static func connect(to address: sockaddr_un) -> Result<Int32, Failure> {
+        makeSocket().flatMap { fd in
             call(fd, address, Foundation.connect) == 0 ? .success(fd) : closing(fd, Failure("connect"))
         }
     }
@@ -51,9 +49,27 @@ enum UnixSocket {
     /// The next connection waiting, or `nil` when there's none.
     static func accept(on listener: Int32) throws(Failure) -> Int32? {
         let fd = Foundation.accept(listener, nil, nil)
-        guard fd < 0 else { return fd }
-        guard errno == EAGAIN else { throw Failure("accept") }
-        return nil
+        guard fd >= 0 else {
+            guard errno == EAGAIN else { throw Failure("accept") }
+            return nil
+        }
+        return try configure(fd).get()
+    }
+
+    /// Whether what's at `path` is a socket, or `nil` when there's nothing.
+    static func isSocket(at path: String) -> Bool? {
+        var info = stat()
+        guard lstat(path, &info) == 0 else { return nil }
+        return info.st_mode & S_IFMT == S_IFSOCK
+    }
+
+    static func remove(at path: String) throws(Failure) {
+        guard unlink(path) == 0 else { throw Failure("unlink") }
+    }
+
+    /// Makes `directory` usable by its owner alone.
+    static func makePrivate(_ directory: String) throws(Failure) {
+        guard chmod(directory, 0o700) == 0 else { throw Failure("chmod") }
     }
 
     /// `nil` when the system can't tell.
@@ -66,6 +82,10 @@ enum UnixSocket {
     private static func makeSocket() -> Result<Int32, Failure> {
         let fd = socket(AF_UNIX, SOCK_STREAM, 0)
         guard fd >= 0 else { return .failure(Failure("socket")) }
+        return configure(fd)
+    }
+
+    private static func configure(_ fd: Int32) -> Result<Int32, Failure> {
         var on: Int32 = 1
         setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &on, socklen_t(MemoryLayout<Int32>.size))
         guard fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK) == 0 else { return closing(fd, Failure("fcntl")) }

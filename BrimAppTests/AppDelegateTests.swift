@@ -338,6 +338,19 @@ struct AppDelegateTests {
         await probe.stop()
     }
 
+    @Test("With both sources left out, the host's context size isn't read")
+    func hostContextSizeNotReadWithoutSources() async {
+        let recorder = Recorder()
+        let makeSources = AppComposer.sourcesFactory(
+            environment: ["BRIM_LOG_SOURCE": "0", "BRIM_PROBE_SERVER": "0"], runner: ProcessRunner(), monitor: SimulatorMonitor(list: { [] }),
+            readHostContextSize: { recorder.record("read host context size"); return 4096 })
+
+        let sources = makeSources()
+
+        #expect(sources.isEmpty)
+        #expect(await !eventually { !recorder.calls.isEmpty })
+    }
+
     @Test("The probe server listens at the socket path")
     func probeServerAtTheSocketPath() async throws {
         let relative = "brim-\(UUID().uuidString.prefix(8))/probe.sock"

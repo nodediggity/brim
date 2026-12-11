@@ -89,7 +89,7 @@ func assertHealth(_ sut: ProbeServer, _ expected: SourceHealth, file: StaticStri
 }
 
 /// A probe's end of a connection, which never raises `SIGPIPE`.
-final class ProbeClientStub {
+final class ProbeClient {
     private(set) var fd: Int32?
 
     init?(path: String) {
@@ -151,6 +151,6 @@ func assertNothingMoreYielded(by sut: ProbeServer, at path: String, file: Static
 
 /// A client connected to the server at `path`.
 @MainActor
-func connectProbe(to path: String, file: StaticString = #filePath, line: UInt = #line) throws -> ProbeClientStub {
-    try XCTUnwrap(ProbeClientStub(path: path), "Expected the server to accept", file: file, line: line)
+func connectProbe(to path: String, file: StaticString = #filePath, line: UInt = #line) throws -> ProbeClient {
+    try XCTUnwrap(ProbeClient(path: path), "Expected the server to accept", file: file, line: line)
 }

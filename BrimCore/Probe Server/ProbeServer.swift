@@ -3,7 +3,7 @@ import Foundation
 /// Receives probes' events over a Unix socket that only the user's own processes can use.
 public actor ProbeServer: EventSource {
     /// A probe never sends a line this long; a connection that does is closed.
-    static let maxLineLength = 1 << 20
+    private static let maxLineLength = 1 << 20
 
     public nonisolated let kind = Event.SourceKind.probe
     public nonisolated let events: AsyncStream<Event>
@@ -28,7 +28,7 @@ public actor ProbeServer: EventSource {
     private var failure: SourceHealth.Problem?
     private var hostContextSize: Int?
 
-    /// Only touched on the server's queue: by the actor, its sockets' handlers and its deinit.
+    /// Touched only on the server's queue, by the actor and its sockets' handlers; the deinit, which runs once nothing else can, only cancels its source.
     private final class Connection: @unchecked Sendable {
         let fd: Int32
         let source: any DispatchSourceRead
@@ -92,11 +92,11 @@ public actor ProbeServer: EventSource {
     }
 
     private func listen() throws(SetupFailure) -> any DispatchSourceRead {
-        guard UnixSocket.address(path) != nil else { throw SetupFailure(.socketPathTooLong(path: path, limit: UnixSocket.maxPathLength)) }
+        guard let address = UnixSocket.address(path) else { throw SetupFailure(.socketPathTooLong(path: path, limit: UnixSocket.maxPathLength)) }
         try prepareDirectory()
-        try removeLeftoverSocket()
+        try removeLeftoverSocket(at: address)
         let fd: Int32
-        switch UnixSocket.listen(at: path) {
+        switch UnixSocket.listen(at: address, path: path) {
         case let .success(listening): fd = listening
         case let .failure(failure): throw SetupFailure(.socketNotSetUp(reason: failure.description))
         }
@@ -115,19 +115,26 @@ public actor ProbeServer: EventSource {
             throw SetupFailure(.socketDirectoryNotCreated(directory: directory, reason: error.localizedDescription))
         }
         guard ownsDirectory else { return }
-        guard chmod(directory, 0o700) == 0 else { throw SetupFailure(.socketNotSetUp(reason: "\(UnixSocket.Failure("chmod")) on \(directory)")) }
+        do {
+            try UnixSocket.makePrivate(directory)
+        } catch {
+            throw SetupFailure(.socketNotSetUp(reason: "\(error) on \(directory)"))
+        }
     }
 
     /// One left by a Brim that crashed is removed; a live one belongs to another Brim, which taking it would cut off.
-    private func removeLeftoverSocket() throws(SetupFailure) {
-        var info = stat()
-        guard lstat(path, &info) == 0 else { return }
-        guard info.st_mode & S_IFMT == S_IFSOCK else { throw SetupFailure(.socketPathTaken(path: path)) }
-        if case let .success(fd) = UnixSocket.connect(to: path) {
+    private func removeLeftoverSocket(at address: sockaddr_un) throws(SetupFailure) {
+        guard let isSocket = UnixSocket.isSocket(at: path) else { return }
+        guard isSocket else { throw SetupFailure(.socketPathTaken(path: path)) }
+        if case let .success(fd) = UnixSocket.connect(to: address) {
             Foundation.close(fd)
             throw SetupFailure(.anotherBrimListening(path: path))
         }
-        guard unlink(path) == 0 else { throw SetupFailure(.socketNotSetUp(reason: UnixSocket.Failure("unlink").description)) }
+        do {
+            try UnixSocket.remove(at: path)
+        } catch {
+            throw SetupFailure(.socketNotSetUp(reason: error.description))
+        }
     }
 
     private func acceptPending(on listener: Int32) {
@@ -140,7 +147,7 @@ public actor ProbeServer: EventSource {
 
     private func admit(_ fd: Int32) {
         // The directory is private already; this is the second check.
-        guard UnixSocket.peerUser(of: fd) == user, fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK) == 0 else {
+        guard UnixSocket.peerUser(of: fd) == user else {
             Foundation.close(fd)
             return
         }
