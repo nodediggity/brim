@@ -28,6 +28,7 @@ public final class UserDefaultsSettingsStore: SettingsStore {
         var criticalPercent: Int?
         var notificationsEnabled: Bool?
         var logSourceEnabled: Bool?
+        var probeSourceEnabled: Bool?
         var logPredicateOverride: String?
         var retentionDays: Int?
 
@@ -36,6 +37,7 @@ public final class UserDefaultsSettingsStore: SettingsStore {
             criticalPercent = settings.criticalPercent
             notificationsEnabled = settings.notificationsEnabled
             logSourceEnabled = settings.logSourceEnabled
+            probeSourceEnabled = settings.probeSourceEnabled
             logPredicateOverride = settings.predicateOverride
             retentionDays = settings.retentionDays
         }
@@ -47,6 +49,7 @@ public final class UserDefaultsSettingsStore: SettingsStore {
                 criticalPercent: criticalPercent ?? defaults.criticalPercent,
                 notificationsEnabled: notificationsEnabled ?? defaults.notificationsEnabled,
                 logSourceEnabled: logSourceEnabled ?? defaults.logSourceEnabled,
+                probeSourceEnabled: probeSourceEnabled ?? defaults.probeSourceEnabled,
                 predicateOverride: logPredicateOverride,
                 retentionDays: retentionDays ?? defaults.retentionDays
             )

@@ -5,6 +5,7 @@ public struct Settings: Sendable, Equatable {
     public private(set) var criticalPercent: Int
     public private(set) var notificationsEnabled: Bool
     public private(set) var logSourceEnabled: Bool
+    public private(set) var probeSourceEnabled: Bool
     public private(set) var predicateOverride: String?
     public private(set) var retentionDays: Int
 
@@ -17,7 +18,7 @@ public struct Settings: Sendable, Equatable {
     /// Thresholds out of their ranges, or that don't make a budget, both go back to the defaults.
     public init(
         warningPercent: Int = defaultWarningPercent, criticalPercent: Int = defaultCriticalPercent, notificationsEnabled: Bool = true,
-        logSourceEnabled: Bool = true, predicateOverride: String? = nil, retentionDays: Int = 7
+        logSourceEnabled: Bool = true, probeSourceEnabled: Bool = true, predicateOverride: String? = nil, retentionDays: Int = 7
     ) {
         let valid = Self.warningRange.contains(warningPercent) && Self.criticalRange.contains(criticalPercent)
             && Self.budget(warningPercent, criticalPercent) != nil
@@ -25,6 +26,7 @@ public struct Settings: Sendable, Equatable {
         self.criticalPercent = valid ? criticalPercent : Self.defaultCriticalPercent
         self.notificationsEnabled = notificationsEnabled
         self.logSourceEnabled = logSourceEnabled
+        self.probeSourceEnabled = probeSourceEnabled
         self.predicateOverride = predicateOverride.flatMap(LogStreamCommand.override(for:))
         self.retentionDays = retentionDays.clamped(to: Self.retentionRange)
     }
@@ -52,6 +54,10 @@ public struct Settings: Sendable, Equatable {
 
     public mutating func setLogSourceEnabled(_ enabled: Bool) {
         logSourceEnabled = enabled
+    }
+
+    public mutating func setProbeSourceEnabled(_ enabled: Bool) {
+        probeSourceEnabled = enabled
     }
 
     /// Kept trimmed, and as none when blank or the built-in one.

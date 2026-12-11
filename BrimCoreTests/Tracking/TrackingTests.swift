@@ -115,6 +115,33 @@ final class TrackingTests: XCTestCase {
         await assertEventually { source.controls == [.start, .stop, .start] }
     }
 
+    func test_launch_leavesTheProbeSourceUnstartedWhenItIsTurnedOff() async throws {
+        let settings = SettingsStoreSpy()
+        settings.stubbedSettings = Settings(probeSourceEnabled: false)
+        let (sut, _, _, _, _) = makeSUT(settings: settings)
+        let probe = EventSourceSpy(kind: .probe)
+        let log = EventSourceSpy(kind: .log)
+
+        await sut.launch(makeSources: { [probe, log] })
+
+        await assertEventually { log.controls == [.start] }
+        XCTAssertEqual(probe.controls, [])
+    }
+
+    func test_updateSettings_stopsAndStartsTheProbeSourceAlone() async {
+        let (sut, _, _, _, _) = makeSUT()
+        let probe = EventSourceSpy(kind: .probe)
+        let log = EventSourceSpy(kind: .log)
+        await sut.launch(makeSources: { [probe, log] })
+
+        sut.updateSettings { $0.setProbeSourceEnabled(false) }
+        await assertEventually { probe.controls == [.start, .stop] }
+
+        sut.updateSettings { $0.setProbeSourceEnabled(true) }
+        await assertEventually { probe.controls == [.start, .stop, .start] }
+        XCTAssertEqual(log.controls, [.start])
+    }
+
     func test_launch_givesTheLogSourceTheSavedPredicateBeforeStartingIt() async {
         let settings = SettingsStoreSpy()
         settings.stubbedSettings = Settings(predicateOverride: "subsystem == \"x\"")

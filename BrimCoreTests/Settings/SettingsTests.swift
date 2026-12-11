@@ -2,7 +2,7 @@ import XCTest
 import BrimCore
 
 final class SettingsTests: XCTestCase {
-    func test_init_defaultsToTheDefaultBudgetNotificationsOnTheLogOnTheBuiltInPredicateAndSevenDays() {
+    func test_init_defaultsToTheDefaultBudgetNotificationsOnTheLogAndProbeOnTheBuiltInPredicateAndSevenDays() {
         let settings = Settings()
 
         XCTAssertEqual(settings.warningPercent, 60)
@@ -10,6 +10,7 @@ final class SettingsTests: XCTestCase {
         XCTAssertEqual(settings.budget, .default)
         XCTAssertTrue(settings.notificationsEnabled)
         XCTAssertTrue(settings.logSourceEnabled)
+        XCTAssertTrue(settings.probeSourceEnabled)
         XCTAssertNil(settings.predicateOverride)
         XCTAssertEqual(settings.retentionDays, 7)
         XCTAssertEqual(settings.retention, Retention())
@@ -72,6 +73,16 @@ final class SettingsTests: XCTestCase {
 
         settings.setLogSourceEnabled(true)
         XCTAssertTrue(settings.logSourceEnabled)
+    }
+
+    func test_setProbeSourceEnabled_turnsTheProbeOffAndOn() {
+        var settings = Settings()
+
+        settings.setProbeSourceEnabled(false)
+        XCTAssertFalse(settings.probeSourceEnabled)
+
+        settings.setProbeSourceEnabled(true)
+        XCTAssertTrue(settings.probeSourceEnabled)
     }
 
     func test_setPredicateOverride_keepsItAsInitDoes() {
@@ -142,10 +153,11 @@ final class SettingsThresholdTests: XCTestCase {
     }
 
     func test_restoreDefaultThresholds_setsBothAndKeepsTheRest() {
-        var settings = Settings(warningPercent: 40, criticalPercent: 50, notificationsEnabled: false, logSourceEnabled: false, retentionDays: 30)
+        var settings = Settings(
+            warningPercent: 40, criticalPercent: 50, notificationsEnabled: false, logSourceEnabled: false, probeSourceEnabled: false, retentionDays: 30)
 
         settings.restoreDefaultThresholds()
 
-        XCTAssertEqual(settings, Settings(notificationsEnabled: false, logSourceEnabled: false, retentionDays: 30))
+        XCTAssertEqual(settings, Settings(notificationsEnabled: false, logSourceEnabled: false, probeSourceEnabled: false, retentionDays: 30))
     }
 }
