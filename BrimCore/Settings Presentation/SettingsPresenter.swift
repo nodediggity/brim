@@ -107,7 +107,7 @@ public final class SettingsPresenter {
                 title: settingsLocalized("Keep history for", locale: locale), days: settings.retentionDays, range: Settings.retentionRange,
                 value: settingsLocalized("\(settings.retentionDays) days", locale: locale)),
             storedAtTitle: settingsLocalized("Stored at", locale: locale),
-            storedAt: path(of: storeDirectory, home: home),
+            storedAt: HomePathWording.path(storeDirectory.path, home: home),
             storedAtHelp: settingsLocalized("Show in Finder", locale: locale),
             restored: restoredRow(restored, locale: locale),
             deleteTitle: settingsLocalized("Delete all data…", locale: locale),
@@ -126,14 +126,6 @@ public final class SettingsPresenter {
             ? settingsLocalized("\(events), \(restored.unreadable) unreadable lines", locale: locale)
             : events
         return SettingsViewModel.Row(title: settingsLocalized("Restored at launch", locale: locale), value: value)
-    }
-
-    /// The home folder shortened to `~`.
-    private nonisolated static func path(of directory: URL, home: URL) -> String {
-        let path = directory.standardizedFileURL.path
-        let homePath = home.standardizedFileURL.path
-        guard path == homePath || path.hasPrefix(homePath + "/") else { return path }
-        return "~" + path.dropFirst(homePath.count)
     }
 
     private nonisolated static func percent(_ percent: Int, locale: Locale) -> String {

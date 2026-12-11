@@ -43,7 +43,7 @@ Renaming happens in place. An edit ends when its session is no longer shown alon
 
 ``PopoverPresenter`` tells each part only when what it shows changes. The host's model is read at each presentation, since its availability can change while Brim runs.
 
-- **The header** shows the Mac's model, each source's status (its accessibility label is also its tooltip), and the pause button. Under it, one line for each failed or degraded source's problem, in red or amber.
+- **The header** shows the Mac's model, each source's status (its accessibility label is also its tooltip), and the pause button. Under it, one line for each failed or degraded source's problem, in red or amber, with a path under the home directory worded from `~`, as Settings words where the history is.
 - **The paused banner** shows while tracking is paused, with the time it paused.
 - **The empty state** shows cards when no session is shown: problems first (the Mac's model unavailable, a simulator whose major version differs from the Mac's), then what Brim is listening on, or that no simulator is booted.
 - **The overview** has three summary tiles over the sessions grouped by simulator and app. The tiles count the shown sessions, the critical ones, and those that ran out of context. The last two filter the list while their count is above 0 or while chosen, and choosing the chosen one, or the first tile, lists every session again. Each row has a small bar, the menu bar's glyph for that session alone, and a caption: `<tokens> / <size> · <N> requests`, or what an overflow needed and by how much.

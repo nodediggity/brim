@@ -2,7 +2,7 @@ import Foundation
 
 /// Words a source's problem for the header.
 public enum SourceProblemWording {
-    public static func description(of problem: SourceHealth.Problem, locale: Locale) -> String {
+    public static func description(of problem: SourceHealth.Problem, locale: Locale, home: URL) -> String {
         switch problem {
         case let .unreadableFile(name, reason):
             popoverLocalized("Can't read \(name): \(reason)", locale: locale)
@@ -21,13 +21,13 @@ public enum SourceProblemWording {
         case let .unreadableProbeLines(count):
             popoverLocalized("\(count) unreadable probe lines", locale: locale)
         case let .socketPathTooLong(path, limit):
-            popoverLocalized("The socket path is longer than \(limit) bytes: \(path)", locale: locale)
+            popoverLocalized("The socket path is longer than \(limit) bytes: \(HomePathWording.path(path, home: home))", locale: locale)
         case let .socketDirectoryNotCreated(directory, reason):
-            popoverLocalized("Couldn't create \(directory): \(reason)", locale: locale)
+            popoverLocalized("Couldn't create \(HomePathWording.path(directory, home: home)): \(reason)", locale: locale)
         case let .anotherBrimListening(path):
-            popoverLocalized("Another Brim is already listening on \(path).", locale: locale)
+            popoverLocalized("Another Brim is already listening on \(HomePathWording.path(path, home: home)).", locale: locale)
         case let .socketPathTaken(path):
-            popoverLocalized("Something other than a socket is at \(path).", locale: locale)
+            popoverLocalized("Something other than a socket is at \(HomePathWording.path(path, home: home)).", locale: locale)
         case let .socketNotSetUp(reason):
             popoverLocalized("Couldn't set up the socket: \(reason)", locale: locale)
         }

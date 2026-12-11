@@ -2,7 +2,7 @@ import Foundation
 
 /// Words the popover's header from the host model, the sources' health and whether tracking is paused.
 public enum PopoverHeaderPresenter {
-    public static func map(host: HostModel, sourceHealth: [Event.SourceKind: SourceHealth], isPaused: Bool, locale: Locale) -> PopoverHeaderViewModel {
+    public static func map(host: HostModel, sourceHealth: [Event.SourceKind: SourceHealth], isPaused: Bool, locale: Locale, home: URL) -> PopoverHeaderViewModel {
         let shown = [
             (kind: Event.SourceKind.log, label: popoverLocalized("Log", locale: locale), name: popoverLocalized("Unified log (tier A)", locale: locale)),
             (.probe, popoverLocalized("Counter", locale: locale), popoverLocalized("Probe (tier C)", locale: locale)),
@@ -10,8 +10,8 @@ public enum PopoverHeaderPresenter {
         return PopoverHeaderViewModel(
             hostModel: popoverLocalized("macOS \(host.majorVersion).\(host.minorVersion) model", locale: locale),
             hostModelToolTip: popoverLocalized("Simulator requests run on this Mac's model. \(availability(host.availability, locale: locale))", locale: locale),
-            sources: shown.map { status(label: $0.label, name: $0.name, health: sourceHealth[$0.kind], locale: locale) },
-            problems: shown.compactMap { problem(label: $0.label, health: sourceHealth[$0.kind], locale: locale) },
+            sources: shown.map { status(label: $0.label, name: $0.name, health: sourceHealth[$0.kind], locale: locale, home: home) },
+            problems: shown.compactMap { problem(label: $0.label, health: sourceHealth[$0.kind], locale: locale, home: home) },
             pauseButton: isPaused
                 ? PauseButtonViewModel(
                     action: .resume,
@@ -39,20 +39,20 @@ public enum PopoverHeaderPresenter {
     }
 
     /// A failed or degraded source's reason, after its label; other healths have none.
-    private static func problem(label: String, health: SourceHealth?, locale: Locale) -> SourceProblemViewModel? {
+    private static func problem(label: String, health: SourceHealth?, locale: Locale, home: URL) -> SourceProblemViewModel? {
         switch health {
         case let .failed(problem):
-            SourceProblemViewModel(severity: .failed, text: popoverLocalized("\(label) failed: \(SourceProblemWording.description(of: problem, locale: locale))", locale: locale))
+            SourceProblemViewModel(severity: .failed, text: popoverLocalized("\(label) failed: \(SourceProblemWording.description(of: problem, locale: locale, home: home))", locale: locale))
         case let .degraded(problem):
             SourceProblemViewModel(
-                severity: .degraded, text: popoverLocalized("\(label) degraded: \(SourceProblemWording.description(of: problem, locale: locale))", locale: locale))
+                severity: .degraded, text: popoverLocalized("\(label) degraded: \(SourceProblemWording.description(of: problem, locale: locale, home: home))", locale: locale))
         case .idle, .running, .reconnecting, .finished, nil:
             nil
         }
     }
 
     /// `label` is shown, and `name` is the full name the status gives. No health, or idle, shows the source as off.
-    private static func status(label: String, name: String, health: SourceHealth?, locale: Locale) -> SourceStatusViewModel {
+    private static func status(label: String, name: String, health: SourceHealth?, locale: Locale, home: URL) -> SourceStatusViewModel {
         let (state, text, word): (SourceStatusViewModel.State, String, String) = switch health {
         case .running:
             (.running, label, popoverLocalized("running", locale: locale))
@@ -60,9 +60,9 @@ public enum PopoverHeaderPresenter {
             (.reconnecting, popoverLocalized("\(label) reconnecting", locale: locale),
              popoverLocalized("reconnecting (attempt \(attempt))", locale: locale))
         case let .degraded(problem):
-            (.problem, label, popoverLocalized("degraded: \(SourceProblemWording.description(of: problem, locale: locale))", locale: locale))
+            (.problem, label, popoverLocalized("degraded: \(SourceProblemWording.description(of: problem, locale: locale, home: home))", locale: locale))
         case let .failed(problem):
-            (.problem, label, popoverLocalized("failed: \(SourceProblemWording.description(of: problem, locale: locale))", locale: locale))
+            (.problem, label, popoverLocalized("failed: \(SourceProblemWording.description(of: problem, locale: locale, home: home))", locale: locale))
         case .finished:
             (.off, label, popoverLocalized("finished", locale: locale))
         case .idle, nil:

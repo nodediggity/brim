@@ -32,7 +32,7 @@ final class PopoverSnapshotTests: XCTestCase {
         sut.header.display(PopoverHeaderPresenter.map(
             host: HostModel(majorVersion: 27, minorVersion: 0, availability: .available),
             sourceHealth: [.log: .running, .probe: .failed(.unreadableFile(name: "counts.jsonl", reason: "The file doesn't exist."))],
-            isPaused: false, locale: locale))
+            isPaused: false, locale: locale, home: URL(fileURLWithPath: "/Users/someone", isDirectory: true)))
         assert(sut, named: "popover-overview")
     }
 
@@ -72,7 +72,7 @@ final class PopoverSnapshotTests: XCTestCase {
         let sut = PopoverViewController()
         _ = sut.view
         sut.header.display(PopoverHeaderPresenter.map(
-            host: HostModel(majorVersion: 27, minorVersion: 0, availability: .available), sourceHealth: [:], isPaused: isPaused, locale: locale))
+            host: HostModel(majorVersion: 27, minorVersion: 0, availability: .available), sourceHealth: [:], isPaused: isPaused, locale: locale, home: URL(fileURLWithPath: "/Users/someone", isDirectory: true)))
         sut.banner.display(nil)
         sut.content.display(content)
         sut.menuRows.display(PopoverMenuPresenter.map(latency: LatencyStatistics(), canOpenInspector: true, canCompare: true, locale: locale))

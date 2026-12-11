@@ -11,6 +11,8 @@ public final class PopoverPresenter {
     private let host: @MainActor () -> HostModel
     private let locale: Locale
     private let calendar: Calendar
+    /// Paths in a source's problem are worded from it, as `~`.
+    private let home: URL
 
     private var shownHeader: PopoverHeaderViewModel?
     private var shownBanner: PausedBannerViewModel??
@@ -21,7 +23,8 @@ public final class PopoverPresenter {
     /// `host` is read at each presentation, since the model's availability can change while Brim runs.
     public init(
         header: any PopoverHeaderView, banner: any PausedBannerView, content: any PopoverContentView, menu: any PopoverMenuView,
-        pane: any PopoverPaneView, host: @escaping @MainActor () -> HostModel, locale: Locale = .current, calendar: Calendar = .current
+        pane: any PopoverPaneView, host: @escaping @MainActor () -> HostModel, locale: Locale = .current, calendar: Calendar = .current,
+        home: URL = .homeDirectory
     ) {
         self.header = header
         self.banner = banner
@@ -31,6 +34,7 @@ public final class PopoverPresenter {
         self.host = host
         self.locale = locale
         self.calendar = calendar
+        self.home = home
     }
 
     /// Whether any part was shown anew.
@@ -40,7 +44,7 @@ public final class PopoverPresenter {
         let inputs = PopoverInputs(sessions: state.sessions, simulators: state.simulators, host: host, budget: state.budget, locale: locale, calendar: calendar)
         let shown = [
             show(
-                PopoverHeaderPresenter.map(host: host, sourceHealth: state.sourceHealth, isPaused: state.pausedAt != nil, locale: locale),
+                PopoverHeaderPresenter.map(host: host, sourceHealth: state.sourceHealth, isPaused: state.pausedAt != nil, locale: locale, home: home),
                 last: &shownHeader, in: header.display),
             show(PausedBannerPresenter.map(pausedAt: state.pausedAt, locale: locale, calendar: calendar), last: &shownBanner, in: banner.display),
             show(PopoverContentPresenter.map(screen: state.sessions.screen, groups: state.sessions.groups, inputs: inputs), last: &shownContent, in: content.display),

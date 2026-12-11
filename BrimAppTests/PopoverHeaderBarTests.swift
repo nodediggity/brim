@@ -98,6 +98,6 @@ struct PopoverHeaderBarTests {
         host: HostModel = HostModel(majorVersion: 27, minorVersion: 1, availability: .available),
         sourceHealth: [Event.SourceKind: SourceHealth] = [:], isPaused: Bool = false
     ) -> PopoverHeaderViewModel {
-        PopoverHeaderPresenter.map(host: host, sourceHealth: sourceHealth, isPaused: isPaused, locale: Locale(identifier: "en_US"))
+        PopoverHeaderPresenter.map(host: host, sourceHealth: sourceHealth, isPaused: isPaused, locale: Locale(identifier: "en_US"), home: URL(fileURLWithPath: "/Users/someone", isDirectory: true))
     }
 }

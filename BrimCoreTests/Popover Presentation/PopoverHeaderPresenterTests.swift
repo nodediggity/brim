@@ -23,6 +23,12 @@ final class PopoverHeaderPresenterTests: XCTestCase {
         }
     }
 
+    func test_map_wordsASocketsPathFromTheHome() {
+        let problems = map(health: [.probe: .failed(.anotherBrimListening(path: "/Users/someone/Brim/probe.sock"))]).problems
+
+        XCTAssertEqual(problems.map(\.text), ["Counter failed: Another Brim is already listening on ~/Brim/probe.sock."])
+    }
+
     func test_map_showsTheLogAndTheProbeOnly() {
         XCTAssertEqual(map().sources.map(\.text), ["Log", "Counter"])
         XCTAssertEqual(map(health: [.trace: .finished]).sources.map(\.text), ["Log", "Counter"])
@@ -30,7 +36,7 @@ final class PopoverHeaderPresenterTests: XCTestCase {
 
     func test_map_showsEachHealthWithItsMarkToneTextAndStatus() {
         let problem = SourceHealth.Problem.logFormatNotUnderstood
-        let detail = SourceProblemWording.description(of: problem, locale: locale)
+        let detail = SourceProblemWording.description(of: problem, locale: locale, home: home)
         let cases: [(SourceHealth?, SourceStatusViewModel)] = [
             (.running, status(.running, "Log", "running")),
             (.reconnecting(attempt: 3), status(.reconnecting, "Log reconnecting", "reconnecting (attempt 3)")),
@@ -54,8 +60,8 @@ final class PopoverHeaderPresenterTests: XCTestCase {
         let sut = map(health: [.probe: .failed(unreadable), .log: .degraded(unknownFormat)])
 
         XCTAssertEqual(sut.problems, [
-            SourceProblemViewModel(severity: .degraded, text: "Log degraded: \(SourceProblemWording.description(of: unknownFormat, locale: locale))"),
-            SourceProblemViewModel(severity: .failed, text: "Counter failed: \(SourceProblemWording.description(of: unreadable, locale: locale))"),
+            SourceProblemViewModel(severity: .degraded, text: "Log degraded: \(SourceProblemWording.description(of: unknownFormat, locale: locale, home: home))"),
+            SourceProblemViewModel(severity: .failed, text: "Counter failed: \(SourceProblemWording.description(of: unreadable, locale: locale, home: home))"),
         ])
     }
 
@@ -81,12 +87,13 @@ final class PopoverHeaderPresenterTests: XCTestCase {
     // MARK: - Helpers
 
     private let locale = Locale(identifier: "en_US")
+    private let home = URL(fileURLWithPath: "/Users/someone", isDirectory: true)
 
     private func map(
         host: HostModel = HostModel(majorVersion: 27, minorVersion: 0, availability: .available),
         health: [Event.SourceKind: SourceHealth] = [:], isPaused: Bool = false
     ) -> PopoverHeaderViewModel {
-        PopoverHeaderPresenter.map(host: host, sourceHealth: health, isPaused: isPaused, locale: locale)
+        PopoverHeaderPresenter.map(host: host, sourceHealth: health, isPaused: isPaused, locale: locale, home: home)
     }
 
     private func status(_ state: SourceStatusViewModel.State, _ text: String, _ word: String) -> SourceStatusViewModel {

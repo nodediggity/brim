@@ -15,6 +15,16 @@ final class PopoverPresenterTests: XCTestCase {
         XCTAssertEqual(views.menus.count, 1)
     }
 
+    func test_present_wordsASourcesPathFromItsHome() {
+        let (sut, views, parts) = makeSUT()
+        var state = parts.state
+        state.sourceHealth = [.probe: .failed(.anotherBrimListening(path: "/Users/someone/Brim/probe.sock"))]
+
+        sut.present(state)
+
+        XCTAssertEqual(views.headers.last?.problems.map(\.text), ["Counter failed: Another Brim is already listening on ~/Brim/probe.sock."])
+    }
+
     func test_present_showsNothingAgainWhenNothingChanged() {
         let (sut, views, parts) = makeSUT()
 
@@ -311,7 +321,7 @@ final class PopoverPresenterTests: XCTestCase {
         let popover = PopoverModel(tracker: tracker, naming: SessionNaming(store: SessionNamesStoreSpy()), calendar: calendar, changed: {})
         let sut = PopoverPresenter(
             header: views, banner: views, content: views, menu: views, pane: views, host: host, locale: Locale(identifier: "en_GB"),
-            calendar: calendar)
+            calendar: calendar, home: URL(fileURLWithPath: "/Users/someone", isDirectory: true))
         trackForMemoryLeaks(sut, file: file, line: line)
         trackForMemoryLeaks(popover, file: file, line: line)
         return (sut, views, Parts(tracker: tracker, popover: popover))
