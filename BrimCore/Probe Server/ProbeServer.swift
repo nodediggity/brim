@@ -21,6 +21,7 @@ public actor ProbeServer: EventSource {
     /// In the order they connected.
     private var connections: [Connection] = []
     private var failure: SourceHealth.Problem?
+    private var hostContextSize: Int?
 
     /// Only touched on the server's queue: by the actor, its sockets' handlers and its deinit.
     private final class Connection: @unchecked Sendable {
@@ -76,6 +77,10 @@ public actor ProbeServer: EventSource {
         close()
         failure = nil
         updateHealth()
+    }
+
+    public func setHostContextSize(_ size: Int?) {
+        hostContextSize = size
     }
 
     private func listen() throws(SetupFailure) -> any DispatchSourceRead {
@@ -159,7 +164,7 @@ public actor ProbeServer: EventSource {
         connection.pending = Data(connection.pending[(last + 1)...])
         for line in complete.split(separator: UInt8(ascii: "\n")) {
             do {
-                let event = try EventMapper.map(Data(line))
+                let event = withHostContextSize(try EventMapper.map(Data(line)))
                 track(event, on: connection)
                 eventContinuation.yield(event)
             } catch {
@@ -167,6 +172,15 @@ public actor ProbeServer: EventSource {
             }
         }
         updateHealth()
+    }
+
+    /// The probe's own lookup in the app can keep coming up empty, and simulator sessions run on the host's model.
+    private func withHostContextSize(_ event: Event) -> Event {
+        guard let hostContextSize, case var .requestCompleted(completed) = event.payload, completed.contextSize == nil else { return event }
+        completed.contextSize = hostContextSize
+        var sized = event
+        sized.payload = .requestCompleted(completed)
+        return sized
     }
 
     private func track(_ event: Event, on connection: Connection) {
