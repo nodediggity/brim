@@ -26,6 +26,8 @@ public enum SourceProblemWording {
             popoverLocalized("Couldn't create \(directory): \(reason)", locale: locale)
         case let .anotherBrimListening(path):
             popoverLocalized("Another Brim is already listening on \(path).", locale: locale)
+        case let .socketPathTaken(path):
+            popoverLocalized("Something other than a socket is at \(path).", locale: locale)
         case let .socketNotSetUp(reason):
             popoverLocalized("Couldn't set up the socket: \(reason)", locale: locale)
         }

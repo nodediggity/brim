@@ -20,6 +20,7 @@ public enum SourceHealth: Sendable, Hashable {
         /// `reason` is already localised.
         case socketDirectoryNotCreated(directory: String, reason: String)
         case anotherBrimListening(path: String)
+        case socketPathTaken(path: String)
         /// `reason` names the system call, its error and errno.
         case socketNotSetUp(reason: String)
     }

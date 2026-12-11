@@ -12,6 +12,8 @@ public actor ProbeServer: EventSource {
     public private(set) var health = SourceHealth.idle
 
     private let path: String
+    /// Brim's own directory is made private even when it exists; another only when Brim creates it.
+    private let ownsDirectory: Bool
     private let user: uid_t
     private let now: @Sendable () -> Date
     /// The actor runs on it, so the sockets' handlers, which run there too, can assume its isolation.
@@ -45,8 +47,9 @@ public actor ProbeServer: EventSource {
 
     public nonisolated var unownedExecutor: UnownedSerialExecutor { queue.asUnownedSerialExecutor() }
 
-    public init(path: String, user: uid_t = geteuid(), now: @escaping @Sendable () -> Date = Date.init) {
+    public init(path: String, ownsDirectory: Bool = true, user: uid_t = geteuid(), now: @escaping @Sendable () -> Date = Date.init) {
         self.path = path
+        self.ownsDirectory = ownsDirectory
         self.user = user
         self.now = now
         (events, eventContinuation) = AsyncStream.makeStream(bufferingPolicy: .unbounded)
@@ -108,12 +111,15 @@ public actor ProbeServer: EventSource {
         } catch {
             throw SetupFailure(.socketDirectoryNotCreated(directory: directory, reason: error.localizedDescription))
         }
+        guard ownsDirectory else { return }
         guard chmod(directory, 0o700) == 0 else { throw SetupFailure(.socketNotSetUp(reason: "\(UnixSocket.Failure("chmod")) on \(directory)")) }
     }
 
     /// One left by a Brim that crashed is removed; a live one belongs to another Brim, which taking it would cut off.
     private func removeLeftoverSocket() throws(SetupFailure) {
-        guard FileManager.default.fileExists(atPath: path) else { return }
+        var info = stat()
+        guard lstat(path, &info) == 0 else { return }
+        guard info.st_mode & S_IFMT == S_IFSOCK else { throw SetupFailure(.socketPathTaken(path: path)) }
         if case let .success(fd) = UnixSocket.connect(to: path) {
             Foundation.close(fd)
             throw SetupFailure(.anotherBrimListening(path: path))

@@ -52,6 +52,12 @@ final class SourceProblemWordingTests: XCTestCase {
             "Another Brim is already listening on /a/probe.sock.")
     }
 
+    func test_description_saysSomethingElseIsAtTheSocketPath() {
+        XCTAssertEqual(
+            SourceProblemWording.description(of: SourceHealth.Problem.socketPathTaken(path: "/a/probe.sock"), locale: english),
+            "Something other than a socket is at /a/probe.sock.")
+    }
+
     func test_description_saysTheSocketCouldNotBeSetUpAndWhy() {
         XCTAssertEqual(
             SourceProblemWording.description(of: SourceHealth.Problem.socketNotSetUp(reason: "bind: Permission denied (errno 13)"), locale: english),

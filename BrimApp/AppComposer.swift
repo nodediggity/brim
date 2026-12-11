@@ -84,7 +84,7 @@ enum AppComposer {
             let read: @Sendable () async -> Int? = { await size.value }
             var sources: [any EventSource] = []
             if withLog { sources.append(withHostContextSize(makeLogSource(runner: runner, monitor: monitor), read: read)) }
-            if let socketPath { sources.append(withHostContextSize(ProbeServer(path: socketPath), read: read)) }
+            if let socketPath { sources.append(withHostContextSize(ProbeServer(path: socketPath, ownsDirectory: environment["BRIM_SOCKET"] == nil), read: read)) }
             return sources
         }
     }

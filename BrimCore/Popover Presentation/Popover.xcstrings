@@ -2255,6 +2255,17 @@
           }
         }
       }
+    },
+    "Something other than a socket is at %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Something other than a socket is at %@."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

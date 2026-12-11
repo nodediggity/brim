@@ -339,6 +339,23 @@ struct AppDelegateTests {
         await probe.stop()
     }
 
+    @Test("A directory BRIM_SOCKET names is used as it is, not made private")
+    func probeServerLeavesTheNamedDirectory() async throws {
+        let relative = "tmp/brim-\(UUID().uuidString.prefix(8))/probe.sock"
+        let directory = (AppComposer.probeSocketPath(environment: ["BRIM_SOCKET": relative]) as NSString).deletingLastPathComponent
+        try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o755])
+        defer { try? FileManager.default.removeItem(atPath: directory) }
+        let makeSources = AppComposer.sourcesFactory(
+            environment: ["BRIM_SOCKET": relative, "BRIM_LOG_SOURCE": "0"], runner: ProcessRunner(), monitor: SimulatorMonitor(list: { [] }),
+            readHostContextSize: { nil })
+        let probe = try #require(makeSources().first)
+
+        await probe.start()
+
+        #expect(try FileManager.default.attributesOfItem(atPath: directory)[.posixPermissions] as? Int == 0o755)
+        await probe.stop()
+    }
+
     @Test("The probe's socket is Brim/probe.sock in the home directory, the app's container in the sandbox, or BRIM_SOCKET when set")
     func probeSocketLocation() {
         let home = URL(fileURLWithPath: "/Users/someone/Library/Containers/sh.brim.macos/Data", isDirectory: true)

@@ -67,15 +67,49 @@ final class ProbeServerListeningTests: XCTestCase {
         XCTAssertTrue(acceptsConnections(at: path))
     }
 
-    func test_start_replacesAFileLeftAtThePath() async throws {
+    func test_start_replacesASocketLeftAtThePath() async throws {
         let (sut, path) = try makeProbeServer()
         try FileManager.default.createDirectory(atPath: (path as NSString).deletingLastPathComponent, withIntermediateDirectories: true)
-        try Data("left over".utf8).write(to: URL(fileURLWithPath: path))
+        try leaveSocket(at: path)
 
         await sut.start()
 
         await assertHealth(sut, .running)
         XCTAssertTrue(acceptsConnections(at: path))
+    }
+
+    func test_start_failsAndKeepsAFileThatIsNotASocket() async throws {
+        let (sut, path) = try makeProbeServer()
+        try FileManager.default.createDirectory(atPath: (path as NSString).deletingLastPathComponent, withIntermediateDirectories: true)
+        try Data("notes".utf8).write(to: URL(fileURLWithPath: path))
+
+        await sut.start()
+
+        await assertHealth(sut, .failed(.socketPathTaken(path: path)))
+        XCTAssertEqual(try String(contentsOfFile: path, encoding: .utf8), "notes")
+    }
+
+    func test_start_leavesADirectoryItDoesNotOwnAsItIs() async throws {
+        let directory = try makeSocketDirectory().appending(path: "dev").path
+        try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o755])
+        let sut = ProbeServer(path: directory + "/probe.sock", ownsDirectory: false)
+        trackServerForMemoryLeaks(sut)
+
+        await sut.start()
+
+        await assertHealth(sut, .running)
+        XCTAssertEqual(try permissions(of: directory), 0o755)
+    }
+
+    func test_start_makesPrivateADirectoryItCreates() async throws {
+        let directory = try makeSocketDirectory().appending(path: "dev").path
+        let sut = ProbeServer(path: directory + "/probe.sock", ownsDirectory: false)
+        trackServerForMemoryLeaks(sut)
+
+        await sut.start()
+
+        await assertHealth(sut, .running)
+        XCTAssertEqual(try permissions(of: directory), 0o700)
     }
 
     func test_stop_removesTheSocketAndGoesIdle() async throws {
