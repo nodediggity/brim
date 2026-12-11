@@ -2,6 +2,9 @@ import Foundation
 
 /// Receives probes' events over a Unix socket that only the user's own processes can use.
 public actor ProbeServer: EventSource {
+    /// A probe never sends a line this long; a connection that does is closed.
+    static let maxLineLength = 1 << 20
+
     public nonisolated let kind = Event.SourceKind.probe
     public nonisolated let events: AsyncStream<Event>
     /// Keeps the newest 16 values, so a consumer that falls behind loses the older ones.
@@ -14,7 +17,21 @@ public actor ProbeServer: EventSource {
     private let eventContinuation: AsyncStream<Event>.Continuation
     private let healthContinuation: AsyncStream<SourceHealth>.Continuation
     private var listener: (any DispatchSourceRead)?
+    private var connections: [Int32: Connection] = [:]
     private var failure: SourceHealth.Problem?
+
+    /// Only touched on the server's queue: by the actor, its sockets' handlers and its deinit.
+    private final class Connection: @unchecked Sendable {
+        let fd: Int32
+        let source: any DispatchSourceRead
+        var pending = Data()
+        var unreadableLines = 0
+
+        init(fd: Int32, source: any DispatchSourceRead) {
+            self.fd = fd
+            self.source = source
+        }
+    }
 
     public nonisolated var unownedExecutor: UnownedSerialExecutor { queue.asUnownedSerialExecutor() }
 
@@ -29,6 +46,7 @@ public actor ProbeServer: EventSource {
             listener.cancel()
             unlink(path)
         }
+        connections.values.forEach { $0.source.cancel() }
         eventContinuation.finish()
         healthContinuation.finish()
     }
@@ -89,11 +107,68 @@ public actor ProbeServer: EventSource {
 
     private func acceptPending(on listener: Int32) {
         while let fd = UnixSocket.accept(on: listener) {
-            Foundation.close(fd)
+            guard fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK) == 0 else {
+                Foundation.close(fd)
+                continue
+            }
+            let source = DispatchSource.makeReadSource(fileDescriptor: fd, queue: queue)
+            let connection = Connection(fd: fd, source: source)
+            source.setEventHandler { [weak self] in self?.assumeIsolated { $0.receive(on: connection) } }
+            source.setCancelHandler { Foundation.close(fd) }
+            connections[fd] = connection
+            source.resume()
         }
     }
 
+    private func receive(on connection: Connection) {
+        var chunk = [UInt8](repeating: 0, count: 64 * 1024)
+        var endsALine = false
+        while true {
+            let count = read(connection.fd, &chunk, chunk.count)
+            if count > 0 {
+                connection.pending.append(contentsOf: chunk[0..<count])
+                endsALine = endsALine || chunk[0..<count].contains(UInt8(ascii: "\n"))
+            } else if count < 0, errno == EINTR {
+                continue
+            } else if count < 0, errno == EAGAIN {
+                break
+            } else {
+                // The probe's app is gone; a line it didn't finish is dropped.
+                decodeLines(on: connection)
+                disconnect(connection)
+                return
+            }
+        }
+        if endsALine { decodeLines(on: connection) }
+        if connection.pending.count > Self.maxLineLength { disconnect(connection) }
+    }
+
+    /// Decodes every complete line; an unfinished one waits for the rest.
+    private func decodeLines(on connection: Connection) {
+        guard let last = connection.pending.lastIndex(of: UInt8(ascii: "\n")) else { return }
+        let complete = connection.pending[..<last]
+        connection.pending = Data(connection.pending[(last + 1)...])
+        let unreadable = connection.unreadableLines
+        for line in complete.split(separator: UInt8(ascii: "\n")) {
+            do {
+                eventContinuation.yield(try EventMapper.map(Data(line)))
+            } catch {
+                connection.unreadableLines += 1
+            }
+        }
+        if connection.unreadableLines != unreadable { updateHealth() }
+    }
+
+    private func disconnect(_ connection: Connection) {
+        connection.source.cancel()
+        connections[connection.fd] = nil
+        updateHealth()
+    }
+
+    /// Brim is stopping, not the apps, so their sessions aren't ended.
     private func close() {
+        connections.values.forEach { $0.source.cancel() }
+        connections = [:]
         guard let listener else { return }
         listener.cancel()
         self.listener = nil
@@ -101,7 +176,12 @@ public actor ProbeServer: EventSource {
     }
 
     private func updateHealth() {
-        let new: SourceHealth = if let failure { .failed(failure) } else if listener == nil { .idle } else { .running }
+        let unreadableLines = connections.values.reduce(0) { $0 + $1.unreadableLines }
+        let new: SourceHealth =
+            if let failure { .failed(failure) }
+            else if listener == nil { .idle }
+            else if unreadableLines > 0 { .degraded(.unreadableProbeLines(count: unreadableLines)) }
+            else { .running }
         guard new != health else { return }
         health = new
         healthContinuation.yield(new)

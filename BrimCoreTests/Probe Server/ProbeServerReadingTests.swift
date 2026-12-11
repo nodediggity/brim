@@ -1,0 +1,146 @@
+import BrimCore
+import XCTest
+
+@MainActor
+final class ProbeServerReadingTests: XCTestCase {
+    func test_eventsSent_arriveInOrder() async throws {
+        let (sut, path) = try await makeListeningServer()
+        let client = try connectProbe(to: path)
+        let sent = [makeEvent(makeSessionStarted("1-1")), makeEvent(makeRequestStarted("1-1", "1-1-1"))]
+
+        try client.send(sent)
+
+        let received = await collect(2, from: sut.events)
+        XCTAssertEqual(received, sent)
+    }
+
+    func test_eventsFromTwoProbes_allArrive() async throws {
+        let (sut, path) = try await makeListeningServer()
+        let first = try connectProbe(to: path)
+        let second = try connectProbe(to: path)
+
+        try first.send([makeEvent(makeSessionStarted("1-1"))])
+        try second.send([makeEvent(makeSessionStarted("2-1"))])
+
+        let received = await collect(2, from: sut.events)
+        XCTAssertEqual(Set(received.map(\.payload)), [makeSessionStarted("1-1"), makeSessionStarted("2-1")])
+    }
+
+    func test_aLineSentInParts_arrivesOnceWhole() async throws {
+        let (sut, path) = try await makeListeningServer()
+        let client = try connectProbe(to: path)
+        let sent = [makeEvent(makeSessionStarted("1-1")), makeEvent(makeRequestStarted("1-1", "1-1-1"))]
+        let lines = try EventEncoder.encode(sent)
+        let split = try EventEncoder.encode([sent[0]]).count + 10
+
+        client.send(lines.prefix(split))
+        try await Task.sleep(for: .milliseconds(50))
+        client.send(lines.dropFirst(split))
+
+        let received = await collect(2, from: sut.events)
+        XCTAssertEqual(received, sent)
+        await assertHealth(sut, .running)
+    }
+
+    func test_emptyLines_areSkipped() async throws {
+        let (sut, path) = try await makeListeningServer()
+        let client = try connectProbe(to: path)
+
+        client.send("\n\n")
+        try client.send([makeEvent(makeSessionStarted("1-1"))])
+
+        let received = await collect(1, from: sut.events)
+        XCTAssertEqual(received, [makeEvent(makeSessionStarted("1-1"))])
+        await assertHealth(sut, .running)
+    }
+
+    func test_anUnfinishedLine_isDroppedWhenTheProbeCloses() async throws {
+        let (sut, path) = try await makeListeningServer()
+        let client = try connectProbe(to: path)
+
+        try client.send([makeEvent(makeSessionStarted("1-1"))])
+        client.send(#"{"v":1,"ts":"#)
+        client.close()
+
+        let received = await collect(2, from: sut.events, timeout: .milliseconds(300))
+        XCTAssertEqual(received, [makeEvent(makeSessionStarted("1-1"))])
+        await assertHealth(sut, .running)
+    }
+
+    func test_unreadableLines_areSkippedAndDegradeTheSourceWhileTheirProbeIsConnected() async throws {
+        let (sut, path) = try await makeListeningServer()
+        let client = try connectProbe(to: path)
+
+        client.send("not json\n")
+        await assertHealth(sut, .degraded(.unreadableProbeLines(count: 1)))
+        client.send("{}\n")
+        try client.send([makeEvent(makeSessionStarted("1-1"))])
+
+        let received = await collect(1, from: sut.events)
+        XCTAssertEqual(received, [makeEvent(makeSessionStarted("1-1"))])
+        await assertHealth(sut, .degraded(.unreadableProbeLines(count: 2)))
+        XCTAssertFalse(client.isClosedByServer(timeout: .milliseconds(50)))
+
+        client.close()
+
+        await assertHealth(sut, .running)
+    }
+
+    func test_unreadableLines_areCountedAcrossConnectedProbes() async throws {
+        let (sut, path) = try await makeListeningServer()
+        let first = try connectProbe(to: path)
+        let second = try connectProbe(to: path)
+
+        first.send("not json\n")
+        second.send("not json\nnor this\n")
+
+        await assertHealth(sut, .degraded(.unreadableProbeLines(count: 3)))
+        second.close()
+        await assertHealth(sut, .degraded(.unreadableProbeLines(count: 1)))
+    }
+
+    func test_aLineLongerThanAMebibyte_closesTheConnection() async throws {
+        let (sut, path) = try await makeListeningServer()
+        let client = try connectProbe(to: path)
+        let other = try connectProbe(to: path)
+
+        client.send(Data(repeating: UInt8(ascii: "a"), count: 1_048_577))
+
+        XCTAssertTrue(client.isClosedByServer())
+        try other.send([makeEvent(makeSessionStarted("2-1"))])
+        let received = await collect(1, from: sut.events)
+        XCTAssertEqual(received, [makeEvent(makeSessionStarted("2-1"))])
+        await assertHealth(sut, .running)
+    }
+
+    func test_aLineOfAMebibyte_staysOpen() async throws {
+        let (sut, path) = try await makeListeningServer()
+        let client = try connectProbe(to: path)
+
+        client.send(Data(repeating: UInt8(ascii: "a"), count: 1_048_576))
+
+        XCTAssertFalse(client.isClosedByServer(timeout: .milliseconds(200)))
+        await assertHealth(sut, .running)
+    }
+
+    func test_stop_closesTheConnections() async throws {
+        let (sut, path) = try await makeListeningServer()
+        let client = try connectProbe(to: path)
+        client.send("not json\n")
+        await assertHealth(sut, .degraded(.unreadableProbeLines(count: 1)))
+
+        await sut.stop()
+
+        XCTAssertTrue(client.isClosedByServer())
+        await sut.start()
+        await assertHealth(sut, .running)
+    }
+
+    // MARK: - Helpers
+
+    private func makeListeningServer(file: StaticString = #filePath, line: UInt = #line) async throws -> (sut: ProbeServer, path: String) {
+        let (sut, path) = try makeProbeServer(file: file, line: line)
+        await sut.start()
+        return (sut, path)
+    }
+}

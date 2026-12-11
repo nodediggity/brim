@@ -58,6 +58,11 @@ final class SourceProblemWordingTests: XCTestCase {
             "Couldn't set up the socket: bind: Permission denied (errno 13)")
     }
 
+    func test_description_countsTheUnreadableProbeLines() {
+        XCTAssertEqual(SourceProblemWording.description(of: SourceHealth.Problem.unreadableProbeLines(count: 1), locale: english), "1 unreadable probe line")
+        XCTAssertEqual(SourceProblemWording.description(of: SourceHealth.Problem.unreadableProbeLines(count: 3), locale: english), "3 unreadable probe lines")
+    }
+
     // MARK: - Helpers
 
     private let english = Locale(identifier: "en_US")

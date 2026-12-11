@@ -16,8 +16,17 @@ extension XCTestCase {
     func makeProbeServer(file: StaticString = #filePath, line: UInt = #line) throws -> (sut: ProbeServer, path: String) {
         let path = try makeSocketDirectory().appending(path: "Brim/probe.sock").path
         let sut = ProbeServer(path: path)
-        trackForMemoryLeaks(sut, file: file, line: line)
+        trackServerForMemoryLeaks(sut, file: file, line: line)
         return (sut, path)
+    }
+
+    /// Waits a little, since a socket's handler holds the server while it finishes, as when a probe has just closed.
+    @MainActor
+    func trackServerForMemoryLeaks(_ sut: ProbeServer, file: StaticString = #filePath, line: UInt = #line) {
+        addTeardownBlock { @MainActor [weak sut] in
+            let freed = await eventually { sut == nil }
+            XCTAssertTrue(freed, "Instance should have been deallocated. Potential memory leak.", file: file, line: line)
+        }
     }
 }
 
@@ -56,4 +65,61 @@ func assertHealth(_ sut: ProbeServer, _ expected: SourceHealth, file: StaticStri
     _ = await eventually { await sut.health == expected }
     let health = await sut.health
     XCTAssertEqual(health, expected, file: file, line: line)
+}
+
+/// A probe's end of a connection, which never raises `SIGPIPE`.
+final class ProbeClientStub {
+    private(set) var fd: Int32?
+
+    init?(path: String) {
+        guard let fd = connectClient(to: path) else { return nil }
+        var on: Int32 = 1
+        setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &on, socklen_t(MemoryLayout<Int32>.size))
+        self.fd = fd
+    }
+
+    deinit { close() }
+
+    func send(_ events: [Event]) throws {
+        try send(EventEncoder.encode(events))
+    }
+
+    func send(_ text: String) {
+        send(Data(text.utf8))
+    }
+
+    /// Stops at the first failure, as when the server has closed the connection.
+    func send(_ data: Data) {
+        guard let fd else { return }
+        data.withUnsafeBytes { buffer in
+            var offset = 0
+            while offset < buffer.count {
+                let written = write(fd, buffer.baseAddress! + offset, buffer.count - offset)
+                guard written > 0 else { return }
+                offset += written
+            }
+        }
+    }
+
+    /// Whether the server closed its end within `timeout`.
+    func isClosedByServer(timeout: Duration = .seconds(1)) -> Bool {
+        guard let fd else { return false }
+        var descriptor = pollfd(fd: fd, events: Int16(POLLIN), revents: 0)
+        let milliseconds = Int32(timeout.components.seconds * 1000 + timeout.components.attoseconds / 1_000_000_000_000_000)
+        guard poll(&descriptor, 1, milliseconds) == 1 else { return false }
+        var byte: UInt8 = 0
+        return read(fd, &byte, 1) <= 0
+    }
+
+    func close() {
+        guard let fd else { return }
+        Foundation.close(fd)
+        self.fd = nil
+    }
+}
+
+/// A client connected to the server at `path`.
+@MainActor
+func connectProbe(to path: String, file: StaticString = #filePath, line: UInt = #line) throws -> ProbeClientStub {
+    try XCTUnwrap(ProbeClientStub(path: path), "Expected the server to accept", file: file, line: line)
 }

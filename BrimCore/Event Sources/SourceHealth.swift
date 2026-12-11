@@ -11,6 +11,7 @@ public enum SourceHealth: Sendable, Hashable {
         /// `last` is the start of the latest.
         case unrecognisedLogLines(count: Int, last: String)
         case logFormatNotUnderstood
+        case unreadableProbeLines(count: Int)
         case socketPathTooLong(path: String, limit: Int)
         /// `reason` is already localised.
         case socketDirectoryNotCreated(directory: String, reason: String)

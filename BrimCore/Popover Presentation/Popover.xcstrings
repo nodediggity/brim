@@ -2167,6 +2167,39 @@
           }
         }
       }
+    },
+    "%lld unreadable probe lines": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@lines@"
+          },
+          "substitutions": {
+            "lines": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg unreadable probe line"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg unreadable probe lines"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "extractionState": "manual"
     }
   },
   "version": "1.0"
