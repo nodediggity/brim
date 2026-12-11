@@ -75,6 +75,9 @@ public final class SettingsPresenter {
             logTitle: settingsLocalized("Unified log (tier A)", locale: locale),
             logDescription: settingsLocalized("Streams each booted simulator's log. Exact token counts on iOS 27+.", locale: locale),
             logEnabled: settings.logSourceEnabled,
+            probeTitle: settingsLocalized("Probe (tier C)", locale: locale),
+            probeDescription: settingsLocalized("Listens for apps launched with the probe.", locale: locale),
+            probeEnabled: settings.probeSourceEnabled,
             predicate: SettingsViewModel.Predicate(
                 title: settingsLocalized("Log predicate (advanced)", locale: locale),
                 inUse: LogStreamCommand.predicate(override: settings.predicateOverride),

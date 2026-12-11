@@ -32,16 +32,19 @@ struct SettingsUIIntegrationTests {
         #expect(sut.budget.warning.value.stringValue == "60%")
     }
 
-    @Test("Turning the log source off and changing the retention save them")
+    @Test("Turning the log and probe sources off and changing the retention save them")
     func sourceAndRetention() {
         let (sut, store, cleanup) = makeSUT()
         defer { cleanup() }
         sut.showWindow(nil)
 
         sut.sources.onLogSourceEnabled(false)
+        sut.sources.onProbeSourceEnabled(false)
         sut.data.onRetentionDays(14)
 
         #expect(store.saved?.logSourceEnabled == false)
+        #expect(store.saved?.probeSourceEnabled == false)
+        #expect(sut.sources.probeSwitch.state == .off)
         #expect(store.saved?.retentionDays == 14)
         #expect(sut.sources.logSwitch.state == .off)
         #expect(sut.data.retentionValue.stringValue == "14 days")

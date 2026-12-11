@@ -1,15 +1,19 @@
 import BrimCore
 import Cocoa
 
-/// The Sources tab: the log's switch and the predicate's editor.
+/// The Sources tab: the log's and the probe's switches and the predicate's editor.
 final class SourcesSettingsView: NSView, NSTextViewDelegate {
     var onLogSourceEnabled: (Bool) -> Void = { _ in }
+    var onProbeSourceEnabled: (Bool) -> Void = { _ in }
     var onApplyPredicate: (String) -> Void = { _ in }
     var onUseDefault: () -> Void = {}
 
     let logTitle = NSTextField.label("", .body)
     let logDescription = NSTextField(wrappingLabelWithString: "")
     let logSwitch = NSSwitch()
+    let probeTitle = NSTextField.label("", .body)
+    let probeDescription = NSTextField(wrappingLabelWithString: "")
+    let probeSwitch = NSSwitch()
     let editor = NSTextView()
     /// The problem's row, hidden while there is none.
     var problem: NSView { predicate.row(for: problemLine) }
@@ -28,7 +32,12 @@ final class SourcesSettingsView: NSView, NSTextViewDelegate {
         scroll.hasVerticalScroller = true
         scroll.borderType = .noBorder
         scroll.heightAnchor.constraint(greaterThanOrEqualToConstant: 70).isActive = true
-        sources = SettingsFormSection(rows: [NSStackView.settingsTitle(logTitle, description: logDescription, control: logSwitch)], header: true)
+        sources = SettingsFormSection(
+            rows: [
+                NSStackView.settingsTitle(logTitle, description: logDescription, control: logSwitch),
+                NSStackView.settingsTitle(probeTitle, description: probeDescription, control: probeSwitch),
+            ],
+            header: true)
         problemLine = .settingsCaption(problemText, symbol: "xmark.octagon.fill", color: .systemRed)
         predicate = SettingsFormSection(
             rows: [scroll, problemLine, NSStackView.settingsRow([useDefault, spinner, apply])], header: true, footer: true)
@@ -47,6 +56,9 @@ final class SourcesSettingsView: NSView, NSTextViewDelegate {
         logSwitch.controlSize = .mini
         logSwitch.target = self
         logSwitch.action = #selector(switched)
+        probeSwitch.controlSize = .mini
+        probeSwitch.target = self
+        probeSwitch.action = #selector(probeSwitched)
         problem.isHidden = true
         spinner.style = .spinning
         spinner.controlSize = .small
@@ -66,6 +78,9 @@ final class SourcesSettingsView: NSView, NSTextViewDelegate {
         logTitle.stringValue = viewModel.logTitle
         logDescription.stringValue = viewModel.logDescription
         logSwitch.state = viewModel.logEnabled ? .on : .off
+        probeTitle.stringValue = viewModel.probeTitle
+        probeDescription.stringValue = viewModel.probeDescription
+        probeSwitch.state = viewModel.probeEnabled ? .on : .off
         let predicate = viewModel.predicate
         self.predicate.header.stringValue = predicate.title
         self.predicate.footer.stringValue = predicate.footer
@@ -96,5 +111,9 @@ final class SourcesSettingsView: NSView, NSTextViewDelegate {
 
     @objc private func switched() {
         onLogSourceEnabled(logSwitch.state == .on)
+    }
+
+    @objc private func probeSwitched() {
+        onProbeSourceEnabled(probeSwitch.state == .on)
     }
 }

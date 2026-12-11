@@ -451,6 +451,28 @@
           }
         }
       }
+    },
+    "Probe (tier C)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probe (tier C)"
+          }
+        }
+      }
+    },
+    "Listens for apps launched with the probe.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listens for apps launched with the probe."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

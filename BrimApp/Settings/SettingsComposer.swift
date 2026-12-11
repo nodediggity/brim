@@ -23,6 +23,7 @@ enum SettingsComposer {
         window.budget.onRestoreDefaults = { adapter.update { $0.restoreDefaultThresholds() } }
         window.budget.onNotificationsEnabled = { enabled in adapter.setNotificationsEnabled(enabled) }
         window.sources.onLogSourceEnabled = { enabled in adapter.update { $0.setLogSourceEnabled(enabled) } }
+        window.sources.onProbeSourceEnabled = { enabled in adapter.update { $0.setProbeSourceEnabled(enabled) } }
         window.sources.onApplyPredicate = { text in Task { await adapter.editor.apply(text) } }
         window.sources.onUseDefault = { adapter.editor.useDefault() }
         window.data.onRetentionDays = { days in adapter.update { $0.setRetentionDays(days) } }

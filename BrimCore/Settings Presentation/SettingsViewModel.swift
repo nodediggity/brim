@@ -58,6 +58,9 @@ public struct SettingsViewModel: Equatable, Sendable {
         public let logTitle: String
         public let logDescription: String
         public let logEnabled: Bool
+        public let probeTitle: String
+        public let probeDescription: String
+        public let probeEnabled: Bool
         public let predicate: Predicate
     }
 

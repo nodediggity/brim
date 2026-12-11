@@ -70,12 +70,15 @@ struct BudgetSettingsViewTests {
 
 @MainActor
 struct SourcesSettingsViewTests {
-    @Test("Shows the log's switch and fills the editor with the predicate in use") func display() {
+    @Test("Shows the log's and the probe's switches and fills the editor with the predicate in use") func display() {
         let sut = SourcesSettingsView()
 
-        sut.display(makeSettingsViewModel(Settings(logSourceEnabled: false, predicateOverride: "subsystem == \"x\"")).sources)
+        sut.display(makeSettingsViewModel(Settings(logSourceEnabled: false, probeSourceEnabled: false, predicateOverride: "subsystem == \"x\"")).sources)
 
         #expect(sut.logSwitch.state == .off)
+        #expect(sut.probeSwitch.state == .off)
+        #expect(sut.probeTitle.stringValue == "Probe (tier C)")
+        #expect(sut.probeDescription.stringValue == "Listens for apps launched with the probe.")
         #expect(sut.editor.string == "subsystem == \"x\"")
         #expect(!sut.apply.isEnabled)
         #expect(sut.problem.isHidden)
@@ -140,6 +143,19 @@ struct SourcesSettingsViewTests {
         sut.logSwitch.performClick(nil)
 
         #expect(asked == [false, true])
+    }
+
+    @Test("The probe's switch asks to turn the probe off and on") func probeSwitch() {
+        let sut = SourcesSettingsView()
+        sut.display(makeSettingsViewModel().sources)
+        var asked: [Bool] = []
+        sut.onProbeSourceEnabled = { asked.append($0) }
+
+        sut.probeSwitch.performClick(nil)
+        sut.probeSwitch.performClick(nil)
+
+        #expect(asked == [false, true])
+        #expect(sut.probeSwitch.state == .on)
     }
 }
 

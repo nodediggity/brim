@@ -39,6 +39,17 @@ final class SettingsPresenterTests: XCTestCase {
         }
     }
 
+    func test_map_wordsTheProbeSource() {
+        XCTAssertTrue(map().sources.probeEnabled)
+
+        let sources = map(Settings(probeSourceEnabled: false)).sources
+
+        XCTAssertEqual(sources.probeTitle, "Probe (tier C)")
+        XCTAssertEqual(sources.probeDescription, "Listens for apps launched with the probe.")
+        XCTAssertFalse(sources.probeEnabled)
+        XCTAssertTrue(sources.logEnabled)
+    }
+
     func test_map_wordsTheLogSourceAndThePredicateInUse() {
         let sources = map(Settings(logSourceEnabled: false, predicateOverride: "subsystem == \"x\"")).sources
 
