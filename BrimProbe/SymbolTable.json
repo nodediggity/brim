@@ -1,0 +1,147 @@
+{
+  "schema": 2,
+  "generatedBy": "scripts/dump-fm-symbols.sh, from the runtimes' and the SDK's exports",
+  "note": "Rebinding targets: LanguageModelSession's public allocating initialisers. Embedded in the probe at build time by scripts/embed-symbol-table.sh; the probe picks the entry for the simulator's runtime: an exact version, else the newest entry not newer than it, else the oldest. `hook: false`: listed but not rebound, since the generic (some LanguageModel) overloads take generic metadata and witness-table arguments the trampolines don't route. `throws`: the call can throw, with the error in x21, so the trampoline reports nothing when it did.",
+  "runtimes": [
+    {
+      "runtime": "26.5",
+      "build": "23F77",
+      "source": "runtime binary exports",
+      "symbols": [
+        {
+          "name": "init(model:SystemLanguageModel,tools:,instructions:String?)",
+          "since": "26.0",
+          "generic": false,
+          "throws": false,
+          "hook": true,
+          "mangled": "$s16FoundationModels20LanguageModelSessionC5model5tools12instructionsAcA06SystemcD0C_SayAA4Tool_pGSSSgtcfC",
+          "demangled": "FoundationModels.LanguageModelSession.__allocating_init(model: FoundationModels.SystemLanguageModel, tools: [FoundationModels.Tool], instructions: Swift.String?) -> FoundationModels.LanguageModelSession"
+        },
+        {
+          "name": "init(model:SystemLanguageModel,tools:,instructions:Instructions?)",
+          "since": "26.0",
+          "generic": false,
+          "throws": false,
+          "hook": true,
+          "mangled": "$s16FoundationModels20LanguageModelSessionC5model5tools12instructionsAcA06SystemcD0C_SayAA4Tool_pGAA12InstructionsVSgtcfC",
+          "demangled": "FoundationModels.LanguageModelSession.__allocating_init(model: FoundationModels.SystemLanguageModel, tools: [FoundationModels.Tool], instructions: FoundationModels.Instructions?) -> FoundationModels.LanguageModelSession"
+        },
+        {
+          "name": "init(model:SystemLanguageModel,tools:,instructions:()throws)",
+          "since": "26.0",
+          "generic": false,
+          "throws": true,
+          "hook": true,
+          "mangled": "$s16FoundationModels20LanguageModelSessionC5model5tools12instructionsAcA06SystemcD0C_SayAA4Tool_pGAA12InstructionsVyKXEtKcfC",
+          "demangled": "FoundationModels.LanguageModelSession.__allocating_init(model: FoundationModels.SystemLanguageModel, tools: [FoundationModels.Tool], instructions: () throws -> FoundationModels.Instructions) throws -> FoundationModels.LanguageModelSession"
+        },
+        {
+          "name": "init(model:SystemLanguageModel,tools:,transcript:)",
+          "since": "26.0",
+          "generic": false,
+          "throws": false,
+          "hook": true,
+          "mangled": "$s16FoundationModels20LanguageModelSessionC5model5tools10transcriptAcA06SystemcD0C_SayAA4Tool_pGAA10TranscriptVtcfC",
+          "demangled": "FoundationModels.LanguageModelSession.__allocating_init(model: FoundationModels.SystemLanguageModel, tools: [FoundationModels.Tool], transcript: FoundationModels.Transcript) -> FoundationModels.LanguageModelSession"
+        }
+      ]
+    },
+    {
+      "runtime": "27.0",
+      "build": "24A434",
+      "source": "SDK .tbd exports; non-generic initialisers verified on 27.1 (24A94232)",
+      "symbols": [
+        {
+          "name": "init(model:SystemLanguageModel,tools:,instructions:String?)",
+          "since": "26.0",
+          "generic": false,
+          "throws": false,
+          "hook": true,
+          "mangled": "$s16FoundationModels20LanguageModelSessionC5model5tools12instructionsAcA06SystemcD0C_SayAA4Tool_pGSSSgtcfC",
+          "demangled": "FoundationModels.LanguageModelSession.__allocating_init(model: FoundationModels.SystemLanguageModel, tools: [FoundationModels.Tool], instructions: Swift.String?) -> FoundationModels.LanguageModelSession"
+        },
+        {
+          "name": "init(model:SystemLanguageModel,tools:,instructions:Instructions?)",
+          "since": "26.0",
+          "generic": false,
+          "throws": false,
+          "hook": true,
+          "mangled": "$s16FoundationModels20LanguageModelSessionC5model5tools12instructionsAcA06SystemcD0C_SayAA4Tool_pGAA12InstructionsVSgtcfC",
+          "demangled": "FoundationModels.LanguageModelSession.__allocating_init(model: FoundationModels.SystemLanguageModel, tools: [FoundationModels.Tool], instructions: FoundationModels.Instructions?) -> FoundationModels.LanguageModelSession"
+        },
+        {
+          "name": "init(model:SystemLanguageModel,tools:,instructions:()throws)",
+          "since": "26.0",
+          "generic": false,
+          "throws": true,
+          "hook": true,
+          "mangled": "$s16FoundationModels20LanguageModelSessionC5model5tools12instructionsAcA06SystemcD0C_SayAA4Tool_pGAA12InstructionsVyKXEtKcfC",
+          "demangled": "FoundationModels.LanguageModelSession.__allocating_init(model: FoundationModels.SystemLanguageModel, tools: [FoundationModels.Tool], instructions: () throws -> FoundationModels.Instructions) throws -> FoundationModels.LanguageModelSession"
+        },
+        {
+          "name": "init(model:SystemLanguageModel,tools:,transcript:)",
+          "since": "26.0",
+          "generic": false,
+          "throws": false,
+          "hook": true,
+          "mangled": "$s16FoundationModels20LanguageModelSessionC5model5tools10transcriptAcA06SystemcD0C_SayAA4Tool_pGAA10TranscriptVtcfC",
+          "demangled": "FoundationModels.LanguageModelSession.__allocating_init(model: FoundationModels.SystemLanguageModel, tools: [FoundationModels.Tool], transcript: FoundationModels.Transcript) -> FoundationModels.LanguageModelSession"
+        },
+        {
+          "name": "init(model:some LanguageModel,tools:,instructions:String?)",
+          "since": "27.0",
+          "generic": true,
+          "throws": false,
+          "hook": false,
+          "mangled": "$s16FoundationModels20LanguageModelSessionC5model5tools12instructionsACx_SayAA4Tool_pGSSSgtcAA0cD0RzlufC",
+          "demangled": "FoundationModels.LanguageModelSession.__allocating_init<A where A: FoundationModels.LanguageModel>(model: A, tools: [FoundationModels.Tool], instructions: Swift.String?) -> FoundationModels.LanguageModelSession"
+        },
+        {
+          "name": "init(model:some LanguageModel,tools:,instructions:Instructions?)",
+          "since": "27.0",
+          "generic": true,
+          "throws": false,
+          "hook": false,
+          "mangled": "$s16FoundationModels20LanguageModelSessionC5model5tools12instructionsACx_SayAA4Tool_pGAA12InstructionsVSgtcAA0cD0RzlufC",
+          "demangled": "FoundationModels.LanguageModelSession.__allocating_init<A where A: FoundationModels.LanguageModel>(model: A, tools: [FoundationModels.Tool], instructions: FoundationModels.Instructions?) -> FoundationModels.LanguageModelSession"
+        },
+        {
+          "name": "init(model:some LanguageModel,tools:,instructions:()throws(F))",
+          "since": "27.0",
+          "generic": true,
+          "throws": true,
+          "hook": false,
+          "mangled": "$s16FoundationModels20LanguageModelSessionC5model5tools12instructionsACq__SayAA4Tool_pGAA12InstructionsVyxYKXEtxYKcs5ErrorRzAA0cD0R_r0_lufC",
+          "demangled": "FoundationModels.LanguageModelSession.__allocating_init<A, B where A: Swift.Error, B: FoundationModels.LanguageModel>(model: B, tools: [FoundationModels.Tool], instructions: () throws(A) -> FoundationModels.Instructions) throws(A) -> FoundationModels.LanguageModelSession"
+        },
+        {
+          "name": "init(model:some LanguageModel,tools:,transcript:)",
+          "since": "27.0",
+          "generic": true,
+          "throws": false,
+          "hook": false,
+          "mangled": "$s16FoundationModels20LanguageModelSessionC5model5tools10transcriptACx_SayAA4Tool_pGAA10TranscriptVtcAA0cD0RzlufC",
+          "demangled": "FoundationModels.LanguageModelSession.__allocating_init<A where A: FoundationModels.LanguageModel>(model: A, tools: [FoundationModels.Tool], transcript: FoundationModels.Transcript) -> FoundationModels.LanguageModelSession"
+        },
+        {
+          "name": "init(profile:history:)",
+          "since": "27.0",
+          "generic": true,
+          "throws": false,
+          "hook": false,
+          "mangled": "$s16FoundationModels20LanguageModelSessionC7profile7historyACxn_q_tcAC14DynamicProfileRzSlR_AA10TranscriptV5EntryO7ElementRt_r0_lufC",
+          "demangled": "FoundationModels.LanguageModelSession.__allocating_init<A, B where A: FoundationModels.LanguageModelSession.DynamicProfile, B: Swift.Collection, B.Element == FoundationModels.Transcript.Entry>(profile: __owned A, history: B) -> FoundationModels.LanguageModelSession"
+        },
+        {
+          "name": "init(model:dynamicInstructions:history:)",
+          "since": "27.0",
+          "generic": true,
+          "throws": false,
+          "hook": false,
+          "mangled": "$s16FoundationModels20LanguageModelSessionC5model19dynamicInstructions7historyACx_q_nq0_tcAA0cD0RzAA07DynamicH0R_SlR0_AA10TranscriptV5EntryO7ElementRt0_r1_lufC",
+          "demangled": "FoundationModels.LanguageModelSession.__allocating_init<A, B, C where A: FoundationModels.LanguageModel, B: FoundationModels.DynamicInstructions, C: Swift.Collection, C.Element == FoundationModels.Transcript.Entry>(model: A, dynamicInstructions: __owned B, history: C) -> FoundationModels.LanguageModelSession"
+        }
+      ]
+    }
+  ]
+}

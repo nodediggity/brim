@@ -32,6 +32,18 @@ struct BundledProbeTests {
         #expect(loaded.allSatisfy { $0.hasPrefix("/usr/lib/") || $0.hasPrefix("/System/") }, "Loads \(loaded)")
     }
 
+    @Test("The probe carries the shipped symbol table as it is")
+    func embedsTheSymbolTable() throws {
+        let table = try Data(contentsOf: URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent() // Probe
+            .deletingLastPathComponent() // BrimAppTests
+            .deletingLastPathComponent()
+            .appendingPathComponent("BrimProbe/SymbolTable.json"))
+        let probe = try Data(contentsOf: #require(probeURL()))
+
+        #expect(probe.range(of: table.last == 0x0A ? table.dropLast() : table) != nil)
+    }
+
     // MARK: - Helpers
 
     private func probeURL() -> URL? {

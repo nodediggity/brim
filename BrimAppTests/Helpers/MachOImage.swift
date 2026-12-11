@@ -47,7 +47,9 @@ struct MachOImage {
                 loadedLibraries.append(try string(at: offset + Int(dylib.dylib.name.offset), before: offset + Int(command.cmdsize)))
             case UInt32(LC_SEGMENT_64):
                 let segment = try read(segment_command_64.self, at: offset)
-                if segment.fileoff == 0 { textAddress = segment.vmaddr }
+                if withUnsafeBytes(of: segment.segname, { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }) == SEG_TEXT {
+                    textAddress = segment.vmaddr
+                }
                 var sectionOffset = offset + MemoryLayout<segment_command_64>.size
                 for _ in 0..<segment.nsects {
                     let section = try read(section_64.self, at: sectionOffset)

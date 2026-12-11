@@ -7,12 +7,13 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		F8743F0830B1DF6C003533B1 /* libBrimProbe.dylib in Embed Probe */ = {isa = PBXBuildFile; fileRef = F8743F0030B1DF6C003533B1 /* libBrimProbe.dylib */; };
+		F8743F1030B1DF6C003533B1 /* SymbolTableData.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8743F0F30B1DF6C003533B1 /* SymbolTableData.swift */; };
 		F8743B0A30B1DF68003533B1 /* BrimCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F8743B0030B1DF68003533B1 /* BrimCore.framework */; };
 		F8743C0130B1DF69003533B1 /* BrimCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F8743B0030B1DF68003533B1 /* BrimCore.framework */; };
 		F8743C0230B1DF69003533B1 /* BrimCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = F8743B0030B1DF68003533B1 /* BrimCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		F8743E0A30B1DF6B003533B1 /* BrimProbeCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F8743E0030B1DF6B003533B1 /* BrimProbeCore.framework */; };
 		F8743E0B30B1DF6B003533B1 /* BrimCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F8743B0030B1DF68003533B1 /* BrimCore.framework */; };
+		F8743F0830B1DF6C003533B1 /* libBrimProbe.dylib in Embed Probe */ = {isa = PBXBuildFile; fileRef = F8743F0030B1DF6C003533B1 /* libBrimProbe.dylib */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -99,7 +100,18 @@
 		F8743E0030B1DF6B003533B1 /* BrimProbeCore.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = BrimProbeCore.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		F8743E0130B1DF6B003533B1 /* BrimProbeCoreTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BrimProbeCoreTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		F8743F0030B1DF6C003533B1 /* libBrimProbe.dylib */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; includeInIndex = 0; path = libBrimProbe.dylib; sourceTree = BUILT_PRODUCTS_DIR; };
+		F8743F0F30B1DF6C003533B1 /* SymbolTableData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SymbolTableData.swift; sourceTree = DERIVED_FILE_DIR; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		F8743F0E30B1DF6C003533B1 /* Exceptions for "BrimProbe" folder in "BrimProbe" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				SymbolTable.json,
+			);
+			target = F8743F0430B1DF6C003533B1 /* BrimProbe */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		F874375230B1DF64003533B1 /* BrimApp */ = {
@@ -144,6 +156,9 @@
 		};
 		F8743F0130B1DF6C003533B1 /* BrimProbe */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				F8743F0E30B1DF6C003533B1 /* Exceptions for "BrimProbe" folder in "BrimProbe" target */,
+			);
 			path = BrimProbe;
 			sourceTree = "<group>";
 		};
@@ -212,6 +227,7 @@
 				F8743B0330B1DF68003533B1 /* BrimCoreTests */,
 				F8743D0130B1DF6A003533B1 /* BrimDemo */,
 				F8743F0130B1DF6C003533B1 /* BrimProbe */,
+				F8743F1130B1DF6C003533B1 /* Generated */,
 				F8743E0230B1DF6B003533B1 /* BrimProbeCore */,
 				F8743E0330B1DF6B003533B1 /* BrimProbeCoreTests */,
 				F8743A0130B1DF67003533B1 /* Config */,
@@ -241,6 +257,14 @@
 				F8743A0030B1DF67003533B1 /* Base.xcconfig */,
 			);
 			path = Config;
+			sourceTree = "<group>";
+		};
+		F8743F1130B1DF6C003533B1 /* Generated */ = {
+			isa = PBXGroup;
+			children = (
+				F8743F0F30B1DF6C003533B1 /* SymbolTableData.swift */,
+			);
+			name = Generated;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -413,6 +437,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = F8743F0530B1DF6C003533B1 /* Build configuration list for PBXNativeTarget "BrimProbe" */;
 			buildPhases = (
+				F8743F0D30B1DF6C003533B1 /* Embed the symbol table */,
 				F8743F0230B1DF6C003533B1 /* Sources */,
 				F8743F0330B1DF6C003533B1 /* Frameworks */,
 			);
@@ -456,13 +481,13 @@
 					F8743D0530B1DF6A003533B1 = {
 						CreatedOnToolsVersion = 27.1;
 					};
-					F8743F0430B1DF6C003533B1 = {
-						CreatedOnToolsVersion = 27.1;
-					};
 					F8743E1230B1DF6B003533B1 = {
 						CreatedOnToolsVersion = 27.1;
 					};
 					F8743E1330B1DF6B003533B1 = {
+						CreatedOnToolsVersion = 27.1;
+					};
+					F8743F0430B1DF6C003533B1 = {
 						CreatedOnToolsVersion = 27.1;
 					};
 				};
@@ -537,6 +562,30 @@
 		};
 /* End PBXResourcesBuildPhase section */
 
+/* Begin PBXShellScriptBuildPhase section */
+		F8743F0D30B1DF6C003533B1 /* Embed the symbol table */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/BrimProbe/SymbolTable.json",
+				"$(SRCROOT)/scripts/embed-symbol-table.sh",
+			);
+			name = "Embed the symbol table";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(DERIVED_FILE_DIR)/SymbolTableData.swift",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "sh \"$SCRIPT_INPUT_FILE_1\" \"$SCRIPT_INPUT_FILE_0\" \"$SCRIPT_OUTPUT_FILE_0\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		F874374C30B1DF64003533B1 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -581,6 +630,7 @@
 		F8743F0230B1DF6C003533B1 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			files = (
+				F8743F1030B1DF6C003533B1 /* SymbolTableData.swift in Sources */,
 			);
 		};
 /* End PBXSourcesBuildPhase section */
@@ -1118,8 +1168,8 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ARCHS = arm64;
-				ENABLE_CODE_COVERAGE = NO;
 				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_CODE_COVERAGE = NO;
 				EXECUTABLE_PREFIX = lib;
 				GCC_TREAT_WARNINGS_AS_ERRORS = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
@@ -1142,8 +1192,8 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ARCHS = arm64;
-				ENABLE_CODE_COVERAGE = NO;
 				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_CODE_COVERAGE = NO;
 				EXECUTABLE_PREFIX = lib;
 				GCC_TREAT_WARNINGS_AS_ERRORS = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
