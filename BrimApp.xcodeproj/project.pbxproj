@@ -15,6 +15,8 @@
 		F8743F0830B1DF6C003533B1 /* libBrimProbe.dylib in Embed Probe */ = {isa = PBXBuildFile; fileRef = F8743F0030B1DF6C003533B1 /* libBrimProbe.dylib */; };
 		F8743F1030B1DF6C003533B1 /* SymbolTableData.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8743F0F30B1DF6C003533B1 /* SymbolTableData.swift */; };
 		F874400A30B1DF6D003533B1 /* BrimProbeHooks.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F874400030B1DF6D003533B1 /* BrimProbeHooks.framework */; };
+		F874401030B1DF6D003533B1 /* BrimProbeCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F8743E0030B1DF6B003533B1 /* BrimProbeCore.framework */; };
+		F874401130B1DF6D003533B1 /* BrimProbeHooks.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F874400030B1DF6D003533B1 /* BrimProbeHooks.framework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -68,6 +70,20 @@
 			remoteInfo = BrimProbe;
 		};
 		F874400B30B1DF6D003533B1 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F874374830B1DF64003533B1 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F874400530B1DF6D003533B1;
+			remoteInfo = BrimProbeHooks;
+		};
+		F874401230B1DF6D003533B1 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F874374830B1DF64003533B1 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F8743E1230B1DF6B003533B1;
+			remoteInfo = BrimProbeCore;
+		};
+		F874401430B1DF6D003533B1 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = F874374830B1DF64003533B1 /* Project object */;
 			proxyType = 1;
@@ -227,6 +243,8 @@
 		F8743F0330B1DF6C003533B1 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			files = (
+				F874401030B1DF6D003533B1 /* BrimProbeCore.framework in Frameworks */,
+				F874401130B1DF6D003533B1 /* BrimProbeHooks.framework in Frameworks */,
 			);
 		};
 		F874400330B1DF6D003533B1 /* Frameworks */ = {
@@ -473,6 +491,10 @@
 				F8743F0330B1DF6C003533B1 /* Frameworks */,
 			);
 			buildRules = (
+			);
+			dependencies = (
+				F874401330B1DF6D003533B1 /* PBXTargetDependency */,
+				F874401530B1DF6D003533B1 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				F8743F0130B1DF6C003533B1 /* BrimProbe */,
@@ -728,6 +750,16 @@
 			isa = PBXTargetDependency;
 			target = F874400530B1DF6D003533B1 /* BrimProbeHooks */;
 			targetProxy = F874400B30B1DF6D003533B1 /* PBXContainerItemProxy */;
+		};
+		F874401330B1DF6D003533B1 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F8743E1230B1DF6B003533B1 /* BrimProbeCore */;
+			targetProxy = F874401230B1DF6D003533B1 /* PBXContainerItemProxy */;
+		};
+		F874401530B1DF6D003533B1 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F874400530B1DF6D003533B1 /* BrimProbeHooks */;
+			targetProxy = F874401430B1DF6D003533B1 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -1145,6 +1177,7 @@
 			buildSettings = {
 				CURRENT_PROJECT_VERSION = 1;
 				DEFINES_MODULE = YES;
+				"ENABLE_CODE_COVERAGE[sdk=iphonesimulator*]" = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				MACH_O_TYPE = staticlib;
@@ -1170,6 +1203,7 @@
 			buildSettings = {
 				CURRENT_PROJECT_VERSION = 1;
 				DEFINES_MODULE = YES;
+				"ENABLE_CODE_COVERAGE[sdk=iphonesimulator*]" = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				MACH_O_TYPE = staticlib;
@@ -1276,6 +1310,7 @@
 				ARCHS = arm64;
 				CURRENT_PROJECT_VERSION = 1;
 				DEFINES_MODULE = YES;
+				"ENABLE_CODE_COVERAGE[sdk=iphonesimulator*]" = NO;
 				GCC_TREAT_WARNINGS_AS_ERRORS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
@@ -1298,6 +1333,7 @@
 				ARCHS = arm64;
 				CURRENT_PROJECT_VERSION = 1;
 				DEFINES_MODULE = YES;
+				"ENABLE_CODE_COVERAGE[sdk=iphonesimulator*]" = NO;
 				GCC_TREAT_WARNINGS_AS_ERRORS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;

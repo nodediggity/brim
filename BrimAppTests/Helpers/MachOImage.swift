@@ -13,6 +13,9 @@ struct MachOImage {
     private(set) var loadedLibraries: [String] = []
     /// The functions dyld runs as it loads the image, by symbol name.
     private(set) var initialisers: [String] = []
+    /// The names the image defines.
+    var definedSymbols: Set<String> { Set(symbols.values) }
+    private var symbols: [UInt64: String] = [:]
 
     init(_ data: Data) throws {
         let bytes = [UInt8](data)
@@ -32,7 +35,6 @@ struct MachOImage {
         guard magic == MH_MAGIC_64 else { return }
 
         var initialiserOffsets: [UInt32] = []
-        var symbols: [UInt64: String] = [:]
         var textAddress: UInt64 = 0
         var offset = MemoryLayout<mach_header_64>.size
         for _ in 0..<header.ncmds {

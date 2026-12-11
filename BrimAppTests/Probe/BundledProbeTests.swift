@@ -32,6 +32,16 @@ struct BundledProbeTests {
         #expect(loaded.allSatisfy { $0.hasPrefix("/usr/lib/") || $0.hasPrefix("/System/") }, "Loads \(loaded)")
     }
 
+    @Test("The probe carries its hooks and its start-up")
+    func carriesItsParts() throws {
+        let symbols = try loadProbe().definedSymbols
+        let probe = try Data(contentsOf: #require(probeURL()))
+
+        #expect(symbols.contains("_brim_probe_trampoline_0"))
+        #expect(symbols.contains("_brim_probe_install"))
+        #expect(probe.range(of: Data("symbol not found: ".utf8)) != nil)
+    }
+
     @Test("The probe carries the shipped symbol table as it is")
     func embedsTheSymbolTable() throws {
         let table = try Data(contentsOf: URL(fileURLWithPath: #filePath)

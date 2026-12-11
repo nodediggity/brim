@@ -39,4 +39,17 @@ void brim_probe_set_create_callback(brim_probe_create_callback callback);
 /// Returns the trampoline's address, or 0 for a slot out of range.
 uintptr_t brim_probe_route(long slot, uintptr_t original, int throws);
 
+/// The rebinder `brim_probe_install` patches the app's images with.
+brim_probe_rebinder *brim_probe_process_rebinder(void);
+
+/// Prepares `rebinder` to route `symbol` through `slot`'s trampoline, a function that throws Swift errors
+/// when `throws` is set. Returns 0, or -1 as `brim_probe_prepare` does, or for the process's rebinder once
+/// installed.
+int brim_probe_hook(brim_probe_rebinder *rebinder, const char *symbol, long slot, int throws);
+
+/// Patches the app's images under `bundle` with the process's rebinder: those loaded now, before it
+/// returns, and any loaded later, on whichever thread loads them. Never the probe's own image.
+/// Returns 0, or -1 when it was already installed or `bundle` is missing.
+int brim_probe_install(const char *bundle);
+
 #endif
