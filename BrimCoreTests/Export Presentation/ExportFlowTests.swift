@@ -59,8 +59,8 @@ final class ExportFlowTests: XCTestCase {
 
     private let english = Locale(identifier: "en_GB")
     private let prepared = PreparedExport(
-        panel: ExportPanelViewModel(title: "Export Session", message: "Saves…", suggestedName: "Notes - Run"),
-        export: SessionExport(events: Data("events".utf8), summary: Data("summary".utf8)))
+        key: Session.Key(udid: "SIM-A", pid: 4242, session: "s1"),
+        panel: ExportPanelViewModel(title: "Export Session", message: "Saves…", suggestedName: "Notes - Run"))
 
     private final class ExportViewSpy: ExportView {
         enum Message: Equatable {

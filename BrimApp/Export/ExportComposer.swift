@@ -9,6 +9,6 @@ enum ExportComposer {
         window: NSWindow? = nil, locale: Locale = .current
     ) {
         let view = dependencies.exportView(window)
-        Task { await ExportFlow.run(prepare: { try await prepare(locale) }, write: tracking.writeExport, view: view, locale: locale) }
+        Task { await ExportFlow.run(prepare: { try await prepare(locale) }, write: { try await tracking.writeExport($0, to: $1, locale: locale) }, view: view, locale: locale) }
     }
 }

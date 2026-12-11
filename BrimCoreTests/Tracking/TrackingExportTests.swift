@@ -5,7 +5,7 @@ import XCTest
 @MainActor
 final class TrackingExportTests: XCTestCase {
     func test_prepareExport_withoutASessionIsNoneAndReadsNothing() async throws {
-        let (sut, store) = makeSUT()
+        let (sut, store, _) = makeSUT()
 
         let prepared = try await sut.prepareExport(locale: english)
 
@@ -14,7 +14,7 @@ final class TrackingExportTests: XCTestCase {
     }
 
     func test_prepareExport_readsTheSessionPickedInThePopover() async throws {
-        let (sut, store) = makeSUT()
+        let (sut, store, _) = makeSUT()
         let (first, second) = (event(makeSessionStarted("s1")), event(makeSessionStarted("s2"), at: nowMs + 1_000))
         [first, second].forEach(sut.apply)
         let picked = try key(of: "s1", in: sut)
@@ -26,12 +26,12 @@ final class TrackingExportTests: XCTestCase {
         let prepared = try XCTUnwrap(result)
 
         XCTAssertEqual(store.messages, [.retrieve(since: nowMs - 60_000)])
+        XCTAssertEqual(prepared.key, picked)
         XCTAssertEqual(prepared.panel.suggestedName, "Notes - Trip planner chat")
-        XCTAssertEqual(prepared.export.events, try EventEncoder.encode([first]))
     }
 
     func test_prepareExport_withoutAPickReadsTheMostRecentlyActiveSession() async throws {
-        let (sut, store) = makeSUT()
+        let (sut, store, _) = makeSUT()
         let (first, second) = (event(makeSessionStarted("s1")), event(makeSessionStarted("s2"), at: nowMs + 1_000))
         [first, second].forEach(sut.apply)
         store.stub { $0.retrieval = .success(StoredEvents(events: [first, second])) }
@@ -39,11 +39,11 @@ final class TrackingExportTests: XCTestCase {
         let result = try await sut.prepareExport(locale: english)
         let prepared = try XCTUnwrap(result)
 
-        XCTAssertEqual(prepared.export.events, try EventEncoder.encode([second]))
+        XCTAssertEqual(prepared.key, try key(of: "s2", in: sut))
     }
 
     func test_prepareInspectedExport_readsTheInspectedSession() async throws {
-        let (sut, store) = makeSUT()
+        let (sut, store, _) = makeSUT()
         let (first, second) = (event(makeSessionStarted("s1")), event(makeSessionStarted("s2"), at: nowMs + 1_000))
         [first, second].forEach(sut.apply)
         let (inspected, picked) = (try key(of: "s1", in: sut), try key(of: "s2", in: sut))
@@ -55,11 +55,11 @@ final class TrackingExportTests: XCTestCase {
         let result = try await sut.prepareInspectedExport(locale: english)
         let prepared = try XCTUnwrap(result)
 
-        XCTAssertEqual(prepared.export.events, try EventEncoder.encode([first]))
+        XCTAssertEqual(prepared.key, inspected)
     }
 
     func test_prepareInspectedExport_withoutAnInspectedSessionIsNone() async throws {
-        let (sut, _) = makeSUT()
+        let (sut, _, _) = makeSUT()
         sut.apply(event(makeSessionStarted("s1")))
 
         let prepared = try await sut.prepareInspectedExport(locale: english)
@@ -67,8 +67,76 @@ final class TrackingExportTests: XCTestCase {
         XCTAssertNil(prepared)
     }
 
-    func test_prepareExport_summarisesWithTheTitleTheSimulatorAndTheSettingsThresholds() async throws {
-        let (sut, store) = makeSUT()
+    func test_prepareExport_readsAfterTheRetentionAlreadyAskedFor() async throws {
+        let (sut, store, _) = makeSUT()
+        let started = event(makeSessionStarted("s1"))
+        sut.apply(started)
+        store.stub { $0.retrieval = .success(StoredEvents(events: [started])) }
+
+        sut.updateSettings { $0.setRetentionDays(3) }
+        _ = try await sut.prepareExport(locale: english)
+
+        XCTAssertEqual(store.messages.last, .retrieve(since: nowMs - 60_000))
+        XCTAssertTrue(store.messages.dropLast().contains { if case .deleteEvents = $0 { true } else { false } })
+    }
+
+    func test_prepareExport_deliversNothingStored() async throws {
+        let (sut, _, _) = makeSUT()
+        sut.apply(event(makeSessionStarted("s1")))
+
+        do {
+            _ = try await sut.prepareExport(locale: english)
+            XCTFail("Expected nothing stored")
+        } catch {
+            XCTAssertEqual(error as? SessionExportError, .nothingStored)
+        }
+    }
+
+    func test_writeExport_readsAgainAndWritesTheSessionAsOfSavingInTheFolder() async throws {
+        let (sut, store, time) = makeSUT()
+        let started = event(makeSessionStarted("s1"))
+        sut.apply(started)
+        store.stub { $0.retrieval = .success(StoredEvents(events: [started])) }
+        let result = try await sut.prepareExport(locale: english)
+        let prepared = try XCTUnwrap(result)
+        let later = event(completed("s1", "r1", tokens: 2_100), at: nowMs + 1_000)
+        sut.apply(later)
+        store.stub { $0.retrieval = .success(StoredEvents(events: [started, later])) }
+        time.advance(by: .seconds(60))
+        let folder = try makeTemporaryDirectory().appendingPathComponent("Run")
+
+        let written = try await sut.writeExport(prepared, to: folder, locale: english)
+
+        let (eventsURL, summaryURL) = (folder.appendingPathComponent("Run.ndjson"), folder.appendingPathComponent("Run.summary.json"))
+        XCTAssertEqual(written, [eventsURL, summaryURL])
+        XCTAssertEqual(store.messages, [.retrieve(since: nowMs - 60_000), .retrieve(since: nowMs - 60_000)])
+        XCTAssertEqual(try Data(contentsOf: eventsURL), try EventEncoder.encode([started, later]))
+        let summary = try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(contentsOf: summaryURL)) as? [String: Any])
+        XCTAssertEqual(summary["exportedAt"] as? String, "2027-01-15T08:01:00Z")
+    }
+
+    func test_writeExport_ofASessionDeletedSincePreparedDeliversNothingStoredAndWritesNothing() async throws {
+        let (sut, store, _) = makeSUT()
+        let started = event(makeSessionStarted("s1"))
+        sut.apply(started)
+        store.stub { $0.retrieval = .success(StoredEvents(events: [started])) }
+        let result = try await sut.prepareExport(locale: english)
+        let prepared = try XCTUnwrap(result)
+        let folder = try makeTemporaryDirectory().appendingPathComponent("Run")
+
+        sut.deleteAllData()
+
+        do {
+            _ = try await sut.writeExport(prepared, to: folder, locale: english)
+            XCTFail("Expected nothing stored")
+        } catch {
+            XCTAssertEqual(error as? SessionExportError, .nothingStored)
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: folder.path))
+    }
+
+    func test_writeExport_summarisesWithTheTitleTheSimulatorAndTheSettingsThresholds() async throws {
+        let (sut, store, _) = makeSUT()
         let origin = Event.Origin(udid: "SIM-A", pid: 4242, process: "Notes")
         let started = event(makeSessionStarted("s1"), origin: origin)
         sut.apply(started)
@@ -80,43 +148,18 @@ final class TrackingExportTests: XCTestCase {
         await assertEventually { !sut.popoverState.simulators.isEmpty }
         sut.popover.rename(try key(of: "s1", in: sut), to: "Trip planner chat")
         store.stub { $0.retrieval = .success(StoredEvents(events: [started])) }
-
         let result = try await sut.prepareExport(locale: english)
         let prepared = try XCTUnwrap(result)
+        let folder = try makeTemporaryDirectory().appendingPathComponent("Run")
 
-        let summary = try XCTUnwrap(try JSONSerialization.jsonObject(with: prepared.export.summary) as? [String: Any])
+        _ = try await sut.writeExport(prepared, to: folder, locale: english)
+
+        let data = try Data(contentsOf: folder.appendingPathComponent("Run.summary.json"))
+        let summary = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
         XCTAssertEqual(summary["title"] as? String, "Trip planner chat")
         XCTAssertEqual((summary["device"] as? [String: Any])?["name"] as? String, "iPhone 17 Pro")
         XCTAssertEqual(summary["level"] as? String, "warning")
         XCTAssertEqual(summary["exportedAt"] as? String, "2027-01-15T08:00:00Z")
-    }
-
-    func test_prepareExport_deliversNothingStored() async throws {
-        let (sut, _) = makeSUT()
-        sut.apply(event(makeSessionStarted("s1")))
-
-        do {
-            _ = try await sut.prepareExport(locale: english)
-            XCTFail("Expected nothing stored")
-        } catch {
-            XCTAssertEqual(error as? SessionExportError, .nothingStored)
-        }
-    }
-
-    func test_writeExport_writesTheEventsAndTheSummaryInTheFolder() throws {
-        let (sut, _) = makeSUT()
-        let folder = try makeTemporaryDirectory().appendingPathComponent("Run")
-        let prepared = PreparedExport(
-            panel: ExportPanelViewModel(title: "", message: "", suggestedName: ""),
-            export: SessionExport(events: Data("events".utf8), summary: Data("summary".utf8)))
-
-        let written = try sut.writeExport(prepared, to: folder)
-
-        let url = folder.appendingPathComponent("Run.ndjson")
-        let summaryURL = folder.appendingPathComponent("Run.summary.json")
-        XCTAssertEqual(written, [url, summaryURL])
-        XCTAssertEqual(try Data(contentsOf: url), Data("events".utf8))
-        XCTAssertEqual(try Data(contentsOf: summaryURL), Data("summary".utf8))
     }
 
     // MARK: - Helpers
@@ -124,16 +167,16 @@ final class TrackingExportTests: XCTestCase {
     private let nowMs: Double = 1_800_000_000_000
     private let english = Locale(identifier: "en_GB")
 
-    private func makeSUT(file: StaticString = #filePath, line: UInt = #line) -> (sut: Tracking, store: EventStoreSpy) {
+    private func makeSUT(file: StaticString = #filePath, line: UInt = #line) -> (sut: Tracking, store: EventStoreSpy, time: TimeSpy) {
         let store = EventStoreSpy()
-        let nowMs = nowMs
-        let history = EventHistory(store: store, now: { Date(timeIntervalSince1970: nowMs / 1000) })
+        let time = TimeSpy(now: Date(timeIntervalSince1970: nowMs / 1000))
+        let history = EventHistory(store: store, now: { time.now() })
         let sut = Tracking(
             menuBar: MenuBarGlyphViewSpy(), history: history, names: SessionNamesStoreSpy(), settings: SettingsStoreSpy(),
-            inspectorView: InspectorViewStoreSpy(), now: { Date(timeIntervalSince1970: nowMs / 1000) }, storeFailed: { _ in })
+            inspectorView: InspectorViewStoreSpy(), now: { time.now() }, storeFailed: { _ in })
         trackForMemoryLeaks(sut, file: file, line: line)
         trackForMemoryLeaks(history, file: file, line: line)
-        return (sut, store)
+        return (sut, store, time)
     }
 
     private func key(of session: SessionID, in sut: Tracking, file: StaticString = #filePath, line: UInt = #line) throws -> Session.Key {

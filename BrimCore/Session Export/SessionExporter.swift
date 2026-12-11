@@ -16,20 +16,25 @@ public enum SessionExportError: Error, Equatable {
     case nothingStored
 }
 
-/// Exports a session from its stored events: read before asking where to save, then written.
+/// Where an export reads the stored events.
+public protocol StoredEventReader: Sendable {
+    func stored(since timestamp: Double) async throws -> [Event]
+}
+
+/// Exports a session from its stored events.
 public struct SessionExporter: Sendable {
-    private let history: any EventArchive
+    private let reader: any StoredEventReader
     private let writer: any ExportFileWriter
 
-    public init(history: any EventArchive, writer: any ExportFileWriter) {
-        self.history = history
+    public init(reader: any StoredEventReader, writer: any ExportFileWriter) {
+        self.reader = reader
         self.writer = writer
     }
 
     public func prepare(
         _ session: Session, foldedKeys: [Session.Key], title: String, device: SimulatorDevice?, budget: ContextBudget, exportedAt: Date
     ) async throws -> SessionExport {
-        let stored = try await history.stored(since: ExportedEvents.readFrom(for: session))
+        let stored = try await reader.stored(since: ExportedEvents.readFrom(for: session))
         let events = ExportedEvents.chosen(for: session, foldedKeys: foldedKeys, from: stored)
         guard !events.isEmpty else { throw SessionExportError.nothingStored }
         return SessionExport(

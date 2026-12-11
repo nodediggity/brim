@@ -1,6 +1,6 @@
 import Foundation
 
-/// Saves events and applies retention in the order asked, restores the history once and applies retention daily;
+/// Saves events, applies retention and reads for an export in the order asked, restores the history once and applies retention daily;
 /// failures are told, not thrown.
 @MainActor
 public final class EventRecorder {
@@ -22,6 +22,7 @@ public final class EventRecorder {
         case setRetention(Retention)
         case applyRetention
         case deleteAll
+        case read(since: Double, CheckedContinuation<[Event], any Error>)
     }
 
     public init(history: any EventArchive, now: @escaping () -> Date = Date.init, failed: @escaping @MainActor (any Error) -> Void = { _ in }) {
@@ -43,6 +44,12 @@ public final class EventRecorder {
                         try await history?.applyRetention()
                     case .deleteAll:
                         try await history?.deleteAll()
+                    case let .read(timestamp, reply):
+                        do {
+                            reply.resume(returning: try await history?.stored(since: timestamp) ?? [])
+                        } catch {
+                            reply.resume(throwing: error)
+                        }
                     }
                 } catch {
                     failed(error)
@@ -78,6 +85,11 @@ public final class EventRecorder {
         }
     }
 
+    /// Reads after the saves, retention and deletions already asked for; its failure is thrown, not told.
+    public func stored(since timestamp: Double) async throws -> [Event] {
+        try await withCheckedThrowingContinuation { jobs.yield(.read(since: timestamp, $0)) }
+    }
+
     /// Deletes what the new retention no longer keeps, after the saves already asked for.
     public func setRetention(_ retention: Retention) {
         jobs.yield(.setRetention(retention))
@@ -97,3 +109,5 @@ public final class EventRecorder {
         jobs.yield(.applyRetention)
     }
 }
+
+extension EventRecorder: StoredEventReader {}

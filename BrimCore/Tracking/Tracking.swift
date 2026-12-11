@@ -25,7 +25,7 @@ public final class Tracking {
     private let now: () -> Date
     private let calendar: Calendar
     private let history: any EventArchive
-    private lazy var exporter = SessionExporter(history: history, writer: AtomicFileWriter())
+    private lazy var exporter = SessionExporter(reader: recorder, writer: AtomicFileWriter())
 
     public init(
         menuBar: any MenuBarGlyphView, history: any EventArchive, names: any SessionNamesStore, settings: any SettingsStore,
@@ -148,20 +148,27 @@ public final class Tracking {
         try await prepareExport(of: inspector.session, locale: locale)
     }
 
-    /// The files written.
-    public func writeExport(_ prepared: PreparedExport, to folder: URL) throws -> [URL] {
-        try exporter.write(prepared.export, to: folder)
+    /// Reads the session again, so what was removed while the panel was open stays out. Returns the files written.
+    public func writeExport(_ prepared: PreparedExport, to folder: URL, locale: Locale) async throws -> [URL] {
+        guard let session = tracker.aggregator.session(prepared.key) else { throw SessionExportError.nothingStored }
+        return try exporter.write(try await export(of: session, locale: locale).export, to: folder)
     }
 
+    /// Checks something is stored before asking where to save.
     private func prepareExport(of session: Session?, locale: Locale) async throws -> PreparedExport? {
         guard let session else { return nil }
+        let title = try await export(of: session, locale: locale).title
+        return PreparedExport(key: session.key, panel: ExportPresenter.panel(app: session.appName, title: title, locale: locale))
+    }
+
+    private func export(of session: Session, locale: Locale) async throws -> (export: SessionExport, title: String) {
         let title = SessionWording.title(
             of: session, number: tracker.aggregator.sessionNumbers[session.key], name: popover.name(for: session.key), locale: locale,
             calendar: calendar)
         let export = try await exporter.prepare(
             session, foldedKeys: tracker.aggregator.foldedKeys(into: session.key), title: title,
             device: simulators.devices.first { $0.udid == session.key.processID.udid }, budget: settings.budget, exportedAt: now())
-        return PreparedExport(panel: ExportPresenter.panel(app: session.appName, title: title, locale: locale), export: export)
+        return (export, title)
     }
 
     public func start() {

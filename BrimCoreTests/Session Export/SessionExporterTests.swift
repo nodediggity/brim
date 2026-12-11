@@ -94,7 +94,7 @@ final class SessionExporterTests: XCTestCase {
     private func makeSUT(file: StaticString = #filePath, line: UInt = #line) -> (sut: SessionExporter, store: EventStoreSpy, writer: FileWriterSpy) {
         let (history, store) = makeEventHistory(file: file, line: line)
         let writer = FileWriterSpy()
-        let sut = SessionExporter(history: history, writer: writer)
+        let sut = SessionExporter(reader: history, writer: writer)
         trackForMemoryLeaks(writer, file: file, line: line)
         return (sut, store, writer)
     }

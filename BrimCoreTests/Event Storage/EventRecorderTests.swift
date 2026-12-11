@@ -136,6 +136,31 @@ final class EventRecorderTests: XCTestCase {
         await assertEventually { archive.messages == [.setRetention(Retention()), .restore, .save(before), .deleteAll, .save(after)] }
     }
 
+    func test_stored_readsAfterTheSavesAlreadyAskedFor() async throws {
+        let (sut, archive, _, _) = makeSUT()
+        let saved = makeEvent(makeSessionStarted("s1"), timestamp: nowMs)
+        archive.storedResult = .success([saved])
+
+        sut.save(saved)
+        let stored = try await sut.stored(since: nowMs - 60_000)
+
+        XCTAssertEqual(stored, [saved])
+        XCTAssertEqual(archive.messages, [.save(saved), .stored(since: nowMs - 60_000)])
+    }
+
+    func test_stored_deliversTheHistorysErrorWithoutReportingIt() async {
+        let (sut, archive, failures, _) = makeSUT()
+        archive.storedResult = .failure(anyError())
+
+        do {
+            _ = try await sut.stored(since: nowMs)
+            XCTFail("Expected the history's error")
+        } catch {
+            XCTAssertEqual(error as? AnyError, anyError())
+        }
+        XCTAssertTrue(failures.errors.isEmpty)
+    }
+
     func test_restore_overtakenByDeleteAllGivesNothing() async {
         let (sut, archive, _, _) = makeSUT()
         archive.restoreResult = .success(StoredEvents(events: [makeEvent(makeSessionStarted("s1"), timestamp: nowMs)], unreadable: 2))
@@ -182,6 +207,7 @@ final class EventRecorderTests: XCTestCase {
             case applyRetention
             case setRetention(Retention)
             case deleteAll
+            case stored(since: Double)
         }
 
         private struct State {
@@ -190,6 +216,7 @@ final class EventRecorderTests: XCTestCase {
             var restoreResult: Result<StoredEvents, AnyError> = .success(StoredEvents(events: []))
             var retentionError: AnyError?
             var holdsRestore = false
+            var storedResult: Result<[Event], AnyError> = .success([])
         }
 
         private let state = Mutex(State())
@@ -208,6 +235,10 @@ final class EventRecorderTests: XCTestCase {
         var retentionError: AnyError? {
             get { state.withLock { $0.retentionError } }
             set { state.withLock { $0.retentionError = newValue } }
+        }
+        var storedResult: Result<[Event], AnyError> {
+            get { state.withLock { $0.storedResult } }
+            set { state.withLock { $0.storedResult = newValue } }
         }
         /// Holds the next restore open until `releaseRestore()`.
         var holdsRestore: Bool {
@@ -231,7 +262,12 @@ final class EventRecorderTests: XCTestCase {
         }
 
         func setCaptureText(_ captureText: Bool) -> Int { 0 }
-        func stored(since timestamp: Double) -> [Event] { [] }
+        func stored(since timestamp: Double) throws -> [Event] {
+            try state.withLock {
+                $0.messages.append(.stored(since: timestamp))
+                return try $0.storedResult.get()
+            }
+        }
 
         func restore() async throws -> StoredEvents {
             let holds = state.withLock {

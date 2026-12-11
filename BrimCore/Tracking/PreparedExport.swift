@@ -1,10 +1,10 @@
-/// A session's export, read from the history and waiting for where to save it.
+/// The session to export, checked to have stored events, and the panel asking where to save it.
 public struct PreparedExport: Sendable, Hashable {
+    public let key: Session.Key
     public let panel: ExportPanelViewModel
-    public let export: SessionExport
 
-    public init(panel: ExportPanelViewModel, export: SessionExport) {
+    public init(key: Session.Key, panel: ExportPanelViewModel) {
+        self.key = key
         self.panel = panel
-        self.export = export
     }
 }
