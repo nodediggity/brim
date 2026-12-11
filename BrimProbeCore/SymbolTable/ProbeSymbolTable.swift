@@ -71,20 +71,14 @@ public struct ProbeSymbolTable: Decodable, Sendable {
     /// The entry for exactly `version`, else the newest older one, else the oldest; `nil` only from an empty table. A
     /// version such as `27.1 (24A94232)` is compared by its numbers, `27` the same as `27.0`.
     public func select(runtime version: String) -> Selection? {
-        let wanted = Self.components(version)
-        let sorted = runtimes.sorted { Self.components($0.runtime).lexicographicallyPrecedes(Self.components($1.runtime)) }
-        if let exact = sorted.last(where: { Self.components($0.runtime) == wanted }) {
+        let wanted = RuntimeVersion.components(version)
+        let sorted = runtimes.sorted { RuntimeVersion.precedes($0.runtime, $1.runtime) }
+        if let exact = sorted.last(where: { RuntimeVersion.components($0.runtime) == wanted }) {
             return Selection(runtime: exact, isExact: true)
         }
-        if let older = sorted.last(where: { !wanted.lexicographicallyPrecedes(Self.components($0.runtime)) }) {
+        if let older = sorted.last(where: { !RuntimeVersion.precedes(version, $0.runtime) }) {
             return Selection(runtime: older, isExact: false)
         }
         return sorted.first.map { Selection(runtime: $0, isExact: false) }
-    }
-
-    private static func components(_ version: String) -> [Int] {
-        var parts = version.prefix { $0.isNumber || $0 == "." }.split(separator: ".").compactMap { Int($0) }
-        while parts.count > 1, parts.last == 0 { parts.removeLast() }
-        return parts
     }
 }
