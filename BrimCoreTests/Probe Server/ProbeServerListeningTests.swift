@@ -1,0 +1,137 @@
+import BrimCore
+import XCTest
+
+@MainActor
+final class ProbeServerListeningTests: XCTestCase {
+    func test_init_isAnIdleProbeSourceNotYetListening() async throws {
+        let (sut, path) = try makeProbeServer()
+
+        XCTAssertEqual(sut.kind, .probe)
+        await assertHealth(sut, .idle)
+        XCTAssertFalse(acceptsConnections(at: path))
+    }
+
+    func test_start_listensInAPrivateDirectoryOnASocketOnlyTheUserCanUse() async throws {
+        let (sut, path) = try makeProbeServer()
+
+        await sut.start()
+
+        await assertHealth(sut, .running)
+        XCTAssertTrue(acceptsConnections(at: path))
+        XCTAssertEqual(try permissions(of: (path as NSString).deletingLastPathComponent), 0o700)
+        XCTAssertEqual(try permissions(of: path), 0o600)
+    }
+
+    func test_start_makesAnExistingDirectoryPrivate() async throws {
+        let (sut, path) = try makeProbeServer()
+        let directory = (path as NSString).deletingLastPathComponent
+        try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o755])
+
+        await sut.start()
+
+        XCTAssertEqual(try permissions(of: directory), 0o700)
+    }
+
+    func test_start_failsWhenThePathIsLongerThanASocketAllows() async throws {
+        let path = try makeSocketDirectory().appending(path: String(repeating: "a", count: 90) + "/probe.sock").path
+        let sut = ProbeServer(path: path)
+
+        await sut.start()
+
+        await assertHealth(sut, .failed(.socketPathTooLong(path: path, limit: 103)))
+    }
+
+    func test_start_failsWhenItCannotMakeTheDirectory() async throws {
+        let parent = try makeSocketDirectory().appending(path: "Brim")
+        try Data().write(to: parent)
+        let sut = ProbeServer(path: parent.appending(path: "probe.sock").path)
+
+        await sut.start()
+
+        guard case let .failed(.socketDirectoryNotCreated(directory, reason)) = await sut.health else {
+            return XCTFail("Expected the directory to fail, got \(await sut.health)")
+        }
+        XCTAssertEqual(directory, parent.path)
+        XCTAssertFalse(reason.isEmpty)
+    }
+
+    func test_start_failsAndLeavesAnotherServerListeningOnThePath() async throws {
+        let (first, path) = try makeProbeServer()
+        await first.start()
+        let second = ProbeServer(path: path)
+
+        await second.start()
+
+        await assertHealth(second, .failed(.anotherBrimListening(path: path)))
+        await assertHealth(first, .running)
+        XCTAssertTrue(acceptsConnections(at: path))
+    }
+
+    func test_start_replacesAFileLeftAtThePath() async throws {
+        let (sut, path) = try makeProbeServer()
+        try FileManager.default.createDirectory(atPath: (path as NSString).deletingLastPathComponent, withIntermediateDirectories: true)
+        try Data("left over".utf8).write(to: URL(fileURLWithPath: path))
+
+        await sut.start()
+
+        await assertHealth(sut, .running)
+        XCTAssertTrue(acceptsConnections(at: path))
+    }
+
+    func test_stop_removesTheSocketAndGoesIdle() async throws {
+        let (sut, path) = try makeProbeServer()
+        await sut.start()
+
+        await sut.stop()
+
+        await assertHealth(sut, .idle)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: path))
+        XCTAssertFalse(acceptsConnections(at: path))
+    }
+
+    func test_start_afterAFailure_listensOnceThePathIsFree() async throws {
+        let (first, path) = try makeProbeServer()
+        await first.start()
+        let second = ProbeServer(path: path)
+        await second.start()
+        await assertHealth(second, .failed(.anotherBrimListening(path: path)))
+
+        await first.stop()
+        await second.start()
+
+        await assertHealth(second, .running)
+        XCTAssertTrue(acceptsConnections(at: path))
+    }
+
+    func test_start_whenListening_listensAgain() async throws {
+        let (sut, path) = try makeProbeServer()
+        await sut.start()
+
+        await sut.start()
+
+        await assertHealth(sut, .running)
+        XCTAssertTrue(acceptsConnections(at: path))
+    }
+
+    func test_deinit_removesTheSocket() async throws {
+        let path = try makeSocketDirectory().appending(path: "Brim/probe.sock").path
+        var sut: ProbeServer? = ProbeServer(path: path)
+        await sut?.start()
+        XCTAssertTrue(FileManager.default.fileExists(atPath: path))
+
+        sut = nil
+
+        XCTAssertFalse(FileManager.default.fileExists(atPath: path))
+    }
+
+    func test_healthUpdates_publishEachChangeOnce() async throws {
+        let (sut, _) = try makeProbeServer()
+
+        await sut.start()
+        await sut.start()
+        await sut.stop()
+
+        let updates = await collect(3, from: sut.healthUpdates, timeout: .milliseconds(200))
+        XCTAssertEqual(updates, [.running, .idle])
+    }
+}

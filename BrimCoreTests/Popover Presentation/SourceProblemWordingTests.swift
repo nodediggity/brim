@@ -34,6 +34,30 @@ final class SourceProblemWordingTests: XCTestCase {
             "Foundation Models log lines are arriving, but none could be read. The log's format may have changed.")
     }
 
+    func test_description_saysTheSocketPathIsTooLong() {
+        XCTAssertEqual(
+            SourceProblemWording.description(of: SourceHealth.Problem.socketPathTooLong(path: "/a/probe.sock", limit: 103), locale: english),
+            "The socket path is longer than 103 bytes: /a/probe.sock")
+    }
+
+    func test_description_namesTheDirectoryNotCreatedAndWhy() {
+        XCTAssertEqual(
+            SourceProblemWording.description(of: SourceHealth.Problem.socketDirectoryNotCreated(directory: "/a/Brim", reason: "A file is in the way."), locale: english),
+            "Couldn't create /a/Brim: A file is in the way.")
+    }
+
+    func test_description_saysAnotherBrimIsListening() {
+        XCTAssertEqual(
+            SourceProblemWording.description(of: SourceHealth.Problem.anotherBrimListening(path: "/a/probe.sock"), locale: english),
+            "Another Brim is already listening on /a/probe.sock.")
+    }
+
+    func test_description_saysTheSocketCouldNotBeSetUpAndWhy() {
+        XCTAssertEqual(
+            SourceProblemWording.description(of: SourceHealth.Problem.socketNotSetUp(reason: "bind: Permission denied (errno 13)"), locale: english),
+            "Couldn't set up the socket: bind: Permission denied (errno 13)")
+    }
+
     // MARK: - Helpers
 
     private let english = Locale(identifier: "en_US")

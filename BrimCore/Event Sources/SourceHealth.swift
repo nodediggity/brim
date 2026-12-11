@@ -11,6 +11,12 @@ public enum SourceHealth: Sendable, Hashable {
         /// `last` is the start of the latest.
         case unrecognisedLogLines(count: Int, last: String)
         case logFormatNotUnderstood
+        case socketPathTooLong(path: String, limit: Int)
+        /// `reason` is already localised.
+        case socketDirectoryNotCreated(directory: String, reason: String)
+        case anotherBrimListening(path: String)
+        /// `reason` names the system call, its error and errno.
+        case socketNotSetUp(reason: String)
     }
 
     case idle

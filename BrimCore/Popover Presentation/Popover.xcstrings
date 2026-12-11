@@ -2123,6 +2123,50 @@
           }
         }
       }
+    },
+    "The socket path is longer than %lld bytes: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The socket path is longer than %lld bytes: %@"
+          }
+        }
+      }
+    },
+    "Couldn't create %@: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't create %@: %@"
+          }
+        }
+      }
+    },
+    "Another Brim is already listening on %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another Brim is already listening on %@."
+          }
+        }
+      }
+    },
+    "Couldn't set up the socket: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't set up the socket: %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

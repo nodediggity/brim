@@ -14,6 +14,14 @@ public enum SourceProblemWording {
             popoverLocalized("\(count) unrecognised Foundation Models log lines; last: \(last)", locale: locale)
         case .logFormatNotUnderstood:
             popoverLocalized("Foundation Models log lines are arriving, but none could be read. The log's format may have changed.", locale: locale)
+        case let .socketPathTooLong(path, limit):
+            popoverLocalized("The socket path is longer than \(limit) bytes: \(path)", locale: locale)
+        case let .socketDirectoryNotCreated(directory, reason):
+            popoverLocalized("Couldn't create \(directory): \(reason)", locale: locale)
+        case let .anotherBrimListening(path):
+            popoverLocalized("Another Brim is already listening on \(path).", locale: locale)
+        case let .socketNotSetUp(reason):
+            popoverLocalized("Couldn't set up the socket: \(reason)", locale: locale)
         }
     }
 }
