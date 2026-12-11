@@ -5,9 +5,17 @@ import Cocoa
 @MainActor
 final class SavePanelExportView: ExportView {
     private weak var window: NSWindow?
+    private let yieldActivation: @MainActor (String) -> Void
+    private let selectInFinder: @MainActor ([URL]) -> Void
 
-    init(window: NSWindow?) {
+    init(
+        window: NSWindow?,
+        yieldActivation: @escaping @MainActor (String) -> Void = { NSApp.yieldActivation(toApplicationWithBundleIdentifier: $0) },
+        selectInFinder: @escaping @MainActor ([URL]) -> Void = { NSWorkspace.shared.activateFileViewerSelecting($0) }
+    ) {
         self.window = window
+        self.yieldActivation = yieldActivation
+        self.selectInFinder = selectInFinder
     }
 
     func chooseDestination(_ panel: ExportPanelViewModel) async -> URL? {
@@ -29,8 +37,10 @@ final class SavePanelExportView: ExportView {
         }
     }
 
+    /// Finder comes forward only when Brim yields to it, or it opens behind Brim's active window.
     func reveal(_ urls: [URL]) {
-        NSWorkspace.shared.activateFileViewerSelecting(urls)
+        yieldActivation("com.apple.finder")
+        selectInFinder(urls)
     }
 
     private static func savePanel(_ viewModel: ExportPanelViewModel) -> NSSavePanel {
