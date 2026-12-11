@@ -139,6 +139,16 @@ final class ProbeClientStub {
     }
 }
 
+/// Fails unless an event sent on a new connection is the next the server yields. The server reads its connections in turn,
+/// so whatever it yielded for a probe it has visibly handled, by closing it or by an event or health, is in by then.
+@MainActor
+func assertNothingMoreYielded(by sut: ProbeServer, at path: String, file: StaticString = #filePath, line: UInt = #line) async throws {
+    let marker = makeEvent(makeSessionStarted("marker"), origin: Event.Origin(pid: 9999))
+    try connectProbe(to: path, file: file, line: line).send([marker])
+    let received = await collect(1, from: sut.events)
+    XCTAssertEqual(received, [marker], file: file, line: line)
+}
+
 /// A client connected to the server at `path`.
 @MainActor
 func connectProbe(to path: String, file: StaticString = #filePath, line: UInt = #line) throws -> ProbeClientStub {

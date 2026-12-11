@@ -16,7 +16,8 @@ final class ProbeServerSessionEndTests: XCTestCase {
 
         client.close()
 
-        let ended = await collect(3, from: sut.events, timeout: .milliseconds(300))
+        let ended = await collect(2, from: sut.events)
+        try await assertNothingMoreYielded(by: sut, at: path)
         XCTAssertEqual(ended, [
             Event(timestamp: 1_760_178_100_000, source: .probe, origin: laterOrigin, payload: .sessionEnded(.init(session: "1-1"))),
             Event(timestamp: 1_760_178_100_000, source: .probe, origin: laterOrigin, payload: .sessionEnded(.init(session: "1-3"))),
@@ -33,8 +34,9 @@ final class ProbeServerSessionEndTests: XCTestCase {
 
         second.close()
 
-        let ended = await collect(2, from: sut.events, timeout: .milliseconds(300))
+        let ended = await collect(1, from: sut.events)
         XCTAssertEqual(ended.map(\.payload), [.sessionEnded(.init(session: "2-1"))])
+        try await assertNothingMoreYielded(by: sut, at: path)
     }
 
     func test_aProbeThatSentNoEvent_endsNothingWhenItCloses() async throws {
@@ -46,8 +48,7 @@ final class ProbeServerSessionEndTests: XCTestCase {
         client.close()
 
         await assertHealth(sut, .running)
-        let ended = await collect(1, from: sut.events, timeout: .milliseconds(200))
-        XCTAssertEqual(ended, [])
+        try await assertNothingMoreYielded(by: sut, at: path)
     }
 
     func test_aLineTooLong_endsTheProbesOpenSessions() async throws {

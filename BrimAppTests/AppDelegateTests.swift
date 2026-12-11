@@ -308,24 +308,39 @@ struct AppDelegateTests {
         }
     }
 
-    @Test("The host's context size is read once for both sources")
+    @Test("The host's context size is read once for both sources, and the probe server's requests get it")
     func hostContextSizeReadOnce() async throws {
+        let relative = "brim-\(UUID().uuidString.prefix(8))/probe.sock"
+        let path = AppComposer.probeSocketPath(environment: ["BRIM_SOCKET": relative])
+        defer { try? FileManager.default.removeItem(atPath: (path as NSString).deletingLastPathComponent) }
         let recorder = Recorder()
         let makeSources = AppComposer.sourcesFactory(
-            environment: [:], runner: ProcessRunner(), monitor: SimulatorMonitor(list: { [] }),
+            environment: ["BRIM_SOCKET": relative], runner: ProcessRunner(), monitor: SimulatorMonitor(list: { [] }),
             readHostContextSize: { recorder.record("read host context size"); return 4096 })
-
         let sources = makeSources()
+        let probe = try #require(sources.last as? ProbeServer)
+        await probe.start()
+        let connection = try #require(ProbeConnection(path: path))
+        var events = probe.events.makeAsyncIterator()
 
-        #expect(await eventually { recorder.calls == ["read host context size"] })
-        try await Task.sleep(for: .milliseconds(50))
+        let completed = Event(timestamp: 1_760_178_000_123, source: .probe, origin: Event.Origin(pid: 4242), payload: .requestCompleted(.init(session: "1-1", request: "1-1-1")))
+        var contextSize: Int?
+        // The size arrives without holding up the start, so a request sent first may go without it.
+        for _ in 0..<100 where contextSize == nil {
+            try connection.send([completed])
+            guard case let .requestCompleted(received)? = await events.next()?.payload else { break }
+            contextSize = received.contextSize
+        }
+
+        #expect(contextSize == 4096)
         #expect(recorder.calls == ["read host context size"])
         #expect(sources.count == 2)
+        await probe.stop()
     }
 
     @Test("The probe server listens at the socket path")
     func probeServerAtTheSocketPath() async throws {
-        let relative = "tmp/brim-\(UUID().uuidString.prefix(8))/probe.sock"
+        let relative = "brim-\(UUID().uuidString.prefix(8))/probe.sock"
         let path = AppComposer.probeSocketPath(environment: ["BRIM_SOCKET": relative])
         defer { try? FileManager.default.removeItem(atPath: (path as NSString).deletingLastPathComponent) }
         let makeSources = AppComposer.sourcesFactory(
@@ -335,13 +350,13 @@ struct AppDelegateTests {
 
         await probe.start()
 
-        #expect(FileManager.default.fileExists(atPath: path))
+        #expect(ProbeConnection(path: path) != nil)
         await probe.stop()
     }
 
     @Test("A directory BRIM_SOCKET names is used as it is, not made private")
     func probeServerLeavesTheNamedDirectory() async throws {
-        let relative = "tmp/brim-\(UUID().uuidString.prefix(8))/probe.sock"
+        let relative = "brim-\(UUID().uuidString.prefix(8))/probe.sock"
         let directory = (AppComposer.probeSocketPath(environment: ["BRIM_SOCKET": relative]) as NSString).deletingLastPathComponent
         try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o755])
         defer { try? FileManager.default.removeItem(atPath: directory) }

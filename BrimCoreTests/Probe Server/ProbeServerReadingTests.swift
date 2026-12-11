@@ -62,9 +62,10 @@ final class ProbeServerReadingTests: XCTestCase {
         client.send(#"{"v":1,"ts":"#)
         client.close()
 
-        let received = await collect(2, from: sut.events, timeout: .milliseconds(300))
+        let received = await collect(1, from: sut.events)
         XCTAssertEqual(received, [makeEvent(makeRequestStarted("1-1", "1-1-1"))])
         await assertHealth(sut, .running)
+        try await assertNothingMoreYielded(by: sut, at: path)
     }
 
     func test_unreadableLines_areSkippedAndDegradeTheSourceWhileTheirProbeIsConnected() async throws {
@@ -123,8 +124,7 @@ final class ProbeServerReadingTests: XCTestCase {
         client.send(data)
 
         XCTAssertTrue(client.isClosedByServer())
-        let received = await collect(1, from: sut.events, timeout: .milliseconds(200))
-        XCTAssertEqual(received, [])
+        try await assertNothingMoreYielded(by: sut, at: path)
     }
 
     func test_aLineOfAMebibyte_staysOpen() async throws {
@@ -132,9 +132,12 @@ final class ProbeServerReadingTests: XCTestCase {
         let client = try connectProbe(to: path)
 
         client.send(Data(repeating: UInt8(ascii: "a"), count: 1_048_576))
+        client.send("\n")
+        try client.send([makeEvent(makeSessionStarted("1-1"))])
 
-        XCTAssertFalse(client.isClosedByServer(timeout: .milliseconds(200)))
-        await assertHealth(sut, .running)
+        let received = await collect(1, from: sut.events)
+        XCTAssertEqual(received, [makeEvent(makeSessionStarted("1-1"))])
+        await assertHealth(sut, .degraded(.unreadableProbeLines(count: 1)))
     }
 
     func test_stop_closesTheConnections() async throws {

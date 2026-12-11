@@ -35,6 +35,7 @@ final class ProbeServerListeningTests: XCTestCase {
     func test_start_failsWhenThePathIsLongerThanASocketAllows() async throws {
         let path = try makeSocketDirectory().appending(path: String(repeating: "a", count: 90) + "/probe.sock").path
         let sut = ProbeServer(path: path)
+        trackServerForMemoryLeaks(sut)
 
         await sut.start()
 
@@ -45,6 +46,7 @@ final class ProbeServerListeningTests: XCTestCase {
         let parent = try makeSocketDirectory().appending(path: "Brim")
         try Data().write(to: parent)
         let sut = ProbeServer(path: parent.appending(path: "probe.sock").path)
+        trackServerForMemoryLeaks(sut)
 
         await sut.start()
 
@@ -59,6 +61,7 @@ final class ProbeServerListeningTests: XCTestCase {
         let (first, path) = try makeProbeServer()
         await first.start()
         let second = ProbeServer(path: path)
+        trackServerForMemoryLeaks(second)
 
         await second.start()
 
@@ -127,6 +130,7 @@ final class ProbeServerListeningTests: XCTestCase {
         let (first, path) = try makeProbeServer()
         await first.start()
         let second = ProbeServer(path: path)
+        trackServerForMemoryLeaks(second)
         await second.start()
         await assertHealth(second, .failed(.anotherBrimListening(path: path)))
 
