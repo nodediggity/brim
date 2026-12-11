@@ -30,6 +30,20 @@ final class ProbeClientConnectionLossTests: XCTestCase {
         XCTAssertEqual(sut.statistics().sent, 300)
     }
 
+    func test_deinit_whileWaitingForRoomLetsTheClientGoAndCloses() throws {
+        let listener = try TestListener(path: makeSocketPath())
+        var sut: ProbeClient? = ProbeClient(path: listener.path, backoff: { _ in .milliseconds(10) }, statusReport: { makeReport(dropped: $0) })
+        weak let released = sut
+        (1...300).map(makeLargeEvent).forEach { sut?.send($0) }
+        XCTAssertGreaterThan(sut?.statistics().queued ?? 0, 0, "Expected the socket to fill")
+        let connection = try XCTUnwrap(listener.accept())
+
+        sut = nil
+
+        XCTAssertTrue(eventually { released == nil }, "Expected nothing to hold the client")
+        XCTAssertTrue(connection.readToTheEnd(), "Expected the client to close its end")
+    }
+
     func test_send_afterBrimClosesTheConnectionReconnectsWithAReportFirst() throws {
         let listener = try TestListener(path: makeSocketPath())
         let sut = makeSUT(path: listener.path)

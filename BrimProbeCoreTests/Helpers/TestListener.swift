@@ -66,6 +66,18 @@ final class TestConnection {
         return lines.map { Data($0) }
     }
 
+    /// Whether the client closed its end within `timeout`, reading whatever it sent before.
+    func readToTheEnd(timeout: Duration = .seconds(2)) -> Bool {
+        let deadline = ContinuousClock.now + timeout
+        var buffer = [UInt8](repeating: 0, count: 65_536)
+        while true {
+            let left = deadline - ContinuousClock.now
+            guard left > .zero, wait(for: fd, timeout: left) else { return false }
+            let read = Darwin.read(fd, &buffer, buffer.count)
+            guard read > 0 else { return read == 0 }
+        }
+    }
+
     /// Whether the client closed its end within `timeout`, with nothing more sent.
     func isClosedByClient(timeout: Duration = .seconds(1)) -> Bool {
         guard wait(for: fd, timeout: timeout) else { return false }

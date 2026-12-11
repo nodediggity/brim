@@ -63,7 +63,9 @@ public final class ProbeClient: @unchecked Sendable {
     /// Bytes of `current` already written.
     private var written = 0
     private var fd: Int32 = -1
+    /// The connection's, made when the socket first fills, and resumed only while waiting for room.
     private var writeSource: (any DispatchSourceWrite)?
+    private var isWaitingForRoom = false
     /// Failures since an event's line was last written whole, so a Brim that accepts and closes can't make the client spin.
     private var attempt = 0
     private var retryPending = false
@@ -81,8 +83,8 @@ public final class ProbeClient: @unchecked Sendable {
     }
 
     deinit {
-        // A watched socket or a pending retry holds the client, so neither is left here.
-        if fd >= 0 { Darwin.close(fd) }
+        // A pending retry holds the client, so none is left here.
+        disconnect()
     }
 
     /// Queues the event and returns at once.
@@ -119,7 +121,7 @@ public final class ProbeClient: @unchecked Sendable {
             connect()
             guard fd >= 0 else { return }
         }
-        if writeSource == nil { flush() }
+        if !isWaitingForRoom { flush() }
     }
 
     private func connect() {
@@ -187,14 +189,21 @@ public final class ProbeClient: @unchecked Sendable {
 
     /// Brim closing its end counts as writable, and the write then fails.
     private func waitUntilWritable() {
-        let source = DispatchSource.makeWriteSource(fileDescriptor: fd, queue: queue)
-        source.setEventHandler {
-            self.writeSource?.cancel()
-            self.writeSource = nil
-            self.flush()
+        if writeSource == nil {
+            let source = DispatchSource.makeWriteSource(fileDescriptor: fd, queue: queue)
+            source.setEventHandler { [weak self] in
+                guard let self else { return }
+                self.writeSource?.suspend()
+                self.isWaitingForRoom = false
+                self.flush()
+            }
+            // Dispatch may watch the descriptor until the source is cancelled, so it's closed only then.
+            let fd = fd
+            source.setCancelHandler { Darwin.close(fd) }
+            writeSource = source
         }
-        writeSource = source
-        source.resume()
+        isWaitingForRoom = true
+        writeSource?.resume()
     }
 
     private func nextLine() -> Line? {
@@ -223,15 +232,15 @@ public final class ProbeClient: @unchecked Sendable {
         pendingReport = nil
         written = 0
         guard fd >= 0 else { return }
-        let fd = self.fd
-        self.fd = -1
         if let source = writeSource {
-            // The descriptor stays open until dispatch has stopped watching it.
-            writeSource = nil
-            source.setCancelHandler { Darwin.close(fd) }
             source.cancel()
+            // A suspended source must be resumed to be released, and to run its cancel handler.
+            if !isWaitingForRoom { source.resume() }
+            writeSource = nil
+            isWaitingForRoom = false
         } else {
             Darwin.close(fd)
         }
+        fd = -1
     }
 }
