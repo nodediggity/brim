@@ -294,9 +294,11 @@ struct AppDelegateTests {
         #expect(watched.withLock { $0 } == 1)
     }
 
-    @Test("SIGNAL_LOG_SOURCE=0 leaves the log source off, and nothing else does; the log source reads the host's context size")
+    @Test("BRIM_LOG_SOURCE=0 leaves the log source off, and nothing else does; the log source reads the host's context size")
     func logSourceOffFromEnvironment() async {
-        let cases: [([String: String], Bool)] = [(["SIGNAL_LOG_SOURCE": "0"], false), (["SIGNAL_LOG_SOURCE": "1"], true), ([:], true)]
+        let cases: [([String: String], Bool)] = [
+            (["BRIM_LOG_SOURCE": "0"], false), (["BRIM_LOG_SOURCE": "1"], true), (["SIGNAL_LOG_SOURCE": "0"], true), ([:], true),
+        ]
         for (environment, makesOne) in cases {
             let recorder = Recorder()
             let makeSources = AppComposer.sourcesFactory(
@@ -337,21 +339,23 @@ struct AppDelegateTests {
         #expect(await eventually { runner.runningCount == 0 }, "Expected the child ended")
     }
 
-    @Test("The event store is in Application Support, or in SIGNAL_EVENTS_DIR when set")
+    @Test("The event store is in Application Support, or in BRIM_EVENTS_DIR when set")
     func eventStoreLocation() {
         let applicationSupport = URL(fileURLWithPath: "/Users/someone/Library/Application Support")
 
         #expect(AppComposer.eventStoreURL(environment: [:], applicationSupport: applicationSupport).path
             == "/Users/someone/Library/Application Support/Brim/events/events.sqlite")
-        #expect(AppComposer.eventStoreURL(environment: ["SIGNAL_EVENTS_DIR": "/tmp/run"], applicationSupport: applicationSupport).path
+        #expect(AppComposer.eventStoreURL(environment: ["BRIM_EVENTS_DIR": "/tmp/run"], applicationSupport: applicationSupport).path
             == "/tmp/run/events.sqlite")
+        #expect(AppComposer.eventStoreURL(environment: ["SIGNAL_EVENTS_DIR": "/tmp/run"], applicationSupport: applicationSupport).path
+            == "/Users/someone/Library/Application Support/Brim/events/events.sqlite")
     }
 
-    @Test("A relative SIGNAL_EVENTS_DIR is taken from the home directory, the app's container in the sandbox")
+    @Test("A relative BRIM_EVENTS_DIR is taken from the home directory, the app's container in the sandbox")
     func relativeEventsDirectory() {
         let home = URL(fileURLWithPath: "/Users/someone/Library/Containers/brim/Data", isDirectory: true)
 
-        #expect(AppComposer.eventStoreURL(environment: ["SIGNAL_EVENTS_DIR": "tmp/run"], home: home).path
+        #expect(AppComposer.eventStoreURL(environment: ["BRIM_EVENTS_DIR": "tmp/run"], home: home).path
             == "/Users/someone/Library/Containers/brim/Data/tmp/run/events.sqlite")
     }
 }

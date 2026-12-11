@@ -55,10 +55,10 @@ enum AppComposer {
             storeFailed: dependencies.storeFailed)
     }
 
-    /// `SIGNAL_EVENTS_DIR` moves the store for development and test runs. A relative path is taken from the home
+    /// `BRIM_EVENTS_DIR` moves the store for development and test runs. A relative path is taken from the home
     /// directory, which in the sandbox is the app's container, the only place the store can be written.
     nonisolated static func eventStoreURL(environment: [String: String], applicationSupport: URL = .applicationSupportDirectory, home: URL = .homeDirectory) -> URL {
-        let directory = environment["SIGNAL_EVENTS_DIR"].map { URL(fileURLWithPath: $0, isDirectory: true, relativeTo: home).absoluteURL }
+        let directory = environment["BRIM_EVENTS_DIR"].map { URL(fileURLWithPath: $0, isDirectory: true, relativeTo: home).absoluteURL }
             ?? applicationSupport.appending(path: "Brim/events", directoryHint: .isDirectory)
         return directory.appending(path: "events.sqlite")
     }
@@ -72,12 +72,12 @@ enum AppComposer {
         }
     }
 
-    /// `SIGNAL_LOG_SOURCE=0` leaves the log source off.
+    /// `BRIM_LOG_SOURCE=0` leaves the log source off.
     nonisolated static func sourcesFactory(
         environment: [String: String], runner: ProcessRunner, monitor: SimulatorMonitor,
         readHostContextSize: @escaping @Sendable () async -> Int?
     ) -> @MainActor () -> [any EventSource] {
-        guard environment["SIGNAL_LOG_SOURCE"] != "0" else { return { [] } }
+        guard environment["BRIM_LOG_SOURCE"] != "0" else { return { [] } }
         return { [withHostContextSize(makeLogSource(runner: runner, monitor: monitor), read: readHostContextSize)] }
     }
 
