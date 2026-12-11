@@ -18,7 +18,8 @@ public actor ProbeServer: EventSource {
     private let eventContinuation: AsyncStream<Event>.Continuation
     private let healthContinuation: AsyncStream<SourceHealth>.Continuation
     private var listener: (any DispatchSourceRead)?
-    private var connections: [Int32: Connection] = [:]
+    /// In the order they connected.
+    private var connections: [Connection] = []
     private var failure: SourceHealth.Problem?
 
     /// Only touched on the server's queue: by the actor, its sockets' handlers and its deinit.
@@ -30,11 +31,14 @@ public actor ProbeServer: EventSource {
         var origin: Event.Origin?
         /// Started and not yet ended, in start order.
         var openSessions: [SessionID] = []
+        var status: Event.ProbeStatus?
 
         init(fd: Int32, source: any DispatchSourceRead) {
             self.fd = fd
             self.source = source
         }
+
+        var app: String? { origin?.process ?? origin?.bundleID }
     }
 
     public nonisolated var unownedExecutor: UnownedSerialExecutor { queue.asUnownedSerialExecutor() }
@@ -51,7 +55,7 @@ public actor ProbeServer: EventSource {
             listener.cancel()
             unlink(path)
         }
-        connections.values.forEach { $0.source.cancel() }
+        connections.forEach { $0.source.cancel() }
         eventContinuation.finish()
         healthContinuation.finish()
     }
@@ -120,7 +124,7 @@ public actor ProbeServer: EventSource {
             let connection = Connection(fd: fd, source: source)
             source.setEventHandler { [weak self] in self?.assumeIsolated { $0.receive(on: connection) } }
             source.setCancelHandler { Foundation.close(fd) }
-            connections[fd] = connection
+            connections.append(connection)
             source.resume()
         }
     }
@@ -153,7 +157,6 @@ public actor ProbeServer: EventSource {
         guard let last = connection.pending.lastIndex(of: UInt8(ascii: "\n")) else { return }
         let complete = connection.pending[..<last]
         connection.pending = Data(connection.pending[(last + 1)...])
-        let unreadable = connection.unreadableLines
         for line in complete.split(separator: UInt8(ascii: "\n")) {
             do {
                 let event = try EventMapper.map(Data(line))
@@ -163,7 +166,7 @@ public actor ProbeServer: EventSource {
                 connection.unreadableLines += 1
             }
         }
-        if connection.unreadableLines != unreadable { updateHealth() }
+        updateHealth()
     }
 
     private func track(_ event: Event, on connection: Connection) {
@@ -173,6 +176,9 @@ public actor ProbeServer: EventSource {
             connection.openSessions.append(started.session)
         case let .sessionEnded(ended):
             connection.openSessions.removeAll { $0 == ended.session }
+        case let .probeStatus(status):
+            // Every status carries the probe's current state, a report of dropped events included.
+            connection.status = status
         default:
             break
         }
@@ -181,7 +187,7 @@ public actor ProbeServer: EventSource {
     /// The probe's app is gone, so the sessions it didn't end are ended for it.
     private func disconnect(_ connection: Connection) {
         connection.source.cancel()
-        connections[connection.fd] = nil
+        connections.removeAll { $0 === connection }
         if let origin = connection.origin {
             let time = now().millisecondsSince1970
             for session in connection.openSessions {
@@ -193,8 +199,8 @@ public actor ProbeServer: EventSource {
 
     /// Brim is stopping, not the apps, so their sessions aren't ended.
     private func close() {
-        connections.values.forEach { $0.source.cancel() }
-        connections = [:]
+        connections.forEach { $0.source.cancel() }
+        connections = []
         guard let listener else { return }
         listener.cancel()
         self.listener = nil
@@ -202,11 +208,15 @@ public actor ProbeServer: EventSource {
     }
 
     private func updateHealth() {
-        let unreadableLines = connections.values.reduce(0) { $0 + $1.unreadableLines }
+        let unreadableLines = connections.reduce(0) { $0 + $1.unreadableLines }
         let new: SourceHealth =
             if let failure { .failed(failure) }
             else if listener == nil { .idle }
-            else if unreadableLines > 0 { .degraded(.unreadableProbeLines(count: unreadableLines)) }
+            else if let probe = connections.first(where: { $0.status?.state == .degraded }) {
+                .degraded(.probeDegraded(app: probe.app, detail: probe.status?.detail))
+            } else if let probe = connections.first(where: { $0.status?.state == .disabled }) {
+                .degraded(.probeOff(app: probe.app, detail: probe.status?.detail))
+            } else if unreadableLines > 0 { .degraded(.unreadableProbeLines(count: unreadableLines)) }
             else { .running }
         guard new != health else { return }
         health = new

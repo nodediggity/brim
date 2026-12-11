@@ -63,6 +63,22 @@ final class SourceProblemWordingTests: XCTestCase {
         XCTAssertEqual(SourceProblemWording.description(of: SourceHealth.Problem.unreadableProbeLines(count: 3), locale: english), "3 unreadable probe lines")
     }
 
+    func test_description_namesTheAppWhoseProbeIsDegradedAndWhy() {
+        XCTAssertEqual(
+            SourceProblemWording.description(of: SourceHealth.Problem.probeDegraded(app: "Notes", detail: "no symbol table"), locale: english),
+            "Probe in Notes: no symbol table")
+        XCTAssertEqual(SourceProblemWording.description(of: SourceHealth.Problem.probeDegraded(app: "Notes", detail: nil), locale: english), "Probe in Notes is degraded.")
+        XCTAssertEqual(SourceProblemWording.description(of: SourceHealth.Problem.probeDegraded(app: nil, detail: nil), locale: english), "Probe in an app is degraded.")
+    }
+
+    func test_description_namesTheAppWhoseProbeIsOffAndWhy() {
+        XCTAssertEqual(
+            SourceProblemWording.description(of: SourceHealth.Problem.probeOff(app: "Notes", detail: "BRIM_PROBE_DISABLED=1"), locale: english),
+            "Probe off in Notes: BRIM_PROBE_DISABLED=1")
+        XCTAssertEqual(SourceProblemWording.description(of: SourceHealth.Problem.probeOff(app: "Notes", detail: nil), locale: english), "Probe off in Notes.")
+        XCTAssertEqual(SourceProblemWording.description(of: SourceHealth.Problem.probeOff(app: nil, detail: "untested runtime"), locale: english), "Probe off in an app: untested runtime")
+    }
+
     // MARK: - Helpers
 
     private let english = Locale(identifier: "en_US")

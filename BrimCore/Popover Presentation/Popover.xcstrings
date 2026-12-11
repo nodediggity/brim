@@ -2200,6 +2200,61 @@
         }
       },
       "extractionState": "manual"
+    },
+    "an app": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "an app"
+          }
+        }
+      }
+    },
+    "Probe in %@: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probe in %@: %@"
+          }
+        }
+      }
+    },
+    "Probe in %@ is degraded.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probe in %@ is degraded."
+          }
+        }
+      }
+    },
+    "Probe off in %@: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probe off in %@: %@"
+          }
+        }
+      }
+    },
+    "Probe off in %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probe off in %@."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

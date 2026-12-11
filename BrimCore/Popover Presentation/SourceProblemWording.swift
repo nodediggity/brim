@@ -14,6 +14,10 @@ public enum SourceProblemWording {
             popoverLocalized("\(count) unrecognised Foundation Models log lines; last: \(last)", locale: locale)
         case .logFormatNotUnderstood:
             popoverLocalized("Foundation Models log lines are arriving, but none could be read. The log's format may have changed.", locale: locale)
+        case let .probeDegraded(app, detail):
+            probeDegraded(in: app ?? popoverLocalized("an app", locale: locale), detail: detail, locale: locale)
+        case let .probeOff(app, detail):
+            probeOff(in: app ?? popoverLocalized("an app", locale: locale), detail: detail, locale: locale)
         case let .unreadableProbeLines(count):
             popoverLocalized("\(count) unreadable probe lines", locale: locale)
         case let .socketPathTooLong(path, limit):
@@ -25,5 +29,15 @@ public enum SourceProblemWording {
         case let .socketNotSetUp(reason):
             popoverLocalized("Couldn't set up the socket: \(reason)", locale: locale)
         }
+    }
+
+    private static func probeDegraded(in app: String, detail: String?, locale: Locale) -> String {
+        guard let detail else { return popoverLocalized("Probe in \(app) is degraded.", locale: locale) }
+        return popoverLocalized("Probe in \(app): \(detail)", locale: locale)
+    }
+
+    private static func probeOff(in app: String, detail: String?, locale: Locale) -> String {
+        guard let detail else { return popoverLocalized("Probe off in \(app).", locale: locale) }
+        return popoverLocalized("Probe off in \(app): \(detail)", locale: locale)
     }
 }

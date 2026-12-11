@@ -11,6 +11,10 @@ public enum SourceHealth: Sendable, Hashable {
         /// `last` is the start of the latest.
         case unrecognisedLogLines(count: Int, last: String)
         case logFormatNotUnderstood
+        /// `app` is the process, else its bundle identifier; `detail` is the probe's own.
+        case probeDegraded(app: String?, detail: String?)
+        /// `app` is the process, else its bundle identifier; `detail` is the probe's own.
+        case probeOff(app: String?, detail: String?)
         case unreadableProbeLines(count: Int)
         case socketPathTooLong(path: String, limit: Int)
         /// `reason` is already localised.
