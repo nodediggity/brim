@@ -26,6 +26,18 @@ final class OverheadStatisticsTests: XCTestCase {
         XCTAssertEqual(sut.percentile(150), 3)
     }
 
+    func test_percentile_ofNotANumberIsNothing() {
+        XCTAssertNil(makeStatistics([1, 2]).percentile(.nan))
+    }
+
+    func test_percentile_ofAnInfinityIsTheLeastOrTheMost() {
+        let sut = makeStatistics([3, 1, 2])
+
+        XCTAssertEqual(sut.percentile(-.infinity), 1)
+        XCTAssertEqual(sut.percentile(.infinity), 3)
+        XCTAssertEqual(sut.percentile(1e300), 3)
+    }
+
     func test_percentile_withoutSamplesIsNothing() {
         XCTAssertNil(OverheadStatistics().percentile(50))
     }

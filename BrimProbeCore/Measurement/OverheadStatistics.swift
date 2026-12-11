@@ -22,11 +22,11 @@ public struct OverheadStatistics: Hashable, Sendable {
         next = (next + 1) % capacity
     }
 
-    /// The nearest-rank percentile, `p` taken within 0...100; `nil` without samples.
+    /// The nearest-rank percentile, `p` taken within 0...100; `nil` without samples or for a `p` that isn't a number.
     public func percentile(_ p: Double) -> Double? {
-        guard !samples.isEmpty else { return nil }
+        guard !samples.isEmpty, !p.isNaN else { return nil }
         let sorted = samples.sorted()
-        let rank = Int((p / 100 * Double(sorted.count)).rounded(.up))
+        let rank = Int((min(max(p, 0), 100) / 100 * Double(sorted.count)).rounded(.up))
         return sorted[min(max(rank, 1), sorted.count) - 1]
     }
 }

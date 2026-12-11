@@ -66,6 +66,14 @@ final class TestConnection {
         return lines.map { Data($0) }
     }
 
+    /// Up to `count` bytes, as soon as any have come within `timeout`.
+    func readBytes(_ count: Int, timeout: Duration = .seconds(2)) -> Data {
+        var buffer = [UInt8](repeating: 0, count: count)
+        guard wait(for: fd, timeout: timeout) else { return Data() }
+        let read = Darwin.read(fd, &buffer, count)
+        return read > 0 ? Data(buffer[..<read]) : Data()
+    }
+
     /// Whether the client closed its end within `timeout`, reading whatever it sent before.
     func readToTheEnd(timeout: Duration = .seconds(2)) -> Bool {
         let deadline = ContinuousClock.now + timeout

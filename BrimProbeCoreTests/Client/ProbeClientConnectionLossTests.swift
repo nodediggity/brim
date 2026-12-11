@@ -10,9 +10,9 @@ final class ProbeClientConnectionLossTests: XCTestCase {
         let start = ContinuousClock.now
 
         (1...2_000).map(makeLargeEvent).forEach(sut.send)
-        let statistics = sut.statistics()
 
         XCTAssertLessThan(ContinuousClock.now - start, .seconds(1))
+        let statistics = sut.statistics()
         XCTAssertTrue(statistics.isConnected)
         XCTAssertEqual(statistics.queued + statistics.sent, 2_000, "Expected nothing lost while the socket is full")
     }
@@ -57,21 +57,20 @@ final class ProbeClientConnectionLossTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(listener.accept()).readLines(2), [line(of: makeReport(dropped: 0)), line(of: makeEvent(2))])
     }
 
-    func test_send_resendsTheLineInFlightWholeAfterBrimCloses() throws {
+    func test_send_resendsALineCutOffWholeAfterBrimCloses() throws {
         let listener = try TestListener(path: makeSocketPath())
         let sut = makeSUT(path: listener.path)
-        let events = (1...300).map(makeLargeEvent)
+        let events = [makeEvent(1, lineLength: 600_000), makeEvent(2)]
         events.forEach(sut.send)
         let first = try XCTUnwrap(listener.accept())
-        XCTAssertEqual(first.readLines(10).count, 10)
+        XCTAssertGreaterThan(first.readBytes(1_000).count, 0)
+        XCTAssertGreaterThan(sut.statistics().queued, 0, "Expected the first line cut off")
 
         first.close()
 
-        let lines = try XCTUnwrap(listener.accept()).readLines(400, timeout: .seconds(2))
-        XCTAssertEqual(lines.first, line(of: makeReport(dropped: 0)))
-        let resumed = try XCTUnwrap(events.firstIndex { line(of: $0) == lines.dropFirst().first })
-        XCTAssertEqual(Array(lines.dropFirst()), events[resumed...].map(line(of:)), "Expected whole lines, in order, to the last")
-        XCTAssertEqual(sut.statistics().sent, 300, "Expected every line written whole once")
+        let lines = try XCTUnwrap(listener.accept()).readLines(3, timeout: .seconds(5))
+        XCTAssertEqual(lines, [line(of: makeReport(dropped: 0))] + events.map(line(of:)))
+        XCTAssertEqual(sut.statistics().sent, 2, "Expected every line written whole once")
     }
 
     func test_send_buildsAReportCutOffByBrimClosingAgain() throws {

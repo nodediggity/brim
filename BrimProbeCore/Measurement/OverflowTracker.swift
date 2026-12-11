@@ -32,9 +32,9 @@ public struct OverflowTracker: Sendable {
 
     /// The overflow that ended this request, if any, given once. The error is thrown before the request ends and leaves
     /// usage unchanged, so a request with usage succeeded and leaves it for another; one from before the request started
-    /// belongs to another and is dropped, as is one older than `maxAge`.
+    /// belongs to another and is dropped, as is one older than `maxAge`, and one thrown after it ended is kept for a later one.
     public mutating func take(requestStartedAt start: Date?, endedAt end: Date, hadUsage: Bool) -> Overflow? {
-        guard let overflow = pending else { return nil }
+        guard let overflow = pending, overflow.at <= end else { return nil }
         if end.timeIntervalSince(overflow.at) > maxAge || start.map({ overflow.at < $0 }) == true {
             pending = nil
             return nil

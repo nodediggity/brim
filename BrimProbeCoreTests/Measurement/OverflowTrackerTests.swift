@@ -42,6 +42,21 @@ final class OverflowTrackerTests: XCTestCase {
         XCTAssertNil(sut.take(requestStartedAt: nil, endedAt: time(2.1), hadUsage: false), "Expected the overflow to be dropped")
     }
 
+    func test_take_keepsAnOverflowThrownAfterTheRequestEndedForALaterOne() {
+        var sut = OverflowTracker()
+        sut.record(overflow(at: 2), requestsInFlight: 1)
+
+        XCTAssertNil(sut.take(requestStartedAt: nil, endedAt: time(1.5), hadUsage: false))
+        XCTAssertEqual(sut.take(requestStartedAt: time(1.8), endedAt: time(2.1), hadUsage: false), overflow(at: 2))
+    }
+
+    func test_take_givesAnOverflowThrownAsTheRequestEnded() {
+        var sut = OverflowTracker()
+        sut.record(overflow(at: 1.5), requestsInFlight: 1)
+
+        XCTAssertEqual(sut.take(requestStartedAt: time(1), endedAt: time(1.5), hadUsage: false), overflow(at: 1.5))
+    }
+
     func test_take_givesAnOverflowThrownAsTheRequestStarted() {
         var sut = OverflowTracker()
         sut.record(overflow(at: 1), requestsInFlight: 1)
