@@ -36,6 +36,11 @@ public struct DropOldestBuffer<Element> {
         return element
     }
 
+    /// Counts an element dropped before it was appended.
+    public mutating func recordDrop() {
+        dropped += 1
+    }
+
     /// Takes off drops already reported; those since stay counted.
     public mutating func acknowledgeDropped(_ reported: Int) {
         dropped = max(0, dropped - reported)

@@ -65,6 +65,27 @@ final class ProbeClientRetryingTests: XCTestCase {
         XCTAssertEqual(sut.statistics(), .init(isConnected: true, queued: 0, sent: 2, droppedSinceReport: 0))
     }
 
+    func test_send_refusesALineLongerThanBrimTakesAndCountsItAsDropped() throws {
+        let listener = try TestListener(path: makeSocketPath())
+        let sut = makeSUT(path: listener.path)
+
+        sut.send(makeEvent(1, lineLength: ProbeClient.maxLineLength + 1))
+        sut.send(makeEvent(2))
+
+        XCTAssertEqual(try XCTUnwrap(listener.accept()).readLines(2), [line(of: makeReport(dropped: 1)), line(of: makeEvent(2))])
+        XCTAssertEqual(sut.statistics(), .init(isConnected: true, queued: 0, sent: 1, droppedSinceReport: 0))
+    }
+
+    func test_send_writesALineAsLongAsBrimTakes() throws {
+        let listener = try TestListener(path: makeSocketPath())
+        let sut = makeSUT(path: listener.path)
+        let event = makeEvent(1, lineLength: ProbeClient.maxLineLength)
+
+        sut.send(event)
+
+        XCTAssertEqual(try XCTUnwrap(listener.accept()).readLines(1, timeout: .seconds(5)), [line(of: event)])
+    }
+
     // MARK: - Helpers
 
     private func makeSUT(

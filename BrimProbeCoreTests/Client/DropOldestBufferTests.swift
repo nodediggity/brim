@@ -73,6 +73,16 @@ final class DropOldestBufferTests: XCTestCase {
         XCTAssertEqual(sut.dropped, 3)
     }
 
+    func test_recordDrop_countsADropMadeElsewhere() {
+        var sut = DropOldestBuffer<Int>(capacity: 2)
+        sut.append(1)
+
+        sut.recordDrop()
+
+        XCTAssertEqual(sut.dropped, 1)
+        XCTAssertEqual(removeAll(from: &sut), [1])
+    }
+
     func test_init_keepsAtLeastOneElement() {
         var sut = DropOldestBuffer<Int>(capacity: 0)
 

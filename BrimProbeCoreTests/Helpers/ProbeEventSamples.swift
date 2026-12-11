@@ -34,3 +34,12 @@ func makeLargeReport(dropped: Int) -> ProbeEvent {
     report.payload = .status(.init(state: .hooked, detail: String(repeating: "d", count: 500_000), runtime: "iOS 27.1", dropped: dropped))
     return report
 }
+
+/// The `n`th session's start, its line `lineLength` bytes long without the newline.
+func makeEvent(_ n: Int, lineLength: Int) -> ProbeEvent {
+    var event = makeEvent(n)
+    event.payload = .sessionStarted(session: "4242-\(n)", model: "", contextSize: nil)
+    let padding = lineLength - (line(of: event).count - 1)
+    event.payload = .sessionStarted(session: "4242-\(n)", model: String(repeating: "m", count: padding), contextSize: nil)
+    return event
+}

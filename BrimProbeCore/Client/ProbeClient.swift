@@ -11,6 +11,8 @@ public final class ProbeClient: @unchecked Sendable {
     public typealias StateHandler = @Sendable (ConnectionChange) -> Void
 
     public static let defaultCapacity = 1_024
+    /// The longest line Brim takes, without its newline; Brim closes the connection on a longer one.
+    public static let maxLineLength = 1 << 20
     /// 0.25, 0.5, 1, 2, 4, then 5 s: a failed connect costs microseconds, and Brim started after the app should hear from it within seconds.
     public static let defaultBackoff: Backoff = { attempt in
         .milliseconds(min(5_000, 250 << min(max(attempt - 1, 0), 5)))
@@ -62,7 +64,7 @@ public final class ProbeClient: @unchecked Sendable {
     private var written = 0
     private var fd: Int32 = -1
     private var writeSource: (any DispatchSourceWrite)?
-    /// Failures since the last complete write, not the last connection, so a Brim that accepts and closes can't make the client spin.
+    /// Failures since an event's line was last written whole, so a Brim that accepts and closes can't make the client spin.
     private var attempt = 0
     private var retryPending = false
     private var hasConnected = false
@@ -87,6 +89,7 @@ public final class ProbeClient: @unchecked Sendable {
     public func send(_ event: ProbeEvent) {
         queue.async {
             guard !self.isClosed, let line = try? ProbeEventEncoder.encode(event) else { return }
+            guard line.count - 1 <= Self.maxLineLength else { return self.buffer.recordDrop() }
             self.buffer.append(line)
             self.pump()
         }
@@ -155,10 +158,14 @@ public final class ProbeClient: @unchecked Sendable {
             if result >= 0 {
                 written += result
                 if written == line.data.count {
-                    if let reported = line.reportedDrops { buffer.acknowledgeDropped(reported) } else { sent += 1 }
+                    if let reported = line.reportedDrops {
+                        buffer.acknowledgeDropped(reported)
+                    } else {
+                        sent += 1
+                        attempt = 0
+                    }
                     current = nil
                     written = 0
-                    attempt = 0
                 }
                 continue
             }

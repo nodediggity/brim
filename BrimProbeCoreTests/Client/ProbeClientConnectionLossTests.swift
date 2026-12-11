@@ -118,6 +118,30 @@ final class ProbeClientConnectionLossTests: XCTestCase {
         XCTAssertEqual(attempts.withLock { Array($0.prefix(3)) }, [1, 2, 3])
     }
 
+    func test_send_keepsCountingTheAttemptsWhileBrimClosesBeforeAnEventIsWhole() throws {
+        let path = try makeSocketPath()
+        let listener = try TestListener(path: path)
+        let attempts = Mutex<[Int]>([])
+        let sut = makeSUT(path: path, backoff: { attempt in
+            attempts.withLock { $0.append(attempt) }
+            return .milliseconds(10)
+        })
+        sut.send(makeEvent(1))
+        let first = try XCTUnwrap(listener.accept())
+        XCTAssertEqual(first.readLines(1), [line(of: makeEvent(1))])
+        first.close()
+
+        sut.send(makeEvent(2, lineLength: 600_000))
+        for _ in 1...3 {
+            let connection = try XCTUnwrap(listener.accept())
+            XCTAssertEqual(connection.readLines(1), [line(of: makeReport(dropped: 0))])
+            connection.close()
+        }
+
+        XCTAssertTrue(eventually { attempts.withLock { $0.count } >= 3 })
+        XCTAssertEqual(attempts.withLock { Array($0.prefix(3)) }, [1, 2, 3])
+    }
+
     // MARK: - Helpers
 
     private func makeSUT(
