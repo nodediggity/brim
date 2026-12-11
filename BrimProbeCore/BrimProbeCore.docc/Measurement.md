@@ -4,17 +4,17 @@ What the probe decides before it hooks anything, and the bookkeeping that turns 
 
 ## Overview
 
-The probe hooks the initialisers of `LanguageModelSession`, observes each session it's given, and measures it after each request. These types hold the rules; the probe's library applies them to the real sessions.
+The probe's library is to hook the initialisers of `LanguageModelSession`, observe each session it's given, and measure it after each request. These types hold the rules it applies to the real sessions.
 
 ### The symbol table
 
 A ``ProbeSymbolTable`` lists, per simulator runtime, the initialisers the probe may rebind: each one's mangled name, whether it can throw, and whether it's hooked at all. It's JSON, with a schema number read before anything else, so a table in another layout is refused rather than misread.
 
-``ProbeSymbolTable/select(runtime:)`` takes the entry for exactly the runtime's version, else the newest older one, else the oldest. Versions are compared by their numbers, `27` the same as `27.0`, and a build after them, as in `27.1 (24A94232)`, is ignored. A near match is safe, because each symbol is looked up before anything is patched, and one that's missing is skipped.
+``ProbeSymbolTable/select(runtime:)`` takes the entry for exactly the runtime's version, else the newest older one, else the oldest. Versions are compared by their numbers, `27` the same as `27.0`, and a build after them, as in `27.1 (24A94232)`, is ignored. A near match is safe as long as each symbol is looked up before anything is patched, and one that's missing is skipped.
 
 ### The guards
 
-``ProbeGuard`` decides whether to hook the process at all, before anything is patched. A refusal leaves the app untouched and is reported to Brim as a disabled status with its reason.
+``ProbeGuard`` decides whether to hook the process at all, before anything is patched. A refusal carries its reason, for the probe to leave the app untouched and report itself disabled.
 
 1. `BRIM_PROBE_DISABLED=1` turns the probe off.
 2. A runtime whose version has no numbers, or one before iOS 26, which has no Foundation Models, is refused.
@@ -29,7 +29,7 @@ A session reports its usage only as a running total, which grows when a request 
 
 ### A context overflow
 
-The overflow error is seen when it's thrown, on whatever thread throws it, with no session attached. ``OverflowTracker`` keeps the newest one, while a request is in flight, and gives it to the next request that ends without usage, since the error comes before the request ends and leaves usage unchanged. A request with usage succeeded and leaves it for another. One from before the request started, or more than 5 seconds old, is dropped.
+The overflow error is seen when it's thrown, on whatever thread throws it, with no session attached. ``OverflowTracker`` keeps the newest one, while a request is in flight, and gives it to the next request that ends without usage, since the error comes before the request ends and leaves usage unchanged. A request with usage succeeded and leaves it for another. One from before the request started, or more than 5 seconds old, is dropped, and one thrown after the request ended is kept for a later one.
 
 ### Measuring transcripts
 

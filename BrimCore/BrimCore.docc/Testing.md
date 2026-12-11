@@ -31,7 +31,7 @@ Run them all with the `CI_macOS` scheme, as `CONTRIBUTING.md` shows.
 
 - The Core Data history is tested on a real store, saving in one history and restoring in another.
 - ``ProbeServer`` is tested on real sockets, under `/tmp` so their paths stay short, with real clients writing to them. To show nothing more came of a probe once the server has closed it or answered it, a test sends an event on a new connection, which must be the next the server yields, since it reads its connections in turn; only where that can't work does a test wait a moment instead.
-- The probe's client is tested on real sockets too, against a listener the tests control: one that isn't there yet, never accepts, reads slowly or closes, with retries a few milliseconds apart.
+- The probe's client is tested on real sockets too, against a listener the tests control: one that isn't there yet, never accepts, accepts late or closes, with retries a few milliseconds apart.
 - ``Tracking`` is tested with its ports doubled, so its rules (the restore before the sources, retention on the tick, the names cutoff) are checked together.
 - The app delegate is tested on stubbed stores and sources, and the popover through its composer, from a click to what the views show.
 

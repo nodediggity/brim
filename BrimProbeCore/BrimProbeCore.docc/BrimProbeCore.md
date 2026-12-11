@@ -6,7 +6,7 @@ The probe's code that runs anywhere: the events it sends Brim, its connection, a
 
 The probe is a library injected into an app in the iOS Simulator. It hooks the app's Foundation Models sessions and reports them to Brim, which shows them beside what it reads from the log. `BrimProbeCore` holds the parts of the probe that need neither the app nor Foundation Models, so they're tested on the Mac without injecting anything.
 
-It's a static framework, built for macOS and the iOS Simulator, and it links nothing of Brim's: an app gets no `BrimCore`. The probe's library absorbs it, so an injected app loads one self-contained file.
+It's a static framework, built for macOS and the iOS Simulator, and it links nothing of Brim's: an app gets no `BrimCore`. It's made to be absorbed by the probe's library, so that an injected app loads one self-contained file.
 
 ### The events
 
