@@ -28,4 +28,15 @@ void brim_probe_patch_image(brim_probe_rebinder *rebinder, const struct mach_hea
 /// Pointers rewritten for `slot` so far.
 long brim_probe_patched(const brim_probe_rebinder *rebinder, long slot);
 
+/// Called by a trampoline, on the thread that called its function, with what the function returned and
+/// the trampoline's slot; not called when a throwing function threw.
+typedef void (*brim_probe_create_callback)(void *object, long slot);
+
+/// Sets the trampolines' callback; set it before any function is routed through them.
+void brim_probe_set_create_callback(brim_probe_create_callback callback);
+
+/// Routes `slot`'s trampoline to `original`, a function that throws Swift errors when `throws` is set.
+/// Returns the trampoline's address, or 0 for a slot out of range.
+uintptr_t brim_probe_route(long slot, uintptr_t original, int throws);
+
 #endif

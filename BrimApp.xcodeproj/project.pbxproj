@@ -1273,6 +1273,7 @@
 		F874400730B1DF6D003533B1 /* Debug configuration for PBXNativeTarget "BrimProbeHooks" */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ARCHS = arm64;
 				CURRENT_PROJECT_VERSION = 1;
 				DEFINES_MODULE = YES;
 				GCC_TREAT_WARNINGS_AS_ERRORS = YES;
@@ -1294,6 +1295,7 @@
 		F874400830B1DF6D003533B1 /* Release configuration for PBXNativeTarget "BrimProbeHooks" */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ARCHS = arm64;
 				CURRENT_PROJECT_VERSION = 1;
 				DEFINES_MODULE = YES;
 				GCC_TREAT_WARNINGS_AS_ERRORS = YES;
