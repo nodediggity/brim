@@ -50,6 +50,10 @@ Each alert is worded through ``Tracking/notification(for:locale:)`` and posted t
 
 Changes reach the presenters through closures, not an observer framework: each part tells one `onChange`, and ``Tracking`` fans it out.
 
+### The probe
+
+The probe that runs inside the apps has its own framework, `BrimProbeCore`: its events and their encoder, its connection to Brim, and the rules behind hooking and measuring. It links nothing of Brim's, as an app gets no `BrimCore`, and `BrimCore` links nothing of the probe's; ``ProbeServer`` listens with its own socket code. What they share is the wire, one line of JSON per event, which a contract test holds the two encoders to. Its own catalogue explains it.
+
 ### Concurrency
 
 The use cases, presenters and ``Tracking`` run on the main actor, which keeps the model's state on one thread without locks. Work that can block, such as the store, the log stream and the probe server's sockets, runs on its own actors and tasks, and reaches the main actor as events or callbacks.

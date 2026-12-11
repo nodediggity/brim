@@ -7,6 +7,7 @@ How Brim is tested, and the idioms the tests share.
 Brim is built test first. Every behaviour starts as a failing test, and every commit leaves the whole suite green with no warnings; warnings are errors in every target.
 
 - **`BrimCoreTests`** tests the core with XCTest. It's black-box: it imports `BrimCore` without `@testable`, so it tests only what the app can use.
+- **`BrimProbeCoreTests`** tests the probe's framework with XCTest, black-box too. It alone links both frameworks, for the contract test: each of the probe's payloads encodes byte for byte as `BrimCore` encodes the same event, and decodes to it.
 - **`BrimAppTests`** tests the app: its composition, its AppKit views, the popover end to end, and snapshots. It uses XCTest and Swift Testing.
 
 Run them all with the `CI_macOS` scheme, as `CONTRIBUTING.md` shows.
@@ -30,6 +31,7 @@ Run them all with the `CI_macOS` scheme, as `CONTRIBUTING.md` shows.
 
 - The Core Data history is tested on a real store, saving in one history and restoring in another.
 - ``ProbeServer`` is tested on real sockets, under `/tmp` so their paths stay short, with real clients writing to them. To show nothing more came of a probe once the server has closed it or answered it, a test sends an event on a new connection, which must be the next the server yields, since it reads its connections in turn; only where that can't work does a test wait a moment instead.
+- The probe's client is tested on real sockets too, against a listener the tests control: one that isn't there yet, never accepts, reads slowly or closes, with retries a few milliseconds apart.
 - ``Tracking`` is tested with its ports doubled, so its rules (the restore before the sources, retention on the tick, the names cutoff) are checked together.
 - The app delegate is tested on stubbed stores and sources, and the popover through its composer, from a click to what the views show.
 

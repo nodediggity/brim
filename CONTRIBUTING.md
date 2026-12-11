@@ -16,15 +16,16 @@ It creates `Config/Local.xcconfig` from the example. Set `DEVELOPMENT_TEAM` ther
 xcodebuild test -project BrimApp.xcodeproj -scheme CI_macOS -destination 'platform=macOS'
 ```
 
-It must pass with no warnings. The `CI_macOS` scheme builds Brim, `BrimCore` and their tests; `BrimDemo` has its own scheme.
+It must pass with no warnings. The `CI_macOS` scheme builds Brim, `BrimCore`, `BrimProbeCore` and their tests; `BrimDemo` has its own scheme.
 
 ## Documentation
 
-`BrimCore`'s documentation is a DocC catalogue, `BrimCore/BrimCore.docc`: how Brim is put together and why, area by area. Build it with:
+`BrimCore`'s documentation is a DocC catalogue, `BrimCore/BrimCore.docc`: how Brim is put together and why, area by area. The probe's framework has its own, `BrimProbeCore/BrimProbeCore.docc`. Build them with:
 
 ```sh
 xcodebuild docbuild -project BrimApp.xcodeproj -scheme CI_macOS -destination 'platform=macOS' -derivedDataPath .build
 open .build/Build/Products/Debug/BrimCore.doccarchive
+open .build/Build/Products/Debug/BrimProbeCore.doccarchive
 ```
 
 Or use Product > Build Documentation in Xcode.
