@@ -79,11 +79,11 @@ Compare sets two runs side by side: A, the baseline, and B, the change, such as 
 
 ### Export
 
-Export saves one session as two files: its stored events and a readable summary beside them.
+Export saves one session as a folder holding two files: its stored events and a readable summary.
 
-- **Starting.** Export Session… and `⌘E` in the popover export the session Open Inspector would show; the share button in the inspector's bar and the window's toolbar export the inspected one. Each is enabled whenever there's a session.
+- **Starting.** Export Session… and `⌘E` in the popover export the session Open Inspector would show; the share button in the inspector's bar and the window's toolbar export the inspected one. Each is enabled whenever there's a session. One export runs at a time: another asked for while a panel is open does nothing.
 - **The flow.** ``ExportFlow`` prepares the export before asking where to save it, so a session with nothing stored shows the alert at once, without a save panel. It does nothing without a session or when the panel is cancelled, writes where chosen, and shows both files in Finder; a failure to write shows the alert. It reaches the panel, the alert and Finder through ``ExportView``.
-- **The wording.** ``ExportPresenter`` words the save panel, titled "Export Session" and saying what it saves, with the suggested name `<app> - <session title>.ndjson`, and the alert "Couldn't export the session", with the error's own description, or that Brim has no stored events for the session.
+- **The wording.** ``ExportPresenter`` words the save panel, titled "Export Session" and saying what it saves, with the suggested folder name `<app> - <session title>`, and the alert "Couldn't export the session", with the error's own description, or that Brim has no stored events for the session.
 
 ### Settings
 
