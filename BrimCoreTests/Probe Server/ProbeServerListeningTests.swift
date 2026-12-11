@@ -126,6 +126,16 @@ final class ProbeServerListeningTests: XCTestCase {
         XCTAssertFalse(acceptsConnections(at: path))
     }
 
+    func test_stopNow_removesTheSocketBeforeReturning() async throws {
+        let (sut, path) = try await makeListeningProbeServer()
+
+        sut.stopNow()
+
+        XCTAssertFalse(FileManager.default.fileExists(atPath: path))
+        XCTAssertFalse(acceptsConnections(at: path))
+        await assertHealth(sut, .idle)
+    }
+
     func test_start_afterAFailure_listensOnceThePathIsFree() async throws {
         let (first, path) = try makeProbeServer()
         await first.start()

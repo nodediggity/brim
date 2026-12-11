@@ -407,6 +407,45 @@ struct AppDelegateTests {
         #expect(await eventually { runner.runningCount == 0 }, "Expected the child ended")
     }
 
+    @Test("Quitting stops the sources at once")
+    func quittingStopsTheSources() {
+        let recorder = Recorder()
+        let (sut, _, cleanup) = makeSUT(dependencies: AppDependencies(stopSourcesNow: { recorder.record("stop sources now") }))
+        defer { cleanup() }
+
+        sut.applicationWillTerminate(Notification(name: NSApplication.willTerminateNotification))
+
+        #expect(recorder.calls == ["stop sources now"])
+    }
+
+    @Test("SIGTERM to the app stops the sources at once, then exits")
+    func sigtermStopsTheSources() async {
+        let recorder = Recorder()
+        let (sut, _, cleanup) = makeSUT(dependencies: AppDependencies(stopSourcesNow: { recorder.record("stop sources now") }))
+        defer { cleanup(); signal(SIGTERM, SIG_DFL) }
+        sut.listenForSIGTERM(exit: { recorder.record("exit") })
+
+        kill(getpid(), SIGTERM)
+
+        #expect(await eventually { recorder.calls == ["stop sources now", "exit"] })
+    }
+
+    @Test("Stopping now stops the probe server the factory made, so its socket goes before Brim does")
+    func stopNowStopsTheMadeProbeServer() async throws {
+        let relative = "brim-\(UUID().uuidString.prefix(8))/probe.sock"
+        let path = AppComposer.probeSocketPath(environment: ["BRIM_SOCKET": relative])
+        defer { try? FileManager.default.removeItem(atPath: (path as NSString).deletingLastPathComponent) }
+        let (makeSources, stopNow) = AppComposer.quittable(AppComposer.sourcesFactory(
+            environment: ["BRIM_SOCKET": relative], runner: ProcessRunner(), monitor: SimulatorMonitor(list: { [] }),
+            readHostContextSize: { nil }))
+        let probe = try #require(makeSources().last)
+        await probe.start()
+
+        stopNow()
+
+        #expect(!FileManager.default.fileExists(atPath: path))
+    }
+
     @Test("SIGTERM to the app sends every running child SIGTERM, then exits")
     func sigtermTerminatesChildren() async {
         let runner = ProcessRunner()

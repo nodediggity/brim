@@ -12,6 +12,8 @@ enum AppComposer {
         let listSimulators = SimulatorMonitor.automatic { try await runner.output($0, $1, timeout: .seconds(10)) }
         let monitor = SimulatorMonitor(list: listSimulators)
         let storeURL = eventStoreURL(environment: environment)
+        let sources = quittable(sourcesFactory(
+            environment: environment, runner: runner, monitor: monitor, readHostContextSize: { await readHostContextSize() }))
         let checker = predicateChecker(runner: runner, listSimulators: listSimulators)
         let notifications = UserNotificationDelivery()
         let notificationLogger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "Brim", category: "notifications")
@@ -21,8 +23,8 @@ enum AppComposer {
             settings: UserDefaultsSettingsStore(),
             inspectorView: UserDefaultsInspectorViewStore(),
             storeFailed: storeFailed,
-            makeSources: sourcesFactory(
-                environment: environment, runner: runner, monitor: monitor, readHostContextSize: { await readHostContextSize() }),
+            makeSources: sources.makeSources,
+            stopSourcesNow: sources.stopNow,
             simulatorUpdates: { devices(in: monitor.updates()) },
             hostModel: { HostModelReader.current() },
             storeDirectory: storeURL.deletingLastPathComponent(),
@@ -88,6 +90,20 @@ enum AppComposer {
             if let socketPath { sources.append(withHostContextSize(ProbeServer(path: socketPath, ownsDirectory: environment["BRIM_SOCKET"] == nil), read: read)) }
             return sources
         }
+    }
+
+    /// Keeps what `makeSources` makes, so quitting can stop the probe servers at once and take their sockets with them.
+    nonisolated static func quittable(
+        _ makeSources: @escaping @MainActor () -> [any EventSource]
+    ) -> (makeSources: @MainActor () -> [any EventSource], stopNow: @MainActor () -> Void) {
+        let made = MadeSources()
+        return (
+            {
+                made.sources = makeSources()
+                return made.sources
+            },
+            { made.sources.compactMap { $0 as? ProbeServer }.forEach { $0.stopNow() } }
+        )
     }
 
     /// Hands the source the host's context size once it's read, without holding up its start.
@@ -159,4 +175,11 @@ enum AppComposer {
             wait: { try? await Task.sleep(for: .milliseconds(500)) })
         return await Task.detached(priority: .utility) { await reader.read() }.value
     }
+}
+
+@MainActor
+private final class MadeSources {
+    var sources: [any EventSource] = []
+
+    nonisolated init() {}
 }

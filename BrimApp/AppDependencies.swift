@@ -10,6 +10,7 @@ nonisolated struct AppDependencies {
     var storeFailed: @MainActor (any Error) -> Void = { _ in }
     /// Makes the sources once, after the restore.
     var makeSources: @MainActor () -> [any EventSource] = { [] }
+    var stopSourcesNow: @MainActor () -> Void = {}
     /// The booted simulators, from the monitor the log source also polls with; `nil` when nothing is watched.
     var simulatorUpdates: (@MainActor () -> AsyncStream<[SimulatorDevice]>)?
     /// Read at each presentation of the popover.

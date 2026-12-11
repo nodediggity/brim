@@ -87,6 +87,11 @@ public actor ProbeServer: EventSource {
         updateHealth()
     }
 
+    /// Stops before returning, for quitting, which can't wait for `stop()`; not to be called on the server's own queue.
+    public nonisolated func stopNow() {
+        queue.sync { assumeIsolated { $0.stop() } }
+    }
+
     public func setHostContextSize(_ size: Int?) {
         hostContextSize = size
     }

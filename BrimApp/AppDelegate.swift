@@ -79,18 +79,20 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         sigterm?.cancel()
     }
 
-    /// Leaves no `log stream` children running after Brim quits.
+    /// Leaves no `log stream` children running and no probe socket behind after Brim quits.
     func applicationWillTerminate(_ notification: Notification) {
         runner.terminateAll()
+        dependencies.stopSourcesNow()
     }
 
     /// SIGTERM, from a logout, `kill` or Activity Monitor, skips `applicationWillTerminate`, so its default action is
-    /// ignored and the children are ended here before exiting.
+    /// ignored and the children and sources are ended here before exiting.
     func listenForSIGTERM(exit: @escaping () -> Void = { Foundation.exit(0) }) {
         signal(SIGTERM, SIG_IGN)
         let sigterm = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
-        sigterm.setEventHandler { [runner] in
+        sigterm.setEventHandler { [weak self, runner] in
             runner.terminateAll()
+            MainActor.assumeIsolated { self?.dependencies.stopSourcesNow() }
             exit()
         }
         sigterm.resume()
