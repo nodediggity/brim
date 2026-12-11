@@ -7,6 +7,8 @@ public final class ProbeClient: @unchecked Sendable {
     public typealias Backoff = @Sendable (_ attempt: Int) -> Duration
     /// The status report sent first on a reconnection or after drops, given the drops it reports.
     public typealias StatusReport = @Sendable (_ dropped: Int) -> ProbeEvent
+    /// Told on the client's queue when the connection comes up or goes down, not of every failed retry.
+    public typealias StateHandler = @Sendable (ConnectionChange) -> Void
 
     public static let defaultCapacity = 1_024
     /// 0.25, 0.5, 1, 2, 4, then 5 s: a failed connect costs microseconds, and Brim started after the app should hear from it within seconds.
@@ -32,6 +34,12 @@ public final class ProbeClient: @unchecked Sendable {
         }
     }
 
+    /// The connection coming up, with the drops it reports, or going down, with the failure and its errno.
+    public enum ConnectionChange: Hashable, Sendable {
+        case connected(dropped: Int)
+        case disconnected(reason: String)
+    }
+
     /// A line to write; a status report carries the drops it reports, acknowledged once it's written.
     private struct Line {
         var data: Data
@@ -41,6 +49,7 @@ public final class ProbeClient: @unchecked Sendable {
     private let path: String
     private let backoff: Backoff
     private let statusReport: StatusReport
+    private let stateHandler: StateHandler?
     private let queue = DispatchQueue(label: "sh.brim.probe.client", qos: .utility)
     private var buffer: DropOldestBuffer<Data>
     /// Written before the buffer, and kept out of it so it never drops an event.
@@ -57,13 +66,15 @@ public final class ProbeClient: @unchecked Sendable {
     private var attempt = 0
     private var retryPending = false
     private var hasConnected = false
+    private var toldConnected: Bool?
     private var sent = 0
     private var isClosed = false
 
-    public init(path: String, capacity: Int = defaultCapacity, backoff: @escaping Backoff = defaultBackoff, statusReport: @escaping StatusReport) {
+    public init(path: String, capacity: Int = defaultCapacity, backoff: @escaping Backoff = defaultBackoff, statusReport: @escaping StatusReport, stateHandler: StateHandler? = nil) {
         self.path = path
         self.backoff = backoff
         self.statusReport = statusReport
+        self.stateHandler = stateHandler
         buffer = DropOldestBuffer(capacity: capacity)
     }
 
@@ -117,8 +128,10 @@ public final class ProbeClient: @unchecked Sendable {
                 pendingReport = Line(data: data, reportedDrops: dropped)
             }
             hasConnected = true
-        case .failure:
+            tell(.connected(dropped: dropped))
+        case let .failure(failure):
             attempt += 1
+            tell(.disconnected(reason: failure.description))
             scheduleRetry()
         }
     }
@@ -149,7 +162,8 @@ public final class ProbeClient: @unchecked Sendable {
                 }
                 continue
             }
-            switch errno {
+            let code = errno
+            switch code {
             case EINTR:
                 continue
             case EAGAIN:
@@ -157,6 +171,7 @@ public final class ProbeClient: @unchecked Sendable {
             default:
                 disconnect()
                 attempt += 1
+                tell(.disconnected(reason: ProbeSocket.Failure("write", code: code).description))
                 scheduleRetry()
             }
             return
@@ -185,6 +200,13 @@ public final class ProbeClient: @unchecked Sendable {
             return Line(data: data)
         }
         return buffer.removeFirst().map { Line(data: $0) }
+    }
+
+    private func tell(_ change: ConnectionChange) {
+        let isConnected = if case .connected = change { true } else { false }
+        guard toldConnected != isConnected else { return }
+        toldConnected = isConnected
+        stateHandler?(change)
     }
 
     /// A report is built again for the next connection; an event is kept and resent after it.
