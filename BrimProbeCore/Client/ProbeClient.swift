@@ -91,8 +91,11 @@ public final class ProbeClient: @unchecked Sendable {
     public func send(_ event: ProbeEvent) {
         queue.async {
             guard !self.isClosed, let line = try? ProbeEventEncoder.encode(event) else { return }
-            guard line.count - 1 <= Self.maxLineLength else { return self.buffer.recordDrop() }
-            self.buffer.append(line)
+            if line.count - 1 <= Self.maxLineLength {
+                self.buffer.append(line)
+            } else {
+                self.buffer.recordDrop()
+            }
             self.pump()
         }
     }
@@ -115,7 +118,7 @@ public final class ProbeClient: @unchecked Sendable {
     }
 
     private func pump() {
-        guard !isClosed, current != nil || resend != nil || !buffer.isEmpty else { return }
+        guard !isClosed, current != nil || resend != nil || !buffer.isEmpty || buffer.dropped > 0 else { return }
         if fd < 0 {
             guard !retryPending else { return }
             connect()
@@ -129,9 +132,7 @@ public final class ProbeClient: @unchecked Sendable {
         case let .success(socket):
             fd = socket
             let dropped = buffer.dropped
-            if dropped > 0 || hasConnected, let data = try? ProbeEventEncoder.encode(statusReport(dropped)) {
-                pendingReport = Line(data: data, reportedDrops: dropped)
-            }
+            if dropped > 0 || hasConnected { pendingReport = report() }
             hasConnected = true
             tell(.connected(dropped: dropped))
         case let .failure(failure):
@@ -215,7 +216,16 @@ public final class ProbeClient: @unchecked Sendable {
             resend = nil
             return Line(data: data)
         }
-        return buffer.removeFirst().map { Line(data: $0) }
+        if let data = buffer.removeFirst() {
+            return Line(data: data)
+        }
+        // Drops made while connected wait for the queue to drain, so a report doesn't go between every line under load.
+        return buffer.dropped > 0 ? report() : nil
+    }
+
+    private func report() -> Line? {
+        let dropped = buffer.dropped
+        return (try? ProbeEventEncoder.encode(statusReport(dropped))).map { Line(data: $0, reportedDrops: dropped) }
     }
 
     private func tell(_ change: ConnectionChange) {

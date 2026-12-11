@@ -86,6 +86,36 @@ final class ProbeClientRetryingTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(listener.accept()).readLines(1, timeout: .seconds(5)), [line(of: event)])
     }
 
+    func test_send_whileConnectedReportsARefusedLineOnceNothingElseIsQueued() throws {
+        let listener = try TestListener(path: makeSocketPath())
+        let sut = makeSUT(path: listener.path)
+        sut.send(makeEvent(1))
+        let connection = try XCTUnwrap(listener.accept())
+        XCTAssertEqual(connection.readLines(1), [line(of: makeEvent(1))])
+
+        sut.send(makeEvent(2, lineLength: ProbeClient.maxLineLength + 1))
+        XCTAssertEqual(connection.readLines(1), [line(of: makeReport(dropped: 1))])
+        sut.send(makeEvent(3))
+
+        XCTAssertEqual(connection.readLines(1), [line(of: makeEvent(3))])
+        XCTAssertEqual(sut.statistics().droppedSinceReport, 0)
+    }
+
+    func test_send_whileConnectedReportsTheDropsAfterTheQueueDrains() throws {
+        let listener = try TestListener(path: makeSocketPath())
+        let sut = makeSUT(path: listener.path, capacity: 10)
+        let events = (1...300).map(makeLargeEvent)
+        events.forEach(sut.send)
+        XCTAssertGreaterThan(sut.statistics().droppedSinceReport, 0, "Expected the buffer to drop")
+
+        let lines = try XCTUnwrap(listener.accept()).readLines(301, timeout: .seconds(1))
+
+        let delivered = lines.count - 1
+        XCTAssertEqual(lines.last, line(of: makeReport(dropped: 300 - delivered)))
+        XCTAssertEqual(Array(lines.dropLast()), events.map(line(of:)).filter(lines.contains), "Expected the events before the report, in order")
+        XCTAssertEqual(sut.statistics().droppedSinceReport, 0)
+    }
+
     // MARK: - Helpers
 
     private func makeSUT(
