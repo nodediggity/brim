@@ -4,7 +4,7 @@ Where events come from: the simulators' unified log, read through processes Brim
 
 ## Overview
 
-An ``EventSource`` produces events and reports its health, each as a stream with one consumer that finishes when the source goes away. Sources fail and restart independently. Brim has two: ``LogStreamSource``, which reads every booted simulator's unified log, and ``ProbeServer``, which takes events from probes injected into the apps.
+An ``EventSource`` produces events and reports its health, each as a stream with one consumer that finishes when the source goes away. Sources fail independently. Brim has two: ``LogStreamSource``, which reads every booted simulator's unified log, and ``ProbeServer``, which takes events from probes injected into the apps. The log source restarts its streams itself; the probe server keeps a failure until it's started again, by its switch or at launch.
 
 ### The intake
 
