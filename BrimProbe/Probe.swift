@@ -1,10 +1,12 @@
 import BrimProbeCore
 import BrimProbeHooks
 import Foundation
+import FoundationModels
 
 /// Starts the probe in the app it was injected into.
 @_cdecl("brim_probe_start")
 func brimProbeStart() {
+    brim_probe_set_create_callback(sessionCreated)
     let environment = ProcessInfo.processInfo.environment
     let version = ProcessInfo.processInfo.operatingSystemVersion
     let status = ProbeStartup.start(
@@ -24,5 +26,11 @@ func brimProbeStart() {
     probe?.start(status)
 }
 
-/// Kept for the life of the app.
+/// Kept for the life of the app; set before the app's own code runs.
 nonisolated(unsafe) private var probe: Probe?
+
+/// Called by a trampoline with the session an initialiser returned, which the caller owns.
+private let sessionCreated: brim_probe_create_callback = { object, _ in
+    guard let object else { return }
+    probe?.register(Unmanaged<LanguageModelSession>.fromOpaque(object).takeUnretainedValue())
+}

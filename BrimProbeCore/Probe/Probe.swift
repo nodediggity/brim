@@ -13,6 +13,8 @@ public final class Probe: @unchecked Sendable {
     private let clock: @Sendable () -> Date
     private let connect: Connect
     private var sink: (any ProbeEventSink)?
+    private var sessionCount = 0
+    private var sessions: [String: TrackedSession] = [:]
 
     public init(
         environment: [String: String],
@@ -44,7 +46,29 @@ public final class Probe: @unchecked Sendable {
         }
     }
 
+    /// Follows `session`, called on the thread that made it, from inside its initialiser.
+    public func register(_ session: some ProbeSession) {
+        let tracked = TrackedSession(session)
+        queue.async { [self] in
+            sessionCount += 1
+            tracked.id = "\(origin.pid)-\(sessionCount)"
+            sessions[tracked.id] = tracked
+            send(.sessionStarted(session: tracked.id, model: "system", contextSize: nil))
+        }
+    }
+
     private func send(_ payload: ProbeEvent.Payload) {
         sink?.send(ProbeEvent(time: clock(), origin: origin, payload: payload))
+    }
+}
+
+/// A session the probe follows, held weakly so the app's references alone decide its life.
+private final class TrackedSession: @unchecked Sendable {
+    weak var session: (any ProbeSession)?
+    /// Set on the probe's queue.
+    var id = ""
+
+    init(_ session: any ProbeSession) {
+        self.session = session
     }
 }
