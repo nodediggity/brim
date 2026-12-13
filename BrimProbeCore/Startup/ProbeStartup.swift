@@ -24,6 +24,8 @@ public enum ProbeStartup {
         var (state, detail) = rebind(table, runtime: version, bundlePath: bundlePath, hooks: hooks, log: log)
         if environment[throwHookKey] == "0" {
             log.notice("throw hook off (\(throwHookKey)=0): overflows aren't reported")
+        } else if tableRuntimes.isEmpty {
+            // The guards had no runtimes to check this one against, so it may be a major the hook isn't proven on.
         } else if !hooks.installThrowHook() {
             state = .degraded
             detail += "; overflow reporting off: the Swift runtime has no usable _swift_willThrow"

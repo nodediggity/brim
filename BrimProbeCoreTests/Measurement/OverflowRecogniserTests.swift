@@ -36,6 +36,19 @@ final class OverflowRecogniserTests: XCTestCase {
         XCTAssertNil(withErrorBox(CocoaError(.fileNoSuchFile)) { OverflowRecogniser.overflow(inErrorBox: $0, at: time) })
     }
 
+    func test_overflow_readsTheTimeOnlyForAnOverflow() {
+        var reads = 0
+        func now() -> Date {
+            reads += 1
+            return time
+        }
+
+        _ = OverflowRecogniser.overflow(in: CocoaError(.fileNoSuchFile), at: now())
+        _ = withErrorBox(CocoaError(.fileNoSuchFile)) { OverflowRecogniser.overflow(inErrorBox: $0, at: now()) }
+
+        XCTAssertEqual(reads, 0)
+    }
+
     // MARK: - Helpers
 
     private let time = Date(timeIntervalSince1970: 1_800_000_000)

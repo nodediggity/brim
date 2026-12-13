@@ -121,6 +121,21 @@ final class ProbeTests: XCTestCase {
         XCTAssertEqual(connections.sessionEvents, [event(.sessionStarted(session: "4242-1", model: "system", contextSize: nil))])
     }
 
+    func test_register_startsTheSessionAtTheTimeItWasMade() {
+        let clock = TestClock()
+        let (sut, connections) = makeStartedSUT(clock: clock)
+        drain()
+        queue.suspend()
+
+        clock.advance(by: 1)
+        sut.register(FakeSession(), slot: 0)
+        clock.advance(by: 5)
+        queue.resume()
+        drain()
+
+        XCTAssertEqual(connections.sessionEvents.first, event(.sessionStarted(session: "4242-1", model: "system", contextSize: nil), at: 1))
+    }
+
     func test_register_numbersEachSessionInTurn() {
         let (sut, connections) = makeStartedSUT()
         let sessions = [FakeSession(), FakeSession(), FakeSession()]

@@ -13,6 +13,7 @@ mkdir -p "$(dirname "$out")"
 {
   echo "// Generated from BrimProbe/SymbolTable.json by scripts/embed-symbol-table.sh. Do not edit."
   echo 'let embeddedSymbolTable = #"""'
-  cat "$in"
+  # Ends the table with one newline, so the delimiter starts its own line.
+  printf '%s\n' "$(cat "$in")"
   echo '"""#'
 } > "$out"

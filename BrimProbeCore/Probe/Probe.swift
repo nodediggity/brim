@@ -66,13 +66,13 @@ public final class Probe: @unchecked Sendable {
     /// inside the initialiser.
     public func register(_ session: some ProbeSession, slot: Int) {
         let tracked = TrackedSession(session)
-        let onMainThread = Thread.isMainThread
+        let (time, onMainThread) = (clock(), Thread.isMainThread)
         queue.async { [self] in
             sessionCount += 1
             tracked.id = "\(origin.pid)-\(sessionCount)"
             sessions[tracked.id] = tracked
             log.notice("session \(tracked.id) created via slot \(slot) (main thread: \(onMainThread))")
-            send(.sessionStarted(session: tracked.id, model: "system", contextSize: nil))
+            send(.sessionStarted(session: tracked.id, model: "system", contextSize: nil), at: time)
         }
         // Queued after the start, so the id is set by the time the end is handled.
         DeallocationObserver.observe(session) { [self] in

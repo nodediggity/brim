@@ -28,6 +28,16 @@ final class EmbedSymbolTableScriptTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: output.path))
     }
 
+    func test_script_endsATableWithoutAFinalNewlineBeforeTheDelimiter() throws {
+        let (input, output) = try makePaths()
+        try Data(#"{"runtimes": []}"#.utf8).write(to: input)
+
+        let result = try runScript(input, output)
+
+        XCTAssertEqual(result.status, 0, result.errors)
+        XCTAssertEqual(try String(contentsOf: output, encoding: .utf8).split(separator: "\n").suffix(2), [#"{"runtimes": []}"#, "\"\"\"#"])
+    }
+
     // MARK: - Helpers
 
     private func makePaths() throws -> (input: URL, output: URL) {

@@ -157,6 +157,15 @@ final class ProbeStartupTests: XCTestCase {
         XCTAssertEqual(log.lines, ["rebind init 27.0 a: 1 pointer(s)", "throw hook off (BRIM_PROBE_THROW_HOOK=0): overflows aren't reported"])
     }
 
+    func test_start_leavesTheErrorHookOutWhenTheTableHasNoRuntimesToCheckAgainst() {
+        let hooks = HooksSpy()
+
+        _ = start(["SIMULATOR_RUNTIME_VERSION": "28.0"], table: #"{"schema": 2, "runtimes": []}"#, hooks: hooks)
+        _ = start(["SIMULATOR_RUNTIME_VERSION": "28.0"], table: #"{"schema": 1}"#, hooks: hooks)
+
+        XCTAssertEqual(hooks.throwHookInstalls, 0)
+    }
+
     // MARK: - Helpers
 
     private func start(

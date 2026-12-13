@@ -14,7 +14,10 @@ cd "$(dirname "$0")/.."
 [[ $# -ge 1 && "$1" != -* ]] || { sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 64; }
 bundle_id=$1; shift
 udid=booted
-if [[ $# -gt 0 && "$1" != "--" ]]; then udid=$1; shift; fi
+if [[ $# -gt 0 && "$1" != "--" ]]; then
+  [[ "$1" != -* ]] || { echo "error: app arguments go after --, as in: $0 $bundle_id booted -- $*" >&2; exit 64; }
+  udid=$1; shift
+fi
 [[ "${1:-}" == "--" ]] && shift
 
 probe=".build/probe/Debug-iphonesimulator/libBrimProbe.dylib"
