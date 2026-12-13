@@ -16,7 +16,17 @@ It creates `Config/Local.xcconfig` from the example. Set `DEVELOPMENT_TEAM` ther
 xcodebuild test -project BrimApp.xcodeproj -scheme CI_macOS -destination 'platform=macOS'
 ```
 
-It must pass with no warnings. The `CI_macOS` scheme builds Brim, `BrimCore`, `BrimProbeCore` and their tests; `BrimDemo` has its own scheme.
+It must pass with no warnings. The `CI_macOS` scheme builds Brim, `BrimCore`, the probe (`BrimProbeCore`, `BrimProbeHooks` and its library, `BrimProbe`) and their tests; `BrimDemo` has its own scheme.
+
+## Supporting a new runtime
+
+The probe rebinds `LanguageModelSession`'s initialisers by their mangled names, listed per runtime in `BrimProbe/SymbolTable.json`.
+
+1. Run `scripts/dump-fm-symbols.sh`. It writes Foundation Models' exported symbols, raw and demangled, to `traces/`: from each installed simulator runtime that has the framework as its own file, and from the Simulator SDK.
+2. Add the runtime's entry to the table, with each initialiser's mangled name, whether it throws, whether it's generic, and whether it's hooked.
+3. Extend `ShippedSymbolTableTests` so the new entry is selected.
+
+A new major version also needs the trampolines and the error hook checked on it, with a live run of `BrimDemo`, before the probe's guard lets it run there. `BrimProbeCore`'s catalogue explains why.
 
 ## Documentation
 

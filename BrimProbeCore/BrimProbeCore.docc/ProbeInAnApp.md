@@ -1,0 +1,108 @@
+# The probe in an app
+
+How the probe's library starts in an app, finds its sessions, and follows their requests without holding up the app.
+
+## Overview
+
+The probe is `libBrimProbe.dylib`, a dynamic library for the iOS Simulator, arm64 only and iOS 26 at the oldest, which Brim carries at `Contents/Resources/Probe` with its own signature. An app launched with it in `DYLD_INSERT_LIBRARIES` loads it before its own code runs. It absorbs `BrimProbeCore` and `BrimProbeHooks`, both static, so the app loads one self-contained file that links only system libraries.
+
+The work is split three ways:
+
+- `BrimProbeHooks`, in C and assembly: rebinding the app's imports, the trampolines and the Swift error hook.
+- `BrimProbeCore`: start-up, the status and the probe's orchestration, written against small ports (``ProbeHooks``, ``ProbeSession``, ``ProbeLog``, the clock, the queue and the connection), so all of it is tested on the Mac.
+- The library itself: the Foundation Models adapters, the constructor and the composition, left to a live run.
+
+### Start-up
+
+A C constructor, which dyld runs before the app's code, calls ``ProbeStartup/start(environment:systemVersion:symbolTable:bundlePath:hooks:log:)`` on the main thread. It takes the runtime from `SIMULATOR_RUNTIME_VERSION`, else the system's version, decodes the symbol table embedded in the library at build time, and asks ``ProbeGuard``. On a refusal nothing is patched, and the probe reports itself `disabled` with the reason.
+
+Otherwise it rebinds the selected entry's hooked initialisers, at most one per trampoline, and installs the error hook unless `BRIM_PROBE_THROW_HOOK=0`. The status it returns is `hooked`, naming the initialisers it patched and the table entry, as `table 27.0` or `table 27.0 used for 27.1`; or `degraded`, with what went wrong: a symbol not found, nothing patched, a table without runtimes or unreadable, or the error hook not in. A degraded probe still follows the sessions it can.
+
+A ``Probe`` is then made for the life of the app. It connects to Brim through a ``ProbeClient``, sends `loaded` and then the status, which the client also opens each later connection with.
+
+### Rebinding
+
+The app calls `LanguageModelSession`'s initialisers through pointers in its own images. For each hooked symbol the probe looks it up with `dlsym`, routes a trampoline to it, and has dyld call it back for each image already loaded and each one loaded later. Only images under the app's bundle are patched, never a system image or the probe's own. Each pointer that holds the symbol is re-checked just before it's rewritten to the trampoline, and `__DATA_CONST` is made read-only again after.
+
+### The trampolines
+
+Eight trampolines, in arm64 assembly, one per slot. Each calls its slot's original with every argument register, the indirect result and Swift's self and error registers as they came, then hands the new session and the slot to a callback, and returns the original's result. A throwing initialiser that threw reports nothing and keeps its error. The callback is a function pointer set before anything is routed, which the tests set to their own.
+
+### The error hook
+
+A context overflow is seen only as an error thrown, before the request ends. The probe installs itself as the Swift runtime's `_swift_willThrow` handler, once, chained to the handler before it, which is called first. It runs on every throw in the app, so it compares the error's type and does nothing more unless it's Foundation Models' overflow: then ``OverflowRecogniser`` takes its counts, and the probe's queue is handed the overflow. Without a usable `_swift_willThrow`, the hook stays out and the status says overflows aren't reported.
+
+### Sessions
+
+The trampoline's callback runs inside the initialiser, on the thread that made the session. ``Probe/register(_:slot:)`` holds the session weakly, so only the app's references decide its life, and hands the rest to the probe's queue: the next id, `<pid>-<n>`, and `session.started`. Before returning to the app it attaches a ``DeallocationObserver`` sentinel and starts observing the session, so its first request can't be missed.
+
+### Requests
+
+Each change of `isResponding` is a boundary. The probe doesn't read the new value; it counts the changes, as the value alternates: an odd change starts request `(n + 1) / 2`, an even one ends request `n / 2`. The count is kept on the thread making the change, under the session's own lock, as the probe's queue may be behind. That thread takes the time, hands off, and observes again at once, since a request can end and the next start within milliseconds.
+
+`request.started` carries the time of its change, and `request.completed` the request's duration. The session is held strongly from its request's end until the completion is sent, as an app often drops a session as soon as its last response returns. Each request is in flight on the probe's queue from its start to its end, so the requests in flight are counted in step with the overflows handed over between them; an overflow is recorded with that count in an ``OverflowTracker``.
+
+### A session's end
+
+When the app releases a session, its sentinel queues the end, which runs once: the session is removed, and `session.ended` sent. As each request's completion holds the session, the end follows its last `request.completed`. A session the app never releases is ended by Brim when the app's connection closes.
+
+### What may run where
+
+- The constructor, on the main thread: the guards, the table, `dlsym`, patching and installing the error hook, then one hand-off. Nothing that waits on the model, the socket or the queue.
+- The trampoline's callback and Observation's change, on the app's threads: the tracking record, the count under its lock, the time, the sentinel and observation, and hand-offs. Never a send, and never a wait.
+- The sentinel, during the deallocation: one hand-off, never touching the session.
+- The error hook, on every throw: one type comparison, and for an overflow alone, a cast and one hand-off. Never throwing, locking or logging.
+- The probe's queue: all its state, every send and every log line.
+
+Nothing in the probe force-unwraps, uses `try!` or calls `fatalError`.
+
+### Log lines
+
+``SystemProbeLog`` writes the probe's lines to the unified log, subsystem `sh.brim.probe`, category `probe`, as public. They carry identifiers, states and reasons, never the app's text.
+
+| Line | When |
+|---|---|
+| `Brim probe disabled: <reason>` | A guard refused. |
+| `rebind <name>: <n> pointer(s)` | Each symbol rebound, 0 for one not found. |
+| `throw hook off (BRIM_PROBE_THROW_HOOK=0): overflows aren't reported` | The error hook was turned off. |
+| `Brim probe loaded pid=<pid> udid=<udid or -> socket=<path or -> <state>[: <detail>]` | The probe started. |
+| `connected to Brim: <n> dropped` / `disconnected from Brim: <reason>` | The connection came up or went down. |
+| `session <id> created via slot <n> (main thread: <bool>)` | A session was registered. |
+| `<request> started (change on main thread: <bool>)` | A request started. |
+| `context overflow thrown: tokenCount=<n or -1> contextSize=<n or -1> (<k> request(s) in flight)` | An overflow was handed to the probe. |
+| `session <id> ended (<n> live)` | A session ended. |
+
+Read them with:
+
+```sh
+xcrun simctl spawn booted log stream --level info --predicate 'subsystem == "sh.brim.probe"'
+```
+
+### A new runtime
+
+The symbol table lists, per runtime, the initialisers' mangled names. Supporting a new runtime is a data change:
+
+1. Run `scripts/dump-fm-symbols.sh`. It writes Foundation Models' exported symbols, raw and demangled, to `traces/`, from each installed runtime that has a standalone binary and from the Simulator SDK.
+2. Add the runtime's entry to `BrimProbe/SymbolTable.json`, with each initialiser's mangled name, whether it throws, whether it's generic, and whether it's hooked.
+3. Extend `ShippedSymbolTableTests` to select the new entry.
+
+A new major version also needs the trampolines and the error hook checked live on it before the guard lets the probe run there, as a major can change the calling conventions and errors they rely on.
+
+## Topics
+
+### Starting
+
+- ``ProbeStartup``
+- ``ProbeHooks``
+- ``ProbeRebinding``
+
+### Following sessions
+
+- ``Probe``
+- ``ProbeSession``
+- ``OverflowRecogniser``
+
+### Logging
+
+- ``ProbeLog``
+- ``SystemProbeLog``

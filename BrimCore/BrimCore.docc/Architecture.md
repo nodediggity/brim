@@ -52,7 +52,9 @@ Changes reach the presenters through closures, not an observer framework: each p
 
 ### The probe
 
-The probe that runs inside the apps has its own framework, `BrimProbeCore`: its events and their encoder, its connection to Brim, and the rules behind hooking and measuring. It links nothing of Brim's, as an app gets no `BrimCore`, and `BrimCore` links nothing of the probe's; ``ProbeServer`` listens with its own socket code. What they share is the wire, one line of JSON per event, which a contract test holds the two encoders to. Its own catalogue explains it.
+The probe that runs inside the apps is `libBrimProbe.dylib`, built for the iOS Simulator and carried in Brim's resources under `Probe`. It's three targets: `BrimProbeCore`, its start-up and orchestration behind small ports, its events and their encoder, its connection to Brim, and the rules behind hooking and measuring; `BrimProbeHooks`, the rebinding, trampolines and error hook in C and assembly; and `BrimProbe`, the library, holding the Foundation Models adapters and the composition. The first two are static and absorbed by the library, so an app loads one file.
+
+None of it links anything of Brim's, as an app gets no `BrimCore`, and `BrimCore` links nothing of the probe's; ``ProbeServer`` listens with its own socket code. What they share is the wire, one line of JSON per event, which a contract test holds the two encoders to. Its own catalogue explains it.
 
 ### Concurrency
 

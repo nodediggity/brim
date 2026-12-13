@@ -4,7 +4,7 @@ What the probe decides before it hooks anything, and the bookkeeping that turns 
 
 ## Overview
 
-The probe's library is to hook the initialisers of `LanguageModelSession`, observe each session it's given, and measure it after each request. These types hold the rules it applies to the real sessions.
+The probe's library hooks the initialisers of `LanguageModelSession` and observes each session it's given, as <doc:ProbeInAnApp> explains; it's to measure each one after each request. These types hold the rules it applies to the real sessions.
 
 ### The symbol table
 

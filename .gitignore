@@ -65,3 +65,6 @@ fastlane/test_output
 
 # Per-developer build settings
 Config/Local.xcconfig
+
+# Symbol dumps from scripts/dump-fm-symbols.sh
+traces/
