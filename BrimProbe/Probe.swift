@@ -15,7 +15,8 @@ func brimProbeStart() {
         systemVersion: "\(version.majorVersion).\(version.minorVersion)",
         symbolTable: embeddedSymbolTable,
         bundlePath: Bundle.main.bundlePath,
-        hooks: RebindingHooks()
+        hooks: RebindingHooks(),
+        log: SystemProbeLog()
     )
     let origin = ProbeEvent.Origin(
         udid: environment["SIMULATOR_UDID"],

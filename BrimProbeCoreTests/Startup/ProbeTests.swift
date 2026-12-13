@@ -429,18 +429,6 @@ final class ProbeTests: XCTestCase {
         ProbeEvent(time: time(seconds), origin: origin, payload: payload)
     }
 
-    private final class LogSpy: ProbeLog {
-        private let state = Mutex<[String]>([])
-
-        func lines(containing text: String) -> [String] {
-            state.withLock { $0.filter { $0.contains(text) } }
-        }
-
-        func notice(_ line: String) {
-            state.withLock { $0.append(line) }
-        }
-    }
-
     private final class Connections: ProbeEventSink, Sendable {
         private let state = Mutex<(paths: [String], report: ProbeClient.StatusReport?, stateHandler: ProbeClient.StateHandler?, sent: [ProbeEvent])>(
             ([], nil, nil, [])

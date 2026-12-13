@@ -133,12 +133,39 @@ final class ProbeStartupTests: XCTestCase {
         XCTAssertEqual(hooks.rebound, [])
     }
 
+    func test_start_logsTheGuardsReasonWhenDisabled() {
+        let log = LogSpy()
+
+        _ = start(["BRIM_PROBE_DISABLED": "1"], log: log)
+
+        XCTAssertEqual(log.lines, ["Brim probe disabled: BRIM_PROBE_DISABLED=1"])
+    }
+
+    func test_start_logsThePointersPatchedForEachSymbol() {
+        let log = LogSpy()
+
+        _ = start(["SIMULATOR_RUNTIME_VERSION": "27.0"], hooks: HooksSpy(rebindings: [.patched(pointers: 2), .notFound]), log: log)
+
+        XCTAssertEqual(log.lines, ["rebind init 27.0 a: 2 pointer(s)", "rebind init 27.0 c: 0 pointer(s)"])
+    }
+
+    func test_start_logsThatTheErrorHookIsOffWhenAskedTo() {
+        let log = LogSpy()
+
+        _ = start(["SIMULATOR_RUNTIME_VERSION": "27.0", "BRIM_PROBE_THROW_HOOK": "0"], hooks: HooksSpy(rebindings: [.patched(pointers: 1)]), log: log)
+
+        XCTAssertEqual(log.lines, ["rebind init 27.0 a: 1 pointer(s)", "throw hook off (BRIM_PROBE_THROW_HOOK=0): overflows aren't reported"])
+    }
+
     // MARK: - Helpers
 
     private func start(
-        _ environment: [String: String], systemVersion: String = "27.0", table: String = twoRuntimes, hooks: HooksSpy = HooksSpy()
+        _ environment: [String: String], systemVersion: String = "27.0", table: String = twoRuntimes, hooks: HooksSpy = HooksSpy(),
+        log: LogSpy = LogSpy()
     ) -> ProbeEvent.Status {
-        ProbeStartup.start(environment: environment, systemVersion: systemVersion, symbolTable: table, bundlePath: "/apps/Notes.app", hooks: hooks)
+        ProbeStartup.start(
+            environment: environment, systemVersion: systemVersion, symbolTable: table, bundlePath: "/apps/Notes.app", hooks: hooks, log: log
+        )
     }
 
     private static let twoRuntimes = """
