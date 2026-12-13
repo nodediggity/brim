@@ -67,6 +67,18 @@ final class ProbeStartupTests: XCTestCase {
         XCTAssertEqual(status, .init(state: .degraded, detail: "symbol not found: init 27.0 a (table 27.0)", runtime: "iOS 27.0"))
     }
 
+    func test_start_isDegradedWhenASymbolIsRefused() {
+        let status = start(["SIMULATOR_RUNTIME_VERSION": "27.0"], hooks: HooksSpy(rebindings: [.patched(pointers: 1), .refused]))
+
+        XCTAssertEqual(status, .init(state: .degraded, detail: "not hooked: init 27.0 c (table 27.0)", runtime: "iOS 27.0"))
+    }
+
+    func test_start_namesASymbolNotFoundBeforeOneRefused() {
+        let status = start(["SIMULATOR_RUNTIME_VERSION": "27.0"], hooks: HooksSpy(rebindings: [.refused, .notFound]))
+
+        XCTAssertEqual(status.detail, "symbol not found: init 27.0 c (table 27.0)")
+    }
+
     func test_start_isDegradedWhenNothingWasPatched() {
         let status = start(["SIMULATOR_RUNTIME_VERSION": "27.0"], hooks: HooksSpy(rebindings: [.patched(pointers: 0), .patched(pointers: 0)]))
 

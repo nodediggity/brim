@@ -3,9 +3,9 @@ import Foundation
 /// How the probe starts in its process: the runtime it's on, whether its guards let it run, and what it rebinds.
 public enum ProbeStartup {
     /// The Simulator's runtime, which the app can't override.
-    public static let runtimeKey = "SIMULATOR_RUNTIME_VERSION"
+    static let runtimeKey = "SIMULATOR_RUNTIME_VERSION"
     /// Set to `0`, the error hook stays out and overflows aren't reported.
-    public static let throwHookKey = "BRIM_PROBE_THROW_HOOK"
+    static let throwHookKey = "BRIM_PROBE_THROW_HOOK"
 
     /// Rebinds the selected runtime's hooked initialisers and installs the error hook unless a guard refuses,
     /// and returns the status to report.
@@ -49,13 +49,16 @@ public enum ProbeStartup {
         let symbols = Array(selection.runtime.hooked.prefix(hooks.slotCount))
         let rebindings = zip(symbols, hooks.rebind(symbols, inImagesUnder: bundlePath))
         for (symbol, rebinding) in rebindings {
-            let pointers = if case .patched(let pointers) = rebinding { pointers } else { 0 }
-            log.notice("rebind \(symbol.name): \(pointers) pointer(s)")
+            log.notice("rebind \(symbol.name): \(rebinding.pointers) pointer(s)")
         }
         let missing = rebindings.filter { $0.1 == .notFound }.map(\.0.name)
-        let patched = rebindings.filter { if case .patched(let pointers) = $0.1 { pointers > 0 } else { false } }.map(\.0.name)
+        let refused = rebindings.filter { $0.1 == .refused }.map(\.0.name)
+        let patched = rebindings.filter { $0.1.pointers > 0 }.map(\.0.name)
         if !missing.isEmpty {
             return (.degraded, "symbol not found: \(missing.joined(separator: ", ")) (\(entry))")
+        }
+        if !refused.isEmpty {
+            return (.degraded, "not hooked: \(refused.joined(separator: ", ")) (\(entry))")
         }
         if patched.isEmpty {
             return (.degraded, "no LanguageModelSession initialiser imports found in the app (\(entry))")

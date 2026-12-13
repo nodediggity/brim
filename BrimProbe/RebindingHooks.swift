@@ -8,12 +8,15 @@ struct RebindingHooks: ProbeHooks {
     func rebind(_ symbols: [ProbeSymbolTable.Symbol], inImagesUnder bundlePath: String) -> [ProbeRebinding] {
         let rebinder = brim_probe_process_rebinder()
         let hooked = symbols.enumerated().map { slot, symbol in
-            brim_probe_hook(rebinder, symbol.mangled, slot, symbol.canThrow ? 1 : 0) == 0
+            brim_probe_hook(rebinder, symbol.mangled, slot, symbol.canThrow ? 1 : 0)
         }
-        _ = brim_probe_install(bundlePath)
-        return hooked.enumerated().map { slot, isHooked in
-            let pointers = isHooked ? brim_probe_patched(rebinder, slot) : 0
-            return isHooked ? .patched(pointers: pointers) : .notFound
+        let installed = brim_probe_install(bundlePath) == 0
+        return hooked.enumerated().map { slot, result -> ProbeRebinding in
+            switch result {
+            case 0: installed ? .patched(pointers: brim_probe_patched(rebinder, slot)) : .refused
+            case -2: .notFound
+            default: .refused
+            }
         }
     }
 

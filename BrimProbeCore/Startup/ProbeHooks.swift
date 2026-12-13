@@ -12,9 +12,15 @@ public protocol ProbeHooks {
 }
 
 /// What became of one symbol the probe rebound.
-public enum ProbeRebinding: Hashable, Sendable {
+public enum ProbeRebinding: Equatable, Sendable {
     /// The runtime doesn't export it.
     case notFound
+    /// The probe couldn't take it on: its slot was taken, or the hooks were already installed.
+    case refused
     /// The pointers to it in the app's images now lead to its trampoline.
     case patched(pointers: Int)
+
+    var pointers: Int {
+        if case .patched(let pointers) = self { pointers } else { 0 }
+    }
 }

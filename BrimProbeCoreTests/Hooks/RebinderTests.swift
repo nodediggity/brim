@@ -158,10 +158,15 @@ final class HookTests: XCTestCase {
         XCTAssertEqual(unsafeBitCast(entry(slot, of: sut.replacements), to: (@convention(c) () -> pid_t).self)(), getpgrp())
     }
 
-    func test_hook_refusesASymbolNotFound() {
+    func test_hook_refusesASymbolNotFoundAsSuchBeforeRoutingIt() {
+        var routed = brim_probe_rebinder()
+        let slot = Int(BRIM_PROBE_SLOTS) - 3
+        _ = brim_probe_hook(&routed, "getpgrp", slot, 0)
         var sut = brim_probe_rebinder()
 
-        XCTAssertEqual(brim_probe_hook(&sut, "brim_no_such_symbol", 0, 0), -1)
+        XCTAssertEqual(brim_probe_hook(&sut, "brim_no_such_symbol", slot, 0), -2)
+
+        XCTAssertEqual(unsafeBitCast(entry(slot, of: routed.replacements), to: (@convention(c) () -> pid_t).self)(), getpgrp())
     }
 
     func test_install_happensOncePerProcess() {

@@ -16,7 +16,7 @@ The work is split three ways:
 
 A C constructor, which dyld runs before the app's code, calls ``ProbeStartup/start(environment:systemVersion:symbolTable:bundlePath:hooks:log:)`` on the main thread. It takes the runtime from `SIMULATOR_RUNTIME_VERSION`, else the system's version, decodes the symbol table embedded in the library at build time, and asks ``ProbeGuard``. On a refusal nothing is patched, and the probe reports itself `disabled` with the reason.
 
-Otherwise it rebinds the selected entry's hooked initialisers, at most one per trampoline, and installs the error hook unless `BRIM_PROBE_THROW_HOOK=0`. The status it returns is `hooked`, naming the initialisers it patched and the table entry, as `table 27.0` or `table 27.0 used for 27.1`; or `degraded`, with what went wrong: a symbol not found, nothing patched, a table without runtimes or unreadable, or the error hook not in. A degraded probe still follows the sessions it can.
+Otherwise it rebinds the selected entry's hooked initialisers, at most one per trampoline, and installs the error hook unless `BRIM_PROBE_THROW_HOOK=0`. The status it returns is `hooked`, naming the initialisers it patched and the table entry, as `table 27.0` or `table 27.0 used for 27.1`; or `degraded`, with what went wrong: a symbol not found, one refused a trampoline, nothing patched, a table without runtimes or unreadable, or the error hook not in. A degraded probe still follows the sessions it can.
 
 A ``Probe`` is then made for the life of the app. It connects to Brim through a ``ProbeClient``, sends `loaded` and then the status, which the client also opens each later connection with.
 
@@ -63,7 +63,7 @@ Nothing in the probe force-unwraps, uses `try!` or calls `fatalError`.
 | Line | When |
 |---|---|
 | `Brim probe disabled: <reason>` | A guard refused. |
-| `rebind <name>: <n> pointer(s)` | Each symbol rebound, 0 for one not found. |
+| `rebind <name>: <n> pointer(s)` | Each symbol rebound, 0 for one not found or refused. |
 | `throw hook off (BRIM_PROBE_THROW_HOOK=0): overflows aren't reported` | The error hook was turned off. |
 | `Brim probe loaded pid=<pid> udid=<udid or -> socket=<path or -> <state>[: <detail>]` | The probe started. |
 | `connected to Brim: <n> dropped` / `disconnected from Brim: <reason>` | The connection came up or went down. |

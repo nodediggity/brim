@@ -18,6 +18,10 @@ typedef struct {
 /// Returns 0, or -1 for a slot out of range or already taken, or a symbol not found.
 int brim_probe_prepare(brim_probe_rebinder *rebinder, const char *symbol, long slot, uintptr_t replacement);
 
+/// Redirects `target` to `replacement` in `slot`.
+/// Returns 0, or -1 for a slot out of range or already taken, or no target.
+int brim_probe_prepare_target(brim_probe_rebinder *rebinder, uintptr_t target, long slot, uintptr_t replacement);
+
 /// Whether the image at `path` is the app's: under `bundle` followed by `/`, and not `own`, the probe's.
 int brim_probe_is_app_image(const char *path, const char *bundle, const char *own);
 
@@ -43,8 +47,8 @@ uintptr_t brim_probe_route(long slot, uintptr_t original, int throws);
 brim_probe_rebinder *brim_probe_process_rebinder(void);
 
 /// Prepares `rebinder` to route `symbol` through `slot`'s trampoline, a function that throws Swift errors
-/// when `throws` is set. Returns 0, or -1 as `brim_probe_prepare` does, or for the process's rebinder once
-/// installed.
+/// when `throws` is set. Returns 0; -2 for a symbol not found, leaving the trampoline as it was; or -1 for
+/// a slot out of range or already taken, or the process's rebinder once installed.
 int brim_probe_hook(brim_probe_rebinder *rebinder, const char *symbol, long slot, int throws);
 
 /// Patches the app's images under `bundle` with the process's rebinder: those loaded now, before it

@@ -15,12 +15,13 @@ brim_probe_rebinder *brim_probe_process_rebinder(void) {
 }
 
 int brim_probe_hook(brim_probe_rebinder *rebinder, const char *symbol, long slot, int throws) {
-    void *original = symbol == NULL ? NULL : dlsym(RTLD_DEFAULT, symbol);
     // Once installed, images already patched wouldn't get a new slot.
     if (rebinder == NULL || (rebinder == &process_rebinder && __atomic_load_n(&installed, __ATOMIC_ACQUIRE))) return -1;
     // Checked before routing, so a taken slot keeps the original it was routed to.
     if (slot < 0 || slot >= BRIM_PROBE_SLOTS || rebinder->targets[slot] != 0) return -1;
-    return brim_probe_prepare(rebinder, symbol, slot, brim_probe_route(slot, (uintptr_t)original, throws));
+    uintptr_t original = symbol == NULL ? 0 : (uintptr_t)dlsym(RTLD_DEFAULT, symbol);
+    if (original == 0) return -2;
+    return brim_probe_prepare_target(rebinder, original, slot, brim_probe_route(slot, original, throws));
 }
 
 static void patch_if_app_image(const struct mach_header *header, intptr_t slide) {
