@@ -13,22 +13,26 @@ public final class Probe: @unchecked Sendable {
     private let queue: DispatchQueue
     private let clock: @Sendable () -> Date
     private let connect: Connect
+    private let log: any ProbeLog
     private var sink: (any ProbeEventSink)?
     private var sessionCount = 0
     private var sessions: [String: TrackedSession] = [:]
+    private var overflows = OverflowTracker()
 
     public init(
         environment: [String: String],
         origin: ProbeEvent.Origin,
         queue: DispatchQueue = DispatchQueue(label: "sh.brim.probe", qos: .utility),
         clock: @escaping @Sendable () -> Date = Date.init,
-        connect: @escaping Connect = { ProbeClient(path: $0, statusReport: $1) }
+        connect: @escaping Connect = { ProbeClient(path: $0, statusReport: $1) },
+        log: any ProbeLog = SystemProbeLog()
     ) {
         self.environment = environment
         self.origin = origin
         self.queue = queue
         self.clock = clock
         self.connect = connect
+        self.log = log
     }
 
     /// Connects to Brim and reports `loaded`, then `status`, which each later connection is told first.
@@ -60,6 +64,15 @@ public final class Probe: @unchecked Sendable {
         observe(tracked)
     }
 
+    /// Takes an overflow thrown on any thread, with no session attached.
+    public func sawOverflow(_ overflow: OverflowTracker.Overflow) {
+        queue.async { [self] in
+            let inFlight = sessions.values.count(where: \.inFlight)
+            log.notice("context overflow thrown: tokenCount=\(overflow.tokenCount ?? -1) contextSize=\(overflow.contextSize ?? -1) (\(inFlight) request(s) in flight)")
+            overflows.record(overflow, requestsInFlight: inFlight)
+        }
+    }
+
     private func observe(_ tracked: TrackedSession) {
         tracked.session?.onRespondingChange { [self] in boundary(of: tracked) }
     }
@@ -70,12 +83,14 @@ public final class Probe: @unchecked Sendable {
         switch tracked.mark(at: time) {
         case let .started(number):
             queue.async { [self] in
+                tracked.inFlight = true
                 send(.requestStarted(session: tracked.id, request: "\(tracked.id)-\(number)"), at: time)
             }
         case let .ended(number, start):
             // The app often drops its session as its last response returns.
             nonisolated(unsafe) let session = tracked.session
             queue.async { [self] in
+                tracked.inFlight = false
                 let durationMs = time.timeIntervalSince(start) * 1_000
                 send(.requestCompleted(.init(session: tracked.id, request: "\(tracked.id)-\(number)", durationMs: durationMs)), at: time)
                 withExtendedLifetime(session) {}
@@ -101,6 +116,8 @@ private final class TrackedSession: @unchecked Sendable {
     weak var session: (any ProbeSession)?
     /// Set on the probe's queue.
     var id = ""
+    /// Set on the probe's queue, in step with the overflows handed to it.
+    var inFlight = false
     private let changes = Mutex<(count: Int, start: Date)>((0, .distantPast))
 
     init(_ session: any ProbeSession) {

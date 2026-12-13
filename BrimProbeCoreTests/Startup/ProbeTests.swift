@@ -180,6 +180,49 @@ final class ProbeTests: XCTestCase {
         XCTAssertEqual(connections.requestEvents.count, 2)
     }
 
+    func test_sawOverflow_logsItWithTheRequestsInFlight() {
+        let (sut, _, log) = makeStartedSUTWithLog()
+        let busy = FakeSession(), idle = FakeSession()
+        sut.register(busy)
+        sut.register(idle)
+        busy.isResponding = true
+
+        sut.sawOverflow(.init(tokenCount: 4_089, contextSize: 4_096, at: time(1)))
+        drain()
+
+        XCTAssertEqual(log.lines, ["context overflow thrown: tokenCount=4089 contextSize=4096 (1 request(s) in flight)"])
+    }
+
+    func test_sawOverflow_logsAnOverflowWithoutCountsAsMinusOne() {
+        let (sut, _, log) = makeStartedSUTWithLog()
+
+        sut.sawOverflow(.init(at: time(1)))
+        drain()
+
+        XCTAssertEqual(log.lines, ["context overflow thrown: tokenCount=-1 contextSize=-1 (0 request(s) in flight)"])
+    }
+
+    func test_sawOverflow_countsTheRequestsInFlightAsTheQueueSeesThem() {
+        let (sut, _, log) = makeStartedSUTWithLog()
+        let session = FakeSession()
+        sut.register(session)
+        respond(session)
+        drain()
+        queue.suspend()
+
+        session.isResponding = true
+        sut.sawOverflow(.init(at: time(1)))
+        session.isResponding = false
+        sut.sawOverflow(.init(at: time(2)))
+        queue.resume()
+        drain()
+
+        XCTAssertEqual(log.lines, [
+            "context overflow thrown: tokenCount=-1 contextSize=-1 (1 request(s) in flight)",
+            "context overflow thrown: tokenCount=-1 contextSize=-1 (0 request(s) in flight)",
+        ])
+    }
+
     // MARK: - Helpers
 
     @Observable
@@ -204,11 +247,23 @@ final class ProbeTests: XCTestCase {
     private let queue = DispatchQueue(label: "ProbeTests")
 
     private func makeSUT(environment: [String: String] = ["BRIM_SOCKET": "/tmp/probe.sock"], clock: TestClock = TestClock()) -> (Probe, Connections) {
-        let connections = Connections()
-        let now = now
-        let sut = Probe(environment: environment, origin: origin, queue: queue, clock: { clock.now(from: now) }, connect: connections.connect)
-        trackForMemoryLeaks(sut)
+        let (sut, connections, _) = makeSUTWithLog(environment: environment, clock: clock)
         return (sut, connections)
+    }
+
+    private func makeSUTWithLog(environment: [String: String] = ["BRIM_SOCKET": "/tmp/probe.sock"], clock: TestClock = TestClock()) -> (Probe, Connections, LogSpy) {
+        let connections = Connections()
+        let log = LogSpy()
+        let now = now
+        let sut = Probe(environment: environment, origin: origin, queue: queue, clock: { clock.now(from: now) }, connect: connections.connect, log: log)
+        trackForMemoryLeaks(sut)
+        return (sut, connections, log)
+    }
+
+    private func makeStartedSUTWithLog() -> (Probe, Connections, LogSpy) {
+        let (sut, connections, log) = makeSUTWithLog()
+        sut.start(.init(state: .hooked, runtime: "iOS 27.1"))
+        return (sut, connections, log)
     }
 
     private func makeStartedSUT(clock: TestClock = TestClock()) -> (Probe, Connections) {
@@ -232,6 +287,16 @@ final class ProbeTests: XCTestCase {
 
     private func event(_ payload: ProbeEvent.Payload, at seconds: TimeInterval = 0) -> ProbeEvent {
         ProbeEvent(time: time(seconds), origin: origin, payload: payload)
+    }
+
+    private final class LogSpy: ProbeLog {
+        private let state = Mutex<[String]>([])
+
+        var lines: [String] { state.withLock { $0 } }
+
+        func notice(_ line: String) {
+            state.withLock { $0.append(line) }
+        }
     }
 
     private final class Connections: ProbeEventSink, Sendable {

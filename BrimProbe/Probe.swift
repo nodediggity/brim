@@ -7,6 +7,7 @@ import FoundationModels
 @_cdecl("brim_probe_start")
 func brimProbeStart() {
     brim_probe_set_create_callback(sessionCreated)
+    brim_probe_set_throw_callback(errorThrown)
     let environment = ProcessInfo.processInfo.environment
     let version = ProcessInfo.processInfo.operatingSystemVersion
     let status = ProbeStartup.start(
@@ -33,4 +34,10 @@ nonisolated(unsafe) private var probe: Probe?
 private let sessionCreated: brim_probe_create_callback = { object, _ in
     guard let object else { return }
     probe?.register(Unmanaged<LanguageModelSession>.fromOpaque(object).takeUnretainedValue())
+}
+
+/// Called by the error hook on every throw, so it hands off only Foundation Models' overflows.
+private let errorThrown: brim_probe_throw_callback = { error in
+    guard let error, let overflow = OverflowRecogniser.overflow(inErrorBox: error, at: Date()) else { return }
+    probe?.sawOverflow(overflow)
 }
