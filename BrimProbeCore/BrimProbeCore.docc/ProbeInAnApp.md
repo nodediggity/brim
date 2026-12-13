@@ -10,7 +10,7 @@ The work is split three ways:
 
 - `BrimProbeHooks`, in C and assembly: rebinding the app's imports, the trampolines and the Swift error hook.
 - `BrimProbeCore`: start-up, the status and the probe's orchestration, written against small ports (``ProbeHooks``, ``ProbeSession``, ``ProbeLog``, the clock, the queue and the connection), so all of it is tested on the Mac.
-- The library itself: the Foundation Models adapters, the constructor and the composition, left to a live run.
+- The library itself: `LanguageModelSession`'s conformance to ``ProbeSession``, the constructor and the composition, left to a live run.
 
 ### Start-up
 

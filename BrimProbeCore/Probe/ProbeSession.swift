@@ -1,4 +1,3 @@
-import FoundationModels
 import Observation
 
 /// A session the probe follows.
@@ -14,5 +13,3 @@ extension ProbeSession where Self: Observable {
         withObservationTracking { _ = isResponding } onChange: { action() }
     }
 }
-
-extension LanguageModelSession: ProbeSession {}

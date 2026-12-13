@@ -1,10 +1,10 @@
 # ``BrimProbeCore``
 
-The probe's code that needs neither the app nor Foundation Models: its start-up and orchestration, the events it sends Brim, its connection, and the bookkeeping behind its measurements.
+The probe's code that needs no app: its start-up and orchestration, the events it sends Brim, its connection, and the bookkeeping behind its measurements.
 
 ## Overview
 
-The probe is a library injected into an app in the iOS Simulator. It hooks the app's Foundation Models sessions and reports them to Brim, which shows them beside what it reads from the log. `BrimProbeCore` holds the parts of the probe that need neither the app nor Foundation Models, behind small ports where they would, so they're tested on the Mac without injecting anything.
+The probe is a library injected into an app in the iOS Simulator. It hooks the app's Foundation Models sessions and reports them to Brim, which shows them beside what it reads from the log. `BrimProbeCore` holds the parts of the probe that need no app, behind small ports where they would, so they're tested on the Mac without injecting anything. Of Foundation Models it uses only its error types, to recognise an overflow, which the Mac has too.
 
 It's a static framework, built for macOS and the iOS Simulator, and it links nothing of Brim's: an app gets no `BrimCore`. The probe's library, `BrimProbe`, absorbs it with `BrimProbeHooks`, the probe's C and assembly, so that an injected app loads one self-contained file.
 
