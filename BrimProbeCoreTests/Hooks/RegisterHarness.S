@@ -30,6 +30,49 @@ _brim_test_call:
     ldp     x29, x30, [sp], #48
     ret
 
+// brim_test_call_keeping(function, out): calls `function` with x19 and x22 to x28 holding 0x1919, 0x2222 to
+// 0x2828, and stores in `out` what they hold after it, then x29 and sp after it and before it: 12 words.
+    .globl _brim_test_call_keeping
+    .p2align 2
+_brim_test_call_keeping:
+    stp     x29, x30, [sp, #-96]!
+    mov     x29, sp
+    stp     x19, x20, [sp, #16]
+    stp     x21, x22, [sp, #32]
+    stp     x23, x24, [sp, #48]
+    stp     x25, x26, [sp, #64]
+    stp     x27, x28, [sp, #80]
+    stp     x1, xzr, [sp, #-16]!
+    mov     x9, sp
+    stp     x29, x9, [x1, #80]
+    mov     x16, x0
+    mov     x19, #0x1919
+    mov     x22, #0x2222
+    mov     x23, #0x2323
+    mov     x24, #0x2424
+    mov     x25, #0x2525
+    mov     x26, #0x2626
+    mov     x27, #0x2727
+    mov     x28, #0x2828
+    mov     x21, xzr
+    blr     x16
+    // Through the frame, as sp is what's being checked.
+    ldur    x9, [x29, #-16]
+    stp     x19, x22, [x9, #0]
+    stp     x23, x24, [x9, #16]
+    stp     x25, x26, [x9, #32]
+    stp     x27, x28, [x9, #48]
+    mov     x10, sp
+    stp     x29, x10, [x9, #64]
+    mov     sp, x29
+    ldp     x27, x28, [sp, #80]
+    ldp     x25, x26, [sp, #64]
+    ldp     x23, x24, [sp, #48]
+    ldp     x21, x22, [sp, #32]
+    ldp     x19, x20, [sp, #16]
+    ldp     x29, x30, [sp], #96
+    ret
+
 // brim_test_original: records the registers it was called with in brim_test_seen, then returns
 // brim_test_result in x0 and brim_test_error in x21.
     .globl _brim_test_original

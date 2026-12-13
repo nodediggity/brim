@@ -29,6 +29,18 @@ final class TrampolineTests: XCTestCase {
         XCTAssertEqual(harness.seen.pointee, registers)
     }
 
+    func test_trampoline_keepsTheCalleeSavedRegistersTheFrameAndTheStack() throws {
+        let trampoline = try route(slot: 0)
+        var kept = Kept()
+
+        harness.callKeeping(trampoline, &kept)
+
+        XCTAssertEqual(kept.calleeSaved, [0x1919, 0x2222, 0x2323, 0x2424, 0x2525, 0x2626, 0x2727, 0x2828])
+        XCTAssertEqual(kept.frame, kept.frameBefore)
+        XCTAssertEqual(kept.stack, kept.stackBefore)
+        XCTAssertEqual(created.withLock { $0.map(\.slot) }, [0], "Expected the callback called too")
+    }
+
     func test_trampoline_returnsWhatTheOriginalReturned() throws {
         let trampoline = try route(slot: 0)
         harness.result.pointee = 0xABC0
@@ -140,11 +152,20 @@ private struct Registers: Equatable {
     }
 }
 
+/// What a call left in x19 and x22 to x28, and x29 and sp after and before it.
+private struct Kept {
+    var x19: UInt = 0, x22: UInt = 0, x23: UInt = 0, x24: UInt = 0, x25: UInt = 0, x26: UInt = 0, x27: UInt = 0, x28: UInt = 0
+    var frame: UInt = 0, stack: UInt = 0, frameBefore: UInt = 0, stackBefore: UInt = 0
+
+    var calleeSaved: [UInt] { [x19, x22, x23, x24, x25, x26, x27, x28] }
+}
+
 /// The assembly in RegisterHarness.S.
 private let harness = Harness()
 
 private struct Harness: @unchecked Sendable {
     let call: @convention(c) (UInt, UnsafeMutableRawPointer, UnsafeMutableRawPointer) -> Void
+    let callKeeping: @convention(c) (UInt, UnsafeMutableRawPointer) -> Void
     let original: UInt
     let seen: UnsafeMutablePointer<Registers>
     let result: UnsafeMutablePointer<UInt>
@@ -156,6 +177,7 @@ private struct Harness: @unchecked Sendable {
             return address
         }
         call = unsafeBitCast(symbol("brim_test_call"), to: (@convention(c) (UInt, UnsafeMutableRawPointer, UnsafeMutableRawPointer) -> Void).self)
+        callKeeping = unsafeBitCast(symbol("brim_test_call_keeping"), to: (@convention(c) (UInt, UnsafeMutableRawPointer) -> Void).self)
         original = UInt(bitPattern: symbol("brim_test_original"))
         seen = symbol("brim_test_seen").assumingMemoryBound(to: Registers.self)
         result = symbol("brim_test_result").assumingMemoryBound(to: UInt.self)
