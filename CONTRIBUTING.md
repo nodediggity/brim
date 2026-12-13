@@ -18,6 +18,14 @@ xcodebuild test -project BrimApp.xcodeproj -scheme CI_macOS -destination 'platfo
 
 It must pass with no warnings. The `CI_macOS` scheme builds Brim, `BrimCore`, the probe (`BrimProbeCore`, `BrimProbeHooks` and its library, `BrimProbe`) and their tests; `BrimDemo` has its own scheme.
 
+## Running an app with the probe
+
+```sh
+scripts/launch-with-probe.sh <bundle-id> [udid|booted] [-- app arguments…]
+```
+
+It builds the probe's library if needed and launches the installed app on a booted simulator with the probe injected, for that launch only. With Brim running, its sessions appear there; the script's usage lists its options.
+
 ## Supporting a new runtime
 
 The probe rebinds `LanguageModelSession`'s initialisers by their mangled names, listed per runtime in `BrimProbe/SymbolTable.json`.
