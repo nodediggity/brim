@@ -31,9 +31,9 @@ func brimProbeStart() {
 nonisolated(unsafe) private var probe: Probe?
 
 /// Called by a trampoline with the session an initialiser returned, which the caller owns.
-private let sessionCreated: brim_probe_create_callback = { object, _ in
+private let sessionCreated: brim_probe_create_callback = { object, slot in
     guard let object else { return }
-    probe?.register(Unmanaged<LanguageModelSession>.fromOpaque(object).takeUnretainedValue())
+    probe?.register(Unmanaged<LanguageModelSession>.fromOpaque(object).takeUnretainedValue(), slot: slot)
 }
 
 /// Called by the error hook on every throw, so it hands off only Foundation Models' overflows.

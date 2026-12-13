@@ -5,8 +5,11 @@ import Synchronization
 ///
 /// All its state is on its own serial queue.
 public final class Probe: @unchecked Sendable {
-    /// Opens the connection to Brim's socket at `path`, reporting with `statusReport` on each connection.
-    public typealias Connect = @Sendable (_ path: String, _ statusReport: @escaping ProbeClient.StatusReport) -> any ProbeEventSink
+    /// Opens the connection to Brim's socket at `path`, reporting with `statusReport` on each connection and telling
+    /// `stateHandler` when it comes up or goes down.
+    public typealias Connect = @Sendable (
+        _ path: String, _ statusReport: @escaping ProbeClient.StatusReport, _ stateHandler: @escaping ProbeClient.StateHandler
+    ) -> any ProbeEventSink
 
     private let environment: [String: String]
     private let origin: ProbeEvent.Origin
@@ -24,7 +27,7 @@ public final class Probe: @unchecked Sendable {
         origin: ProbeEvent.Origin,
         queue: DispatchQueue = DispatchQueue(label: "sh.brim.probe", qos: .utility),
         clock: @escaping @Sendable () -> Date = Date.init,
-        connect: @escaping Connect = { ProbeClient(path: $0, statusReport: $1) },
+        connect: @escaping Connect = { ProbeClient(path: $0, statusReport: $1, stateHandler: $2) },
         log: any ProbeLog = SystemProbeLog()
     ) {
         self.environment = environment
@@ -38,26 +41,37 @@ public final class Probe: @unchecked Sendable {
     /// Connects to Brim and reports `loaded`, then `status`, which each later connection is told first.
     public func start(_ status: ProbeEvent.Status) {
         queue.async { [self] in
-            if let path = ProbeSocketPath.path(in: environment) {
-                let (origin, clock) = (origin, clock)
-                sink = connect(path) { dropped in
+            let path = ProbeSocketPath.path(in: environment)
+            log.notice("Brim probe loaded pid=\(origin.pid) udid=\(origin.udid ?? "-") socket=\(path ?? "-") \(status.state.rawValue)"
+                + (status.detail.map { ": \($0)" } ?? ""))
+            if let path {
+                let (origin, clock, log) = (origin, clock, log)
+                sink = connect(path, { dropped in
                     var report = status
                     report.dropped = dropped
                     return ProbeEvent(time: clock(), origin: origin, payload: .status(report))
-                }
+                }, { change in
+                    switch change {
+                    case let .connected(dropped): log.notice("connected to Brim: \(dropped) dropped")
+                    case let .disconnected(reason): log.notice("disconnected from Brim: \(reason)")
+                    }
+                })
             }
             send(.status(.init(state: .loaded, runtime: status.runtime, dropped: 0)))
             send(.status(status))
         }
     }
 
-    /// Follows `session`, called on the thread that made it, from inside its initialiser.
-    public func register(_ session: some ProbeSession) {
+    /// Follows `session`, which the initialiser routed through `slot` returned, called on the thread that made it, from
+    /// inside the initialiser.
+    public func register(_ session: some ProbeSession, slot: Int) {
         let tracked = TrackedSession(session)
+        let onMainThread = Thread.isMainThread
         queue.async { [self] in
             sessionCount += 1
             tracked.id = "\(origin.pid)-\(sessionCount)"
             sessions[tracked.id] = tracked
+            log.notice("session \(tracked.id) created via slot \(slot) (main thread: \(onMainThread))")
             send(.sessionStarted(session: tracked.id, model: "system", contextSize: nil))
         }
         // Queued after the start, so the id is set by the time the end is handled.
@@ -86,9 +100,12 @@ public final class Probe: @unchecked Sendable {
         let time = clock()
         switch tracked.mark(at: time) {
         case let .started(number):
+            let onMainThread = Thread.isMainThread
             queue.async { [self] in
                 tracked.inFlight = true
-                send(.requestStarted(session: tracked.id, request: "\(tracked.id)-\(number)"), at: time)
+                let request = "\(tracked.id)-\(number)"
+                log.notice("\(request) started (change on main thread: \(onMainThread))")
+                send(.requestStarted(session: tracked.id, request: request), at: time)
             }
         case let .ended(number, start):
             // The app often drops its session as its last response returns.
