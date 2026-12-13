@@ -92,6 +92,72 @@ final class ProbeTests: XCTestCase {
         XCTAssertNil(registered)
     }
 
+    func test_register_endsTheSessionWhenTheAppReleasesIt() {
+        let (sut, connections) = makeStartedSUT()
+        var session: FakeSession? = FakeSession()
+        sut.register(session!)
+        drain()
+
+        session = nil
+        drain()
+
+        XCTAssertEqual(connections.sessionEvents.map(\.payload), [
+            .sessionStarted(session: "4242-1", model: "system", contextSize: nil),
+            .sessionEnded(session: "4242-1"),
+        ])
+    }
+
+    func test_register_endsOnlyTheReleasedSessionLoggingThoseStillLive() {
+        let (sut, connections, log) = makeStartedSUTWithLog()
+        var ending: FakeSession? = FakeSession()
+        let live = FakeSession()
+        sut.register(ending!)
+        sut.register(live)
+
+        ending = nil
+        drain()
+
+        XCTAssertEqual(connections.sessionEvents.last?.payload, .sessionEnded(session: "4242-1"))
+        XCTAssertEqual(log.lines, ["session 4242-1 ended (1 live)"])
+    }
+
+    func test_register_endsASessionReleasedBeforeItsStartIsSent() {
+        let (sut, connections) = makeStartedSUT()
+        drain()
+        queue.suspend()
+
+        sut.register(FakeSession())
+        queue.resume()
+        drain()
+
+        XCTAssertEqual(connections.sessionEvents.map(\.payload), [
+            .sessionStarted(session: "4242-1", model: "system", contextSize: nil),
+            .sessionEnded(session: "4242-1"),
+        ])
+    }
+
+    func test_register_endsTheSessionAfterItsLastRequestIsCompleted() {
+        let (sut, connections) = makeStartedSUT()
+        var session: FakeSession? = FakeSession()
+        sut.register(session!)
+        drain()
+        queue.suspend()
+
+        respond(session!)
+        session = nil
+        queue.resume()
+        drain()
+        // The completion releases the session on the queue, so its end is queued behind the first drain.
+        drain()
+
+        XCTAssertEqual(connections.sessionEvents.map(\.payload), [
+            .sessionStarted(session: "4242-1", model: "system", contextSize: nil),
+            .requestStarted(session: "4242-1", request: "4242-1-1"),
+            .requestCompleted(.init(session: "4242-1", request: "4242-1-1", durationMs: 0)),
+            .sessionEnded(session: "4242-1"),
+        ])
+    }
+
     func test_isResponding_startsARequestAtTheChangeThatStartsIt() {
         let clock = TestClock()
         let (sut, connections) = makeStartedSUT(clock: clock)

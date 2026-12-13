@@ -60,6 +60,10 @@ public final class Probe: @unchecked Sendable {
             sessions[tracked.id] = tracked
             send(.sessionStarted(session: tracked.id, model: "system", contextSize: nil))
         }
+        // Queued after the start, so the id is set by the time the end is handled.
+        DeallocationObserver.observe(session) { [self] in
+            queue.async { [self] in end(tracked) }
+        }
         // Before returning to the app, so its first request isn't missed.
         observe(tracked)
     }
@@ -98,6 +102,12 @@ public final class Probe: @unchecked Sendable {
         }
         // At once, as a request ending and the next starting can be milliseconds apart.
         observe(tracked)
+    }
+
+    private func end(_ tracked: TrackedSession) {
+        guard sessions.removeValue(forKey: tracked.id) != nil else { return }
+        log.notice("session \(tracked.id) ended (\(sessions.count) live)")
+        send(.sessionEnded(session: tracked.id))
     }
 
     private func send(_ payload: ProbeEvent.Payload, at time: Date? = nil) {
