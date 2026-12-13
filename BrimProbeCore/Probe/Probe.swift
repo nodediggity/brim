@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 /// The probe in the process it was injected into, reporting to Brim from start-up on.
 ///
@@ -55,20 +56,66 @@ public final class Probe: @unchecked Sendable {
             sessions[tracked.id] = tracked
             send(.sessionStarted(session: tracked.id, model: "system", contextSize: nil))
         }
+        // Before returning to the app, so its first request isn't missed.
+        observe(tracked)
     }
 
-    private func send(_ payload: ProbeEvent.Payload) {
-        sink?.send(ProbeEvent(time: clock(), origin: origin, payload: payload))
+    private func observe(_ tracked: TrackedSession) {
+        tracked.session?.onRespondingChange { [self] in boundary(of: tracked) }
+    }
+
+    /// Runs on the thread changing `isResponding`, so it only counts, hands off and observes again.
+    private func boundary(of tracked: TrackedSession) {
+        let time = clock()
+        switch tracked.mark(at: time) {
+        case let .started(number):
+            queue.async { [self] in
+                send(.requestStarted(session: tracked.id, request: "\(tracked.id)-\(number)"), at: time)
+            }
+        case let .ended(number, start):
+            // The app often drops its session as its last response returns.
+            nonisolated(unsafe) let session = tracked.session
+            queue.async { [self] in
+                let durationMs = time.timeIntervalSince(start) * 1_000
+                send(.requestCompleted(.init(session: tracked.id, request: "\(tracked.id)-\(number)", durationMs: durationMs)), at: time)
+                withExtendedLifetime(session) {}
+            }
+        }
+        // At once, as a request ending and the next starting can be milliseconds apart.
+        observe(tracked)
+    }
+
+    private func send(_ payload: ProbeEvent.Payload, at time: Date? = nil) {
+        sink?.send(ProbeEvent(time: time ?? clock(), origin: origin, payload: payload))
     }
 }
 
 /// A session the probe follows, held weakly so the app's references alone decide its life.
 private final class TrackedSession: @unchecked Sendable {
+    /// Where a change of `isResponding` leaves the session's requests.
+    enum Boundary {
+        case started(Int)
+        case ended(Int, startedAt: Date)
+    }
+
     weak var session: (any ProbeSession)?
     /// Set on the probe's queue.
     var id = ""
+    private let changes = Mutex<(count: Int, start: Date)>((0, .distantPast))
 
     init(_ session: any ProbeSession) {
         self.session = session
+    }
+
+    /// Counts a change of `isResponding` without reading it, since it alternates: odd changes start a request, even ones end it.
+    func mark(at time: Date) -> Boundary {
+        changes.withLock { changes in
+            changes.count += 1
+            if changes.count % 2 == 1 {
+                changes.start = time
+                return .started((changes.count + 1) / 2)
+            }
+            return .ended(changes.count / 2, startedAt: changes.start)
+        }
     }
 }

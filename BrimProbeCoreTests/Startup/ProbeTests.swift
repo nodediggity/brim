@@ -1,4 +1,5 @@
 import BrimProbeCore
+import Observation
 import Synchronization
 import XCTest
 
@@ -91,26 +92,127 @@ final class ProbeTests: XCTestCase {
         XCTAssertNil(registered)
     }
 
+    func test_isResponding_startsARequestAtTheChangeThatStartsIt() {
+        let clock = TestClock()
+        let (sut, connections) = makeStartedSUT(clock: clock)
+        let session = FakeSession()
+        sut.register(session)
+
+        clock.advance(by: 1)
+        session.isResponding = true
+        drain()
+
+        XCTAssertEqual(connections.requestEvents, [event(.requestStarted(session: "4242-1", request: "4242-1-1"), at: 1)])
+    }
+
+    func test_isResponding_completesTheRequestAtTheChangeThatEndsItWithItsDuration() {
+        let clock = TestClock()
+        let (sut, connections) = makeStartedSUT(clock: clock)
+        let session = FakeSession()
+        sut.register(session)
+
+        clock.advance(by: 1)
+        session.isResponding = true
+        clock.advance(by: 0.25)
+        session.isResponding = false
+        drain()
+
+        XCTAssertEqual(connections.requestEvents.last, event(.requestCompleted(.init(session: "4242-1", request: "4242-1-1", durationMs: 250)), at: 1.25))
+    }
+
+    func test_isResponding_numbersEachRequestOfASessionInTurn() {
+        let (sut, connections) = makeStartedSUT()
+        let first = FakeSession(), second = FakeSession()
+        sut.register(first)
+        sut.register(second)
+
+        respond(first)
+        respond(second)
+        respond(first)
+        drain()
+
+        XCTAssertEqual(connections.requestEvents.map(\.payload), [
+            .requestStarted(session: "4242-1", request: "4242-1-1"),
+            .requestCompleted(.init(session: "4242-1", request: "4242-1-1", durationMs: 0)),
+            .requestStarted(session: "4242-2", request: "4242-2-1"),
+            .requestCompleted(.init(session: "4242-2", request: "4242-2-1", durationMs: 0)),
+            .requestStarted(session: "4242-1", request: "4242-1-2"),
+            .requestCompleted(.init(session: "4242-1", request: "4242-1-2", durationMs: 0)),
+        ])
+    }
+
+    func test_isResponding_isFollowedFromRegistrationWithTheTimeOfEachChange() {
+        let clock = TestClock()
+        let (sut, connections) = makeStartedSUT(clock: clock)
+        let session = FakeSession()
+        drain()
+        queue.suspend()
+
+        sut.register(session)
+        clock.advance(by: 1)
+        session.isResponding = true
+        clock.advance(by: 5)
+        queue.resume()
+        drain()
+
+        XCTAssertEqual(connections.sessionEvents.map(\.payload), [
+            .sessionStarted(session: "4242-1", model: "system", contextSize: nil),
+            .requestStarted(session: "4242-1", request: "4242-1-1"),
+        ])
+        XCTAssertEqual(connections.requestEvents.map(\.time), [time(1)])
+    }
+
+    func test_isResponding_keepsTheSessionAliveUntilItsRequestIsCompleted() {
+        let (sut, connections) = makeStartedSUT()
+        var session: FakeSession? = FakeSession()
+        weak let registered = session
+        sut.register(session!)
+        drain()
+
+        queue.suspend()
+        respond(session!)
+        session = nil
+        XCTAssertNotNil(registered, "Expected the session kept until its request is sent")
+        queue.resume()
+        drain()
+
+        XCTAssertNil(registered)
+        XCTAssertEqual(connections.requestEvents.count, 2)
+    }
+
     // MARK: - Helpers
 
-    private final class FakeSession: ProbeSession {
+    @Observable
+    fileprivate final class FakeSession: ProbeSession {
         var isResponding = false
+    }
+
+    private final class TestClock: Sendable {
+        private let elapsed = Mutex<TimeInterval>(0)
+
+        func advance(by seconds: TimeInterval) {
+            elapsed.withLock { $0 += seconds }
+        }
+
+        func now(from start: Date) -> Date {
+            start + elapsed.withLock { $0 }
+        }
     }
 
     private let origin = ProbeEvent.Origin(udid: "6D2C-11", pid: 4242, bundleID: "com.example.notes", process: "Notes")
     private let now = Date(timeIntervalSince1970: 1_760_178_000)
     private let queue = DispatchQueue(label: "ProbeTests")
 
-    private func makeSUT(environment: [String: String] = ["BRIM_SOCKET": "/tmp/probe.sock"]) -> (Probe, Connections) {
+    private func makeSUT(environment: [String: String] = ["BRIM_SOCKET": "/tmp/probe.sock"], clock: TestClock = TestClock()) -> (Probe, Connections) {
         let connections = Connections()
         let now = now
-        let sut = Probe(environment: environment, origin: origin, queue: queue, clock: { now }, connect: connections.connect)
+        let sut = Probe(environment: environment, origin: origin, queue: queue, clock: { clock.now(from: now) }, connect: connections.connect)
         trackForMemoryLeaks(sut)
         return (sut, connections)
     }
 
-    private func makeStartedSUT() -> (Probe, Connections) {
-        let (sut, connections) = makeSUT()
+    private func makeStartedSUT(clock: TestClock = TestClock()) -> (Probe, Connections) {
+        let (sut, connections) = makeSUT(clock: clock)
         sut.start(.init(state: .hooked, runtime: "iOS 27.1"))
         return (sut, connections)
     }
@@ -119,8 +221,17 @@ final class ProbeTests: XCTestCase {
         queue.sync {}
     }
 
-    private func event(_ payload: ProbeEvent.Payload) -> ProbeEvent {
-        ProbeEvent(time: now, origin: origin, payload: payload)
+    private func respond(_ session: FakeSession) {
+        session.isResponding = true
+        session.isResponding = false
+    }
+
+    private func time(_ seconds: TimeInterval) -> Date {
+        now + seconds
+    }
+
+    private func event(_ payload: ProbeEvent.Payload, at seconds: TimeInterval = 0) -> ProbeEvent {
+        ProbeEvent(time: time(seconds), origin: origin, payload: payload)
     }
 
     private final class Connections: ProbeEventSink, Sendable {
@@ -131,6 +242,14 @@ final class ProbeTests: XCTestCase {
         var sent: [ProbeEvent] { state.withLock { $0.sent } }
         var sessionEvents: [ProbeEvent] {
             sent.filter { if case .status = $0.payload { false } else { true } }
+        }
+        var requestEvents: [ProbeEvent] {
+            sent.filter {
+                switch $0.payload {
+                case .requestStarted, .requestCompleted: true
+                default: false
+                }
+            }
         }
 
         func connect(path: String, statusReport: @escaping ProbeClient.StatusReport) -> any ProbeEventSink {
