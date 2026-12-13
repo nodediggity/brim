@@ -23,6 +23,7 @@ public enum OverflowRecogniser {
 }
 
 /// The error Foundation Models threw before `LanguageModelError`, still thrown on 26 and to apps that catch it.
+// Called through this protocol, whose requirement isn't deprecated, so reading the deprecated error doesn't warn.
 private protocol EarlierErrors {
     static func overflow(in error: any Error, type: ObjectIdentifier, at time: @autoclosure () -> Date) -> OverflowTracker.Overflow?
 }

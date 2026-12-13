@@ -60,16 +60,17 @@ final class OverflowRecogniserTests: XCTestCase {
         return withExtendedLifetime(box) { body(Unmanaged.passUnretained(box).toOpaque()) }
     }
 
-    private var earlierErrors: any EarlierErrors.Type { DeprecatedErrors.self }
+    private var earlierErrors: any EarlierErrors.Type { EarlierError.self }
 }
 
 /// The errors Foundation Models threw before `LanguageModelError`, still thrown by apps that catch them.
+// Read through this protocol, whose requirements aren't deprecated, so making the deprecated errors doesn't warn.
 private protocol EarlierErrors {
     static var exceededContextWindow: any Error { get }
     static var guardrailViolation: any Error { get }
 }
 
-private enum DeprecatedErrors: EarlierErrors {
+private enum EarlierError: EarlierErrors {
     @available(macOS, deprecated: 27.0)
     static var exceededContextWindow: any Error {
         LanguageModelSession.GenerationError.exceededContextWindowSize(.init(debugDescription: "full"))

@@ -2,7 +2,9 @@
 // x8 (the indirect result), x20 (Swift's self: the metatype, for an allocating initialiser) and x21 (Swift's
 // error). So one trampoline serves any signature whose arguments fit in registers; its frame moves sp, so a
 // function passing arguments on the stack must never be routed here. After the call it hands x0 and the
-// slot to the callback, unless the slot throws and x21 says it threw, and returns the original's result.
+// slot to the callback, unless the slot throws and x21 says it threw, and returns the original's result:
+// x0, or what it wrote through x8. The callback may change x1 to x7, so a function returning more in
+// registers must never be routed here either.
 
 #if !defined(__arm64__)
 #error "The trampolines are arm64 only."

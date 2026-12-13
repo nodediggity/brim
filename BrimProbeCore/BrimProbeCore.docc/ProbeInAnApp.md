@@ -26,7 +26,7 @@ The app calls `LanguageModelSession`'s initialisers through pointers in its own 
 
 ### The trampolines
 
-Eight trampolines, in arm64 assembly, one per slot. Each calls its slot's original with every argument register, the indirect result and Swift's self and error registers as they came, then hands the new session and the slot to a callback, and returns the original's result. A throwing initialiser that threw reports nothing and keeps its error. The callback is a function pointer set before anything is routed, which the tests set to their own.
+Eight trampolines, in arm64 assembly, one per slot. Each calls its slot's original with every argument register, the indirect result and Swift's self and error registers as they came, then hands the new session and the slot to a callback, and returns the original's result: in x0, or written through the indirect result. The callback may change x1 to x7, so a function returning more than x0 in registers is never routed through one. A throwing initialiser that threw reports nothing and keeps its error. The callback is a function pointer set before anything is routed, which the tests set to their own.
 
 ### The error hook
 
@@ -51,7 +51,7 @@ When the app releases a session, its sentinel queues the end, which runs once: t
 - The constructor, on the main thread: the guards, the table, `dlsym`, patching and installing the error hook, then one hand-off. Nothing that waits on the model, the socket or the queue.
 - The trampoline's callback and Observation's change, on the app's threads: the tracking record, the count under its lock, the time, the sentinel and observation, and hand-offs. Never a send, and never a wait.
 - The sentinel, during the deallocation: one hand-off, never touching the session.
-- The error hook, on every throw: one type comparison, and for an overflow alone, a cast and one hand-off. Never throwing, locking or logging.
+- The error hook, on every throw: at most two type comparisons, and for an overflow alone, a cast and one hand-off. Never throwing, locking or logging.
 - The probe's queue: all its state, every send and every log line.
 
 Nothing in the probe force-unwraps, uses `try!` or calls `fatalError`.
