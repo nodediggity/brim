@@ -173,7 +173,7 @@ private struct Harness: @unchecked Sendable {
 
     init() {
         func symbol(_ name: String) -> UnsafeMutableRawPointer {
-            guard let address = dlsym(UnsafeMutableRawPointer(bitPattern: -2), name) else { fatalError("\(name) isn't linked") }
+            guard let address = defaultSymbol(name) else { fatalError("\(name) isn't linked") }
             return address
         }
         call = unsafeBitCast(symbol("brim_test_call"), to: (@convention(c) (UInt, UnsafeMutableRawPointer, UnsafeMutableRawPointer) -> Void).self)

@@ -53,7 +53,7 @@ final class ThrowHookTests: XCTestCase {
     }
 
     func test_swiftThrowHook_isTheRuntimes() {
-        XCTAssertEqual(brim_probe_swift_throw_hook(), dlsym(UnsafeMutableRawPointer(bitPattern: -2), "_swift_willThrow"))
+        XCTAssertEqual(brim_probe_swift_throw_hook(), defaultSymbol("_swift_willThrow"))
         XCTAssertNotNil(brim_probe_swift_throw_hook())
     }
 

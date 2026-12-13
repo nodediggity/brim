@@ -6,7 +6,7 @@ import XCTest
 @MainActor
 final class ProbeTests: XCTestCase {
     func test_start_sendsLoadedThenItsStatus() {
-        let (sut, connections) = makeSUT()
+        let (sut, connections, _) = makeSUT()
 
         sut.start(.init(state: .hooked, detail: "init (table 27.0)", runtime: "iOS 27.1"))
         drain()
@@ -18,7 +18,7 @@ final class ProbeTests: XCTestCase {
     }
 
     func test_start_connectsToTheSocketItsEnvironmentNames() {
-        let (sut, connections) = makeSUT(environment: ["BRIM_SOCKET": "/tmp/brim/probe.sock"])
+        let (sut, connections, _) = makeSUT(environment: ["BRIM_SOCKET": "/tmp/brim/probe.sock"])
 
         sut.start(.init(state: .disabled, detail: "BRIM_PROBE_DISABLED=1", runtime: "iOS 27.1"))
         drain()
@@ -26,8 +26,8 @@ final class ProbeTests: XCTestCase {
         XCTAssertEqual(connections.paths, ["/tmp/brim/probe.sock"])
     }
 
-    func test_start_reportsItsStatusWithTheDropsOnEveryConnection() throws {
-        let (sut, connections) = makeSUT()
+    func test_start_givesItsConnectionTheStatusWithItsDrops() throws {
+        let (sut, connections, _) = makeSUT()
 
         sut.start(.init(state: .disabled, detail: "BRIM_PROBE_DISABLED=1", runtime: "iOS 27.1"))
         drain()
@@ -37,7 +37,7 @@ final class ProbeTests: XCTestCase {
     }
 
     func test_start_withoutASocketConnectsToNothing() {
-        let (sut, connections) = makeSUT(environment: [:])
+        let (sut, connections, _) = makeSUT(environment: [:])
 
         sut.start(.init(state: .hooked, runtime: "iOS 27.1"))
         drain()
@@ -46,7 +46,7 @@ final class ProbeTests: XCTestCase {
     }
 
     func test_start_logsItsProcessAndStatus() {
-        let (sut, _, log) = makeSUTWithLog()
+        let (sut, _, log) = makeSUT()
 
         sut.start(.init(state: .hooked, detail: "init (table 27.0)", runtime: "iOS 27.1"))
         drain()
@@ -56,7 +56,7 @@ final class ProbeTests: XCTestCase {
 
     func test_start_logsWhatItHasNotAsADash() {
         let origin = ProbeEvent.Origin(udid: nil, pid: 4242, bundleID: nil, process: "Notes")
-        let (sut, _, log) = makeSUTWithLog(environment: [:], origin: origin)
+        let (sut, _, log) = makeSUT(environment: [:], origin: origin)
 
         sut.start(.init(state: .degraded))
         drain()
@@ -65,7 +65,7 @@ final class ProbeTests: XCTestCase {
     }
 
     func test_start_logsTheConnectionComingUpAndGoingDown() throws {
-        let (sut, connections, log) = makeSUTWithLog()
+        let (sut, connections, log) = makeSUT()
         sut.start(.init(state: .hooked, runtime: "iOS 27.1"))
         drain()
         let stateHandler = try XCTUnwrap(connections.stateHandler)
@@ -80,7 +80,7 @@ final class ProbeTests: XCTestCase {
     }
 
     func test_register_logsTheSlotAndWhetherItWasOnTheMainThread() {
-        let (sut, _, log) = makeStartedSUTWithLog()
+        let (sut, _, log) = makeSUT(started: true)
         let onMain = FakeSession(), offMain = FakeSession()
 
         sut.register(onMain, slot: 2)
@@ -94,7 +94,7 @@ final class ProbeTests: XCTestCase {
     }
 
     func test_isResponding_logsEachStartWithWhetherTheChangeWasOnTheMainThread() {
-        let (sut, _, log) = makeStartedSUTWithLog()
+        let (sut, _, log) = makeSUT(started: true)
         let session = FakeSession()
         sut.register(session, slot: 0)
 
@@ -112,7 +112,7 @@ final class ProbeTests: XCTestCase {
     }
 
     func test_register_startsTheSessionWithAnIdFromThePid() {
-        let (sut, connections) = makeStartedSUT()
+        let (sut, connections, _) = makeSUT(started: true)
         let session = FakeSession()
 
         sut.register(session, slot: 0)
@@ -123,7 +123,7 @@ final class ProbeTests: XCTestCase {
 
     func test_register_startsTheSessionAtTheTimeItWasMade() {
         let clock = TestClock()
-        let (sut, connections) = makeStartedSUT(clock: clock)
+        let (sut, connections, _) = makeSUT(clock: clock, started: true)
         drain()
         queue.suspend()
 
@@ -137,7 +137,7 @@ final class ProbeTests: XCTestCase {
     }
 
     func test_register_numbersEachSessionInTurn() {
-        let (sut, connections) = makeStartedSUT()
+        let (sut, connections, _) = makeSUT(started: true)
         let sessions = [FakeSession(), FakeSession(), FakeSession()]
 
         sessions.forEach { sut.register($0, slot: 0) }
@@ -149,7 +149,7 @@ final class ProbeTests: XCTestCase {
     }
 
     func test_register_sendsOnItsQueueNotTheCallers() {
-        let (sut, connections) = makeStartedSUT()
+        let (sut, connections, _) = makeSUT(started: true)
         let session = FakeSession()
         queue.suspend()
 
@@ -162,7 +162,7 @@ final class ProbeTests: XCTestCase {
     }
 
     func test_register_doesntKeepTheSessionAlive() {
-        let (sut, _) = makeStartedSUT()
+        let (sut, _, _) = makeSUT(started: true)
         var session: FakeSession? = FakeSession()
         weak let registered = session
 
@@ -174,7 +174,7 @@ final class ProbeTests: XCTestCase {
     }
 
     func test_register_endsTheSessionWhenTheAppReleasesIt() {
-        let (sut, connections) = makeStartedSUT()
+        let (sut, connections, _) = makeSUT(started: true)
         var session: FakeSession? = FakeSession()
         sut.register(session!, slot: 0)
         drain()
@@ -189,7 +189,7 @@ final class ProbeTests: XCTestCase {
     }
 
     func test_register_endsOnlyTheReleasedSessionLoggingThoseStillLive() {
-        let (sut, connections, log) = makeStartedSUTWithLog()
+        let (sut, connections, log) = makeSUT(started: true)
         var ending: FakeSession? = FakeSession()
         let live = FakeSession()
         sut.register(ending!, slot: 0)
@@ -203,7 +203,7 @@ final class ProbeTests: XCTestCase {
     }
 
     func test_register_endsASessionReleasedBeforeItsStartIsSent() {
-        let (sut, connections) = makeStartedSUT()
+        let (sut, connections, _) = makeSUT(started: true)
         drain()
         queue.suspend()
 
@@ -218,7 +218,7 @@ final class ProbeTests: XCTestCase {
     }
 
     func test_register_endsTheSessionAfterItsLastRequestIsCompleted() {
-        let (sut, connections) = makeStartedSUT()
+        let (sut, connections, _) = makeSUT(started: true)
         var session: FakeSession? = FakeSession()
         sut.register(session!, slot: 0)
         drain()
@@ -241,7 +241,7 @@ final class ProbeTests: XCTestCase {
 
     func test_isResponding_startsARequestAtTheChangeThatStartsIt() {
         let clock = TestClock()
-        let (sut, connections) = makeStartedSUT(clock: clock)
+        let (sut, connections, _) = makeSUT(clock: clock, started: true)
         let session = FakeSession()
         sut.register(session, slot: 0)
 
@@ -254,7 +254,7 @@ final class ProbeTests: XCTestCase {
 
     func test_isResponding_completesTheRequestAtTheChangeThatEndsItWithItsDuration() {
         let clock = TestClock()
-        let (sut, connections) = makeStartedSUT(clock: clock)
+        let (sut, connections, _) = makeSUT(clock: clock, started: true)
         let session = FakeSession()
         sut.register(session, slot: 0)
 
@@ -268,7 +268,7 @@ final class ProbeTests: XCTestCase {
     }
 
     func test_isResponding_numbersEachRequestOfASessionInTurn() {
-        let (sut, connections) = makeStartedSUT()
+        let (sut, connections, _) = makeSUT(started: true)
         let first = FakeSession(), second = FakeSession()
         sut.register(first, slot: 0)
         sut.register(second, slot: 0)
@@ -290,7 +290,7 @@ final class ProbeTests: XCTestCase {
 
     func test_isResponding_isFollowedFromRegistrationWithTheTimeOfEachChange() {
         let clock = TestClock()
-        let (sut, connections) = makeStartedSUT(clock: clock)
+        let (sut, connections, _) = makeSUT(clock: clock, started: true)
         let session = FakeSession()
         drain()
         queue.suspend()
@@ -310,7 +310,7 @@ final class ProbeTests: XCTestCase {
     }
 
     func test_isResponding_keepsTheSessionAliveUntilItsRequestIsCompleted() {
-        let (sut, connections) = makeStartedSUT()
+        let (sut, connections, _) = makeSUT(started: true)
         var session: FakeSession? = FakeSession()
         weak let registered = session
         sut.register(session!, slot: 0)
@@ -328,7 +328,7 @@ final class ProbeTests: XCTestCase {
     }
 
     func test_sawOverflow_logsItWithTheRequestsInFlight() {
-        let (sut, _, log) = makeStartedSUTWithLog()
+        let (sut, _, log) = makeSUT(started: true)
         let busy = FakeSession(), idle = FakeSession()
         sut.register(busy, slot: 0)
         sut.register(idle, slot: 0)
@@ -341,7 +341,7 @@ final class ProbeTests: XCTestCase {
     }
 
     func test_sawOverflow_logsAnOverflowWithoutCountsAsMinusOne() {
-        let (sut, _, log) = makeStartedSUTWithLog()
+        let (sut, _, log) = makeSUT(started: true)
 
         sut.sawOverflow(.init(at: time(1)))
         drain()
@@ -350,7 +350,7 @@ final class ProbeTests: XCTestCase {
     }
 
     func test_sawOverflow_countsTheRequestsInFlightAsTheQueueSeesThem() {
-        let (sut, _, log) = makeStartedSUTWithLog()
+        let (sut, _, log) = makeSUT(started: true)
         let session = FakeSession()
         sut.register(session, slot: 0)
         respond(session)
@@ -371,7 +371,7 @@ final class ProbeTests: XCTestCase {
     }
 
     func test_sendsAndLogsOnlyFromItsQueue() {
-        let (sut, connections, log) = makeStartedSUTWithLog()
+        let (sut, connections, log) = makeSUT(started: true)
         var session: FakeSession? = FakeSession()
         sut.register(session!, slot: 0)
         respond(session!)
@@ -409,32 +409,19 @@ final class ProbeTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1_760_178_000)
     private let queue = DispatchQueue(label: "ProbeTests")
 
-    private func makeSUT(environment: [String: String] = ["BRIM_SOCKET": "/tmp/probe.sock"], clock: TestClock = TestClock()) -> (Probe, Connections) {
-        let (sut, connections, _) = makeSUTWithLog(environment: environment, clock: clock)
-        return (sut, connections)
-    }
-
-    private func makeSUTWithLog(
-        environment: [String: String] = ["BRIM_SOCKET": "/tmp/probe.sock"], origin: ProbeEvent.Origin? = nil, clock: TestClock = TestClock()
+    private func makeSUT(
+        environment: [String: String] = ["BRIM_SOCKET": "/tmp/probe.sock"], origin: ProbeEvent.Origin? = nil, clock: TestClock = TestClock(),
+        started: Bool = false
     ) -> (Probe, Connections, LogSpy) {
         let connections = Connections()
         let log = LogSpy()
         let now = now
         let sut = Probe(environment: environment, origin: origin ?? self.origin, queue: queue, clock: { clock.now(from: now) }, connect: connections.connect, log: log)
         trackForMemoryLeaks(sut)
+        if started {
+            sut.start(.init(state: .hooked, runtime: "iOS 27.1"))
+        }
         return (sut, connections, log)
-    }
-
-    private func makeStartedSUTWithLog() -> (Probe, Connections, LogSpy) {
-        let (sut, connections, log) = makeSUTWithLog()
-        sut.start(.init(state: .hooked, runtime: "iOS 27.1"))
-        return (sut, connections, log)
-    }
-
-    private func makeStartedSUT(clock: TestClock = TestClock()) -> (Probe, Connections) {
-        let (sut, connections) = makeSUT(clock: clock)
-        sut.start(.init(state: .hooked, runtime: "iOS 27.1"))
-        return (sut, connections)
     }
 
     private func drain() {
@@ -493,7 +480,7 @@ final class ProbeTests: XCTestCase {
         }
 
         func send(_ event: ProbeEvent) {
-            let queue = String(cString: __dispatch_queue_get_label(nil))
+            let queue = currentQueueLabel()
             state.withLock { $0.sent.append((event, queue)) }
         }
     }

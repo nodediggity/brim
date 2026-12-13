@@ -1,5 +1,4 @@
 import BrimProbeCore
-import Dispatch
 import Synchronization
 
 /// Keeps the lines the probe logs.
@@ -15,7 +14,7 @@ final class LogSpy: ProbeLog {
     }
 
     func notice(_ line: String) {
-        let queue = String(cString: __dispatch_queue_get_label(nil))
+        let queue = currentQueueLabel()
         state.withLock { $0.append((line, queue)) }
     }
 }

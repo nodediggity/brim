@@ -4,7 +4,7 @@ import Testing
 
 struct BundledProbeTests {
     @Test("Brim carries the probe in its resources, under Probe")
-    func bundled() throws {
+    func bundled() {
         #expect(probeURL() != nil)
     }
 
