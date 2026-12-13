@@ -355,6 +355,22 @@ final class ProbeTests: XCTestCase {
         ])
     }
 
+    func test_sendsAndLogsOnlyFromItsQueue() {
+        let (sut, connections, log) = makeStartedSUTWithLog()
+        var session: FakeSession? = FakeSession()
+        sut.register(session!, slot: 0)
+        respond(session!)
+        sut.sawOverflow(.init(at: time(1)))
+        drain()
+        session = nil
+        drain()
+
+        XCTAssertEqual(connections.sent.map(\.payload).count, 6, "Expected a session's whole life")
+        XCTAssertEqual(Set(connections.sendingQueues), ["ProbeTests"])
+        XCTAssertEqual(log.lines.count, 5, "Expected a session's whole life")
+        XCTAssertEqual(Set(log.queues), ["ProbeTests"])
+    }
+
     // MARK: - Helpers
 
     @Observable
@@ -430,14 +446,16 @@ final class ProbeTests: XCTestCase {
     }
 
     private final class Connections: ProbeEventSink, Sendable {
-        private let state = Mutex<(paths: [String], report: ProbeClient.StatusReport?, stateHandler: ProbeClient.StateHandler?, sent: [ProbeEvent])>(
-            ([], nil, nil, [])
-        )
+        private let state = Mutex<
+            (paths: [String], report: ProbeClient.StatusReport?, stateHandler: ProbeClient.StateHandler?, sent: [(event: ProbeEvent, queue: String)])
+        >(([], nil, nil, []))
 
         var paths: [String] { state.withLock { $0.paths } }
         var statusReport: ProbeClient.StatusReport? { state.withLock { $0.report } }
         var stateHandler: ProbeClient.StateHandler? { state.withLock { $0.stateHandler } }
-        var sent: [ProbeEvent] { state.withLock { $0.sent } }
+        var sent: [ProbeEvent] { state.withLock { $0.sent.map(\.event) } }
+        /// The label of the queue each event was sent from.
+        var sendingQueues: [String] { state.withLock { $0.sent.map(\.queue) } }
         var sessionEvents: [ProbeEvent] {
             sent.filter { if case .status = $0.payload { false } else { true } }
         }
@@ -460,7 +478,8 @@ final class ProbeTests: XCTestCase {
         }
 
         func send(_ event: ProbeEvent) {
-            state.withLock { $0.sent.append(event) }
+            let queue = String(cString: __dispatch_queue_get_label(nil))
+            state.withLock { $0.sent.append((event, queue)) }
         }
     }
 }
