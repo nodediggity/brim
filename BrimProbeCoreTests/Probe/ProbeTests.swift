@@ -956,6 +956,41 @@ final class ProbeTests: XCTestCase {
         XCTAssertEqual(log.lines(containing: "overhead deallocation").map { $0.contains("n=1") }, [true, false])
     }
 
+    func test_isResponding_withATestStallHoldsTheQueueAtEachRequestsEndButNotItsUsageRead() {
+        let (sut, connections, _) = makeSUT(environment: ["BRIM_SOCKET": "/tmp/probe.sock", "BRIM_PROBE_TEST_STALL_MS": "200"], started: true)
+        let session = FakeSession()
+        sut.register(session, slot: 0)
+        session.usageSoFar = .init(input: 100, cached: 0, output: 20)
+        drain()
+
+        let began = Date()
+        respond(session)
+        usageReads.run()
+        let read = Date()
+        queue.sync {}
+        let freed = Date()
+        drain()
+
+        XCTAssertLessThan(read.timeIntervalSince(began), 0.1, "Expected the usage read not to wait for the stall")
+        XCTAssertGreaterThanOrEqual(freed.timeIntervalSince(began), 0.2)
+        XCTAssertEqual(connections.completedUsage, [.init(input: 100, cached: 0, output: 20, total: 120, exactness: .exact)])
+    }
+
+    func test_isResponding_withoutAValidTestStallDoesntHoldTheQueue() {
+        for value in ["0", "-200", "soon"] {
+            let (sut, _, _) = makeSUT(environment: ["BRIM_SOCKET": "/tmp/probe.sock", "BRIM_PROBE_TEST_STALL_MS": value], started: true)
+            let session = FakeSession()
+            sut.register(session, slot: 0)
+            drain()
+
+            let began = Date()
+            respond(session)
+            drain()
+
+            XCTAssertLessThan(Date().timeIntervalSince(began), 0.1, "for \(value)")
+        }
+    }
+
     func test_sendsAndLogsOnlyFromItsQueue() {
         let (sut, connections, log) = makeSUT(started: true)
         var session: FakeSession? = FakeSession()

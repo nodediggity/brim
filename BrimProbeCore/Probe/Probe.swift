@@ -21,6 +21,8 @@ public final class Probe: @unchecked Sendable {
     private let contextSizeQueue: DispatchQueue
     /// Set by `BRIM_CAPTURE_TEXT=1`, which Brim passes when its capture setting is on.
     private let captureText: Bool
+    /// How long each request's end holds the probe's queue, to test what waits behind it. Debug builds only.
+    private let testStall: TimeInterval
     private let clock: @Sendable () -> Date
     private let connect: Connect
     private let readUsage: ScheduleUsageRead
@@ -62,6 +64,11 @@ public final class Probe: @unchecked Sendable {
         self.transcriptQueue = transcriptQueue
         self.contextSizeQueue = contextSizeQueue
         captureText = environment["BRIM_CAPTURE_TEXT"] == "1"
+        #if DEBUG
+            testStall = environment["BRIM_PROBE_TEST_STALL_MS"].flatMap(Double.init).map { max($0, 0) / 1_000 } ?? 0
+        #else
+            testStall = 0
+        #endif
         self.clock = clock
         self.connect = connect
         self.readUsage = readUsage ?? { delay, work in usageQueue.asyncAfter(deadline: .now() + delay, execute: work) }
@@ -166,7 +173,10 @@ public final class Probe: @unchecked Sendable {
             // The app often drops its session as its last response returns.
             nonisolated(unsafe) let session = tracked.session
             // In boundary order, so the next request's start is queued after it and before this one's usage arrives.
-            queue.async { tracked.inFlight = false }
+            queue.async { [testStall] in
+                tracked.inFlight = false
+                if testStall > 0 { Thread.sleep(forTimeInterval: testStall) }
+            }
             // Usage is updated just after the change, and must be read before the next request ends.
             readUsage(0.02) { [self] in
                 let snapshot = session?.usageSoFar.map { UsageLedger.Snapshot(usage: $0, requestsEnded: tracked.requestsEnded) }
