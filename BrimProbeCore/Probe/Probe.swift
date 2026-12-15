@@ -31,6 +31,8 @@ public final class Probe: @unchecked Sendable {
     private var overflows = OverflowTracker()
     /// Off with `BRIM_PROBE_MEASURE_SETUP=0`, and where the model can't count.
     private var setupMeter: SetupMeter?
+    /// Off where the model can't count.
+    private var transcriptMeter: TranscriptMeter?
     /// Known once a lookup gives more than 0, and kept for the process's life.
     private var contextSize: Int?
     private var lookingUpContextSize = false
@@ -60,11 +62,17 @@ public final class Probe: @unchecked Sendable {
         self.connect = connect
         self.readUsage = readUsage ?? { delay, work in usageQueue.asyncAfter(deadline: .now() + delay, execute: work) }
         self.log = log
-        if model.countsTokens, environment["BRIM_PROBE_MEASURE_SETUP"] != "0" {
+        guard model.countsTokens else { return }
+        // Both meters count on the model the app is using, so one count runs at a time.
+        let chain = CountingChain()
+        if environment["BRIM_PROBE_MEASURE_SETUP"] != "0" {
             setupMeter = SetupMeter(
-                queue: queue, transcriptQueue: transcriptQueue, chain: CountingChain(), model: model, clock: clock, log: log,
+                queue: queue, transcriptQueue: transcriptQueue, chain: chain, model: model, clock: clock, log: log,
                 report: { [weak self] in self?.send(.setupMeasured($0)) })
         }
+        transcriptMeter = TranscriptMeter(
+            queue: queue, transcriptQueue: transcriptQueue, chain: chain, model: model, clock: clock, log: log,
+            report: { [weak self] in self?.send(.transcriptMeasured(session: $0, tokens: $1, entries: $2)) })
     }
 
     /// Connects to Brim and reports `loaded`, then `status`, which each later connection is told first.
@@ -198,8 +206,10 @@ public final class Probe: @unchecked Sendable {
             send(.contextExceeded(session: tracked.id, tokenCount: overflow.tokenCount, contextSize: overflow.contextSize ?? contextSize), at: time)
         }
         // A failed request added nothing to the transcript, so the next prompt there isn't its own.
+        // Without usage from the system, the transcript gives the request a number.
+        let measuresTranscript = snapshot == nil
         guard captureText, !failed, let session else {
-            complete(completed, of: tracked, session: session, at: time)
+            complete(completed, of: tracked, session: session, measuringTranscript: measuresTranscript, at: time)
             return
         }
         nonisolated(unsafe) let reading = session
@@ -210,15 +220,19 @@ public final class Probe: @unchecked Sendable {
                 let captured = TextCapture.request(in: transcript, from: tracked.transcriptIndex)
                 completed.text = captured.text
                 tracked.transcriptIndex = captured.next
-                complete(completed, of: tracked, session: reading, at: time)
+                complete(completed, of: tracked, session: reading, measuringTranscript: measuresTranscript, at: time)
             }
         }
     }
 
     /// Sends the request's completion, then measures what follows from its end.
-    private func complete(_ completed: ProbeEvent.RequestCompleted, of tracked: TrackedSession, session: (any ProbeSession)?, at time: Date) {
+    private func complete(
+        _ completed: ProbeEvent.RequestCompleted, of tracked: TrackedSession, session: (any ProbeSession)?, measuringTranscript: Bool, at time: Date
+    ) {
         send(.requestCompleted(completed), at: time)
-        if let session { setupMeter?.requestEnded(tracked.id, session: session) }
+        guard let session else { return }
+        if measuringTranscript { transcriptMeter?.requestEnded(tracked.id, session: session, request: completed.request) }
+        setupMeter?.requestEnded(tracked.id, session: session)
     }
 
     /// Looks the model's context size up on its own queue, as it can block for seconds: while it's unknown, one lookup at a
@@ -249,6 +263,7 @@ public final class Probe: @unchecked Sendable {
 
     private func end(_ tracked: TrackedSession) {
         guard sessions.removeValue(forKey: tracked.id) != nil else { return }
+        transcriptMeter?.sessionEnded(tracked.id)
         setupMeter?.sessionEnded(tracked.id)
         log.notice("session \(tracked.id) ended (\(sessions.count) live)")
         send(.sessionEnded(session: tracked.id))

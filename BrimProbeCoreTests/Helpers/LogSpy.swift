@@ -19,6 +19,11 @@ final class LogSpy: ProbeLog {
         state.withLock { $0.append((line, queue, false)) }
     }
 
+    func debug(_ line: String) {
+        let queue = currentQueueLabel()
+        state.withLock { $0.append((line, queue, false)) }
+    }
+
     func error(_ line: String) {
         let queue = currentQueueLabel()
         state.withLock { $0.append((line, queue, true)) }

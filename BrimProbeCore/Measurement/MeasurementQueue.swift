@@ -22,6 +22,9 @@ public struct MeasurementQueue<Key: Hashable & Sendable, Item, Fingerprint: Hash
 
     public init() {}
 
+    /// How many sessions have a snapshot waiting.
+    public var waitingCount: Int { order.count }
+
     /// Queues a session's snapshot in place of its waiting one, and returns it to start now when nothing runs. A snapshot
     /// whose fingerprint was measured or is running is skipped, as a failed request leaves the transcript as it was.
     public mutating func submit(_ key: Key, item: Item, fingerprint: Fingerprint) -> Job? {

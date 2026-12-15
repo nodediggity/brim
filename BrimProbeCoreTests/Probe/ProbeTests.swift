@@ -459,9 +459,11 @@ final class ProbeTests: XCTestCase {
 
         respond(session)
         queue.sync {}
+        queue.suspend()
         clock.advance(by: 0.02)
         usageReads.run()
         clock.advance(by: 0.5)
+        queue.resume()
         queue.sync {}
         respond(session)
         queue.sync {}
@@ -805,6 +807,7 @@ final class ProbeTests: XCTestCase {
         let counting = FakeModel()
         let (sut, connections, _) = makeSUT(model: counting, started: true)
         let session = FakeSession()
+        session.usageSoFar = .init(input: 100, cached: 0, output: 20)
         session.transcript = Transcript(entries: [.instructions(.init(segments: [.text(.init(content: "Be brief."))], toolDefinitions: [])), prompt("Hi")])
         sut.register(session, slot: 0)
 
@@ -819,6 +822,7 @@ final class ProbeTests: XCTestCase {
     func test_isResponding_withSetupMeasurementOffMeasuresNone() {
         let (sut, _, _) = makeSUT(environment: ["BRIM_SOCKET": "/tmp/probe.sock", "BRIM_PROBE_MEASURE_SETUP": "0"], model: FakeModel(), started: true)
         let session = FakeSession()
+        session.usageSoFar = .init(input: 100, cached: 0, output: 20)
         sut.register(session, slot: 0)
 
         respond(session)
@@ -836,6 +840,50 @@ final class ProbeTests: XCTestCase {
         drainWithTranscripts()
 
         XCTAssertEqual(session.transcriptReadQueues, [])
+    }
+
+    func test_isResponding_measuresTheTranscriptWhereTheSessionHasNoUsage() {
+        let (sut, connections, _) = makeSUT(environment: notMeasuringSetup, model: FakeModel(), started: true)
+        let session = FakeSession()
+        session.transcript = Transcript(entries: [prompt("Hi")])
+        sut.register(session, slot: 0)
+
+        respond(session)
+        drainWithTranscripts()
+
+        let measured = eventually { connections.sent.map(\.payload).contains(.transcriptMeasured(session: "4242-1", tokens: 0, entries: 1)) }
+        XCTAssertTrue(measured)
+    }
+
+    func test_isResponding_measuresNoTranscriptWhereTheSessionHasUsage() {
+        let (sut, connections, _) = makeSUT(environment: notMeasuringSetup, model: FakeModel(), started: true)
+        let session = FakeSession()
+        session.usageSoFar = .init(input: 100, cached: 0, output: 20)
+        sut.register(session, slot: 0)
+
+        respond(session)
+        drain()
+        respond(session)
+        drainWithTranscripts()
+        Thread.sleep(forTimeInterval: 0.1)
+
+        XCTAssertEqual(session.transcriptReadQueues, [])
+        XCTAssertFalse(connections.sent.contains { if case .transcriptMeasured = $0.payload { true } else { false } })
+    }
+
+    func test_isResponding_countsForTheSetupAndTheTranscriptOneAtATime() {
+        let counting = FakeModel()
+        let (sut, connections, _) = makeSUT(model: counting, started: true)
+        let session = FakeSession()
+        session.transcript = Transcript(entries: [.instructions(.init(segments: [.text(.init(content: "Be brief."))], toolDefinitions: [])), prompt("Hi")])
+        sut.register(session, slot: 0)
+
+        respond(session)
+        drainWithTranscripts()
+
+        let measured = eventually { connections.setupMeasurements.count == 1 && counting.countsAsked.count == 2 }
+        XCTAssertTrue(measured)
+        XCTAssertEqual(counting.mostCountsAtOnce, 1)
     }
 
     func test_sendsAndLogsOnlyFromItsQueue() {
@@ -980,6 +1028,7 @@ final class ProbeTests: XCTestCase {
     // MARK: - Helpers
 
     private let capturing = ["BRIM_SOCKET": "/tmp/probe.sock", "BRIM_CAPTURE_TEXT": "1"]
+    private let notMeasuringSetup = ["BRIM_SOCKET": "/tmp/probe.sock", "BRIM_PROBE_MEASURE_SETUP": "0"]
     private let transcriptQueue = DispatchQueue(label: "ProbeTests.transcript")
 
     /// Lets each request's transcript read, and the send queued after it, finish.

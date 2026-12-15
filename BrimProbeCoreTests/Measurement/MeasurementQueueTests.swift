@@ -35,6 +35,18 @@ final class MeasurementQueueTests: XCTestCase {
         XCTAssertNil(sut.finish(measured: true))
     }
 
+    func test_waitingCount_isTheSessionsWithASnapshotWaiting() {
+        var sut = Queue()
+        _ = sut.submit("a", item: "a1", fingerprint: 1)
+        _ = sut.submit("b", item: "b1", fingerprint: 1)
+        _ = sut.submit("b", item: "b2", fingerprint: 2)
+        _ = sut.submit("c", item: "c1", fingerprint: 1)
+
+        XCTAssertEqual(sut.waitingCount, 2)
+        _ = sut.finish(measured: true)
+        XCTAssertEqual(sut.waitingCount, 1)
+    }
+
     func test_submit_skipsATranscriptAlreadyMeasured() {
         var sut = Queue()
         _ = sut.submit("a", item: "a1", fingerprint: 1)
