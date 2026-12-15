@@ -28,10 +28,10 @@ public struct ProbeLauncher: Sendable {
 
     public func relaunch(bundleID: String, udid: String, captureText: Bool) async throws -> Int32 {
         let probePath = try check(bundleID: bundleID, udid: udid)
-        var environment = ["SIMCTL_CHILD_DYLD_INSERT_LIBRARIES": probePath, "SIMCTL_CHILD_BRIM_SOCKET": socketPath]
-        if captureText {
-            environment["SIMCTL_CHILD_BRIM_CAPTURE_TEXT"] = "1"
-        }
+        let environment = [
+            "SIMCTL_CHILD_DYLD_INSERT_LIBRARIES": probePath, "SIMCTL_CHILD_BRIM_SOCKET": socketPath,
+            "SIMCTL_CHILD_BRIM_CAPTURE_TEXT": captureText ? "1" : "0",
+        ]
         let output = try await run(
             CoreSimulator.simctl, ["launch", "--terminate-running-process", udid, bundleID], environment, timeout)
         return try Self.pid(in: String(decoding: output, as: UTF8.self))

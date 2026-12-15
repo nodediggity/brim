@@ -42,9 +42,8 @@ final class RunningProcess: @unchecked Sendable {
 
         process.executableURL = URL(fileURLWithPath: executable)
         process.arguments = arguments
-        if !environment.isEmpty {
-            process.environment = ProcessInfo.processInfo.environment.merging(environment) { $1 }
-        }
+        // `simctl` hands `SIMCTL_CHILD_` variables to what it launches in a simulator, so only those given here reach it.
+        process.environment = ProcessInfo.processInfo.environment.filter { !$0.key.hasPrefix("SIMCTL_CHILD_") }.merging(environment) { $1 }
         process.standardInput = inputPipe ?? FileHandle.nullDevice
         process.standardOutput = outputPipe
         process.standardError = errorPipe ?? FileHandle.nullDevice

@@ -76,17 +76,20 @@ final class ProbeLauncherTests: XCTestCase {
         XCTAssertEqual(runs.calls, [Run(
             executable: CoreSimulator.simctl,
             arguments: ["launch", "--terminate-running-process", anyUDID(), "com.example.App"],
-            environment: ["SIMCTL_CHILD_DYLD_INSERT_LIBRARIES": probePath, "SIMCTL_CHILD_BRIM_SOCKET": "/tmp/brim/probe.sock"],
+            environment: [
+                "SIMCTL_CHILD_DYLD_INSERT_LIBRARIES": probePath, "SIMCTL_CHILD_BRIM_SOCKET": "/tmp/brim/probe.sock",
+                "SIMCTL_CHILD_BRIM_CAPTURE_TEXT": "0",
+            ],
             timeout: .seconds(30))])
     }
 
-    func test_relaunch_asksTheProbeToCaptureTextOnlyWhenCaptureIsOn() async throws {
+    func test_relaunch_tellsTheProbeWhetherToCaptureText() async throws {
         let (sut, runs) = try makeSUT()
 
         _ = try await sut.relaunch(bundleID: anyBundleID(), udid: anyUDID(), captureText: true)
+        _ = try await sut.relaunch(bundleID: anyBundleID(), udid: anyUDID(), captureText: false)
 
-        XCTAssertEqual(runs.calls.first?.environment["SIMCTL_CHILD_BRIM_CAPTURE_TEXT"], "1")
-        XCTAssertEqual(runs.calls.first?.environment.count, 3)
+        XCTAssertEqual(runs.calls.map { $0.environment["SIMCTL_CHILD_BRIM_CAPTURE_TEXT"] }, ["1", "0"])
     }
 
     func test_relaunch_honoursAnotherTimeout() async throws {

@@ -84,6 +84,18 @@ final class ProcessRunnerOutputTests: XCTestCase {
         XCTAssertEqual(String(decoding: output, as: UTF8.self), "given|\(home)|replaced")
     }
 
+    func test_output_passesOnNoneOfItsOwnSimctlChildVariables() async throws {
+        setenv("SIMCTL_CHILD_BRIM_TEST_INHERITED", "inherited", 1)
+        defer { unsetenv("SIMCTL_CHILD_BRIM_TEST_INHERITED") }
+        let script = #"printf '%s|%s' "${SIMCTL_CHILD_BRIM_TEST_INHERITED-unset}" "${SIMCTL_CHILD_BRIM_TEST_GIVEN-unset}""#
+
+        let withGiven = try await run(script, environment: ["SIMCTL_CHILD_BRIM_TEST_GIVEN": "given"])
+        let withNone = try await run(script)
+
+        XCTAssertEqual(String(decoding: withGiven, as: UTF8.self), "unset|given")
+        XCTAssertEqual(String(decoding: withNone, as: UTF8.self), "unset|unset")
+    }
+
     func test_output_endsShortlyAfterExitWhileAGrandchildHoldsThePipes() async throws {
         let start = ContinuousClock.now
         let output = try await run("(sleep 5) & printf done")

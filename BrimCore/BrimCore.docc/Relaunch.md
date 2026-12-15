@@ -8,7 +8,7 @@ The log gives every session, but the probe gives the detail the log lacks, and o
 
 ### Relaunching
 
-``ProbeLauncher`` runs CoreSimulator's `simctl launch --terminate-running-process <udid> <bundle id>`, which ends the running app and launches it again, with the probe and Brim's socket passed to the app as `SIMCTL_CHILD_DYLD_INSERT_LIBRARIES` and `SIMCTL_CHILD_BRIM_SOCKET`, and `SIMCTL_CHILD_BRIM_CAPTURE_TEXT=1` while capture is on. It reads the new process's pid from the end of `simctl`'s output.
+``ProbeLauncher`` runs CoreSimulator's `simctl launch --terminate-running-process <udid> <bundle id>`, which ends the running app and launches it again, with the probe and Brim's socket passed to the app as `SIMCTL_CHILD_DYLD_INSERT_LIBRARIES` and `SIMCTL_CHILD_BRIM_SOCKET`, and `SIMCTL_CHILD_BRIM_CAPTURE_TEXT`, `1` while capture is on and `0` otherwise. It reads the new process's pid from the end of `simctl`'s output.
 
 - **Checks first.** The bundle id comes from event content, so it must be letters, digits, dots and hyphens, not starting with a dot or a hyphen, at most 255 bytes, before it becomes an argument. The udid must be a UUID, the probe's library must be in Brim's bundle, and the socket's path under 104 bytes. A failed check, a `simctl` that exits non-zero or is ended by a signal, a launch that takes over 30 seconds, and output without a pid each fail the relaunch, worded by ``RelaunchWording``.
 - **When it's offered.** ``RelaunchUnavailable`` gives the first reason an app can't be relaunched, in order: it isn't on a simulator, its bundle id isn't known yet, its simulator isn't booted, the probe server is off (`BRIM_PROBE_SERVER=0`), or this build has no probe. The popover disables the control and says why in its tooltip.

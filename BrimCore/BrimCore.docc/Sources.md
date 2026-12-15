@@ -74,6 +74,7 @@ A change is reported at once, except a growing unrecognised count, at most once 
 
 ``ProcessRunner`` is the one way Brim starts child processes: an absolute executable and an array of arguments, never a shell.
 
+- A child gets Brim's environment, with what it's given over it, but none of Brim's own `SIMCTL_CHILD_` variables: `simctl` would hand them to what it launches in a simulator.
 - A command run to the end reads its standard input from the null device. When it times out or its caller is cancelled, the child is sent SIGTERM, and SIGKILL after a second if it's still running; the call throws at once. A failure reports the last 4 KiB of standard error.
 - A streamed command's standard input stays open. When its consumer stops, standard input is closed and the child is sent SIGTERM, then SIGKILL.
 - Each output stream ends at end of file, or shortly after the child exits, so a grandchild holding a pipe open can't hold up the caller.
