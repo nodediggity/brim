@@ -38,13 +38,11 @@ public struct SessionExporter: Sendable {
         includeText: Bool
     ) async throws -> SessionExport {
         let stored = try await reader.stored(since: ExportedEvents.readingStart(for: session))
-        var events = ExportedEvents.chosen(for: session, foldedKeys: foldedKeys, from: stored)
+        let events = ExportedEvents.chosen(for: session, foldedKeys: foldedKeys, from: stored)
+            .compactMap(StoragePolicy(captureText: includeText).storable)
         guard !events.isEmpty else { throw SessionExportError.nothingStored }
         var session = session
-        if !includeText {
-            for index in events.indices { events[index].text = nil }
-            session.removeCapturedText()
-        }
+        if !includeText { session.removeCapturedText() }
         return SessionExport(
             events: try EventEncoder.encode(events),
             summary: try SessionSummary.encoded(session, foldedKeys: foldedKeys, title: title, device: device, budget: budget, exportedAt: exportedAt))

@@ -58,6 +58,10 @@ extension Session.Request {
 }
 
 extension Session {
+    public var hasCapturedText: Bool {
+        requests.contains { $0.text != nil }
+    }
+
     mutating func removeCapturedText() {
         for index in requests.indices {
             requests[index].text = nil

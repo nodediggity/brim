@@ -202,7 +202,7 @@ public final class Tracking {
         guard let session else { return nil }
         let title = try await export(of: session, includeText: false, locale: locale).title
         return PreparedExport(key: session.key, panel: ExportPresenter.panel(
-            app: session.appName, title: title, hasText: session.requests.contains { $0.text != nil }, locale: locale))
+            app: session.appName, title: title, hasText: session.hasCapturedText, locale: locale))
     }
 
     private func export(of session: Session, includeText: Bool, locale: Locale) async throws -> (export: SessionExport, title: String) {

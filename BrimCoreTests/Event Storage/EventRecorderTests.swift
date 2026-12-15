@@ -34,7 +34,7 @@ final class EventRecorderTests: XCTestCase {
         let stored = StoredEvents(events: [makeEvent(makeSessionStarted("s1"), timestamp: nowMs)], unreadable: 3)
         archive.restoreResult = .success(stored)
 
-        let restored = await sut.restore(retention: Retention(days: 3))
+        let restored = await sut.restore(retention: Retention(days: 3), captureText: false)
 
         XCTAssertEqual(restored, stored)
         XCTAssertEqual(sut.restored.events, 1)
@@ -54,7 +54,7 @@ final class EventRecorderTests: XCTestCase {
         let (sut, archive, failures, _) = makeSUT()
         archive.restoreResult = .failure(anyError())
 
-        let restored = await sut.restore(retention: Retention())
+        let restored = await sut.restore(retention: Retention(), captureText: false)
 
         XCTAssertNil(restored)
         XCTAssertEqual(failures.errors.map { $0 as? AnyError }, [anyError()])
@@ -66,8 +66,8 @@ final class EventRecorderTests: XCTestCase {
         let (sut, archive, _, _) = makeSUT()
         archive.restoreResult = .success(StoredEvents(events: [makeEvent(makeSessionStarted("s1"), timestamp: nowMs)]))
 
-        _ = await sut.restore(retention: Retention())
-        let second = await sut.restore(retention: Retention())
+        _ = await sut.restore(retention: Retention(), captureText: false)
+        let second = await sut.restore(retention: Retention(), captureText: false)
 
         XCTAssertNil(second)
         XCTAssertEqual(archive.messages, [.setRetention(Retention()), .restore])
@@ -154,7 +154,7 @@ final class EventRecorderTests: XCTestCase {
     func test_deleteAll_deletesAfterTheSavesAlreadyAskedForAndForgetsTheRestoredCounts() async {
         let (sut, archive, _, _) = makeSUT()
         archive.restoreResult = .success(StoredEvents(events: [makeEvent(makeSessionStarted("s1"), timestamp: nowMs)], unreadable: 2))
-        _ = await sut.restore(retention: Retention())
+        _ = await sut.restore(retention: Retention(), captureText: false)
         let before = makeEvent(makeSessionStarted("s2"), timestamp: nowMs)
         let after = makeEvent(makeSessionStarted("s3"), timestamp: nowMs)
 
@@ -196,7 +196,7 @@ final class EventRecorderTests: XCTestCase {
         let (sut, archive, _, _) = makeSUT()
         archive.restoreResult = .success(StoredEvents(events: [makeEvent(makeSessionStarted("s1"), timestamp: nowMs)], unreadable: 2))
         archive.holdsRestore = true
-        let restoring = Task { await sut.restore(retention: Retention()) }
+        let restoring = Task { await sut.restore(retention: Retention(), captureText: false) }
         await assertEventually { archive.isRestoreHeld }
 
         sut.deleteAll()

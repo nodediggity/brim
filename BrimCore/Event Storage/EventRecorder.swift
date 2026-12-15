@@ -72,7 +72,7 @@ public final class EventRecorder {
     }
 
     /// Restores as `retention` and the capture setting say, and keeps both for later.
-    public func restore(retention: Retention, captureText: Bool = false) async -> StoredEvents? {
+    public func restore(retention: Retention, captureText: Bool) async -> StoredEvents? {
         guard !restoreStarted else { return nil }
         restoreStarted = true
         let deletionsBefore = deletions

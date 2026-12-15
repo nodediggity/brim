@@ -113,7 +113,7 @@ private struct Summary: Encodable {
                 durationMs: request.timing?.durationMs, ttftMs: request.timing?.ttftMs, sources: Self.names(request.sources),
                 prompt: request.text?.prompt, response: request.text?.response)
         }
-        capturedText = session.requests.contains { $0.text != nil }
+        capturedText = session.hasCapturedText
     }
 
     private static func time(_ milliseconds: Double) -> String {
