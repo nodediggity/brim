@@ -8,35 +8,24 @@ public final class ProbeRelaunches {
 
     public typealias Launch = @Sendable (_ bundleID: String, _ udid: String, _ captureText: Bool) async throws -> Int32
 
+    private let configuration: ProbeRelaunchConfiguration
     private let simulators: @MainActor () -> [SimulatorDevice]
-    private let probeServerIsOn: Bool
-    private let probeIsBundled: Bool
     private let captureText: @MainActor () -> Bool
-    private let launch: Launch
-    private let relaunched: @MainActor (_ bundleID: String, _ pid: Int32) -> Void
     private let changed: @MainActor () -> Void
     private var states: [ProcessID: State] = [:]
 
     public init(
-        simulators: @escaping @MainActor () -> [SimulatorDevice], probeServerIsOn: Bool, probeIsBundled: Bool,
-        captureText: @escaping @MainActor () -> Bool, launch: @escaping Launch,
-        relaunched: @escaping @MainActor (_ bundleID: String, _ pid: Int32) -> Void, changed: @escaping @MainActor () -> Void
+        _ configuration: ProbeRelaunchConfiguration, simulators: @escaping @MainActor () -> [SimulatorDevice],
+        captureText: @escaping @MainActor () -> Bool, changed: @escaping @MainActor () -> Void
     ) {
+        self.configuration = configuration
         self.simulators = simulators
-        self.probeServerIsOn = probeServerIsOn
-        self.probeIsBundled = probeIsBundled
         self.captureText = captureText
-        self.launch = launch
-        self.relaunched = relaunched
         self.changed = changed
     }
 
     public var relaunches: AppRelaunches {
-        AppRelaunches(probeServerIsOn: probeServerIsOn, probeIsBundled: probeIsBundled, states: states)
-    }
-
-    public func state(for process: ProcessID) -> State? {
-        states[process]
+        AppRelaunches(probeServerIsOn: configuration.probeServerIsOn, probeIsBundled: configuration.probeIsBundled, states: states)
     }
 
     public func unavailability(of process: ProcessID, bundleID: String?) -> RelaunchUnavailable? {
@@ -51,7 +40,7 @@ public final class ProbeRelaunches {
         else { return nil }
         states[process] = .running
         changed()
-        let launch = launch
+        let launch = configuration.launch
         let captureText = captureText()
         return Task { [weak self] in
             let result = await Result { try await launch(bundleID, udid, captureText) }
@@ -70,7 +59,7 @@ public final class ProbeRelaunches {
         switch result {
         case let .success(pid):
             states[process] = nil
-            relaunched(bundleID, pid)
+            configuration.relaunched(bundleID, pid)
         case let .failure(error):
             states[process] = .failed(error)
         }

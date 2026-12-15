@@ -15,7 +15,7 @@ The log gives every session, but the probe gives the detail the log lacks, and o
 - **Its state.** ``ProbeRelaunches`` follows each app's relaunch by its process: running until `simctl` returns, then cleared, or failed until the user dismisses it. A relaunch asked for while one runs, or while the app can't be relaunched, is ignored. ``AppRelaunches`` is what the popover is worded from.
 - **The sessions.** The relaunched app is a new process, whose probe reports its sessions as it makes them. The old process's sessions end by the rule for a new process of an app on a simulator (<doc:Sessions>).
 
-``ProbeRelaunching`` is how the app hands the launcher, and whether the server and the probe are there, to ``Tracking``.
+``ProbeRelaunchConfiguration`` is how the app hands the launcher, and whether the server and the probe are there, to ``Tracking``.
 
 ### The capture setting
 

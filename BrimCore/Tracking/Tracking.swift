@@ -7,9 +7,8 @@ public final class Tracking {
     public private(set) lazy var inspector = InspectorModel(tracker: tracker, store: inspectorViewStore) { [weak self] in self?.present() }
     public private(set) lazy var compare = CompareModel(tracker: tracker) { [weak self] in self?.present() }
     public private(set) lazy var relaunches = ProbeRelaunches(
-        simulators: { [weak self] in self?.simulators.devices ?? [] }, probeServerIsOn: relaunching.probeServerIsOn,
-        probeIsBundled: relaunching.probeIsBundled, captureText: { [weak self] in self?.settings.captureText ?? false }, launch: relaunching.launch,
-        relaunched: relaunching.relaunched, changed: { [weak self] in self?.present() })
+        relaunching, simulators: { [weak self] in self?.simulators.devices ?? [] }, captureText: { [weak self] in self?.settings.captureText ?? false },
+        changed: { [weak self] in self?.present() })
     public var onChange: (@MainActor () -> Void)?
     /// Told of each alert while notifications are on.
     public var onAlert: (@MainActor (ThresholdAlerts.Alert) -> Void)?
@@ -31,11 +30,11 @@ public final class Tracking {
     private let history: any EventArchive
     private var isExporting = false
     private let exporter: SessionExporter
-    private let relaunching: ProbeRelaunching
+    private let relaunching: ProbeRelaunchConfiguration
 
     public init(
         menuBar: any MenuBarGlyphView, history: any EventArchive, names: any SessionNamesStore, settings: any SettingsStore,
-        inspectorView: any InspectorViewStore, exportFiles: any ExportFileWriter, relaunching: ProbeRelaunching = .unavailable,
+        inspectorView: any InspectorViewStore, exportFiles: any ExportFileWriter, relaunching: ProbeRelaunchConfiguration = .unavailable,
         now: @escaping () -> Date = Date.init, calendar: Calendar = .current,
         storeFailed: @escaping @MainActor (any Error) -> Void
     ) {

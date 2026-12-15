@@ -153,12 +153,12 @@ enum AppComposer {
     nonisolated static func relaunching(
         environment: [String: String], runner: ProcessRunner, probePath: String? = bundledProbePath(),
         relaunched: @escaping @MainActor (_ bundleID: String, _ pid: Int32) -> Void
-    ) -> ProbeRelaunching {
+    ) -> ProbeRelaunchConfiguration {
         let socketPath = probeServerSocketPath(environment: environment)
         let launcher = ProbeLauncher(probePath: probePath, socketPath: socketPath ?? "") {
             try await runner.output($0, $1, environment: $2, timeout: $3)
         }
-        return ProbeRelaunching(
+        return ProbeRelaunchConfiguration(
             probeServerIsOn: socketPath != nil, probeIsBundled: probePath != nil,
             launch: { try await launcher.relaunch(bundleID: $0, udid: $1, captureText: $2) }, relaunched: relaunched)
     }

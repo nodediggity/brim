@@ -257,7 +257,7 @@ struct PopoverUIIntegrationTests {
 
     // MARK: - Helpers
 
-    private func makeSUT(dependencies: AppDependencies = AppDependencies(), relaunching: ProbeRelaunching = .unavailable) -> (
+    private func makeSUT(dependencies: AppDependencies = AppDependencies(), relaunching: ProbeRelaunchConfiguration = .unavailable) -> (
         sut: MenuBarPanelController, popover: PopoverViewController, tracking: Tracking, open: () throws -> Void, cleanup: () -> Void
     ) {
         let tracking = Tracking(menuBar: MenuBarGlyphViewDummy(), history: NullEventArchive(), names: NullSessionNamesStore(), settings: NullSettingsStore(), inspectorView: NullInspectorViewStore(), exportFiles: AtomicFileWriter(), relaunching: relaunching, storeFailed: { _ in })
@@ -289,8 +289,8 @@ struct PopoverUIIntegrationTests {
     private let simulatorUDID = "3AC75E3C-D6ED-4E8E-B42E-09A1A9D63B0A"
 
     /// The probe ready, each launch recorded and then failing.
-    private func failingRelaunch(recording launched: Launches) -> ProbeRelaunching {
-        ProbeRelaunching(
+    private func failingRelaunch(recording launched: Launches) -> ProbeRelaunchConfiguration {
+        ProbeRelaunchConfiguration(
             probeServerIsOn: true, probeIsBundled: true,
             launch: { bundleID, udid, captureText in
                 launched.record("\(bundleID) \(udid) \(captureText)")

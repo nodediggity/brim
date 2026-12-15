@@ -24,7 +24,7 @@ nonisolated struct AppDependencies {
     /// The save panel, alert and Finder for an export, the panel a sheet on the window when there is one.
     var exportView: @MainActor (NSWindow?) -> any ExportView = { _ in NullExportView() }
     var exportFiles: any ExportFileWriter = AtomicFileWriter()
-    var relaunching: ProbeRelaunching = .unavailable
+    var relaunching: ProbeRelaunchConfiguration = .unavailable
     var notifications: any NotificationDelivery = NullNotificationDelivery()
     var notificationDropped: @MainActor (AlertNotification, AlertNotifier.Drop) -> Void = { _, _ in }
     /// Hands on the session of each notification clicked.

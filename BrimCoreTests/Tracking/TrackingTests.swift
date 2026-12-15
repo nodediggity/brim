@@ -915,7 +915,7 @@ final class TrackingTests: XCTestCase {
 
     func makeSUT(
         names: SessionNamesStoreSpy = SessionNamesStoreSpy(), settings: SettingsStoreSpy = SettingsStoreSpy(), policy: StoragePolicy = StoragePolicy(),
-        exportFiles: ExportFileWriterSpy = ExportFileWriterSpy(), relaunching: ProbeRelaunching = .unavailable,
+        exportFiles: ExportFileWriterSpy = ExportFileWriterSpy(), relaunching: ProbeRelaunchConfiguration = .unavailable,
         file: StaticString = #filePath, line: UInt = #line
     ) -> (sut: Tracking, store: EventStoreSpy, glyphs: MenuBarGlyphViewSpy, time: TimeSpy, history: EventHistory) {
         let time = TimeSpy(now: Date(timeIntervalSince1970: nowMs / 1000))

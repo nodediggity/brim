@@ -7,7 +7,7 @@ final class ProbeRelaunchesTests: XCTestCase {
     func test_init_hasNoRelaunches() {
         let (sut, launches, _) = makeSUT()
 
-        XCTAssertNil(sut.state(for: app))
+        XCTAssertNil(state(of: app, in: sut))
         XCTAssertEqual(launches.calls, [])
     }
 
@@ -18,7 +18,7 @@ final class ProbeRelaunchesTests: XCTestCase {
         captureText.value = true
         sut.relaunch(app, bundleID: "com.example.App")
 
-        XCTAssertEqual(sut.state(for: app), .running)
+        XCTAssertEqual(state(of: app, in: sut), .running)
         await assertEventually { launches.calls == [Launch(bundleID: "com.example.App", udid: bootedUDID, captureText: true)] }
         XCTAssertEqual(changes.value, 1)
     }
@@ -31,7 +31,7 @@ final class ProbeRelaunchesTests: XCTestCase {
         await launches.complete(0, with: .success(4242))
         await task?.value
 
-        XCTAssertNil(sut.state(for: app))
+        XCTAssertNil(state(of: app, in: sut))
         XCTAssertEqual(relaunched.value, ["com.example.App 4242"])
         XCTAssertEqual(changes.value, 2)
     }
@@ -44,13 +44,13 @@ final class ProbeRelaunchesTests: XCTestCase {
         await launches.complete(0, with: .failure(anyError()))
         await task?.value
 
-        XCTAssertEqual(sut.state(for: app), .failed(anyError()))
+        XCTAssertEqual(state(of: app, in: sut), .failed(anyError()))
         XCTAssertEqual(relaunched.value, 0)
         XCTAssertEqual(changes.value, 2)
 
         sut.dismiss(app)
 
-        XCTAssertNil(sut.state(for: app))
+        XCTAssertNil(state(of: app, in: sut))
         XCTAssertEqual(changes.value, 3)
     }
 
@@ -72,7 +72,7 @@ final class ProbeRelaunchesTests: XCTestCase {
         XCTAssertNil(sut.relaunch(app, bundleID: nil))
 
         XCTAssertEqual(launches.calls, [])
-        XCTAssertNil(sut.state(for: app))
+        XCTAssertNil(state(of: app, in: sut))
         XCTAssertEqual(changes.value, 0)
     }
 
@@ -81,7 +81,7 @@ final class ProbeRelaunchesTests: XCTestCase {
 
         XCTAssertNil(sut.relaunch(app, bundleID: "com.example.App"))
 
-        XCTAssertNil(sut.state(for: app))
+        XCTAssertNil(state(of: app, in: sut))
         XCTAssertEqual(changes.value, 0)
         let launched = await eventually(timeout: .milliseconds(100)) { !launches.calls.isEmpty }
         XCTAssertFalse(launched)
@@ -95,7 +95,7 @@ final class ProbeRelaunchesTests: XCTestCase {
 
         sut.relaunch(app, bundleID: "com.example.App")
 
-        XCTAssertEqual(sut.state(for: app), .running)
+        XCTAssertEqual(state(of: app, in: sut), .running)
         await assertEventually { launches.calls.count == 2 }
     }
 
@@ -109,8 +109,8 @@ final class ProbeRelaunchesTests: XCTestCase {
         await launches.complete(launches.calls.firstIndex { $0.bundleID == "com.example.App" } ?? -1, with: .failure(anyError()))
         await first?.value
 
-        XCTAssertEqual(sut.state(for: app), .failed(anyError()))
-        XCTAssertEqual(sut.state(for: other), .running)
+        XCTAssertEqual(state(of: app, in: sut), .failed(anyError()))
+        XCTAssertEqual(state(of: other, in: sut), .running)
     }
 
     func test_dismiss_leavesARelaunchThatIsRunning() {
@@ -119,7 +119,7 @@ final class ProbeRelaunchesTests: XCTestCase {
 
         sut.dismiss(app)
 
-        XCTAssertEqual(sut.state(for: app), .running)
+        XCTAssertEqual(state(of: app, in: sut), .running)
         XCTAssertEqual(changes.value, 1)
     }
 
@@ -152,8 +152,8 @@ final class ProbeRelaunchesTests: XCTestCase {
         await readyLaunches.complete(readyLaunches.calls.firstIndex { $0.bundleID == "com.example.Other" } ?? -1, with: .failure(anyError()))
         await task?.value
 
-        XCTAssertEqual(ready.relaunches.states[app], .running)
-        XCTAssertEqual(ready.relaunches.states[other], .failed(anyError()))
+        XCTAssertEqual(state(of: app, in: ready), .running)
+        XCTAssertEqual(state(of: other, in: ready), .failed(anyError()))
         XCTAssertEqual(launches.calls, [])
     }
 
@@ -169,13 +169,27 @@ final class ProbeRelaunchesTests: XCTestCase {
     ) -> (sut: ProbeRelaunches, launches: LaunchSpy, changes: Box<Int>) {
         let launches = LaunchSpy()
         let changes = Box(0)
-        let sut = ProbeRelaunches(
-            simulators: simulators, probeServerIsOn: probeServerIsOn, probeIsBundled: probeIsBundled, captureText: captureText,
-            launch: { try await launches.launch(bundleID: $0, udid: $1, captureText: $2) }, relaunched: relaunched,
-            changed: { changes.value += 1 })
+        let configuration = ProbeRelaunchConfiguration(
+            probeServerIsOn: probeServerIsOn, probeIsBundled: probeIsBundled,
+            launch: { try await launches.launch(bundleID: $0, udid: $1, captureText: $2) }, relaunched: relaunched)
+        let sut = ProbeRelaunches(configuration, simulators: simulators, captureText: captureText, changed: { changes.value += 1 })
         addTeardownBlock { launches.endWaiting() }
         trackForMemoryLeaks(sut, file: file, line: line)
         return (sut, launches, changes)
+    }
+
+    /// A relaunch's state as a value to compare, a failure by the test's error it carries.
+    private enum Observed: Equatable {
+        case running
+        case failed(AnyError?)
+    }
+
+    private func state(of process: ProcessID, in sut: ProbeRelaunches) -> Observed? {
+        switch sut.relaunches.states[process] {
+        case .running: .running
+        case let .failed(error): .failed(error as? AnyError)
+        case nil: nil
+        }
     }
 
     private struct Launch: Equatable {
@@ -224,19 +238,6 @@ final class ProbeRelaunchesTests: XCTestCase {
                 return XCTFail("No launch \(index) waiting", file: file, line: line)
             }
             continuation.resume(with: result.mapError { $0 })
-        }
-    }
-}
-
-extension ProbeRelaunches.State: @retroactive Equatable {
-    public static func == (lhs: Self, rhs: Self) -> Bool {
-        switch (lhs, rhs) {
-        case (.running, .running):
-            true
-        case let (.failed(lhs), .failed(rhs)):
-            lhs as? AnyError == rhs as? AnyError && lhs as? AnyError != nil
-        default:
-            false
         }
     }
 }

@@ -481,7 +481,7 @@ struct AppDelegateTests {
 
     @Test("The tracking relaunches with what the dependencies give")
     func trackingRelaunchesWithTheDependencies() {
-        let relaunching = ProbeRelaunching(probeServerIsOn: true, probeIsBundled: true, launch: { _, _, _ in 1 }, relaunched: { _, _ in })
+        let relaunching = ProbeRelaunchConfiguration(probeServerIsOn: true, probeIsBundled: true, launch: { _, _, _ in 1 }, relaunched: { _, _ in })
         let (sut, _, cleanup) = makeSUT(dependencies: AppDependencies(relaunching: relaunching))
         defer { cleanup() }
 

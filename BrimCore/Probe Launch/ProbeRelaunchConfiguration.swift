@@ -1,5 +1,5 @@
 /// How Brim relaunches apps with the probe, as the app composes it.
-public struct ProbeRelaunching {
+public struct ProbeRelaunchConfiguration {
     public var probeServerIsOn: Bool
     public var probeIsBundled: Bool
     public var launch: ProbeRelaunches.Launch
@@ -17,7 +17,7 @@ public struct ProbeRelaunching {
     }
 
     /// Without the probe server or the probe, so no app can be relaunched.
-    public static var unavailable: ProbeRelaunching {
-        ProbeRelaunching(probeServerIsOn: false, probeIsBundled: false, launch: { _, _, _ in throw CancellationError() }, relaunched: { _, _ in })
+    public static var unavailable: ProbeRelaunchConfiguration {
+        ProbeRelaunchConfiguration(probeServerIsOn: false, probeIsBundled: false, launch: { _, _, _ in throw CancellationError() }, relaunched: { _, _ in })
     }
 }
