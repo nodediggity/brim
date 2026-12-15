@@ -434,6 +434,20 @@ final class ProbeTests: XCTestCase {
         ])
     }
 
+    func test_isResponding_withTextCaptureSkipsTheTranscriptASessionStartedFrom() {
+        let (sut, connections, _) = makeSUT(environment: capturing, started: true)
+        let session = FakeSession()
+        session.transcript = Transcript(entries: [prompt("Earlier"), response("Before")])
+        sut.register(session, slot: 0)
+
+        session.isResponding = true
+        session.transcript = Transcript(entries: [prompt("Earlier"), response("Before"), prompt("Now"), response("After")])
+        session.isResponding = false
+        drainWithTranscripts()
+
+        XCTAssertEqual(connections.requestEvents.compactMap(\.completedText), [ProbeEvent.Text(prompt: "Now", response: "After", truncated: false)])
+    }
+
     func test_isResponding_withTextCaptureCompletesTheRequestAtTheChangeThatEndsIt() {
         let clock = TestClock()
         let (sut, connections, _) = makeSUT(environment: capturing, clock: clock, started: true)
@@ -450,16 +464,17 @@ final class ProbeTests: XCTestCase {
         XCTAssertEqual(connections.requestEvents.last?.time, time(1.25))
     }
 
-    func test_isResponding_readsTheTranscriptOnTheTranscriptQueueAndSendsOnItsOwn() {
+    func test_isResponding_readsWhereTheSessionStartsAsItsRegisteredThenEachRequestOnTheTranscriptQueue() {
         let (sut, connections, _) = makeSUT(environment: capturing, started: true)
         let session = FakeSession()
         session.transcript = Transcript(entries: [prompt("Hi")])
+        let registering = currentQueueLabel()
         sut.register(session, slot: 0)
 
         respond(session)
         drainWithTranscripts()
 
-        XCTAssertEqual(session.transcriptReadQueues, ["ProbeTests.transcript"])
+        XCTAssertEqual(session.transcriptReadQueues, [registering, "ProbeTests.transcript"])
         XCTAssertEqual(Set(connections.sendingQueues), ["ProbeTests"])
     }
 
@@ -479,8 +494,8 @@ final class ProbeTests: XCTestCase {
     func test_isResponding_withTextCaptureEndsTheSessionAfterItsLastRequestWithItsText() {
         let (sut, connections, _) = makeSUT(environment: capturing, started: true)
         var session: FakeSession? = FakeSession()
-        session?.transcript = Transcript(entries: [prompt("Hi")])
         sut.register(session!, slot: 0)
+        session?.transcript = Transcript(entries: [prompt("Hi")])
         drain()
 
         respond(session!)

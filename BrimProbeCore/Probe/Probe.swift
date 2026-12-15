@@ -80,6 +80,8 @@ public final class Probe: @unchecked Sendable {
     /// inside the initialiser.
     public func register(_ session: some ProbeSession, slot: Int) {
         let tracked = TrackedSession(session)
+        // A session can start from an earlier transcript, whose requests aren't its own. Read before the app can add a prompt.
+        if captureText { tracked.transcriptIndex = session.transcript.count }
         let (time, onMainThread) = (clock(), Thread.isMainThread)
         queue.async { [self] in
             sessionCount += 1
