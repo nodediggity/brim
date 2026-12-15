@@ -7,6 +7,7 @@ public struct ProbeLauncher: Sendable {
         case invalidUDID(String)
         case probeMissing
         case socketPathTooLong(bytes: Int)
+        case unexpectedOutput(String)
     }
 
     public typealias Run = @Sendable (
@@ -15,27 +16,46 @@ public struct ProbeLauncher: Sendable {
 
     private let probePath: String?
     private let socketPath: String
+    private let timeout: Duration
     private let run: Run
 
-    public init(probePath: String?, socketPath: String, run: @escaping Run) {
+    public init(probePath: String?, socketPath: String, timeout: Duration = .seconds(30), run: @escaping Run) {
         self.probePath = probePath
         self.socketPath = socketPath
+        self.timeout = timeout
         self.run = run
     }
 
     public func relaunch(bundleID: String, udid: String, captureText: Bool) async throws -> Int32 {
-        try check(bundleID: bundleID, udid: udid)
-        _ = try await run(CoreSimulator.simctl, [], [:], .seconds(30))
-        return 0
+        let probePath = try check(bundleID: bundleID, udid: udid)
+        var environment = ["SIMCTL_CHILD_DYLD_INSERT_LIBRARIES": probePath, "SIMCTL_CHILD_BRIM_SOCKET": socketPath]
+        if captureText {
+            environment["SIMCTL_CHILD_BRIM_CAPTURE_TEXT"] = "1"
+        }
+        let output = try await run(
+            CoreSimulator.simctl, ["launch", "--terminate-running-process", udid, bundleID], environment, timeout)
+        return try Self.pid(in: String(decoding: output, as: UTF8.self))
     }
 
-    // The bundle id comes from event content, so it is checked before it becomes an argument.
-    private func check(bundleID: String, udid: String) throws {
+    /// `simctl launch` ends its output with `<bundle id>: <pid>`.
+    private static func pid(in output: String) throws -> Int32 {
+        let lastLine = output.split(whereSeparator: \.isNewline).last ?? ""
+        let afterColon = lastLine.split(separator: ":", omittingEmptySubsequences: false).last ?? ""
+        guard lastLine.contains(":"), let pid = Int32(afterColon.trimmingCharacters(in: .whitespaces)), pid > 0 else {
+            throw Failure.unexpectedOutput(String(output.prefix(200)))
+        }
+        return pid
+    }
+
+    /// Gives the probe's path once every check has passed. The bundle id comes from event content, so it is checked
+    /// before it becomes an argument.
+    private func check(bundleID: String, udid: String) throws -> String {
         guard Self.isValid(bundleID: bundleID) else { throw Failure.invalidBundleID(bundleID) }
         guard UUID(uuidString: udid) != nil else { throw Failure.invalidUDID(udid) }
         guard let probePath, FileManager.default.fileExists(atPath: probePath) else { throw Failure.probeMissing }
         let socketBytes = socketPath.utf8.count
         guard socketBytes < 104 else { throw Failure.socketPathTooLong(bytes: socketBytes) }
+        return probePath
     }
 
     private static func isValid(bundleID: String) -> Bool {

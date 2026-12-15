@@ -67,12 +67,79 @@ final class ProbeLauncherTests: XCTestCase {
         await assertThrows(try await makeSUT(probePath: .some(nil), socketPath: longSocket).sut.relaunch(bundleID: anyBundleID(), udid: anyUDID(), captureText: false), ProbeLauncher.Failure.probeMissing)
     }
 
+    func test_relaunch_launchesTheAppWithTheProbeTerminatingTheRunningOne() async throws {
+        let probePath = try makeProbe()
+        let (sut, runs) = try makeSUT(probePath: probePath, socketPath: "/tmp/brim/probe.sock")
+
+        _ = try await sut.relaunch(bundleID: "com.example.App", udid: anyUDID(), captureText: false)
+
+        XCTAssertEqual(runs.calls, [Run(
+            executable: CoreSimulator.simctl,
+            arguments: ["launch", "--terminate-running-process", anyUDID(), "com.example.App"],
+            environment: ["SIMCTL_CHILD_DYLD_INSERT_LIBRARIES": probePath, "SIMCTL_CHILD_BRIM_SOCKET": "/tmp/brim/probe.sock"],
+            timeout: .seconds(30))])
+    }
+
+    func test_relaunch_asksTheProbeToCaptureTextOnlyWhenCaptureIsOn() async throws {
+        let (sut, runs) = try makeSUT()
+
+        _ = try await sut.relaunch(bundleID: anyBundleID(), udid: anyUDID(), captureText: true)
+
+        XCTAssertEqual(runs.calls.first?.environment["SIMCTL_CHILD_BRIM_CAPTURE_TEXT"], "1")
+        XCTAssertEqual(runs.calls.first?.environment.count, 3)
+    }
+
+    func test_relaunch_honoursAnotherTimeout() async throws {
+        let (sut, runs) = try makeSUT(timeout: .seconds(2))
+
+        _ = try await sut.relaunch(bundleID: anyBundleID(), udid: anyUDID(), captureText: false)
+
+        XCTAssertEqual(runs.calls.first?.timeout, .seconds(2))
+    }
+
+    func test_relaunch_givesThePidOnTheLastLineOfOutput() async throws {
+        for output in ["com.example.App: 4242", "com.example.App: 4242\n", "launching\ncom.example.App:  4242 \n\n"] {
+            let (sut, _) = try makeSUT(output: .success(Data(output.utf8)))
+
+            let pid = try await sut.relaunch(bundleID: anyBundleID(), udid: anyUDID(), captureText: false)
+
+            XCTAssertEqual(pid, 4242, "Expected the pid from \(output.debugDescription)")
+        }
+    }
+
+    func test_relaunch_failsOnOutputWithoutAPid() async throws {
+        for output in ["", "\n", "com.example.App: 0", "com.example.App: -3", "com.example.App: 42x", "com.example.App 4242", "4242", "com.example.App: 4242\nlater"] {
+            let (sut, _) = try makeSUT(output: .success(Data(output.utf8)))
+
+            await assertThrows(try await sut.relaunch(bundleID: anyBundleID(), udid: anyUDID(), captureText: false), ProbeLauncher.Failure.unexpectedOutput(output))
+        }
+    }
+
+    func test_relaunch_givesTheFirst200CharactersOfOutputWithoutAPid() async throws {
+        let output = String(repeating: "é", count: 199) + "xy"
+        let (sut, _) = try makeSUT(output: .success(Data(output.utf8)))
+
+        await assertThrows(try await sut.relaunch(bundleID: anyBundleID(), udid: anyUDID(), captureText: false), ProbeLauncher.Failure.unexpectedOutput(String(repeating: "é", count: 199) + "x"))
+    }
+
+    func test_relaunch_passesOnTheRunsFailure() async throws {
+        let (sut, _) = try makeSUT(output: .failure(anyError()))
+
+        await assertThrows(try await sut.relaunch(bundleID: anyBundleID(), udid: anyUDID(), captureText: false), anyError())
+    }
+
     // MARK: - Helpers
 
     /// `probePath` is a bundled probe that exists unless given.
-    private func makeSUT(probePath: String?? = nil, socketPath: String = "/tmp/brim/probe.sock") throws -> (sut: ProbeLauncher, runs: RunSpy) {
-        let runs = RunSpy()
-        let sut = ProbeLauncher(probePath: try probePath ?? makeProbe(), socketPath: socketPath) { try await runs.run($0, $1, environment: $2, timeout: $3) }
+    private func makeSUT(
+        probePath: String?? = nil, socketPath: String = "/tmp/brim/probe.sock", timeout: Duration? = nil,
+        output: Result<Data, AnyError> = .success(Data("com.example.App: 1\n".utf8))
+    ) throws -> (sut: ProbeLauncher, runs: RunSpy) {
+        let runs = RunSpy(output: output)
+        let probePath = try probePath ?? makeProbe()
+        let run: ProbeLauncher.Run = { try await runs.run($0, $1, environment: $2, timeout: $3) }
+        let sut = timeout.map { ProbeLauncher(probePath: probePath, socketPath: socketPath, timeout: $0, run: run) }
+            ?? ProbeLauncher(probePath: probePath, socketPath: socketPath, run: run)
         return (sut, runs)
     }
 
@@ -90,16 +157,32 @@ final class ProbeLauncherTests: XCTestCase {
         "3AC75E3C-D6ED-4E8E-B42E-09A1A9D63B0A"
     }
 
+    private struct Run: Equatable {
+        let executable: String
+        let arguments: [String]
+        let environment: [String: String]
+        let timeout: Duration
+    }
+
     private final class RunSpy: Sendable {
-        private let calls = Mutex(0)
+        private let output: Result<Data, AnyError>
+        private let runs = Mutex<[Run]>([])
+
+        init(output: Result<Data, AnyError>) {
+            self.output = output
+        }
+
+        var calls: [Run] {
+            runs.withLock { $0 }
+        }
 
         var count: Int {
-            calls.withLock { $0 }
+            calls.count
         }
 
         func run(_ executable: String, _ arguments: [String], environment: [String: String], timeout: Duration) async throws -> Data {
-            calls.withLock { $0 += 1 }
-            return Data()
+            runs.withLock { $0.append(Run(executable: executable, arguments: arguments, environment: environment, timeout: timeout)) }
+            return try output.get()
         }
     }
 }
