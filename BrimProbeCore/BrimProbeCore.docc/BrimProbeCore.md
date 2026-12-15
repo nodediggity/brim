@@ -46,6 +46,14 @@ A ``ProbeEvent`` is what the probe sends: a payload, the time, and its origin (t
 
 - ``UsageLedger``
 - ``OverflowTracker``
+- ``SetupMeter``
+- ``TranscriptMeter``
+- ``CountingChain``
 - ``MeasurementQueue``
 - ``DeallocationObserver``
+
+### The probe's cost
+
+- ``ProbeStopwatch``
+- ``SignpostStopwatch``
 - ``OverheadStatistics``

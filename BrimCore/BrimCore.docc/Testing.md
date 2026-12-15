@@ -23,7 +23,7 @@ Run them all with the `CI_macOS` scheme, as `CONTRIBUTING.md` shows.
 
 ### Fixtures
 
-- **Real captures.** The log and probe fixtures were recorded from `SignalSample`, the app `BrimDemo` was carried over from, running its scenarios: logs on iOS 26.5 and 27.1, and the probe's events and what Instruments recorded on 27.1. So the parser is tested against what the system actually writes.
+- **Real captures.** The log and probe fixtures were recorded from `SignalSample`, the app `BrimDemo` was carried over from, running its scenarios: logs on iOS 26.5 and 27.1, and the probe's events and what Instruments recorded on 27.1. So the parser is tested against what the system actually writes. The golden files and their raw captures, in `BrimProbeCoreTests/Golden/Files`, were recorded from `BrimDemo` itself on iOS 27.2.
 - **The stored form.** One stored line per payload is pinned, so a change to what the history writes or reads fails a test. Such a change needs a migration.
 - **Localisation.** Each string catalog is checked so that every key in one language exists in every other, plain or plural, ready for a second language.
 
@@ -36,6 +36,8 @@ Run them all with the `CI_macOS` scheme, as `CONTRIBUTING.md` shows.
 - The probe's orchestration runs against an `@Observable` stand-in for `LanguageModelSession`, with the real Observation, an injected clock and queue, and spies for the connection and the log, which record the queue each call came from. A test suspends the probe's queue to show what happens on the app's thread before it runs.
 - `BrimAppTests` reads the library embedded in Brim as a Mach-O file: its platform, architecture and oldest system, its one initialiser, that it loads only system libraries, and the symbol table it carries.
 - What only a real app shows, dyld patching the app's images, the trampolines called by Foundation Models, Observation of a real session and the error hook seeing a real overflow, is checked with a live run of `BrimDemo`.
+- The probe's measurement of a real session is checked by a golden test: `scripts/probe-golden.sh` runs one of `BrimDemo`'s scenarios with the probe on a private socket and compares its events with the scenario's golden file, which a test also checks offline against the raw capture it was recorded from. `CONTRIBUTING.md` says how to run and record it, and `BrimProbeCore`'s catalogue what it compares.
+- `scripts/sanitize-with-probe.sh` runs a scenario with the probe under Thread Sanitizer and the Main Thread Checker, by hand before a change to the probe is merged.
 - ``Tracking`` is tested with its ports doubled, so its rules (the restore before the sources, retention on the tick, the names cutoff) are checked together.
 - The app delegate is tested on stubbed stores and sources, and the popover through its composer, from a click to what the views show.
 

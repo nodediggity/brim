@@ -28,6 +28,26 @@ It builds the probe's library if needed and launches the installed app on a boot
 
 An app already running can be relaunched with the probe from Brim's popover instead: the button on its app card, or Relaunch \<app\> with Probe in a session's ⋯ menu. Brim passes its capture setting as it is then. It can't pass the app's launch arguments, as the sandbox can't read them, so an app that needs them is launched with the script or from its scheme. Only simulator apps can be relaunched. `BrimCore`'s catalogue describes the relaunch and the capture in full, in *Relaunching with the probe and capturing text*.
 
+## The probe's golden test
+
+```sh
+scripts/probe-golden.sh [--record] [--stall <ms>] [--capture-text] <udid> <scenario>
+```
+
+It runs one of `BrimDemo`'s scenarios on a simulator with the probe, rebuilt first, sending to a private socket rather than to Brim, and compares the events with `BrimProbeCoreTests/Golden/Files/golden-<runtime>-<run>.ndjson`. It exits 1 when they differ, and prints each difference. It installs `BrimDemo` when the simulator hasn't got it; set `BRIM_DEMO_REINSTALL=1` to install it again. A scenario takes from seconds to a few minutes.
+
+There are golden files for five runs on iOS 27.2: `multi-turn`, `overflow`, `tool-call`, `structured-schema-in-prompt`, and `multi-turn` with `--capture-text`, the run `multi-turn-captured`. Check a change to the probe against each, and `multi-turn` with `--stall 6000` too, which holds the probe's queue 6 s at each request's end.
+
+When the probe's events change on purpose, re-record the runs it affects with `--record`, which writes the golden file and copies the raw capture beside it, as `capture-<runtime>-<run>.ndjson`. Check each new file by reading it, run the scenario again without `--record` to see that it matches, and commit both files. A new runtime gets its own files the same way.
+
+## The sanitizers
+
+```sh
+scripts/sanitize-with-probe.sh <udid> <scenario> [app arguments…]
+```
+
+It builds `BrimDemo` and the probe with Thread Sanitizer, installs that `BrimDemo`, runs the scenario with the probe and the Main Thread Checker, and prints the number of reports from each, exiting 1 on any. Have Brim running, or `nc -lkU <path>` with `BRIM_SOCKET=<path>`, to take the probe's events. Run it before merging a change to the probe, then put the normal `BrimDemo` back, as with `BRIM_DEMO_REINSTALL=1` on the next golden run.
+
 ## Supporting a new runtime
 
 The probe rebinds `LanguageModelSession`'s initialisers by their mangled names, listed per runtime in `BrimProbe/SymbolTable.json`.
@@ -35,6 +55,7 @@ The probe rebinds `LanguageModelSession`'s initialisers by their mangled names, 
 1. Run `scripts/dump-fm-symbols.sh`. It writes Foundation Models' exported symbols, raw and demangled, to `traces/`: from each installed simulator runtime that has the framework as its own file, and from the Simulator SDK.
 2. Add the runtime's entry to the table, with each initialiser's mangled name, whether it throws, whether it's generic, and whether it's hooked.
 3. Extend `ShippedSymbolTableTests` so the new entry is selected.
+4. Record the golden runs on the new runtime.
 
 A new major version also needs the trampolines and the error hook checked on it, with a live run of `BrimDemo`, before the probe's guard lets it run there. `BrimProbeCore`'s catalogue explains why.
 

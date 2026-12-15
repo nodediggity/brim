@@ -1,10 +1,10 @@
 # Hooking and measuring
 
-What the probe decides before it hooks anything, and the bookkeeping that turns what it sees into a session's numbers.
+What the probe decides before it hooks anything, how it measures each session, and the bookkeeping that turns what it sees into a session's numbers.
 
 ## Overview
 
-The probe's library hooks the initialisers of `LanguageModelSession` and observes each session it's given, as <doc:ProbeInAnApp> explains; it's to measure each one after each request. These types hold the rules it applies to the real sessions.
+The probe's library hooks the initialisers of `LanguageModelSession` and observes each session it's given, as <doc:ProbeInAnApp> explains, and measures each one after each request. What only the system knows comes through two ports: ``ProbeSession`` gives a session's usage so far, from iOS 27, and ``ProbeModel`` gives the model's context size and counts tokens, from iOS 26.4. The probe decides what to measure from what they give, so every rule is tested on the Mac.
 
 ### The symbol table
 
@@ -22,18 +22,39 @@ A ``ProbeSymbolTable`` lists, per simulator runtime, the initialisers the probe 
 
 ### A request's usage
 
-A session reports its usage only as a running total, which grows when a request completes. ``UsageLedger`` gives each request the difference from the snapshot before, cached tokens included.
+A session reports its usage only as a running total, which grows when a request completes. The probe reads it 20 ms after the request ends, on a concurrent queue of its own, as the total isn't final at the end itself, and then takes how many of the session's requests have ended, so a read that came too late shows. Nothing that can wait sits between the end and the read, so a busy probe queue doesn't delay it; the read then goes back to the probe's queue. ``UsageLedger`` gives each request the difference from the snapshot before, cached tokens included, and `request.completed` carries it, marked exact.
 
 - Nothing added means the request failed, as an overflow or a tool's error leaves usage as it was.
-- A snapshot read after the next request has already ended holds both requests' usage. The ledger leaves the earlier request without numbers, and gives the combined usage to the next request whose snapshot is read in time, marked estimated. The session's total stays right, and later requests are exact again.
+- A snapshot read after the next request has already ended holds both requests' usage. The ledger leaves the earlier request without numbers, and gives the combined usage to the next request whose snapshot is read in time, marked estimated. The session's total stays right, and later requests are exact again. The probe logs the late read as an error.
+
+A request whose usage is unchanged failed, so it captures no text: it added nothing to the transcript, and the next prompt there is the next request's.
 
 ### A context overflow
 
-The overflow error is seen when it's thrown, on whatever thread throws it, with no session attached. ``OverflowTracker`` keeps the newest one, while a request is in flight, and gives it to the next request that ends without usage, since the error comes before the request ends and leaves usage unchanged. A request with usage succeeded and leaves it for another. One from before the request started, or more than 5 seconds old, is dropped, and one thrown after the request ended is kept for a later one.
+The overflow error is seen when it's thrown, on whatever thread throws it, with no session attached. ``OverflowTracker`` keeps the newest one, while a request is in flight, and gives it to the next request that ends without usage, since the error comes before the request ends and leaves usage unchanged. A request with usage succeeded and leaves it for another. One from before the request started, or more than 5 seconds old, is dropped, and one thrown after the request ended is kept for a later one. The probe sends `context.exceeded` before the request's `request.completed`, at the request's end, with the error's context size, or the model's when the error has none.
+
+### The context size
+
+``ProbeModel/contextSize`` can block while the model loads, and is 0 until it has. The probe looks it up on a queue of its own when a request starts or ends and it doesn't know it yet, one lookup at a time; a 0 is tried again after 2 seconds, doubling to at most a minute. Once known, it's on each later `request.completed`; `session.started` carries it only when it was already known.
+
+### A session's setup
+
+Where the model can count, ``SetupMeter`` measures what a session sends before its prompt. After each request it reads the session's transcript, on the transcript's queue, and counts:
+
+- the instructions, once, without their tools, and the tools as the instructions with them less without, with how many there are;
+- the output format of the first structured prompt, as the prompt with its format less without.
+
+It sends `setup.measured` with what it counted. A session with no instructions gets one empty event, so Brim stops waiting for its setup. When the instructions' count fails, it sends nothing for that look and logs the error, as an empty event would read as no instructions. `BRIM_PROBE_MEASURE_SETUP=0` turns it off.
+
+### One count at a time
+
+Counting tokens runs the model, and takes seconds on the Mac's. Both meters count on one ``CountingChain``, in detached tasks of utility priority, each after the one before has finished, so they never compete with each other or with the app's requests for the model. Each reports back on the probe's queue.
 
 ### Measuring transcripts
 
-Measuring a transcript's tokens takes seconds on the Mac's model, so ``MeasurementQueue`` runs one measurement at a time, in order. A waiting session keeps only its newest snapshot, as an older one would be stale by the time it ran. A transcript already measured, or running, isn't measured again, since a failed request leaves it as it was. A measurement that failed can be tried again.
+From iOS 26.4 up to 27 the model can count, but a session gives no usage. There, ``TranscriptMeter`` measures each session's transcript after each request instead, and sends `transcript.measured` with its tokens and entries. A session that's responding again when its measurement starts is skipped, as its transcript is changing. A failed count is logged as an error, and that transcript can be tried again.
+
+``MeasurementQueue`` runs one measurement at a time, in order. A waiting session keeps only its newest snapshot, as an older one would be stale by the time it ran. A transcript already measured, or running, isn't measured again, since a failed request leaves it as it was; transcripts are told apart by how many entries they have and the last one's id. A measurement that failed can be tried again.
 
 A session that ends still has its running or waiting snapshot measured, so the last request of a session the app dropped at once still gets its number, and is then forgotten.
 
@@ -43,4 +64,16 @@ A session that ends still has its running or waiting snapshot measured, so the l
 
 ### The probe's own cost
 
-``OverheadStatistics`` keep the probe's most recent timings of its own work, 1,000 by default, and give nearest-rank percentiles, so the probe can say what it costs the app.
+The probe times its work on the app's threads: registering a session, each request boundary and the hand-off at a session's deallocation. A ``ProbeStopwatch`` runs each and gives its wall time and the thread's CPU time; ``SignpostStopwatch`` reads the system's clocks inside an `app thread` signpost interval, in `sh.brim.probe`'s Points of Interest, so Instruments shows each one. The times go to the probe's queue afterwards, with whether the work ran on the main thread, into ``OverheadStatistics`` per section, which keep the most recent 1,000 and give nearest-rank percentiles. At each session's end the probe logs one line per section since the process started. Wall time far above CPU time means the thread was waiting, not working.
+
+The probe's queue can hold up what waits behind it, so when completing a request takes it more than 250 ms, the probe logs how long each step took: sending the events, and handing the request to each meter.
+
+### The golden test
+
+A golden test checks the probe's events against real runs of BrimDemo's scenarios. `scripts/probe-golden.sh` runs one with the probe on a private socket, without Brim, and compares its events with the scenario's golden file in `BrimProbeCoreTests/Golden/Files`, or records it.
+
+Two runs of a scenario differ in their timing and in what the model writes, so both are normalised first. The time, the pid and the durations become 0, the udid and both context sizes go, sessions are renamed `s1`, `s2`… in the order they start and their requests `s1-r1`…, and the events are put in an order that doesn't depend on timing: the statuses, then per session its start, its setup, each request's start, overflow, completion and transcript, then its end. A golden file is its own normalised form.
+
+The comparison then needs the same events in the same order. A session's first input, its setup and first prompt, must match exactly; other counts within 16 tokens or a quarter, whichever is larger, as later inputs carry earlier outputs, which vary between runs. Exactness must match, each total must add up, and `setup.measured` must match exactly. With text captured, prompts must match, and a response must be there or not as in the golden file, whatever it says.
+
+`BRIM_PROBE_TEST_STALL_MS`, read only by a Debug build, holds the probe's queue that long at each request's end. A run with it must still match, since usage is read apart from that queue.

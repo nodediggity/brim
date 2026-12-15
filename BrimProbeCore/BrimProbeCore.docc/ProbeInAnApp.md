@@ -9,8 +9,8 @@ The probe is `libBrimProbe.dylib`, a dynamic library for the iOS Simulator, arm6
 The work is split three ways:
 
 - `BrimProbeHooks`, in C and assembly: rebinding the app's imports, the trampolines and the Swift error hook.
-- `BrimProbeCore`: start-up, the status and the probe's orchestration, written against small ports (``ProbeHooks``, ``ProbeSession``, ``ProbeLog``, the clock, the queue and the connection), so all of it is tested on the Mac.
-- The library itself: `LanguageModelSession`'s conformance to ``ProbeSession``, the constructor and the composition, left to a live run.
+- `BrimProbeCore`: start-up, the status, the probe's orchestration and its measurements, written against small ports (``ProbeHooks``, ``ProbeSession``, ``ProbeModel``, ``ProbeLog``, ``ProbeStopwatch``, the clock, the queues and the connection), so all of it is tested on the Mac.
+- The library itself: `LanguageModelSession`'s conformance to ``ProbeSession``, `SystemLanguageModel`'s to ``ProbeModel``, the constructor and the composition, left to a live run.
 
 ### Start-up
 
@@ -40,7 +40,7 @@ The trampoline's callback runs inside the initialiser, on the thread that made t
 
 Each change of `isResponding` is a boundary. The probe doesn't read the new value; it counts the changes, as the value alternates: an odd change starts request `(n + 1) / 2`, an even one ends request `n / 2`. The count is kept on the thread making the change, under the session's own lock, as the probe's queue may be behind. That thread takes the time, hands off, and observes again at once, since a request can end and the next start within milliseconds.
 
-`request.started` carries the time of its change, and `request.completed` the request's duration. The session is held strongly from its request's end until the completion is sent, as an app often drops a session as soon as its last response returns. Each request is in flight on the probe's queue from its start to its end, so the requests in flight are counted in step with the overflows handed over between them; an overflow is recorded with that count in an ``OverflowTracker``.
+`request.started` carries the time of its change, and `request.completed` the request's duration, with its usage, its context size and any overflow as <doc:Measurement> describes. The session is held strongly from its request's end until the completion is sent, as an app often drops a session as soon as its last response returns. Each request is in flight on the probe's queue from its start to its end, so the requests in flight are counted in step with the overflows handed over between them; an overflow is recorded with that count in an ``OverflowTracker``.
 
 ### A session's end
 
@@ -58,7 +58,10 @@ With capture on, a request's end reads its session's transcript on a queue of it
 - The trampoline's callback and Observation's change, on the app's threads: the tracking record, the count under its lock, the time, the sentinel and observation, and hand-offs; with capture on, the callback also reads how long the new session's transcript is, before the app can add a prompt to it. Never a send, and never a wait.
 - The sentinel, during the deallocation: one hand-off, never touching the session.
 - The error hook, on every throw: at most two type comparisons, and for an overflow alone, a cast and one hand-off. Never throwing, locking or logging.
-- The transcript's queue: only the read of a session's transcript, with capture on.
+- The usage queue: only the read of a session's usage, 20 ms after a request ends.
+- The transcript's queue: only the read of a session's transcript, for its text or a meter.
+- The context size's queue: only the lookup of the model's context size.
+- The counting chain: one token count at a time, in a detached task of utility priority.
 - The probe's queue: all its state, every send and every log line.
 
 Nothing in the probe force-unwraps, uses `try!` or calls `fatalError`.
@@ -77,13 +80,29 @@ Nothing in the probe force-unwraps, uses `try!` or calls `fatalError`.
 | `session <id> created via slot <n> (main thread: <bool>)` | A session was registered. |
 | `<request> started (change on main thread: <bool>)` | A request started. |
 | `context overflow thrown: tokenCount=<n or -1> contextSize=<n or -1> (<k> request(s) in flight)` | An overflow was handed to the probe. |
+| `<request> usage Δ input=<n> output=<n> <exactness> (cumulative input=<n> output=<n>; read +<ms> ms, queued <ms> ms)` | A request's usage was read; `read` is after its end, `queued` how long it then waited for the probe's queue. |
+| `<request> usage unchanged (cumulative …; read …, queued …)` | A request added no usage: it failed. |
+| `<request> usage read +<ms> ms, after request <n> ended: its share goes to a later request as estimated` | An error: the read came too late. |
+| `<request> ended with a context overflow` | An overflow was given to the request. |
+| `context size lookup: <n> after <ms> ms` | The model's context size was looked up, 0 while it loads. |
+| `session <id> setup: instructions=<n> tools=<n> (<count>) outputFormat=<n> took <s>s` | A session's setup was counted, -1 for what wasn't. |
+| `session <id> transcript read took <ms> ms` | Reading a transcript for the setup took over 250 ms. |
+| `tokenCount(<what>) failed: <error>` | An error: a setup count failed. |
+| `<request> tokenCount(transcript)=<n> entries=<n> took <s>s` | A transcript was measured. |
+| `<request> transcript queued or unchanged (<n> waiting)` | At debug level: a transcript is waiting, or was measured already. |
+| `<request> measurement skipped: the session is responding again` | A transcript wasn't measured. |
+| `<request> tokenCount failed: <error>` | An error: a transcript's count failed. |
+| `<request> held the probe queue for <ms> ms: events <ms>, transcript meter <ms>, setup meter <ms>` | An error: completing a request took the queue over 250 ms. |
 | `session <id> ended (<n> live)` | A session ended. |
+| `overhead <section>: n=<n> wall p50/p95/max=<ms>/<ms>/<ms>ms cpu=<ms>/<ms>/<ms>ms main-thread=<n>` | After each session's end, per section timed since the process started. |
 
 Read them with:
 
 ```sh
 xcrun simctl spawn booted log stream --level info --predicate 'subsystem == "sh.brim.probe"'
 ```
+
+with `--level debug` for the debug line.
 
 ### A new runtime
 
@@ -107,6 +126,7 @@ A new major version also needs the trampolines and the error hook checked live o
 
 - ``Probe``
 - ``ProbeSession``
+- ``ProbeModel``
 - ``OverflowRecogniser``
 
 ### Logging
