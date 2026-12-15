@@ -217,36 +217,41 @@ public final class Probe: @unchecked Sendable {
                 log.error("\(request) usage read +\(milliseconds(from: time, to: readAt)) ms, after request \(snapshot.requestsEnded) ended: its share goes to a later request as estimated")
             }
         }
-        if let overflow = overflows.take(requestStartedAt: start, endedAt: time, hadUsage: hadUsage) {
-            // Before the request it ended, as the log source orders them.
-            log.notice("\(request) ended with a context overflow")
-            send(.contextExceeded(session: tracked.id, tokenCount: overflow.tokenCount, contextSize: overflow.contextSize ?? contextSize), at: time)
-        }
-        // A failed request added nothing to the transcript, so the next prompt there isn't its own.
+        let overflow = overflows.take(requestStartedAt: start, endedAt: time, hadUsage: hadUsage)
+        if overflow != nil { log.notice("\(request) ended with a context overflow") }
         // Without usage from the system, the transcript gives the request a number.
         let measuresTranscript = snapshot == nil
-        guard captureText, !failed, let session else {
-            complete(completed, of: tracked, session: session, measuringTranscript: measuresTranscript, at: time)
+        guard captureText, let session else {
+            complete(completed, overflow: overflow, of: tracked, session: session, measuringTranscript: measuresTranscript, at: time)
             return
         }
         nonisolated(unsafe) let reading = session
+        // Every completion of a session goes through the transcript's queue, so a failed request can't overtake the one before it.
         transcriptQueue.async { [self, completed] in
-            let transcript = reading.transcript
+            // A failed request added nothing to the transcript, so the next prompt there isn't its own.
+            let transcript = failed ? nil : reading.transcript
             queue.async { [self] in
                 var completed = completed
-                let captured = TextCapture.request(in: transcript, from: tracked.transcriptIndex)
-                completed.text = captured.text
-                tracked.transcriptIndex = captured.next
-                complete(completed, of: tracked, session: reading, measuringTranscript: measuresTranscript, at: time)
+                if let transcript {
+                    let captured = TextCapture.request(in: transcript, from: tracked.transcriptIndex)
+                    completed.text = captured.text
+                    tracked.transcriptIndex = captured.next
+                }
+                complete(completed, overflow: overflow, of: tracked, session: reading, measuringTranscript: measuresTranscript, at: time)
             }
         }
     }
 
     /// Sends the request's completion, then measures what follows from its end.
     private func complete(
-        _ completed: ProbeEvent.RequestCompleted, of tracked: TrackedSession, session: (any ProbeSession)?, measuringTranscript: Bool, at time: Date
+        _ completed: ProbeEvent.RequestCompleted, overflow: OverflowTracker.Overflow?, of tracked: TrackedSession, session: (any ProbeSession)?,
+        measuringTranscript: Bool, at time: Date
     ) {
         let began = clock()
+        if let overflow {
+            // Before the request it ended, as the log source orders them.
+            send(.contextExceeded(session: tracked.id, tokenCount: overflow.tokenCount, contextSize: overflow.contextSize ?? contextSize), at: time)
+        }
         send(.requestCompleted(completed), at: time)
         let sent = clock()
         if let session, measuringTranscript { transcriptMeter?.requestEnded(tracked.id, session: session, request: completed.request) }

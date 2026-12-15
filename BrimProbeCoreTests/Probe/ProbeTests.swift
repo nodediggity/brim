@@ -570,6 +570,60 @@ final class ProbeTests: XCTestCase {
         XCTAssertEqual(session.transcriptReadQueues.count, 3, "Expected the failed request's transcript left unread")
     }
 
+    func test_isResponding_withTextCaptureCompletesAFailedRequestAfterTheOneBeforeIt() {
+        let (sut, connections, _) = makeSUT(environment: capturing, started: true)
+        let session = FakeSession()
+        sut.register(session, slot: 0)
+        session.usageSoFar = .init(input: 100, cached: 0, output: 20)
+        session.transcript = Transcript(entries: [prompt("First"), response("One")])
+        drain()
+
+        transcriptQueue.suspend()
+        respond(session)
+        drain()
+        respond(session)
+        drain()
+        transcriptQueue.resume()
+        drainWithTranscripts()
+
+        let completed = connections.sent.compactMap { event -> String? in
+            guard case let .requestCompleted(completed) = event.payload else { return nil }
+            return completed.request
+        }
+        XCTAssertEqual(completed, ["4242-1-1", "4242-1-2"])
+    }
+
+    func test_isResponding_withTextCaptureSendsAFailedRequestsOverflowAfterTheRequestBeforeIt() {
+        let clock = TestClock()
+        let (sut, connections, _) = makeSUT(environment: capturing, clock: clock, started: true)
+        let session = FakeSession()
+        sut.register(session, slot: 0)
+        session.usageSoFar = .init(input: 100, cached: 0, output: 20)
+        session.transcript = Transcript(entries: [prompt("First"), response("One")])
+        drain()
+
+        transcriptQueue.suspend()
+        respond(session)
+        drain()
+        clock.advance(by: 1)
+        session.isResponding = true
+        sut.sawOverflow(.init(tokenCount: 4_097, contextSize: 4_096, at: time(1.5)))
+        clock.advance(by: 1)
+        session.isResponding = false
+        drain()
+        transcriptQueue.resume()
+        drainWithTranscripts()
+
+        let order = connections.sent.compactMap { event -> String? in
+            switch event.payload {
+            case let .requestCompleted(completed): "\(completed.request) completed"
+            case .contextExceeded: "overflow"
+            default: nil
+            }
+        }
+        XCTAssertEqual(order, ["4242-1-1 completed", "overflow", "4242-1-2 completed"])
+    }
+
     func test_isResponding_withTextCaptureCapturesTheTextOfARequestReadLate() {
         let (sut, connections, _) = makeSUT(environment: capturing, started: true)
         let session = FakeSession()
