@@ -814,6 +814,17 @@
           }
         }
       }
+    },
+    "Request %lld: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request %lld: %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

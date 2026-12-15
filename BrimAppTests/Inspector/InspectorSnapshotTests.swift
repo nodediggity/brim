@@ -55,17 +55,18 @@ final class InspectorSnapshotTests: XCTestCase {
         let rows: [CapturedTextViewModel.Row] = [
             .init(
                 number: "#1", preview: "Plan a three-day trip to Lisbon for two, mid-range budget, with one day trip out of the city.",
+                accessibilityLabel: "Request 1",
                 passages: [
                     .init(title: "Prompt", text: "Plan a three-day trip to Lisbon for two, mid-range budget, with one day trip out of the city."),
                     .init(title: "Response", text: "Day 1: Alfama and the castle, then dinner in Bairro Alto.\nDay 2: a day trip to Sintra.\nDay 3: Belém and the riverfront."),
                 ],
                 truncation: "Cut to 4,096 characters per field."),
             .init(
-                number: "#2", preview: "Swap day 2 for something by the sea.",
+                number: "#2", preview: "Swap day 2 for something by the sea.", accessibilityLabel: "Request 2",
                 passages: [.init(title: "Prompt", text: "Swap day 2 for something by the sea.")], truncation: nil),
-            .init(number: "#3", preview: "Day 2: Cascais by train.", passages: [.init(title: "Response", text: "Day 2: Cascais by train.")], truncation: nil),
+            .init(number: "#3", preview: "Day 2: Cascais by train.", accessibilityLabel: "Request 3", passages: [.init(title: "Response", text: "Day 2: Cascais by train.")], truncation: nil),
         ]
-        assert(capturedText(.on(.init(title: "Captured text", emptyText: nil, rows: rows)), opening: 0), width: 492, named: "inspector-captured-text")
+        assert(capturedText(.on(.init(session: Session.Key(pid: 7, session: "7-1"), title: "Captured text", emptyText: nil, rows: rows)), opening: 0), width: 492, named: "inspector-captured-text")
     }
 
     func test_placeholder() {

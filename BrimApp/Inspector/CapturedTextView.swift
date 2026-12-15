@@ -5,6 +5,7 @@ import Cocoa
 final class CapturedTextView: NSView {
     var onOpenSettings: () -> Void = {}
     private(set) var rows: [CapturedTextRowView] = []
+    private var session: Session.Key?
     private let card = InspectorCardView()
     private let off = DashedPanelView()
 
@@ -24,8 +25,11 @@ final class CapturedTextView: NSView {
         case let .off(viewModel):
             off.display(viewModel, onOpenSettings: { [weak self] in self?.onOpenSettings() })
             rows = []
+            card.setRows([])
+            session = nil
         case let .on(viewModel):
-            let expanded = Set(rows.filter(\.isExpanded).map(\.number))
+            let expanded = viewModel.session == session ? Set(rows.filter(\.isExpanded).map(\.number)) : []
+            session = viewModel.session
             rows = viewModel.rows.map { CapturedTextRowView($0, isExpanded: expanded.contains($0.number)) }
             let body: [NSView] = viewModel.emptyText.map { [PopoverLayout.wrapping($0, .callout, color: .secondaryLabelColor)] } ?? rows
             card.setRows([NSTextField.label(viewModel.title, .headline)] + body)
@@ -60,7 +64,7 @@ final class CapturedTextRowView: NSStackView {
         disclosure.setButtonType(.pushOnPushOff)
         disclosure.title = ""
         disclosure.state = isExpanded ? .on : .off
-        disclosure.setAccessibilityLabel("\(row.number) \(row.preview)")
+        disclosure.setAccessibilityLabel(row.accessibilityLabel)
         disclosure.onPress = { [weak self] in self?.showPassages() }
         let label = NSTextField.label(row.number, .callout)
         label.font = .textStyle(.callout, weight: .semibold)

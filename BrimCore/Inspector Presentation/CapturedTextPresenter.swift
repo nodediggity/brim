@@ -17,7 +17,7 @@ public enum CapturedTextPresenter {
                 "Capture is on. Relaunch the app with the probe (the ⋯ menu in Brim's popover) to capture this session's prompts and responses.",
                 locale: locale)
             : nil
-        return .on(.init(title: inspectorLocalized("Captured text", locale: locale), emptyText: emptyText, rows: rows))
+        return .on(.init(session: session.key, title: inspectorLocalized("Captured text", locale: locale), emptyText: emptyText, rows: rows))
     }
 
     private static func row(_ text: Event.RequestText, number: Int, locale: Locale) -> CapturedTextViewModel.Row {
@@ -26,8 +26,10 @@ public enum CapturedTextPresenter {
             text.response.map { CapturedTextViewModel.Passage(title: inspectorLocalized("Response", locale: locale), text: $0) },
         ].compactMap(\.self)
         let limit = Event.RequestText.limit.formatted(.number.locale(locale))
+        let preview = oneLine(text.prompt ?? text.response ?? "")
         return CapturedTextViewModel.Row(
-            number: "#\(number)", preview: oneLine(text.prompt ?? text.response ?? ""), passages: passages,
+            number: "#\(number)", preview: preview, accessibilityLabel: inspectorLocalized("Request \(number): \(preview)", locale: locale),
+            passages: passages,
             truncation: text.truncated ? inspectorLocalized("Cut to \(limit) characters per field.", locale: locale) : nil)
     }
 
