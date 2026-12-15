@@ -152,6 +152,8 @@ public final class Probe: @unchecked Sendable {
     ) {
         let request = "\(tracked.id)-\(number)"
         var completed = ProbeEvent.RequestCompleted(session: tracked.id, request: request, durationMs: time.timeIntervalSince(start) * 1_000)
+        // Known only where there's usage: a failed request adds none.
+        var failed = false
         if let snapshot {
             let timing = "read +\(milliseconds(from: time, to: readAt)) ms, queued \(milliseconds(from: readAt, to: clock())) ms"
             let cumulative = "cumulative input=\(snapshot.usage.input) output=\(snapshot.usage.output)"
@@ -160,12 +162,14 @@ public final class Probe: @unchecked Sendable {
                 completed.usage = usage
                 log.notice("\(request) usage Δ input=\(usage.input) output=\(usage.output) \(usage.exactness.rawValue) (\(cumulative); \(timing))")
             case .unchanged:
+                failed = true
                 log.notice("\(request) usage unchanged (\(cumulative); \(timing))")
             case .unattributed:
                 log.error("\(request) usage read +\(milliseconds(from: time, to: readAt)) ms, after request \(snapshot.requestsEnded) ended: its share goes to a later request as estimated")
             }
         }
-        guard captureText, let session else {
+        // A failed request added nothing to the transcript, so the next prompt there isn't its own.
+        guard captureText, !failed, let session else {
             send(.requestCompleted(completed), at: time)
             return
         }

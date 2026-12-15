@@ -530,6 +530,59 @@ final class ProbeTests: XCTestCase {
         ])
     }
 
+    func test_isResponding_sendsAFailedRequestWithoutUsageNotZeros() {
+        let (sut, connections, _) = makeSUT(started: true)
+        let session = FakeSession()
+        sut.register(session, slot: 0)
+
+        session.usageSoFar = .init(input: 100, cached: 0, output: 20)
+        respond(session)
+        drain()
+        respond(session)
+        drain()
+
+        XCTAssertEqual(connections.completedUsage, [.init(input: 100, cached: 0, output: 20, total: 120, exactness: .exact), nil])
+    }
+
+    func test_isResponding_withTextCaptureCapturesNothingForAFailedRequestAndLeavesItsPlace() {
+        let (sut, connections, _) = makeSUT(environment: capturing, started: true)
+        let session = FakeSession()
+        sut.register(session, slot: 0)
+
+        session.usageSoFar = .init(input: 100, cached: 0, output: 20)
+        session.transcript = Transcript(entries: [prompt("First"), response("One")])
+        respond(session)
+        drainWithTranscripts()
+        respond(session)
+        session.transcript = Transcript(entries: [prompt("First"), response("One"), prompt("Third")])
+        drainWithTranscripts()
+        session.usageSoFar = .init(input: 250, cached: 0, output: 50)
+        session.transcript = Transcript(entries: [prompt("First"), response("One"), prompt("Third"), response("Three")])
+        respond(session)
+        drainWithTranscripts()
+
+        XCTAssertEqual(connections.requestEvents.compactMap(\.completedText), [
+            ProbeEvent.Text(prompt: "First", response: "One", truncated: false),
+            ProbeEvent.Text(prompt: "Third", response: "Three", truncated: false),
+        ])
+        XCTAssertEqual(session.transcriptReadQueues.count, 3, "Expected the failed request's transcript left unread")
+    }
+
+    func test_isResponding_withTextCaptureCapturesTheTextOfARequestReadLate() {
+        let (sut, connections, _) = makeSUT(environment: capturing, started: true)
+        let session = FakeSession()
+        sut.register(session, slot: 0)
+        session.transcript = Transcript(entries: [prompt("First"), response("One"), prompt("Second"), response("Two")])
+
+        lateRead(of: session)
+        drainWithTranscripts()
+
+        XCTAssertEqual(connections.requestEvents.compactMap(\.completedText), [
+            ProbeEvent.Text(prompt: "First", response: "One", truncated: false),
+            ProbeEvent.Text(prompt: "Second", response: "Two", truncated: false),
+        ])
+    }
+
     func test_sendsAndLogsOnlyFromItsQueue() {
         let (sut, connections, log) = makeSUT(started: true)
         var session: FakeSession? = FakeSession()
