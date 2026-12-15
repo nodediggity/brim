@@ -8,7 +8,7 @@ public final class Tracking {
     public private(set) lazy var compare = CompareModel(tracker: tracker) { [weak self] in self?.present() }
     public private(set) lazy var relaunches = ProbeRelaunches(
         simulators: { [weak self] in self?.simulators.devices ?? [] }, probeServerIsOn: relaunching.probeServerIsOn,
-        probeIsBundled: relaunching.probeIsBundled, captureText: { false }, launch: relaunching.launch,
+        probeIsBundled: relaunching.probeIsBundled, captureText: { [weak self] in self?.settings.captureText ?? false }, launch: relaunching.launch,
         relaunched: relaunching.relaunched, changed: { [weak self] in self?.present() })
     public var onChange: (@MainActor () -> Void)?
     /// Told of each alert while notifications are on.
@@ -21,7 +21,7 @@ public final class Tracking {
     private let recorder: EventRecorder
     private lazy var simulators = SimulatorList { [weak self] in self?.changed() }
     private lazy var intake = EventIntake(
-        policy: { [history] in history.storagePolicy }, now: now, apply: { [weak self] in self?.apply($0) },
+        policy: { [weak self] in StoragePolicy(captureText: self?.settings.captureText ?? false) }, now: now, apply: { [weak self] in self?.apply($0) },
         record: { [weak recorder] in recorder?.save($0) }, healthChanged: { [weak self] in self?.changed() })
     private let naming: SessionNaming
     private var alerts = ThresholdAlerts()
@@ -61,6 +61,15 @@ public final class Tracking {
         if settings.logSourceEnabled != before.logSourceEnabled { intake.setEnabled(settings.logSourceEnabled, for: .log) }
         if settings.probeSourceEnabled != before.probeSourceEnabled { intake.setEnabled(settings.probeSourceEnabled, for: .probe) }
         if settings.predicateOverride != before.predicateOverride { intake.setLogPredicateOverride(settings.predicateOverride) }
+        if settings.captureText != before.captureText { setCaptureText(settings.captureText) }
+    }
+
+    /// Memory follows at once; the history follows after the saves already asked for.
+    private func setCaptureText(_ captureText: Bool) {
+        recorder.setCaptureText(captureText)
+        guard !captureText else { return }
+        tracker.removeCapturedText()
+        changed()
     }
 
     public var restored: (events: Int, unreadable: Int) { recorder.restored }
@@ -214,7 +223,7 @@ public final class Tracking {
     }
 
     public func restore() async {
-        guard let stored = await recorder.restore(retention: settings.retention) else { return }
+        guard let stored = await recorder.restore(retention: settings.retention, captureText: settings.captureText) else { return }
         stored.events.forEach { tracker.apply($0) }
         for session in tracker.aggregator.sessionsByRecentActivity {
             alerts.acknowledge(session, budget: settings.budget)

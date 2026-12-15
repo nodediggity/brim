@@ -23,6 +23,10 @@ public final class SessionTracker {
         return key.flatMap(aggregator.session)
     }
 
+    public func removeCapturedText() {
+        aggregator.removeCapturedText()
+    }
+
     public func removeAllSessions() {
         aggregator.removeSessions { _ in true }
     }

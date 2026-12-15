@@ -20,6 +20,7 @@ public final class EventRecorder {
     private enum Job {
         case save(Event)
         case setRetention(Retention)
+        case setCaptureText(Bool)
         case applyRetention
         case deleteAll
         case read(since: Double, CheckedContinuation<[Event], any Error>)
@@ -40,6 +41,8 @@ public final class EventRecorder {
                     case let .setRetention(retention):
                         await history?.setRetention(retention)
                         try await history?.applyRetention()
+                    case let .setCaptureText(captureText):
+                        try await history?.setCaptureText(captureText)
                     case .applyRetention:
                         try await history?.applyRetention()
                     case .deleteAll:
@@ -68,13 +71,14 @@ public final class EventRecorder {
         jobs.yield(.save(event))
     }
 
-    /// Restores as `retention` says, and keeps it for later retention.
-    public func restore(retention: Retention) async -> StoredEvents? {
+    /// Restores as `retention` and the capture setting say, and keeps both for later.
+    public func restore(retention: Retention, captureText: Bool = false) async -> StoredEvents? {
         guard !restoreStarted else { return nil }
         restoreStarted = true
         let deletionsBefore = deletions
         do {
             await history.setRetention(retention)
+            if history.storagePolicy.captureText != captureText { try await history.setCaptureText(captureText) }
             let stored = try await history.restore()
             guard deletions == deletionsBefore else { return nil }
             restored = (stored.events.count, stored.unreadable)
@@ -88,6 +92,11 @@ public final class EventRecorder {
     /// Reads after the saves, retention and deletions already asked for; its failure is thrown, not told.
     public func stored(since timestamp: Double) async throws -> [Event] {
         try await withCheckedThrowingContinuation { jobs.yield(.read(since: timestamp, $0)) }
+    }
+
+    /// Switches the history's policy after the saves already asked for; off also removes the stored text.
+    public func setCaptureText(_ captureText: Bool) {
+        jobs.yield(.setCaptureText(captureText))
     }
 
     /// Deletes what the new retention no longer keeps, after the saves already asked for.

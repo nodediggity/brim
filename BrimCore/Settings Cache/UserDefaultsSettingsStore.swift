@@ -31,6 +31,7 @@ public final class UserDefaultsSettingsStore: SettingsStore {
         var probeSourceEnabled: Bool?
         var logPredicateOverride: String?
         var retentionDays: Int?
+        var captureText: Bool?
 
         init(_ settings: Settings) {
             warningPercent = settings.warningPercent
@@ -40,6 +41,7 @@ public final class UserDefaultsSettingsStore: SettingsStore {
             probeSourceEnabled = settings.probeSourceEnabled
             logPredicateOverride = settings.predicateOverride
             retentionDays = settings.retentionDays
+            captureText = settings.captureText
         }
 
         var settings: Settings {
@@ -51,7 +53,8 @@ public final class UserDefaultsSettingsStore: SettingsStore {
                 logSourceEnabled: logSourceEnabled ?? defaults.logSourceEnabled,
                 probeSourceEnabled: probeSourceEnabled ?? defaults.probeSourceEnabled,
                 predicateOverride: logPredicateOverride,
-                retentionDays: retentionDays ?? defaults.retentionDays
+                retentionDays: retentionDays ?? defaults.retentionDays,
+                captureText: captureText ?? defaults.captureText
             )
         }
     }

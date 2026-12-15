@@ -12,7 +12,7 @@ final class UserDefaultsSettingsStoreTests: XCTestCase {
         let sut = makeSUT()
         let last = Settings(
             warningPercent: 50, criticalPercent: 70, notificationsEnabled: false, logSourceEnabled: false, probeSourceEnabled: false,
-            predicateOverride: "subsystem == \"x\"", retentionDays: 30)
+            predicateOverride: "subsystem == \"x\"", retentionDays: 30, captureText: true)
 
         sut.save(Settings(retentionDays: 2))
         sut.save(last)
@@ -51,13 +51,13 @@ final class UserDefaultsSettingsStoreTests: XCTestCase {
     func test_save_writesTheSavedForm() throws {
         makeSUT().save(Settings(
             warningPercent: 50, criticalPercent: 70, notificationsEnabled: false, logSourceEnabled: false, probeSourceEnabled: false,
-            predicateOverride: "subsystem == \"x\"", retentionDays: 30))
+            predicateOverride: "subsystem == \"x\"", retentionDays: 30, captureText: true))
 
         let data = try XCTUnwrap(defaults.data(forKey: "settings"))
         let saved = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? NSDictionary)
         XCTAssertEqual(saved, [
             "warningPercent": 50, "criticalPercent": 70, "notificationsEnabled": false, "logSourceEnabled": false, "probeSourceEnabled": false,
-            "logPredicateOverride": "subsystem == \"x\"", "retentionDays": 30,
+            "logPredicateOverride": "subsystem == \"x\"", "retentionDays": 30, "captureText": true,
         ])
     }
 

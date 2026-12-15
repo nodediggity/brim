@@ -42,6 +42,14 @@ final class EventRecorderTests: XCTestCase {
         XCTAssertEqual(archive.messages, [.setRetention(Retention(days: 3)), .restore])
     }
 
+    func test_restore_switchesTheHistoryToTheCaptureSettingFirstWhenItDiffers() async {
+        let (sut, archive, _, _) = makeSUT()
+
+        _ = await sut.restore(retention: Retention(days: 3), captureText: true)
+
+        XCTAssertEqual(archive.messages, [.setRetention(Retention(days: 3)), .setCaptureText(true), .restore])
+    }
+
     func test_restore_whenItFailsReportsTheFailureAndGivesNothing() async {
         let (sut, archive, failures, _) = makeSUT()
         archive.restoreResult = .failure(anyError())
@@ -108,6 +116,29 @@ final class EventRecorderTests: XCTestCase {
                 .save(first), .setRetention(Retention(days: 3)), .applyRetention, .setRetention(Retention(days: 2)), .applyRetention, .save(second),
             ]
         }
+    }
+
+    func test_setCaptureText_switchesTheHistoryInOrderWithTheSaves() async {
+        let (sut, archive, _, _) = makeSUT()
+        let first = makeEvent(makeSessionStarted("s1"), timestamp: nowMs)
+        let second = makeEvent(makeSessionStarted("s2"), timestamp: nowMs)
+
+        sut.save(first)
+        sut.setCaptureText(true)
+        sut.setCaptureText(false)
+        sut.save(second)
+
+        await assertEventually { archive.messages == [.save(first), .setCaptureText(true), .setCaptureText(false), .save(second)] }
+    }
+
+    func test_setCaptureText_whenItFailsReportsTheFailure() async {
+        let (sut, archive, failures, _) = makeSUT()
+        archive.captureError = anyError()
+
+        sut.setCaptureText(false)
+
+        await assertEventually { failures.errors.count == 1 }
+        XCTAssertEqual(failures.errors.map { $0 as? AnyError }, [anyError()])
     }
 
     func test_setRetention_whenItFailsReportsTheFailure() async {
@@ -206,6 +237,7 @@ final class EventRecorderTests: XCTestCase {
             case restore
             case applyRetention
             case setRetention(Retention)
+            case setCaptureText(Bool)
             case deleteAll
             case stored(since: Double)
         }
@@ -215,13 +247,15 @@ final class EventRecorderTests: XCTestCase {
             var saveError: AnyError?
             var restoreResult: Result<StoredEvents, AnyError> = .success(StoredEvents(events: []))
             var retentionError: AnyError?
+            var captureError: AnyError?
+            var captureText = false
             var holdsRestore = false
             var storedResult: Result<[Event], AnyError> = .success([])
         }
 
         private let state = Mutex(State())
         private let heldRestore = Mutex<CheckedContinuation<Void, Never>?>(nil)
-        let storagePolicy = StoragePolicy()
+        var storagePolicy: StoragePolicy { StoragePolicy(captureText: state.withLock { $0.captureText }) }
 
         var messages: [Message] { state.withLock { $0.messages } }
         var saveError: AnyError? {
@@ -235,6 +269,10 @@ final class EventRecorderTests: XCTestCase {
         var retentionError: AnyError? {
             get { state.withLock { $0.retentionError } }
             set { state.withLock { $0.retentionError = newValue } }
+        }
+        var captureError: AnyError? {
+            get { state.withLock { $0.captureError } }
+            set { state.withLock { $0.captureError = newValue } }
         }
         var storedResult: Result<[Event], AnyError> {
             get { state.withLock { $0.storedResult } }
@@ -261,7 +299,15 @@ final class EventRecorderTests: XCTestCase {
             }
         }
 
-        func setCaptureText(_ captureText: Bool) -> Int { 0 }
+        func setCaptureText(_ captureText: Bool) throws -> Int {
+            try state.withLock {
+                $0.messages.append(.setCaptureText(captureText))
+                $0.captureText = captureText
+                if let error = $0.captureError { throw error }
+                return 0
+            }
+        }
+
         func stored(since timestamp: Double) throws -> [Event] {
             try state.withLock {
                 $0.messages.append(.stored(since: timestamp))

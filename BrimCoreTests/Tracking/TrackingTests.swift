@@ -18,26 +18,68 @@ final class TrackingTests: XCTestCase {
         XCTAssertEqual(sut.popoverState.latency.count, 1)
     }
 
-    func test_consume_showsTheEventsAsTheHistorysPolicyAllows() async {
-        let (sut, _, _, _, _) = makeSUT(policy: StoragePolicy(captureText: true))
+    func test_consume_showsAndStoresTextWhileCaptureIsOn() async {
+        let settings = SettingsStoreSpy()
+        settings.stubbedSettings = Settings(captureText: true)
+        let (sut, store, _, _, _) = makeSUT(settings: settings)
+        await sut.restore()
         let source = EventSourceSpy(kind: .log)
         sut.consume(source)
 
-        source.send(event(makeRequestCompleted("s1", "r1", text: .init(prompt: "Hi"))))
-
-        await assertEventually { sut.popoverState.sessions.screen.sessions.first?.requests.first?.text?.prompt == "Hi" }
-    }
-
-    func test_consume_showsAndStoresTextOnceTheHistoryCapturesIt() async throws {
-        let (sut, store, _, _, history) = makeSUT()
-        let source = EventSourceSpy(kind: .log)
-        sut.consume(source)
-
-        try await history.setCaptureText(true)
         source.send(event(makeRequestCompleted("s1", "r1", text: .init(prompt: "Hi"))))
 
         await assertEventually { sut.popoverState.sessions.screen.sessions.first?.requests.first?.text?.prompt == "Hi" }
         await assertEventually { store.insertedEvents.map(\.payload) == [makeRequestCompleted("s1", "r1", text: .init(prompt: "Hi"))] }
+    }
+
+    func test_consume_leavesTextOutWhileCaptureIsOff() async {
+        let (sut, store, _, _, _) = makeSUT()
+        await sut.restore()
+        let source = EventSourceSpy(kind: .log)
+        sut.consume(source)
+
+        source.send(event(makeRequestCompleted("s1", "r1", text: .init(prompt: "Hi"))))
+
+        await assertEventually { !store.insertedEvents.isEmpty }
+        XCTAssertNil(sut.popoverState.sessions.screen.sessions.first?.requests.first?.text)
+        XCTAssertEqual(store.insertedEvents.map(\.payload), [makeRequestCompleted("s1", "r1")])
+    }
+
+    func test_updateSettings_turningCaptureOnKeepsTheTextOfLaterEvents() async {
+        let (sut, store, _, _, _) = makeSUT()
+        await sut.restore()
+        let source = EventSourceSpy(kind: .log)
+        sut.consume(source)
+
+        sut.updateSettings { $0.setCaptureText(true) }
+        source.send(event(makeRequestCompleted("s1", "r1", text: .init(prompt: "Hi"))))
+
+        await assertEventually { sut.popoverState.sessions.screen.sessions.first?.requests.first?.text?.prompt == "Hi" }
+        await assertEventually { store.insertedEvents.map(\.payload) == [makeRequestCompleted("s1", "r1", text: .init(prompt: "Hi"))] }
+    }
+
+    func test_updateSettings_turningCaptureOffRemovesTheTextShownAndStoredAtOnce() async {
+        let settings = SettingsStoreSpy()
+        settings.stubbedSettings = Settings(captureText: true)
+        let (sut, store, _, _, _) = makeSUT(settings: settings)
+        await sut.restore()
+        let source = EventSourceSpy(kind: .log)
+        sut.consume(source)
+        source.send(event(makeRequestCompleted("s1", "r1", text: .init(prompt: "Hi"))))
+        await assertEventually { !store.insertedEvents.isEmpty }
+        var shownOnChange: [String?] = []
+        sut.onChange = { [weak sut] in shownOnChange.append(sut?.popoverState.sessions.screen.sessions.first?.requests.first?.text?.prompt ?? nil) }
+
+        sut.updateSettings { $0.setCaptureText(false) }
+
+        XCTAssertNil(sut.popoverState.sessions.screen.sessions.first?.requests.first?.text)
+        XCTAssertFalse(sut.settings.captureText)
+        XCTAssertEqual(settings.savedSettings.last?.captureText, false)
+        XCTAssertEqual(shownOnChange.last, .some(nil), "Expected the last change told to show no text")
+        await assertEventually { store.messages.last == .removeCapturedText }
+        source.send(event(makeRequestCompleted("s1", "r2", text: .init(prompt: "Again"))))
+        await assertEventually { store.insertedEvents.count == 2 }
+        XCTAssertEqual(store.insertedEvents.last?.payload, makeRequestCompleted("s1", "r2"))
     }
 
     func test_setPaused_dropsASourcesEventsAndShowsThePauseInTheMenuBar() async throws {

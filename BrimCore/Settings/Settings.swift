@@ -8,6 +8,7 @@ public struct Settings: Sendable, Equatable {
     public private(set) var probeSourceEnabled: Bool
     public private(set) var predicateOverride: String?
     public private(set) var retentionDays: Int
+    public private(set) var captureText: Bool
 
     public static let warningRange = 30...95
     public static let criticalRange = 35...100
@@ -18,7 +19,8 @@ public struct Settings: Sendable, Equatable {
     /// Thresholds out of their ranges, or that don't make a budget, both go back to the defaults.
     public init(
         warningPercent: Int = defaultWarningPercent, criticalPercent: Int = defaultCriticalPercent, notificationsEnabled: Bool = true,
-        logSourceEnabled: Bool = true, probeSourceEnabled: Bool = true, predicateOverride: String? = nil, retentionDays: Int = 7
+        logSourceEnabled: Bool = true, probeSourceEnabled: Bool = true, predicateOverride: String? = nil, retentionDays: Int = 7,
+        captureText: Bool = false
     ) {
         let valid = Self.warningRange.contains(warningPercent) && Self.criticalRange.contains(criticalPercent)
             && Self.budget(warningPercent, criticalPercent) != nil
@@ -29,6 +31,7 @@ public struct Settings: Sendable, Equatable {
         self.probeSourceEnabled = probeSourceEnabled
         self.predicateOverride = predicateOverride.flatMap(LogStreamCommand.override(for:))
         self.retentionDays = retentionDays.clamped(to: Self.retentionRange)
+        self.captureText = captureText
     }
 
     /// Pushes critical 5 above a warning that reaches it, so the two never cross.
@@ -63,6 +66,10 @@ public struct Settings: Sendable, Equatable {
     /// Kept trimmed, and as none when blank or the built-in one.
     public mutating func setPredicateOverride(_ text: String?) {
         predicateOverride = text.flatMap(LogStreamCommand.override(for:))
+    }
+
+    public mutating func setCaptureText(_ captureText: Bool) {
+        self.captureText = captureText
     }
 
     public mutating func setRetentionDays(_ days: Int) {

@@ -14,6 +14,7 @@ final class SettingsTests: XCTestCase {
         XCTAssertNil(settings.predicateOverride)
         XCTAssertEqual(settings.retentionDays, 7)
         XCTAssertEqual(settings.retention, Retention())
+        XCTAssertFalse(settings.captureText)
     }
 
     func test_init_keepsThresholdsWithWarningAboveZeroBelowCriticalAndCriticalAtMostAHundred() {
@@ -83,6 +84,17 @@ final class SettingsTests: XCTestCase {
 
         settings.setProbeSourceEnabled(true)
         XCTAssertTrue(settings.probeSourceEnabled)
+    }
+
+    func test_setCaptureText_turnsTextCaptureOnAndOff() {
+        var settings = Settings()
+
+        settings.setCaptureText(true)
+        XCTAssertTrue(settings.captureText)
+
+        settings.setCaptureText(false)
+        XCTAssertFalse(settings.captureText)
+        XCTAssertTrue(Settings(captureText: true).captureText)
     }
 
     func test_setPredicateOverride_keepsItAsInitDoes() {
