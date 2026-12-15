@@ -129,9 +129,9 @@ private final class ExportViewSpy: ExportView {
     private(set) var revealed: [[URL]] = []
     var destination: URL?
 
-    func chooseDestination(_ panel: ExportPanelViewModel) async -> URL? {
+    func chooseDestination(_ panel: ExportPanelViewModel) async -> ExportDestination? {
         panels.append(panel)
-        return destination
+        return destination.map { ExportDestination(folder: $0, includeText: false) }
     }
 
     func showFailure(_ alert: ExportAlertViewModel) {

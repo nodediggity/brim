@@ -105,7 +105,7 @@ extension TrackingTests {
         time.advance(by: .seconds(60))
         let folder = URL(fileURLWithPath: "/tmp/Run")
 
-        let written = try await sut.writeExport(prepared, to: folder, locale: english)
+        let written = try await sut.writeExport(prepared, to: ExportDestination(folder: folder, includeText: false), locale: english)
 
         let (eventsURL, summaryURL) = (folder.appendingPathComponent("Run.ndjson"), folder.appendingPathComponent("Run.summary.json"))
         XCTAssertEqual(written, [eventsURL, summaryURL])
@@ -128,7 +128,8 @@ extension TrackingTests {
         sut.deleteAllData()
 
         do {
-            _ = try await sut.writeExport(prepared, to: URL(fileURLWithPath: "/tmp/Run"), locale: english)
+            _ = try await sut.writeExport(
+                prepared, to: ExportDestination(folder: URL(fileURLWithPath: "/tmp/Run"), includeText: false), locale: english)
             XCTFail("Expected nothing stored")
         } catch {
             XCTAssertEqual(error as? SessionExportError, .nothingStored)
@@ -154,7 +155,7 @@ extension TrackingTests {
         let prepared = try XCTUnwrap(result)
         let folder = URL(fileURLWithPath: "/tmp/Run")
 
-        _ = try await sut.writeExport(prepared, to: folder, locale: english)
+        _ = try await sut.writeExport(prepared, to: ExportDestination(folder: folder, includeText: false), locale: english)
 
         let written = try XCTUnwrap(data(writtenTo: folder.appendingPathComponent("Run.summary.json"), by: files))
         let summary = try XCTUnwrap(try JSONSerialization.jsonObject(with: written) as? [String: Any])
@@ -164,13 +165,52 @@ extension TrackingTests {
         XCTAssertEqual(summary["exportedAt"] as? String, "2027-01-15T08:00:00Z")
     }
 
+    func test_prepareExport_offersToIncludeTheTextOnlyForASessionWithSome() async throws {
+        let (sut, store, _, _, _) = makeSUT()
+        let started = event(makeSessionStarted("s1"))
+        sut.apply(started)
+        store.stub { $0.retrieval = .success(StoredEvents(events: [started])) }
+        let without = try await sut.prepareExport(locale: english)
+        XCTAssertNil(try XCTUnwrap(without).panel.includeTextTitle)
+
+        sut.updateSettings { $0.setCaptureText(true) }
+        sut.apply(event(makeRequestStarted("s1", "r1")))
+        sut.apply(event(makeRequestCompleted("s1", "r1", text: Event.RequestText(prompt: "Plan a trip"))))
+        let with = try await sut.prepareExport(locale: english)
+
+        XCTAssertEqual(try XCTUnwrap(with).panel.includeTextTitle, "Include captured text")
+    }
+
+    func test_writeExport_includesTheTextAsChosen() async throws {
+        let files = ExportFileWriterSpy()
+        let (sut, store, _, _, _) = makeSUT(exportFiles: files)
+        sut.updateSettings { $0.setCaptureText(true) }
+        let events = [
+            event(makeSessionStarted("s1")), event(makeRequestStarted("s1", "r1")),
+            event(makeRequestCompleted("s1", "r1", text: Event.RequestText(prompt: "Plan a trip"))),
+        ]
+        events.forEach(sut.apply)
+        store.stub { $0.retrieval = .success(StoredEvents(events: events)) }
+        let result = try await sut.prepareExport(locale: english)
+        let prepared = try XCTUnwrap(result)
+        let (leftOut, kept) = (URL(fileURLWithPath: "/tmp/Left"), URL(fileURLWithPath: "/tmp/Kept"))
+
+        _ = try await sut.writeExport(prepared, to: ExportDestination(folder: leftOut, includeText: false), locale: english)
+        _ = try await sut.writeExport(prepared, to: ExportDestination(folder: kept, includeText: true), locale: english)
+
+        let left = ["Left.ndjson", "Left.summary.json"].map { written(leftOut.appendingPathComponent($0), by: files) }
+        let included = ["Kept.ndjson", "Kept.summary.json"].map { written(kept.appendingPathComponent($0), by: files) }
+        XCTAssertEqual(left.map { $0.contains("Plan a trip") }, [false, false])
+        XCTAssertEqual(included.map { $0.contains("Plan a trip") }, [true, true])
+    }
+
     func test_export_savesThePopoversSessionThroughTheView() async throws {
         let (sut, store, _, _, _) = makeSUT()
         let started = event(makeSessionStarted("s1"))
         sut.apply(started)
         store.stub { $0.retrieval = .success(StoredEvents(events: [started])) }
         let view = ExportViewSpy()
-        view.destination = URL(fileURLWithPath: "/tmp/Run")
+        view.destination = ExportDestination(folder: URL(fileURLWithPath: "/tmp/Run"), includeText: false)
 
         await sut.export(view: view, locale: english)
 
@@ -203,7 +243,7 @@ extension TrackingTests {
     final class ExportViewSpy: ExportView {
         private(set) var asked = 0
         private(set) var revealed: [[URL]] = []
-        var destination: URL?
+        var destination: ExportDestination?
         private let holds: Bool
         private var held: CheckedContinuation<Void, Never>?
 
@@ -211,7 +251,7 @@ extension TrackingTests {
             self.holds = holds
         }
 
-        func chooseDestination(_ panel: ExportPanelViewModel) async -> URL? {
+        func chooseDestination(_ panel: ExportPanelViewModel) async -> ExportDestination? {
             asked += 1
             if holds { await withCheckedContinuation { held = $0 } }
             return destination
@@ -230,6 +270,10 @@ extension TrackingTests {
     }
 
     private var english: Locale { Locale(identifier: "en_GB") }
+
+    private func written(_ url: URL, by files: ExportFileWriterSpy) -> String {
+        String(decoding: data(writtenTo: url, by: files) ?? Data(), as: UTF8.self)
+    }
 
     private func data(writtenTo url: URL, by files: ExportFileWriterSpy) -> Data? {
         files.actions.lazy.compactMap { if case let .write(data, written) = $0, written == url { data } else { nil } }.first

@@ -181,9 +181,9 @@ public final class Tracking {
     }
 
     /// Reads the session again, so what was removed while the panel was open stays out. Returns the files written.
-    public func writeExport(_ prepared: PreparedExport, to folder: URL, locale: Locale) async throws -> [URL] {
+    public func writeExport(_ prepared: PreparedExport, to destination: ExportDestination, locale: Locale) async throws -> [URL] {
         guard let session = tracker.aggregator.session(prepared.key) else { throw SessionExportError.nothingStored }
-        return try exporter.write(try await export(of: session, locale: locale).export, to: folder)
+        return try exporter.write(try await export(of: session, includeText: destination.includeText, locale: locale).export, to: destination.folder)
     }
 
     private func runExport(view: any ExportView, locale: Locale, prepare: () async throws -> PreparedExport?) async {
@@ -196,17 +196,19 @@ public final class Tracking {
     /// Checks something is stored before asking where to save.
     private func prepareExport(of session: Session?, locale: Locale) async throws -> PreparedExport? {
         guard let session else { return nil }
-        let title = try await export(of: session, locale: locale).title
-        return PreparedExport(key: session.key, panel: ExportPresenter.panel(app: session.appName, title: title, locale: locale))
+        let title = try await export(of: session, includeText: false, locale: locale).title
+        return PreparedExport(key: session.key, panel: ExportPresenter.panel(
+            app: session.appName, title: title, hasText: session.requests.contains { $0.text != nil }, locale: locale))
     }
 
-    private func export(of session: Session, locale: Locale) async throws -> (export: SessionExport, title: String) {
+    private func export(of session: Session, includeText: Bool, locale: Locale) async throws -> (export: SessionExport, title: String) {
         let title = SessionWording.title(
             of: session, number: tracker.aggregator.sessionNumbers[session.key], name: popover.name(for: session.key), locale: locale,
             calendar: calendar)
         let export = try await exporter.prepare(
             session, foldedKeys: tracker.aggregator.foldedKeys(into: session.key), title: title,
-            device: simulators.devices.device(udid: session.key.processID.udid), budget: settings.budget, exportedAt: now())
+            device: simulators.devices.device(udid: session.key.processID.udid), budget: settings.budget, exportedAt: now(),
+            includeText: includeText)
         return (export, title)
     }
 

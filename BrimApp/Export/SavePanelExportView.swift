@@ -18,14 +18,15 @@ final class SavePanelExportView: ExportView {
         self.selectInFinder = selectInFinder
     }
 
-    func chooseDestination(_ panel: ExportPanelViewModel) async -> URL? {
+    func chooseDestination(_ panel: ExportPanelViewModel) async -> ExportDestination? {
         let savePanel = Self.savePanel(panel)
         let response = if let window {
             await withCheckedContinuation { continuation in savePanel.beginSheetModal(for: window) { continuation.resume(returning: $0) } }
         } else {
             activatedModal { savePanel.runModal() }
         }
-        return response == .OK ? savePanel.url : nil
+        guard response == .OK, let url = savePanel.url else { return nil }
+        return Self.destination(url, in: savePanel)
     }
 
     func showFailure(_ alert: ExportAlertViewModel) {
@@ -43,12 +44,17 @@ final class SavePanelExportView: ExportView {
         selectInFinder(urls)
     }
 
-    private static func savePanel(_ viewModel: ExportPanelViewModel) -> NSSavePanel {
+    static func destination(_ folder: URL, in panel: NSSavePanel) -> ExportDestination {
+        ExportDestination(folder: folder, includeText: (panel.accessoryView as? IncludeTextAccessory)?.checkbox.state == .on)
+    }
+
+    static func savePanel(_ viewModel: ExportPanelViewModel) -> NSSavePanel {
         let panel = NSSavePanel()
         panel.title = viewModel.title
         panel.message = viewModel.message
         panel.nameFieldStringValue = viewModel.suggestedName
         panel.canCreateDirectories = true
+        panel.accessoryView = viewModel.includeTextTitle.map(IncludeTextAccessory.init)
         return panel
     }
 
@@ -64,4 +70,18 @@ final class SavePanelExportView: ExportView {
         NSApp.activate()
         return run()
     }
+}
+
+/// The save panel's "Include captured text" checkbox, unticked.
+final class IncludeTextAccessory: NSView {
+    let checkbox: NSButton
+
+    init(title: String) {
+        checkbox = NSButton(checkboxWithTitle: title, target: nil, action: nil)
+        super.init(frame: .zero)
+        addPinned(checkbox, insets: NSEdgeInsets(top: 8, left: 16, bottom: 8, right: 16))
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 }

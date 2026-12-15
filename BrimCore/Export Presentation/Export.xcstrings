@@ -55,6 +55,17 @@
           }
         }
       }
+    },
+    "Include captured text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Include captured text"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

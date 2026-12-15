@@ -51,7 +51,7 @@ final class NullInspectorViewStore: InspectorViewStore {
 /// Without a save panel, every export is cancelled.
 @MainActor
 final class NullExportView: ExportView {
-    func chooseDestination(_ panel: ExportPanelViewModel) async -> URL? { nil }
+    func chooseDestination(_ panel: ExportPanelViewModel) async -> ExportDestination? { nil }
     func showFailure(_ alert: ExportAlertViewModel) {}
     func reveal(_ urls: [URL]) {}
 }

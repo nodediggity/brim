@@ -32,12 +32,19 @@ public struct SessionExporter: Sendable {
         self.writer = writer
     }
 
+    /// Without `includeText`, neither file has any captured text.
     public func prepare(
-        _ session: Session, foldedKeys: [Session.Key], title: String, device: SimulatorDevice?, budget: ContextBudget, exportedAt: Date
+        _ session: Session, foldedKeys: [Session.Key], title: String, device: SimulatorDevice?, budget: ContextBudget, exportedAt: Date,
+        includeText: Bool
     ) async throws -> SessionExport {
         let stored = try await reader.stored(since: ExportedEvents.readingStart(for: session))
-        let events = ExportedEvents.chosen(for: session, foldedKeys: foldedKeys, from: stored)
+        var events = ExportedEvents.chosen(for: session, foldedKeys: foldedKeys, from: stored)
         guard !events.isEmpty else { throw SessionExportError.nothingStored }
+        var session = session
+        if !includeText {
+            for index in events.indices { events[index].text = nil }
+            session.removeCapturedText()
+        }
         return SessionExport(
             events: try EventEncoder.encode(events),
             summary: try SessionSummary.encoded(session, foldedKeys: foldedKeys, title: title, device: device, budget: budget, exportedAt: exportedAt))

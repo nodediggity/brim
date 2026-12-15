@@ -25,6 +25,31 @@ final class SessionExporterTests: XCTestCase {
             session, foldedKeys: [], title: "Trip planner chat", device: nil, budget: .default, exportedAt: now))
     }
 
+    func test_prepare_leavesTheCapturedTextOutOfBothFilesUnlessIncluded() async throws {
+        let (sut, store, _) = makeSUT(captureText: true)
+        let withText = Session(
+            key: session.key, isImplicit: false, startedAt: session.startedAt, lastActivity: session.startedAt + 1_000,
+            requests: [Session.Request(
+                id: "r1", startedAt: session.startedAt, completedAt: session.startedAt + 1_000,
+                text: Event.RequestText(prompt: "Plan a trip", response: "Here's a plan", truncated: true))])
+        let completed = makeEvent(
+            makeRequestCompleted("s1", "r1", text: Event.RequestText(prompt: "Plan a trip", response: "Here's a plan", truncated: true)),
+            origin: origin, timestamp: session.startedAt + 1_000)
+        store.stub { $0.retrieval = .success(StoredEvents(events: [ownEvent, completed])) }
+        let withoutText = makeEvent(makeRequestCompleted("s1", "r1"), origin: origin, timestamp: session.startedAt + 1_000)
+
+        let left = try await prepare(sut, withText, includeText: false)
+        let included = try await prepare(sut, withText, includeText: true)
+
+        XCTAssertEqual(left.events, try EventEncoder.encode([ownEvent, withoutText]))
+        XCTAssertFalse(String(decoding: left.summary, as: UTF8.self).contains("Plan a trip"))
+        XCTAssertFalse(String(decoding: left.summary, as: UTF8.self).contains("Here's a plan"))
+        XCTAssertTrue(String(decoding: left.summary, as: UTF8.self).contains(#""capturedText" : false"#))
+        XCTAssertEqual(included.events, try EventEncoder.encode([ownEvent, completed]))
+        XCTAssertEqual(included.summary, try SessionSummary.encoded(
+            withText, foldedKeys: [], title: "Trip planner chat", device: nil, budget: .default, exportedAt: now))
+    }
+
     func test_prepare_failsWhenNothingIsStoredForTheSession() async {
         let (sut, store, _) = makeSUT()
         let other = makeEvent(makeSessionStarted("s2"), origin: origin, timestamp: session.startedAt)
@@ -90,15 +115,19 @@ final class SessionExporterTests: XCTestCase {
     private let eventsURL = URL(fileURLWithPath: "/tmp/Run/Run.ndjson")
     private let summaryURL = URL(fileURLWithPath: "/tmp/Run/Run.summary.json")
 
-    private func makeSUT(file: StaticString = #filePath, line: UInt = #line) -> (sut: SessionExporter, store: EventStoreSpy, writer: ExportFileWriterSpy) {
-        let (history, store) = makeEventHistory(file: file, line: line)
+    private func makeSUT(
+        captureText: Bool = false, file: StaticString = #filePath, line: UInt = #line
+    ) -> (sut: SessionExporter, store: EventStoreSpy, writer: ExportFileWriterSpy) {
+        let (history, store) = makeEventHistory(policy: StoragePolicy(captureText: captureText), file: file, line: line)
         let writer = ExportFileWriterSpy()
         let sut = SessionExporter(reader: history, writer: writer)
         trackForMemoryLeaks(writer, file: file, line: line)
         return (sut, store, writer)
     }
 
-    private func prepare(_ sut: SessionExporter) async throws -> SessionExport {
-        try await sut.prepare(session, foldedKeys: [], title: "Trip planner chat", device: nil, budget: .default, exportedAt: now)
+    private func prepare(_ sut: SessionExporter, _ session: Session? = nil, includeText: Bool = false) async throws -> SessionExport {
+        try await sut.prepare(
+            session ?? self.session, foldedKeys: [], title: "Trip planner chat", device: nil, budget: .default, exportedAt: now,
+            includeText: includeText)
     }
 }

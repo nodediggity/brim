@@ -34,20 +34,20 @@ final class ExportFlowTests: XCTestCase {
 
     func test_run_writesWhereChosenAndRevealsTheFiles() async {
         let view = ExportViewSpy()
-        view.destination = URL(fileURLWithPath: "/tmp/Run")
-        var written: [(PreparedExport, URL)] = []
+        view.destination = ExportDestination(folder: URL(fileURLWithPath: "/tmp/Run"), includeText: true)
+        var written: [(PreparedExport, ExportDestination)] = []
         let files = [URL(fileURLWithPath: "/tmp/Run/Run.ndjson"), URL(fileURLWithPath: "/tmp/Run/Run.summary.json")]
 
         await ExportFlow.run(prepare: { prepared }, write: { written.append(($0, $1)); return files }, view: view, locale: english)
 
         XCTAssertEqual(written.map(\.0), [prepared])
-        XCTAssertEqual(written.map(\.1), [URL(fileURLWithPath: "/tmp/Run")])
+        XCTAssertEqual(written.map(\.1), [ExportDestination(folder: URL(fileURLWithPath: "/tmp/Run"), includeText: true)])
         XCTAssertEqual(view.messages, [.chooseDestination(prepared.panel), .reveal(files)])
     }
 
     func test_run_showsAWriteFailure() async {
         let view = ExportViewSpy()
-        view.destination = URL(fileURLWithPath: "/tmp/Run")
+        view.destination = ExportDestination(folder: URL(fileURLWithPath: "/tmp/Run"), includeText: true)
         let error = NSError(domain: "test", code: 1, userInfo: [NSLocalizedDescriptionKey: "The disk is full."])
 
         await ExportFlow.run(prepare: { prepared }, write: { _, _ in throw error }, view: view, locale: english)
@@ -60,7 +60,7 @@ final class ExportFlowTests: XCTestCase {
     private let english = Locale(identifier: "en_GB")
     private let prepared = PreparedExport(
         key: Session.Key(udid: "SIM-A", pid: 4242, session: "s1"),
-        panel: ExportPanelViewModel(title: "Export Session", message: "Saves…", suggestedName: "Notes - Run"))
+        panel: ExportPanelViewModel(title: "Export Session", message: "Saves…", suggestedName: "Notes - Run", includeTextTitle: nil))
 
     private final class ExportViewSpy: ExportView {
         enum Message: Equatable {
@@ -70,9 +70,9 @@ final class ExportFlowTests: XCTestCase {
         }
 
         private(set) var messages: [Message] = []
-        var destination: URL?
+        var destination: ExportDestination?
 
-        func chooseDestination(_ panel: ExportPanelViewModel) async -> URL? {
+        func chooseDestination(_ panel: ExportPanelViewModel) async -> ExportDestination? {
             messages.append(.chooseDestination(panel))
             return destination
         }
