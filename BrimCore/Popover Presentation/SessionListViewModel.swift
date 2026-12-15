@@ -69,13 +69,56 @@ public struct AppCardViewModel: Equatable, Sendable {
     public let id: String
     public let appName: String
     public let avatar: AvatarViewModel
+    public let relaunch: AppRelaunchViewModel
     public let sessions: [SessionListRowViewModel]
 
-    public init(id: String, appName: String, avatar: AvatarViewModel, sessions: [SessionListRowViewModel]) {
+    public init(id: String, appName: String, avatar: AvatarViewModel, relaunch: AppRelaunchViewModel, sessions: [SessionListRowViewModel]) {
         self.id = id
         self.appName = appName
         self.avatar = avatar
+        self.relaunch = relaunch
         self.sessions = sessions
+    }
+}
+
+/// The app a Relaunch with Probe button or menu item relaunches.
+public struct AppRelaunchTarget: Equatable, Sendable {
+    public let process: ProcessID
+    public let bundleID: String?
+
+    public init(process: ProcessID, bundleID: String?) {
+        self.process = process
+        self.bundleID = bundleID
+    }
+}
+
+/// An app card's Relaunch with Probe button, and the line under the app's head while its last relaunch has failed.
+public struct AppRelaunchViewModel: Equatable, Sendable {
+    public enum State: Equatable, Sendable {
+        case available
+        /// The button is disabled, its tooltip the reason.
+        case unavailable
+        /// A spinner in the button's place.
+        case running
+    }
+
+    public let target: AppRelaunchTarget
+    public let state: State
+    public let accessibilityLabel: String
+    public let toolTip: String?
+    /// `Relaunch failed: <message>`, until dismissed.
+    public let failure: String?
+    public let dismissTitle: String
+
+    public init(
+        target: AppRelaunchTarget, state: State, accessibilityLabel: String, toolTip: String?, failure: String?, dismissTitle: String
+    ) {
+        self.target = target
+        self.state = state
+        self.accessibilityLabel = accessibilityLabel
+        self.toolTip = toolTip
+        self.failure = failure
+        self.dismissTitle = dismissTitle
     }
 }
 

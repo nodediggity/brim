@@ -135,6 +135,28 @@ final class ProbeRelaunchesTests: XCTestCase {
         XCTAssertEqual(makeSUT(probeIsBundled: false).sut.unavailability(of: app, bundleID: "com.example.App"), .probeNotBundled)
     }
 
+    func test_relaunches_isWhatThePopoverIsWordedFrom() async {
+        let other = ProcessID(udid: bootedUDID, pid: 43)
+        let (sut, launches, _) = makeSUT(probeServerIsOn: true, probeIsBundled: false)
+        let failed = sut.relaunch(other, bundleID: "com.example.Other")
+
+        XCTAssertNil(failed, "Expected no relaunch without the probe")
+        XCTAssertEqual(sut.relaunches.probeServerIsOn, true)
+        XCTAssertEqual(sut.relaunches.probeIsBundled, false)
+        XCTAssertTrue(sut.relaunches.states.isEmpty)
+
+        let (ready, readyLaunches, _) = makeSUT()
+        let task = ready.relaunch(other, bundleID: "com.example.Other")
+        ready.relaunch(app, bundleID: "com.example.App")
+        await assertEventually { readyLaunches.calls.count == 2 }
+        await readyLaunches.complete(readyLaunches.calls.firstIndex { $0.bundleID == "com.example.Other" } ?? -1, with: .failure(anyError()))
+        await task?.value
+
+        XCTAssertEqual(ready.relaunches.states[app], .running)
+        XCTAssertEqual(ready.relaunches.states[other], .failed(anyError()))
+        XCTAssertEqual(launches.calls, [])
+    }
+
     // MARK: - Helpers
 
     private let app = ProcessID(udid: bootedUDID, pid: 42)

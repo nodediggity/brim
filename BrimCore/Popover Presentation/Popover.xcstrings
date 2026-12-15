@@ -2299,6 +2299,215 @@
           }
         }
       }
+    },
+    "Relaunch with probe": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relaunch with probe"
+          }
+        }
+      }
+    },
+    "Relaunching with probe": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relaunching with probe"
+          }
+        }
+      }
+    },
+    "Relaunch with probe: terminates the app and launches it again with Brim's probe for per-request detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relaunch with probe: terminates the app and launches it again with Brim's probe for per-request detail"
+          }
+        }
+      }
+    },
+    "Relaunch %@ with Probe": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relaunch %@ with Probe"
+          }
+        }
+      }
+    },
+    "Dismiss": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dismiss"
+          }
+        }
+      }
+    },
+    "Relaunch failed: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relaunch failed: %@"
+          }
+        }
+      }
+    },
+    "Only simulator apps can be relaunched with the probe.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only simulator apps can be relaunched with the probe."
+          }
+        }
+      }
+    },
+    "The app's bundle identifier isn't known yet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app's bundle identifier isn't known yet."
+          }
+        }
+      }
+    },
+    "The simulator isn't running.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The simulator isn't running."
+          }
+        }
+      }
+    },
+    "The probe server is off (BRIM_PROBE_SERVER=0).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The probe server is off (BRIM_PROBE_SERVER=0)."
+          }
+        }
+      }
+    },
+    "The probe isn't bundled with this build of Brim.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The probe isn't bundled with this build of Brim."
+          }
+        }
+      }
+    },
+    "\"%@\" isn't a valid bundle identifier": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%@\" isn't a valid bundle identifier"
+          }
+        }
+      }
+    },
+    "\"%@\" isn't a simulator UDID": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%@\" isn't a simulator UDID"
+          }
+        }
+      }
+    },
+    "libBrimProbe.dylib isn't in Brim's bundle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "libBrimProbe.dylib isn't in Brim's bundle"
+          }
+        }
+      }
+    },
+    "the probe socket path is %lld bytes; Unix sockets allow fewer than 104": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the probe socket path is %lld bytes; Unix sockets allow fewer than 104"
+          }
+        }
+      }
+    },
+    "unexpected simctl output: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "unexpected simctl output: %@"
+          }
+        }
+      }
+    },
+    "%@ exited with status %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ exited with status %2$lld"
+          }
+        }
+      }
+    },
+    "%@ was ended by signal %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ was ended by signal %2$lld"
+          }
+        }
+      }
+    },
+    "simctl launch didn't finish within %lld s": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "simctl launch didn't finish within %lld s"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

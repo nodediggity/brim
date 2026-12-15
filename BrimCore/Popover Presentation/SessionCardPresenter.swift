@@ -11,32 +11,30 @@ public enum SessionCardPresenter {
         let level = inputs.budget.level(for: session)
         let fill = ContextBudget.fill(for: session)
         return SessionCardViewModel(
-            header: header(
-                for: session, number: inputs.numbers[session.key], name: inputs.names[session.key], simulators: inputs.simulators,
-                isRenaming: inputs.renaming == session.key, now: inputs.now, locale: locale, calendar: inputs.calendar),
+            header: header(for: session, inputs: inputs),
             fill: self.fill(of: session, fill: fill, level: level, tokensLeft: insights.tokensLeft, locale: locale),
             bar: bar(shares: insights.shares, fill: fill, level: level, budget: inputs.budget, locale: locale),
             legend: session.hasOverflowed ? nil : legend(of: insights.shares, locale: locale))
     }
 
-    private static func header(
-        for session: Session, number: Int?, name: String?, simulators: [SimulatorDevice], isRenaming: Bool, now: Double, locale: Locale,
-        calendar: Calendar
-    ) -> SessionHeaderViewModel {
+    private static func header(for session: Session, inputs: PopoverInputs) -> SessionHeaderViewModel {
+        let locale = inputs.locale
+        let name = inputs.names[session.key]
         let appName = AppNameWording.appName(session.appName, pid: session.key.processID.pid, locale: locale)
+        let relaunch = AppRelaunchTarget(process: session.key.processID, bundleID: session.bundleID)
         return SessionHeaderViewModel(
             key: session.key,
             appName: appName,
             avatar: SessionWording.avatar(bundleID: session.bundleID, appName: appName),
-            title: SessionWording.title(of: session, number: number, name: name, locale: locale, calendar: calendar),
+            title: SessionWording.title(of: session, number: inputs.numbers[session.key], name: name, locale: locale, calendar: inputs.calendar),
             titleToolTip: popoverLocalized("Double-click to rename", locale: locale),
             name: name ?? "",
             namePlaceholder: popoverLocalized("Session name", locale: locale),
-            isRenaming: isRenaming,
-            deviceLine: SessionWording.deviceLine(of: session, simulators: simulators, locale: locale),
-            status: SessionWording.status(of: session, now: now, locale: locale) { _ in popoverLocalized("Ended", locale: locale) },
+            isRenaming: inputs.renaming == session.key,
+            deviceLine: SessionWording.deviceLine(of: session, simulators: inputs.simulators, locale: locale),
+            status: SessionWording.status(of: session, now: inputs.now, locale: locale) { _ in popoverLocalized("Ended", locale: locale) },
             actionsAccessibilityLabel: popoverLocalized("Session actions", locale: locale),
-            actions: menu(named: name != nil, locale: locale))
+            actions: menu(named: name != nil, locale: locale) + [AppRelaunchPresenter.menuItem(relaunch, appName: appName, inputs: inputs)])
     }
 
     static func menu(named: Bool, locale: Locale) -> [SessionMenuItem] {

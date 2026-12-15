@@ -25,7 +25,12 @@ final class SessionCardPresenterTests: XCTestCase {
         XCTAssertEqual(header.namePlaceholder, "Session name")
         XCTAssertEqual(header.deviceLine, "iPhone 17 Pro · iOS 27.1")
         XCTAssertEqual(header.actionsAccessibilityLabel, "Session actions")
-        XCTAssertEqual(header.actions, [SessionMenuItem(action: .rename, title: "Rename Session…")])
+        XCTAssertEqual(header.actions, [
+            SessionMenuItem(action: .rename, title: "Rename Session…"),
+            SessionMenuItem(
+                action: .relaunch(AppRelaunchTarget(process: session.key.processID, bundleID: "com.example.RecipeRemix")),
+                title: "Relaunch RecipeRemix with Probe", isEnabled: false),
+        ])
     }
 
     func test_header_ofANamedSessionShowsTheNameAndOffersToClearIt() {
@@ -33,10 +38,23 @@ final class SessionCardPresenterTests: XCTestCase {
 
         XCTAssertEqual(header.title, "Checkout")
         XCTAssertEqual(header.name, "Checkout")
-        XCTAssertEqual(header.actions, [
-            SessionMenuItem(action: .rename, title: "Rename Session…"),
-            SessionMenuItem(action: .clearName, title: "Clear Name"),
-        ])
+        XCTAssertEqual(header.actions.map(\.action).prefix(2), [.rename, .clearName])
+        XCTAssertEqual(header.actions.map(\.title).prefix(2), ["Rename Session…", "Clear Name"])
+    }
+
+    func test_header_offersToRelaunchTheAppWithTheProbeWhenItCanBe() {
+        let session = makeSession(udid: simulatorUDID, bundleID: "com.example.RecipeRemix")
+        let simulators = [makeDevice(udid: simulatorUDID, state: "Booted")]
+        let ready = AppRelaunches(probeServerIsOn: true, probeIsBundled: true)
+        let running = AppRelaunches(probeServerIsOn: true, probeIsBundled: true, states: [session.key.processID: .running])
+
+        let relaunch = map(session, simulators: simulators, relaunches: ready).header.actions.last
+
+        XCTAssertEqual(relaunch, SessionMenuItem(
+            action: .relaunch(AppRelaunchTarget(process: session.key.processID, bundleID: "com.example.RecipeRemix")),
+            title: "Relaunch RecipeRemix with Probe"))
+        XCTAssertEqual(map(session, simulators: [], relaunches: ready).header.actions.last?.isEnabled, false)
+        XCTAssertEqual(map(session, simulators: simulators, relaunches: running).header.actions.last?.isEnabled, false)
     }
 
     func test_header_isRenamingOnlyWhileItsSessionIsBeingRenamed() {
@@ -221,15 +239,17 @@ final class SessionCardPresenterTests: XCTestCase {
 
     private func map(
         _ session: Session, number: Int? = 1, name: String? = nil, simulators: [SimulatorDevice] = [], budget: ContextBudget = .default,
-        locale: Locale = Locale(identifier: "en_GB"), renaming: Session.Key? = nil
+        locale: Locale = Locale(identifier: "en_GB"), renaming: Session.Key? = nil, relaunches: AppRelaunches = AppRelaunches()
     ) -> SessionCardViewModel {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC")!
         return SessionCardPresenter.map(session: session, inputs: PopoverInputs(
             numbers: number.map { [session.key: $0] } ?? [:], names: name.map { [session.key: $0] } ?? [:], simulators: simulators,
             host: HostModel(majorVersion: 27, minorVersion: 0, availability: .available), budget: budget, now: nowMs, locale: locale,
-            calendar: calendar, renaming: renaming))
+            calendar: calendar, renaming: renaming, relaunches: relaunches))
     }
+
+    private let simulatorUDID = "3AC75E3C-D6ED-4E8E-B42E-09A1A9D63B0A"
 
     private func makeSession(
         udid: String? = nil, bundleID: String? = nil, process: String? = "RecipeRemix", contextSize: Int? = nil, lastActivity: Double? = nil,

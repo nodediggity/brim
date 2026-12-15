@@ -43,7 +43,7 @@ public final class PopoverPresenter {
         let host = host()
         let inputs = PopoverInputs(
             sessions: state.sessions, simulators: state.simulators, host: host, budget: state.budget, locale: locale, calendar: calendar,
-            sourcesOff: state.sourcesOff)
+            sourcesOff: state.sourcesOff, relaunches: state.relaunches)
         let shown = [
             show(
                 PopoverHeaderPresenter.map(host: host, sourceHealth: state.sourceHealth, isPaused: state.pausedAt != nil, locale: locale, home: home),

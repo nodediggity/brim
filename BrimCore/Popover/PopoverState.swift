@@ -17,6 +17,7 @@ public struct PopoverState {
     public var canCompare: Bool
     /// The runs the popover has grown to compare, over the inspector when it shows one too.
     public var compared: ComparedRuns?
+    public var relaunches = AppRelaunches()
 
     public init(
         sessions: PopoverSessions, pausedAt: Date?, sourceHealth: [Event.SourceKind: SourceHealth], latency: LatencyStatistics,

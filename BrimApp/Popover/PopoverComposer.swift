@@ -26,6 +26,7 @@ enum PopoverComposer {
             switch action {
             case .rename: model?.startRenaming(key)
             case .clearName: model?.rename(key, to: "")
+            case .relaunch: break
             }
         }
         popover.content.onCommitRename = { [weak model] in model?.commitRenaming(to: $0) }

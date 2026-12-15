@@ -62,14 +62,17 @@ public struct SessionMenuItem: Equatable, Sendable {
     public enum Action: Equatable, Sendable {
         case rename
         case clearName
+        case relaunch(AppRelaunchTarget)
     }
 
     public let action: Action
     public let title: String
+    public let isEnabled: Bool
 
-    public init(action: Action, title: String) {
+    public init(action: Action, title: String, isEnabled: Bool = true) {
         self.action = action
         self.title = title
+        self.isEnabled = isEnabled
     }
 }
 

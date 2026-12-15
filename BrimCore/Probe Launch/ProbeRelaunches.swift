@@ -31,14 +31,16 @@ public final class ProbeRelaunches {
         self.changed = changed
     }
 
+    public var relaunches: AppRelaunches {
+        AppRelaunches(probeServerIsOn: probeServerIsOn, probeIsBundled: probeIsBundled, states: states)
+    }
+
     public func state(for process: ProcessID) -> State? {
         states[process]
     }
 
     public func unavailability(of process: ProcessID, bundleID: String?) -> RelaunchUnavailable? {
-        RelaunchUnavailable.reason(
-            udid: process.udid, bundleID: bundleID, simulators: simulators(), probeServerIsOn: probeServerIsOn,
-            probeIsBundled: probeIsBundled)
+        relaunches.unavailability(of: process, bundleID: bundleID, simulators: simulators())
     }
 
     /// Starts the relaunch, unless the app is already relaunching or can't be; the task ends with it.

@@ -132,6 +132,60 @@ final class SessionListPresenterTests: XCTestCase {
         XCTAssertEqual(app.avatar, AvatarViewModel(initials: "P1", colorIndex: 3))
     }
 
+    func test_groups_appCardOffersToRelaunchTheAppWithTheProbe() {
+        let session = makeSession("a", udid: simulatorUDID, bundleID: "com.example.RecipeRemix")
+
+        let app = ended([session], inputs: inputs(numbers: numbers([session]), simulators: [bootedSimulator], relaunches: probeReady()))[0].apps[0]
+
+        XCTAssertEqual(app.relaunch, AppRelaunchViewModel(
+            target: AppRelaunchTarget(process: session.key.processID, bundleID: "com.example.RecipeRemix"), state: .available,
+            accessibilityLabel: "Relaunch with probe",
+            toolTip: "Relaunch with probe: terminates the app and launches it again with Brim's probe for per-request detail",
+            failure: nil, dismissTitle: "Dismiss"))
+    }
+
+    func test_groups_appCardThatCantBeRelaunchedSaysWhy() {
+        let app = ended([makeSession("a", bundleID: "com.example.RecipeRemix")])[0].apps[0]
+
+        XCTAssertEqual(app.relaunch.state, .unavailable)
+        XCTAssertEqual(app.relaunch.accessibilityLabel, "Relaunch with probe")
+        XCTAssertEqual(app.relaunch.toolTip, "Only simulator apps can be relaunched with the probe.")
+        XCTAssertNil(app.relaunch.failure)
+    }
+
+    func test_groups_appCardShowsItsRelaunchRunning() {
+        let session = makeSession("a", udid: simulatorUDID, bundleID: "com.example.RecipeRemix")
+        let relaunches = probeReady(states: [session.key.processID: .running])
+
+        let app = ended([session], inputs: inputs(numbers: numbers([session]), simulators: [bootedSimulator], relaunches: relaunches))[0].apps[0]
+
+        XCTAssertEqual(app.relaunch.state, .running)
+        XCTAssertEqual(app.relaunch.accessibilityLabel, "Relaunching with probe")
+        XCTAssertNil(app.relaunch.toolTip)
+    }
+
+    func test_groups_appCardShowsAFailedRelaunchWithTheButtonBack() {
+        let session = makeSession("a", udid: simulatorUDID, bundleID: "com.example.RecipeRemix")
+        let relaunches = probeReady(states: [session.key.processID: .failed(ProbeLauncher.Failure.probeMissing)])
+
+        let app = ended([session], inputs: inputs(numbers: numbers([session]), simulators: [bootedSimulator], relaunches: relaunches))[0].apps[0]
+
+        XCTAssertEqual(app.relaunch.state, .available)
+        XCTAssertEqual(app.relaunch.failure, "Relaunch failed: libBrimProbe.dylib isn't in Brim's bundle")
+        XCTAssertEqual(app.relaunch.dismissTitle, "Dismiss")
+    }
+
+    func test_groups_appCardShowsAFailedRelaunchOfAnAppThatCantBeRelaunchedNow() {
+        let session = makeSession("a", udid: simulatorUDID, bundleID: "com.example.RecipeRemix")
+        let relaunches = probeReady(states: [session.key.processID: .failed(ProbeLauncher.Failure.probeMissing)])
+
+        let app = ended([session], inputs: inputs(numbers: numbers([session]), simulators: [], relaunches: relaunches))[0].apps[0]
+
+        XCTAssertEqual(app.relaunch.state, .unavailable)
+        XCTAssertEqual(app.relaunch.toolTip, "The simulator isn't running.")
+        XCTAssertEqual(app.relaunch.failure, "Relaunch failed: libBrimProbe.dylib isn't in Brim's bundle")
+    }
+
     // MARK: Rows
 
     func test_row_showsTheSessionsTitleLevelCountsAndActivity() {
@@ -226,15 +280,26 @@ final class SessionListPresenterTests: XCTestCase {
     /// 10:40 UTC.
     private let tenFortyMs: Double = 1_799_971_200_000 + 10 * 3_600_000 + 40 * 60_000
 
+    private let simulatorUDID = "3AC75E3C-D6ED-4E8E-B42E-09A1A9D63B0A"
+
+    private var bootedSimulator: SimulatorDevice {
+        makeDevice(udid: simulatorUDID, state: "Booted")
+    }
+
+    private func probeReady(states: [ProcessID: ProbeRelaunches.State] = [:]) -> AppRelaunches {
+        AppRelaunches(probeServerIsOn: true, probeIsBundled: true, states: states)
+    }
+
     private func inputs(
-        numbers: [Session.Key: Int] = [:], names: [Session.Key: String] = [:], simulators: [SimulatorDevice] = [], filter: SessionFilter? = nil
+        numbers: [Session.Key: Int] = [:], names: [Session.Key: String] = [:], simulators: [SimulatorDevice] = [], filter: SessionFilter? = nil,
+        relaunches: AppRelaunches = AppRelaunches()
     ) -> PopoverInputs {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC")!
         return PopoverInputs(
             numbers: numbers, names: names, simulators: simulators,
             host: HostModel(majorVersion: 27, minorVersion: 0, availability: .available), budget: .default, now: nowMs,
-            locale: Locale(identifier: "en_GB"), calendar: calendar, filter: filter)
+            locale: Locale(identifier: "en_GB"), calendar: calendar, filter: filter, relaunches: relaunches)
     }
 
     private func overview(_ sessions: [Session], filter: SessionFilter? = nil) -> OverviewViewModel {

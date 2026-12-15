@@ -237,6 +237,20 @@ final class PopoverPresenterTests: XCTestCase {
         XCTAssertEqual(overview.tiles.map(\.isChosen), [false, true, false])
     }
 
+    func test_present_showsTheAppsRelaunches() throws {
+        let (sut, views, parts) = makeSUT()
+        parts.tracker.apply(makeEvent(makeSessionStarted("s1"), timestamp: nowMs))
+        parts.tracker.apply(makeEvent(makeSessionStarted("s2"), timestamp: nowMs))
+        let process = parts.tracker.aggregator.sessionsByRecentActivity[0].key.processID
+        parts.relaunches = AppRelaunches(states: [process: .failed(ProbeLauncher.Failure.probeMissing)])
+
+        sut.present(parts.state)
+
+        guard case let .live(.overview(overview), _) = views.contents.last else { return XCTFail("Got \(String(describing: views.contents.last))") }
+        let app = try XCTUnwrap(overview.groups.first?.apps.first)
+        XCTAssertEqual(app.relaunch.failure, "Relaunch failed: libBrimProbe.dylib isn't in Brim's bundle")
+    }
+
     func test_present_readsTheHostModelEachTime() {
         let host = HostStub()
         let (sut, views, parts) = makeSUT(host: { host.model })
@@ -279,6 +293,7 @@ final class PopoverPresenterTests: XCTestCase {
         var inspected: InspectedSession?
         var canCompare = false
         var compared: ComparedRuns?
+        var relaunches = AppRelaunches()
 
         init(tracker: SessionTracker, popover: PopoverModel) {
             self.tracker = tracker
@@ -286,9 +301,11 @@ final class PopoverPresenterTests: XCTestCase {
         }
 
         var state: PopoverState {
-            PopoverState(
+            var state = PopoverState(
                sessions: popover.sessions, pausedAt: pausedAt, sourceHealth: [:], latency: LatencyStatistics(), simulators: [], budget: budget,
                canOpenInspector: canOpenInspector, inspected: inspected, canCompare: canCompare, compared: compared)
+            state.relaunches = relaunches
+            return state
         }
 
         /// What the presenter words the inspector's bar with.

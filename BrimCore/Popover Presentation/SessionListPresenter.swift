@@ -52,6 +52,7 @@ public enum SessionListPresenter {
                 let appName = AppNameWording.appName(app.appName, pid: app.processID.pid, locale: inputs.locale)
                 return AppCardViewModel(
                     id: app.id, appName: appName, avatar: SessionWording.avatar(bundleID: app.bundleID, appName: appName),
+                    relaunch: AppRelaunchPresenter.map(AppRelaunchTarget(process: app.processID, bundleID: app.bundleID), inputs: inputs),
                     sessions: rows)
             }
             return apps.isEmpty ? nil : header(for: group.udid, apps: apps, inputs: inputs)

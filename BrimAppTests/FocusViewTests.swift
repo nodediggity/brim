@@ -65,7 +65,8 @@ struct FocusViewTests {
         let button = try #require(descendants(of: view).compactMap { $0 as? SessionActionsButton }.first)
 
         let menu = button.actionsMenu()
-        menu.items.last.map { menu.performActionForItem(at: menu.index(of: $0)) }
+        let clearName = try #require(focus.session.header.actions.firstIndex { $0.action == .clearName })
+        menu.performActionForItem(at: clearName)
 
         #expect(menu.items.map(\.title) == focus.session.header.actions.map(\.title))
         #expect(chosen == [.clearName])
