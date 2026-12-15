@@ -10,6 +10,8 @@ public final class Probe: @unchecked Sendable {
     public typealias Connect = @Sendable (
         _ path: String, _ statusReport: @escaping ProbeClient.StatusReport, _ stateHandler: @escaping ProbeClient.StateHandler
     ) -> any ProbeEventSink
+    /// Runs `work` on the queue that reads usage, `delay` seconds from now.
+    public typealias ScheduleUsageRead = @Sendable (_ delay: TimeInterval, _ work: @escaping @Sendable () -> Void) -> Void
 
     private let environment: [String: String]
     private let origin: ProbeEvent.Origin
@@ -19,6 +21,7 @@ public final class Probe: @unchecked Sendable {
     private let captureText: Bool
     private let clock: @Sendable () -> Date
     private let connect: Connect
+    private let readUsage: ScheduleUsageRead
     private let log: any ProbeLog
     private var sink: (any ProbeEventSink)?
     private var sessionCount = 0
@@ -32,6 +35,7 @@ public final class Probe: @unchecked Sendable {
         transcriptQueue: DispatchQueue = DispatchQueue(label: "sh.brim.probe.transcript", qos: .utility),
         clock: @escaping @Sendable () -> Date = Date.init,
         connect: @escaping Connect = { ProbeClient(path: $0, statusReport: $1, stateHandler: $2) },
+        readUsage: ScheduleUsageRead? = nil,
         log: any ProbeLog = SystemProbeLog()
     ) {
         self.environment = environment
@@ -41,6 +45,7 @@ public final class Probe: @unchecked Sendable {
         captureText = environment["BRIM_CAPTURE_TEXT"] == "1"
         self.clock = clock
         self.connect = connect
+        self.readUsage = readUsage ?? { delay, work in usageQueue.asyncAfter(deadline: .now() + delay, execute: work) }
         self.log = log
     }
 
@@ -126,29 +131,59 @@ public final class Probe: @unchecked Sendable {
         case let .ended(number, start):
             // The app often drops its session as its last response returns.
             nonisolated(unsafe) let session = tracked.session
-            queue.async { [self] in
-                tracked.inFlight = false
-                let durationMs = time.timeIntervalSince(start) * 1_000
-                let completed = ProbeEvent.RequestCompleted(session: tracked.id, request: "\(tracked.id)-\(number)", durationMs: durationMs)
-                guard captureText, let session else {
-                    send(.requestCompleted(completed), at: time)
-                    return
-                }
-                nonisolated(unsafe) let reading = session
-                transcriptQueue.async { [self] in
-                    let transcript = reading.transcript
-                    queue.async { [self] in
-                        var completed = completed
-                        let captured = TextCapture.request(in: transcript, from: tracked.transcriptIndex)
-                        completed.text = captured.text
-                        tracked.transcriptIndex = captured.next
-                        send(.requestCompleted(completed), at: time)
-                    }
+            // In boundary order, so the next request's start is queued after it and before this one's usage arrives.
+            queue.async { tracked.inFlight = false }
+            // Usage is updated just after the change, and must be read before the next request ends.
+            readUsage(0.02) { [self] in
+                let snapshot = session?.usageSoFar.map { UsageLedger.Snapshot(usage: $0, requestsEnded: tracked.requestsEnded) }
+                let readAt = clock()
+                queue.async { [self] in
+                    finish(tracked, session: session, request: number, startedAt: start, endedAt: time, snapshot: snapshot, readAt: readAt)
                 }
             }
         }
         // At once, as a request ending and the next starting can be milliseconds apart.
         observe(tracked)
+    }
+
+    private func finish(
+        _ tracked: TrackedSession, session: (any ProbeSession)?, request number: Int, startedAt start: Date, endedAt time: Date,
+        snapshot: UsageLedger.Snapshot?, readAt: Date
+    ) {
+        let request = "\(tracked.id)-\(number)"
+        var completed = ProbeEvent.RequestCompleted(session: tracked.id, request: request, durationMs: time.timeIntervalSince(start) * 1_000)
+        if let snapshot {
+            let timing = "read +\(milliseconds(from: time, to: readAt)) ms, queued \(milliseconds(from: readAt, to: clock())) ms"
+            let cumulative = "cumulative input=\(snapshot.usage.input) output=\(snapshot.usage.output)"
+            switch tracked.ledger.record(request: number, snapshot) {
+            case let .usage(usage):
+                completed.usage = usage
+                log.notice("\(request) usage Δ input=\(usage.input) output=\(usage.output) \(usage.exactness.rawValue) (\(cumulative); \(timing))")
+            case .unchanged:
+                log.notice("\(request) usage unchanged (\(cumulative); \(timing))")
+            case .unattributed:
+                break
+            }
+        }
+        guard captureText, let session else {
+            send(.requestCompleted(completed), at: time)
+            return
+        }
+        nonisolated(unsafe) let reading = session
+        transcriptQueue.async { [self, completed] in
+            let transcript = reading.transcript
+            queue.async { [self] in
+                var completed = completed
+                let captured = TextCapture.request(in: transcript, from: tracked.transcriptIndex)
+                completed.text = captured.text
+                tracked.transcriptIndex = captured.next
+                send(.requestCompleted(completed), at: time)
+            }
+        }
+    }
+
+    private func milliseconds(from start: Date, to end: Date) -> Int {
+        Int((end.timeIntervalSince(start) * 1_000).rounded())
     }
 
     private func end(_ tracked: TrackedSession) {
@@ -163,6 +198,9 @@ public final class Probe: @unchecked Sendable {
 }
 
 /// A session the probe follows, held weakly so the app's references alone decide its life.
+/// Apart from the probe's queue, so a read waiting behind other work there can't come after the next request has ended.
+private let usageQueue = DispatchQueue(label: "sh.brim.probe.usage", qos: .userInitiated, attributes: .concurrent)
+
 private final class TrackedSession: @unchecked Sendable {
     /// Where a change of `isResponding` leaves the session's requests.
     enum Boundary {
@@ -177,10 +215,16 @@ private final class TrackedSession: @unchecked Sendable {
     var inFlight = false
     /// Where the next request's text starts in the transcript; set on the probe's queue.
     var transcriptIndex = 0
+    /// Used on the probe's queue.
+    var ledger = UsageLedger()
     private let changes = Mutex<(count: Int, start: Date)>((0, .distantPast))
 
     init(_ session: any ProbeSession) {
         self.session = session
+    }
+
+    var requestsEnded: Int {
+        changes.withLock { $0.count / 2 }
     }
 
     /// Counts a change of `isResponding` without reading it, since it alternates: odd changes start a request, even ones end it.

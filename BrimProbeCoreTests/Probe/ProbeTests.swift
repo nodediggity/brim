@@ -276,7 +276,9 @@ final class ProbeTests: XCTestCase {
         sut.register(second, slot: 0)
 
         respond(first)
+        drain()
         respond(second)
+        drain()
         respond(first)
         drain()
 
@@ -369,6 +371,111 @@ final class ProbeTests: XCTestCase {
         XCTAssertEqual(log.lines(containing: "overflow"), [
             "context overflow thrown: tokenCount=-1 contextSize=-1 (1 request(s) in flight)",
             "context overflow thrown: tokenCount=-1 contextSize=-1 (0 request(s) in flight)",
+        ])
+    }
+
+    func test_isResponding_completesEachRequestWithTheUsageItAdded() {
+        let (sut, connections, _) = makeSUT(started: true)
+        let session = FakeSession()
+        sut.register(session, slot: 0)
+
+        session.usageSoFar = .init(input: 100, cached: 10, output: 20)
+        respond(session)
+        drain()
+        session.usageSoFar = .init(input: 250, cached: 40, output: 50)
+        respond(session)
+        drain()
+
+        XCTAssertEqual(connections.completedUsage, [
+            .init(input: 100, cached: 10, output: 20, total: 120, exactness: .exact),
+            .init(input: 150, cached: 30, output: 30, total: 180, exactness: .exact),
+        ])
+    }
+
+    func test_isResponding_readsUsageOnTheUsageQueue20msAfterTheRequestEnds() {
+        let (sut, connections, _) = makeSUT(started: true)
+        let session = FakeSession()
+        sut.register(session, slot: 0)
+
+        respond(session)
+        queue.sync {}
+
+        XCTAssertEqual(usageReads.delays, [0.02])
+        XCTAssertEqual(session.usageReadQueues, [])
+        XCTAssertEqual(connections.requestEvents.count, 1, "Expected the completion to wait for its usage")
+
+        drain()
+
+        XCTAssertEqual(session.usageReadQueues, ["ProbeTests.usage"])
+        XCTAssertEqual(connections.requestEvents.count, 2)
+    }
+
+    func test_isResponding_readsUsageWhileTheProbesQueueIsHeld() {
+        let (sut, _, _) = makeSUT(started: true)
+        let session = FakeSession()
+        sut.register(session, slot: 0)
+        drain()
+        queue.suspend()
+
+        respond(session)
+        usageReads.run()
+
+        XCTAssertEqual(session.usageReadQueues.count, 1)
+        queue.resume()
+        drain()
+    }
+
+    func test_isResponding_countsTheRequestsEndedAfterReadingUsage() {
+        let (sut, connections, _) = makeSUT(started: true)
+        let session = FakeSession()
+        sut.register(session, slot: 0)
+        session.usageSoFar = .init(input: 100, cached: 0, output: 20)
+        session.whileReadingUsage = { [weak session] in
+            session?.whileReadingUsage = nil
+            session?.isResponding = true
+            session?.isResponding = false
+        }
+
+        respond(session)
+        drain()
+
+        XCTAssertEqual(connections.completedUsage.first, .some(nil), "Expected the request read after the next ended to have no usage of its own")
+    }
+
+    func test_isResponding_completesTheRequestWithoutUsageWhereTheSessionHasNone() {
+        let (sut, connections, log) = makeSUT(started: true)
+        let session = FakeSession()
+        sut.register(session, slot: 0)
+
+        respond(session)
+        drain()
+
+        XCTAssertEqual(connections.completedUsage, [nil])
+        XCTAssertEqual(log.lines(containing: "usage"), [])
+    }
+
+    func test_isResponding_logsEachRequestsUsageWithWhenItWasReadAndHowLongItWaited() {
+        let clock = TestClock()
+        let (sut, _, log) = makeSUT(clock: clock, started: true)
+        let session = FakeSession()
+        sut.register(session, slot: 0)
+        session.usageSoFar = .init(input: 100, cached: 10, output: 20)
+
+        respond(session)
+        queue.sync {}
+        clock.advance(by: 0.02)
+        usageReads.run()
+        clock.advance(by: 0.5)
+        queue.sync {}
+        respond(session)
+        queue.sync {}
+        clock.advance(by: 0.021)
+        usageReads.run()
+        queue.sync {}
+
+        XCTAssertEqual(log.lines(containing: "usage"), [
+            "4242-1-1 usage Δ input=100 output=20 exact (cumulative input=100 output=20; read +20 ms, queued 500 ms)",
+            "4242-1-2 usage unchanged (cumulative input=100 output=20; read +21 ms, queued 0 ms)",
         ])
     }
 
@@ -517,6 +624,7 @@ final class ProbeTests: XCTestCase {
     fileprivate final class FakeSession: ProbeSession, @unchecked Sendable {
         var isResponding = false
         @ObservationIgnored private let state = Mutex<(transcript: Transcript, reads: [String])>((Transcript(), []))
+        @ObservationIgnored private let usage = Mutex<(soFar: UsageLedger.Cumulative?, reads: [String], whileReading: (@Sendable () -> Void)?)>((nil, [], nil))
 
         var transcript: Transcript {
             get {
@@ -530,6 +638,27 @@ final class ProbeTests: XCTestCase {
         }
 
         var transcriptReadQueues: [String] { state.withLock { $0.reads } }
+
+        var usageSoFar: UsageLedger.Cumulative? {
+            get {
+                let queue = currentQueueLabel()
+                let whileReading = usage.withLock {
+                    $0.reads.append(queue)
+                    return $0.whileReading
+                }
+                whileReading?()
+                return usage.withLock { $0.soFar }
+            }
+            set { usage.withLock { $0.soFar = newValue } }
+        }
+
+        /// Runs as usage is read, before it's returned.
+        var whileReadingUsage: (@Sendable () -> Void)? {
+            get { usage.withLock { $0.whileReading } }
+            set { usage.withLock { $0.whileReading = newValue } }
+        }
+
+        var usageReadQueues: [String] { usage.withLock { $0.reads } }
     }
 
     private let capturing = ["BRIM_SOCKET": "/tmp/probe.sock", "BRIM_CAPTURE_TEXT": "1"]
@@ -565,6 +694,7 @@ final class ProbeTests: XCTestCase {
     private let origin = ProbeEvent.Origin(udid: "6D2C-11", pid: 4242, bundleID: "com.example.notes", process: "Notes")
     private let now = Date(timeIntervalSince1970: 1_760_178_000)
     private let queue = DispatchQueue(label: "ProbeTests")
+    private let usageReads = UsageReads()
 
     private func makeSUT(
         environment: [String: String] = ["BRIM_SOCKET": "/tmp/probe.sock"], origin: ProbeEvent.Origin? = nil, clock: TestClock = TestClock(),
@@ -574,7 +704,7 @@ final class ProbeTests: XCTestCase {
         let log = LogSpy()
         let now = now
         let sut = Probe(
-            environment: environment, origin: origin ?? self.origin, queue: queue, transcriptQueue: transcriptQueue, clock: { clock.now(from: now) }, connect: connections.connect, log: log)
+            environment: environment, origin: origin ?? self.origin, queue: queue, transcriptQueue: transcriptQueue, clock: { clock.now(from: now) }, connect: connections.connect, readUsage: usageReads.schedule, log: log)
         trackForMemoryLeaks(sut)
         if started {
             sut.start(.init(state: .hooked, runtime: "iOS 27.1"))
@@ -582,8 +712,33 @@ final class ProbeTests: XCTestCase {
         return (sut, connections, log)
     }
 
+    /// Lets the probe's queue finish, then each usage read and what it queues there.
     private func drain() {
         queue.sync {}
+        usageReads.run()
+        queue.sync {}
+    }
+
+    /// Keeps each usage read the probe schedules, to run on the tests' usage queue when they choose.
+    private final class UsageReads: Sendable {
+        private let state = Mutex<(delays: [TimeInterval], pending: [@Sendable () -> Void])>(([], []))
+        private let queue = DispatchQueue(label: "ProbeTests.usage")
+
+        var delays: [TimeInterval] { state.withLock { $0.delays } }
+
+        func schedule(after delay: TimeInterval, _ work: @escaping @Sendable () -> Void) {
+            state.withLock {
+                $0.delays.append(delay)
+                $0.pending.append(work)
+            }
+        }
+
+        /// Runs the reads scheduled so far, and any they schedule.
+        func run() {
+            while let next = state.withLock({ $0.pending.isEmpty ? nil : $0.pending.removeFirst() }) {
+                queue.sync(execute: next)
+            }
+        }
     }
 
     private func onAnotherThread(_ work: @escaping @Sendable () -> Void) {
@@ -618,6 +773,11 @@ final class ProbeTests: XCTestCase {
         var sendingQueues: [String] { state.withLock { $0.sent.map(\.queue) } }
         var sessionEvents: [ProbeEvent] {
             sent.filter { if case .status = $0.payload { false } else { true } }
+        }
+        var completedUsage: [ProbeEvent.Usage?] {
+            sent.compactMap { event -> ProbeEvent.Usage?? in
+                if case let .requestCompleted(completed) = event.payload { .some(completed.usage) } else { nil }
+            }
         }
         var requestEvents: [ProbeEvent] {
             sent.filter {
