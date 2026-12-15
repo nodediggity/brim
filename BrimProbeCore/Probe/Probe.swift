@@ -154,19 +154,27 @@ public final class Probe: @unchecked Sendable {
         var completed = ProbeEvent.RequestCompleted(session: tracked.id, request: request, durationMs: time.timeIntervalSince(start) * 1_000)
         // Known only where there's usage: a failed request adds none.
         var failed = false
+        var hadUsage = false
         if let snapshot {
             let timing = "read +\(milliseconds(from: time, to: readAt)) ms, queued \(milliseconds(from: readAt, to: clock())) ms"
             let cumulative = "cumulative input=\(snapshot.usage.input) output=\(snapshot.usage.output)"
             switch tracked.ledger.record(request: number, snapshot) {
             case let .usage(usage):
                 completed.usage = usage
+                hadUsage = true
                 log.notice("\(request) usage Δ input=\(usage.input) output=\(usage.output) \(usage.exactness.rawValue) (\(cumulative); \(timing))")
             case .unchanged:
                 failed = true
                 log.notice("\(request) usage unchanged (\(cumulative); \(timing))")
             case .unattributed:
+                hadUsage = true
                 log.error("\(request) usage read +\(milliseconds(from: time, to: readAt)) ms, after request \(snapshot.requestsEnded) ended: its share goes to a later request as estimated")
             }
+        }
+        if let overflow = overflows.take(requestStartedAt: start, endedAt: time, hadUsage: hadUsage) {
+            // Before the request it ended, as the log source orders them.
+            log.notice("\(request) ended with a context overflow")
+            send(.contextExceeded(session: tracked.id, tokenCount: overflow.tokenCount, contextSize: overflow.contextSize), at: time)
         }
         // A failed request added nothing to the transcript, so the next prompt there isn't its own.
         guard captureText, !failed, let session else {

@@ -583,6 +583,95 @@ final class ProbeTests: XCTestCase {
         ])
     }
 
+    func test_isResponding_sendsAnOverflowBeforeTheRequestThatFailedWithIt() {
+        let clock = TestClock()
+        let (sut, connections, log) = makeSUT(clock: clock, started: true)
+        let session = FakeSession()
+        session.usageSoFar = .init()
+        sut.register(session, slot: 0)
+
+        clock.advance(by: 1)
+        session.isResponding = true
+        sut.sawOverflow(.init(tokenCount: 4_097, contextSize: 4_096, at: time(1.5)))
+        clock.advance(by: 1)
+        session.isResponding = false
+        clock.advance(by: 5)
+        drain()
+
+        XCTAssertEqual(connections.sessionEvents.suffix(2), [
+            event(.contextExceeded(session: "4242-1", tokenCount: 4_097, contextSize: 4_096), at: 2),
+            event(.requestCompleted(.init(session: "4242-1", request: "4242-1-1", durationMs: 1_000)), at: 2),
+        ])
+        XCTAssertEqual(log.lines(containing: "ended with"), ["4242-1-1 ended with a context overflow"])
+    }
+
+    func test_isResponding_leavesAnOverflowForTheRequestWithoutUsageWhenAnotherSucceeds() {
+        let (sut, connections, _) = makeSUT(started: true)
+        let succeeding = FakeSession(), failing = FakeSession()
+        failing.usageSoFar = .init()
+        sut.register(succeeding, slot: 0)
+        sut.register(failing, slot: 0)
+        succeeding.isResponding = true
+        failing.isResponding = true
+
+        sut.sawOverflow(.init(tokenCount: 4_097, contextSize: 4_096, at: time(0)))
+        succeeding.usageSoFar = .init(input: 100, cached: 0, output: 20)
+        succeeding.isResponding = false
+        drain()
+        failing.isResponding = false
+        drain()
+
+        XCTAssertEqual(connections.overflows, [.contextExceeded(session: "4242-2", tokenCount: 4_097, contextSize: 4_096)])
+    }
+
+    func test_isResponding_givesAnOverflowToARequestWhereTheSessionHasNoUsage() {
+        let (sut, connections, _) = makeSUT(started: true)
+        let session = FakeSession()
+        sut.register(session, slot: 0)
+        session.isResponding = true
+
+        sut.sawOverflow(.init(at: time(0)))
+        session.isResponding = false
+        drain()
+
+        XCTAssertEqual(connections.overflows, [.contextExceeded(session: "4242-1", tokenCount: nil, contextSize: nil)])
+    }
+
+    func test_isResponding_givesNoOverflowToARequestReadLate() {
+        let (sut, connections, _) = makeSUT(started: true)
+        let session = FakeSession()
+        sut.register(session, slot: 0)
+        session.isResponding = true
+        sut.sawOverflow(.init(at: time(0)))
+        session.usageSoFar = .init(input: 250, cached: 40, output: 50)
+        session.whileReadingUsage = endingAnotherRequest(of: session)
+
+        session.isResponding = false
+        drain()
+
+        XCTAssertEqual(connections.overflows, [])
+    }
+
+    func test_isResponding_givesNoOverflowThrownBeforeTheRequestStarted() {
+        let clock = TestClock()
+        let (sut, connections, _) = makeSUT(clock: clock, started: true)
+        let earlier = FakeSession(), later = FakeSession()
+        later.usageSoFar = .init()
+        sut.register(earlier, slot: 0)
+        sut.register(later, slot: 0)
+        earlier.isResponding = true
+        sut.sawOverflow(.init(at: time(0)))
+        earlier.usageSoFar = .init(input: 100, cached: 0, output: 20)
+        earlier.isResponding = false
+        drain()
+
+        clock.advance(by: 1)
+        respond(later)
+        drain()
+
+        XCTAssertEqual(connections.overflows, [])
+    }
+
     func test_sendsAndLogsOnlyFromItsQueue() {
         let (sut, connections, log) = makeSUT(started: true)
         var session: FakeSession? = FakeSession()
@@ -893,6 +982,9 @@ final class ProbeTests: XCTestCase {
         var sendingQueues: [String] { state.withLock { $0.sent.map(\.queue) } }
         var sessionEvents: [ProbeEvent] {
             sent.filter { if case .status = $0.payload { false } else { true } }
+        }
+        var overflows: [ProbeEvent.Payload] {
+            sent.map(\.payload).filter { if case .contextExceeded = $0 { true } else { false } }
         }
         var completedUsage: [ProbeEvent.Usage?] {
             sent.compactMap { event -> ProbeEvent.Usage?? in
