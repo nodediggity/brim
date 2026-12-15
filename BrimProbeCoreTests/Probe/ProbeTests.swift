@@ -672,6 +672,135 @@ final class ProbeTests: XCTestCase {
         XCTAssertEqual(connections.overflows, [])
     }
 
+    func test_register_looksUpNoContextSize() {
+        let (sut, _, _) = makeSUT(started: true)
+
+        sut.register(FakeSession(), slot: 0)
+        drain()
+
+        XCTAssertEqual(model.readQueues, [])
+    }
+
+    func test_isResponding_looksUpTheContextSizeOnItsQueueWhenARequestStarts() {
+        let clock = TestClock()
+        let (sut, _, log) = makeSUT(clock: clock, started: true)
+        let session = FakeSession()
+        sut.register(session, slot: 0)
+        model.sizes = [4_096]
+        model.whileReading = { clock.advance(by: 0.3) }
+
+        session.isResponding = true
+        queue.sync {}
+        queue.suspend()
+        contextSizeQueue.sync {}
+        clock.advance(by: 5)
+        queue.resume()
+        drain()
+
+        XCTAssertEqual(model.readQueues, ["ProbeTests.contextSize"])
+        XCTAssertEqual(log.lines(containing: "context size"), ["context size lookup: 4096 after 300 ms"])
+    }
+
+    func test_isResponding_looksUpTheContextSizeWhenARequestEnds() {
+        let clock = TestClock()
+        let (sut, _, _) = makeSUT(clock: clock, started: true)
+        let session = FakeSession()
+        sut.register(session, slot: 0)
+        session.isResponding = true
+        drain()
+
+        clock.advance(by: 2)
+        session.isResponding = false
+        drain()
+
+        XCTAssertEqual(model.readQueues.count, 2)
+    }
+
+    func test_isResponding_looksUpTheContextSizeOnceAtATime() {
+        let (sut, _, _) = makeSUT(started: true)
+        let session = FakeSession()
+        sut.register(session, slot: 0)
+        contextSizeQueue.suspend()
+
+        respond(session)
+        respond(session)
+        drain(waitingForContextSize: false)
+        contextSizeQueue.resume()
+        drain()
+
+        XCTAssertEqual(model.readQueues.count, 1)
+    }
+
+    func test_isResponding_putsTheKnownContextSizeOnWhatItSends() {
+        let (sut, connections, _) = makeSUT(started: true)
+        let first = FakeSession(), second = FakeSession()
+        sut.register(first, slot: 0)
+        model.sizes = [4_096]
+        first.isResponding = true
+        sut.sawOverflow(.init(tokenCount: 4_097, at: time(0)))
+        first.isResponding = false
+        drain()
+
+        sut.register(second, slot: 0)
+        drain()
+
+        XCTAssertEqual(connections.sessionEvents.map(\.payload), [
+            .sessionStarted(session: "4242-1", model: "system", contextSize: nil),
+            .requestStarted(session: "4242-1", request: "4242-1-1"),
+            .contextExceeded(session: "4242-1", tokenCount: 4_097, contextSize: 4_096),
+            .requestCompleted(.init(session: "4242-1", request: "4242-1-1", durationMs: 0, contextSize: 4_096)),
+            .sessionStarted(session: "4242-2", model: "system", contextSize: 4_096),
+        ])
+    }
+
+    func test_isResponding_keepsTheContextSizeAnOverflowCarries() {
+        let (sut, connections, _) = makeSUT(started: true)
+        let session = FakeSession()
+        sut.register(session, slot: 0)
+        model.sizes = [4_096]
+        session.isResponding = true
+        sut.sawOverflow(.init(tokenCount: 8_200, contextSize: 8_192, at: time(0)))
+        session.isResponding = false
+        drain()
+
+        XCTAssertEqual(connections.overflows, [.contextExceeded(session: "4242-1", tokenCount: 8_200, contextSize: 8_192)])
+    }
+
+    func test_isResponding_looksUpAKnownContextSizeNoMore() {
+        let (sut, _, _) = makeSUT(started: true)
+        let session = FakeSession()
+        sut.register(session, slot: 0)
+        model.sizes = [4_096]
+
+        respond(session)
+        drain()
+        respond(session)
+        drain()
+
+        XCTAssertEqual(model.readQueues.count, 1)
+    }
+
+    func test_isResponding_looksUpAnUnknownContextSizeAgainAfterADelayThatDoublesUpToAMinute() {
+        let clock = TestClock()
+        let (sut, _, _) = makeSUT(clock: clock, started: true)
+        let session = FakeSession()
+        sut.register(session, slot: 0)
+        respond(session)
+        drain()
+
+        for delay: TimeInterval in [2, 4, 8, 16, 32, 60, 60] {
+            let lookups = model.readQueues.count
+            clock.advance(by: delay - 0.5)
+            respond(session)
+            drain()
+            XCTAssertEqual(model.readQueues.count, lookups, "Expected no lookup before \(delay) s")
+            clock.advance(by: 0.5)
+            respond(session)
+            drain()
+            XCTAssertEqual(model.readQueues.count, lookups + 1, "Expected a lookup after \(delay) s")
+        }
+    }
+
     func test_sendsAndLogsOnlyFromItsQueue() {
         let (sut, connections, log) = makeSUT(started: true)
         var session: FakeSession? = FakeSession()
@@ -684,7 +813,7 @@ final class ProbeTests: XCTestCase {
 
         XCTAssertEqual(connections.sent.map(\.payload).count, 6, "Expected a session's whole life")
         XCTAssertEqual(Set(connections.sendingQueues), ["ProbeTests"])
-        XCTAssertEqual(log.lines.count, 5, "Expected a session's whole life")
+        XCTAssertEqual(log.lines.count, 6, "Expected a session's whole life")
         XCTAssertEqual(Set(log.queues), ["ProbeTests"])
     }
 
@@ -888,6 +1017,8 @@ final class ProbeTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1_760_178_000)
     private let queue = DispatchQueue(label: "ProbeTests")
     private let usageReads = UsageReads()
+    private let contextSizeQueue = DispatchQueue(label: "ProbeTests.contextSize")
+    private let model = FakeModel()
 
     private func makeSUT(
         environment: [String: String] = ["BRIM_SOCKET": "/tmp/probe.sock"], origin: ProbeEvent.Origin? = nil, clock: TestClock = TestClock(),
@@ -897,7 +1028,8 @@ final class ProbeTests: XCTestCase {
         let log = LogSpy()
         let now = now
         let sut = Probe(
-            environment: environment, origin: origin ?? self.origin, queue: queue, transcriptQueue: transcriptQueue, clock: { clock.now(from: now) }, connect: connections.connect, readUsage: usageReads.schedule, log: log)
+            environment: environment, origin: origin ?? self.origin, model: model, queue: queue, transcriptQueue: transcriptQueue,
+            contextSizeQueue: contextSizeQueue, clock: { clock.now(from: now) }, connect: connections.connect, readUsage: usageReads.schedule, log: log)
         trackForMemoryLeaks(sut)
         if started {
             sut.start(.init(state: .hooked, runtime: "iOS 27.1"))
@@ -905,11 +1037,41 @@ final class ProbeTests: XCTestCase {
         return (sut, connections, log)
     }
 
-    /// Lets the probe's queue finish, then each usage read and what it queues there.
-    private func drain() {
+    /// Lets the probe's queue finish, with each context size lookup it starts, then each usage read and what follows it.
+    private func drain(waitingForContextSize: Bool = true) {
+        let lookUps = waitingForContextSize ? { self.contextSizeQueue.sync {} } : {}
+        queue.sync {}
+        lookUps()
         queue.sync {}
         usageReads.run()
         queue.sync {}
+        lookUps()
+        queue.sync {}
+    }
+
+    /// A model whose context size is each of `sizes` in turn, then the last, 0 before any.
+    private final class FakeModel: ProbeModel {
+        private let state = Mutex<(sizes: [Int], reads: [String], whileReading: (@Sendable () -> Void)?)>(([], [], nil))
+
+        var sizes: [Int] {
+            get { state.withLock { $0.sizes } }
+            set { state.withLock { $0.sizes = newValue } }
+        }
+        var whileReading: (@Sendable () -> Void)? {
+            get { state.withLock { $0.whileReading } }
+            set { state.withLock { $0.whileReading = newValue } }
+        }
+        var readQueues: [String] { state.withLock { $0.reads } }
+
+        var contextSize: Int {
+            let queue = currentQueueLabel()
+            let whileReading = state.withLock {
+                $0.reads.append(queue)
+                return $0.whileReading
+            }
+            whileReading?()
+            return state.withLock { $0.sizes.count > 1 ? $0.sizes.removeFirst() : $0.sizes.first ?? 0 }
+        }
     }
 
     /// Keeps each usage read the probe schedules, to run on the tests' usage queue when they choose.

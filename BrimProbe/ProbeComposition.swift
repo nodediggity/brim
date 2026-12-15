@@ -24,7 +24,7 @@ func brimProbeStart() {
         bundleID: Bundle.main.bundleIdentifier,
         process: ProcessInfo.processInfo.processName
     )
-    probe = Probe(environment: environment, origin: origin)
+    probe = Probe(environment: environment, origin: origin, model: SystemProbeModel())
     probe?.start(status)
 }
 

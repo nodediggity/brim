@@ -15,8 +15,10 @@ public final class Probe: @unchecked Sendable {
 
     private let environment: [String: String]
     private let origin: ProbeEvent.Origin
+    private let model: any ProbeModel
     private let queue: DispatchQueue
     private let transcriptQueue: DispatchQueue
+    private let contextSizeQueue: DispatchQueue
     /// Set by `BRIM_CAPTURE_TEXT=1`, which Brim passes when its capture setting is on.
     private let captureText: Bool
     private let clock: @Sendable () -> Date
@@ -27,12 +29,19 @@ public final class Probe: @unchecked Sendable {
     private var sessionCount = 0
     private var sessions: [String: TrackedSession] = [:]
     private var overflows = OverflowTracker()
+    /// Known once a lookup gives more than 0, and kept for the process's life.
+    private var contextSize: Int?
+    private var lookingUpContextSize = false
+    private var nextContextSizeLookup = Date.distantPast
+    private var contextSizeRetryDelay: TimeInterval = 2
 
     public init(
         environment: [String: String],
         origin: ProbeEvent.Origin,
+        model: any ProbeModel,
         queue: DispatchQueue = DispatchQueue(label: "sh.brim.probe", qos: .utility),
         transcriptQueue: DispatchQueue = DispatchQueue(label: "sh.brim.probe.transcript", qos: .utility),
+        contextSizeQueue: DispatchQueue = DispatchQueue(label: "sh.brim.probe.context-size", qos: .utility),
         clock: @escaping @Sendable () -> Date = Date.init,
         connect: @escaping Connect = { ProbeClient(path: $0, statusReport: $1, stateHandler: $2) },
         readUsage: ScheduleUsageRead? = nil,
@@ -40,8 +49,10 @@ public final class Probe: @unchecked Sendable {
     ) {
         self.environment = environment
         self.origin = origin
+        self.model = model
         self.queue = queue
         self.transcriptQueue = transcriptQueue
+        self.contextSizeQueue = contextSizeQueue
         captureText = environment["BRIM_CAPTURE_TEXT"] == "1"
         self.clock = clock
         self.connect = connect
@@ -93,7 +104,7 @@ public final class Probe: @unchecked Sendable {
             tracked.id = "\(origin.pid)-\(sessionCount)"
             sessions[tracked.id] = tracked
             log.notice("session \(tracked.id) created via slot \(slot) (main thread: \(onMainThread))")
-            send(.sessionStarted(session: tracked.id, model: "system", contextSize: nil), at: time)
+            send(.sessionStarted(session: tracked.id, model: "system", contextSize: contextSize), at: time)
         }
         // Queued after the start, so the id is set by the time the end is handled.
         DeallocationObserver.observe(session) { [self] in
@@ -127,6 +138,7 @@ public final class Probe: @unchecked Sendable {
                 let request = "\(tracked.id)-\(number)"
                 log.notice("\(request) started (change on main thread: \(onMainThread))")
                 send(.requestStarted(session: tracked.id, request: request), at: time)
+                lookUpContextSize()
             }
         case let .ended(number, start):
             // The app often drops its session as its last response returns.
@@ -151,7 +163,9 @@ public final class Probe: @unchecked Sendable {
         snapshot: UsageLedger.Snapshot?, readAt: Date
     ) {
         let request = "\(tracked.id)-\(number)"
-        var completed = ProbeEvent.RequestCompleted(session: tracked.id, request: request, durationMs: time.timeIntervalSince(start) * 1_000)
+        lookUpContextSize()
+        var completed = ProbeEvent.RequestCompleted(
+            session: tracked.id, request: request, durationMs: time.timeIntervalSince(start) * 1_000, contextSize: contextSize)
         // Known only where there's usage: a failed request adds none.
         var failed = false
         var hadUsage = false
@@ -174,7 +188,7 @@ public final class Probe: @unchecked Sendable {
         if let overflow = overflows.take(requestStartedAt: start, endedAt: time, hadUsage: hadUsage) {
             // Before the request it ended, as the log source orders them.
             log.notice("\(request) ended with a context overflow")
-            send(.contextExceeded(session: tracked.id, tokenCount: overflow.tokenCount, contextSize: overflow.contextSize), at: time)
+            send(.contextExceeded(session: tracked.id, tokenCount: overflow.tokenCount, contextSize: overflow.contextSize ?? contextSize), at: time)
         }
         // A failed request added nothing to the transcript, so the next prompt there isn't its own.
         guard captureText, !failed, let session else {
@@ -190,6 +204,28 @@ public final class Probe: @unchecked Sendable {
                 completed.text = captured.text
                 tracked.transcriptIndex = captured.next
                 send(.requestCompleted(completed), at: time)
+            }
+        }
+    }
+
+    /// Looks the model's context size up on its own queue, as it can block for seconds: while it's unknown, one lookup at a
+    /// time, waiting longer after each lookup that gives none.
+    private func lookUpContextSize() {
+        guard contextSize == nil, !lookingUpContextSize, clock() >= nextContextSizeLookup else { return }
+        lookingUpContextSize = true
+        contextSizeQueue.async { [self] in
+            let began = clock()
+            let size = model.contextSize
+            let took = milliseconds(from: began, to: clock())
+            queue.async { [self] in
+                lookingUpContextSize = false
+                log.notice("context size lookup: \(size) after \(took) ms")
+                guard size > 0 else {
+                    nextContextSizeLookup = clock() + contextSizeRetryDelay
+                    contextSizeRetryDelay = min(contextSizeRetryDelay * 2, 60)
+                    return
+                }
+                contextSize = size
             }
         }
     }
