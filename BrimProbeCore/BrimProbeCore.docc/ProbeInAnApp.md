@@ -46,12 +46,19 @@ Each change of `isResponding` is a boundary. The probe doesn't read the new valu
 
 When the app releases a session, its sentinel queues the end, which runs once: the session is removed, and `session.ended` sent. As each request's completion holds the session, the end follows its last `request.completed`. A session the app never releases is ended by Brim when the app's connection closes.
 
+### Captured text
+
+`BRIM_CAPTURE_TEXT=1`, and no other value, turns capture on for the probe's life; Brim passes it when it relaunches an app while its capture setting is on. The status then says so, ending with `; text capture on`, or being just that without another detail.
+
+With capture on, a request's end reads its session's transcript on a queue of its own, as the read can take a while, then goes back to the probe's queue. ``TextCapture`` takes the request's text by position, from the first prompt at or after where the last request's text ended up to the next prompt: the prompt, and the responses joined by newlines. Tool calls, tool output and reasoning are left out. Text segments are joined by newlines, a structured segment is its JSON, and any other segment is empty. Each field is cut to 4,096 characters and marked truncated when cut, an empty field is left out, and a request with neither has no text. `request.completed` then carries it, at the time of the change that ended the request; the session is held until then, so its end still follows. With capture off nothing is read.
+
 ### What may run where
 
 - The constructor, on the main thread: the guards, the table, `dlsym`, patching and installing the error hook, then one hand-off. Nothing that waits on the model, the socket or the queue.
 - The trampoline's callback and Observation's change, on the app's threads: the tracking record, the count under its lock, the time, the sentinel and observation, and hand-offs. Never a send, and never a wait.
 - The sentinel, during the deallocation: one hand-off, never touching the session.
 - The error hook, on every throw: at most two type comparisons, and for an overflow alone, a cast and one hand-off. Never throwing, locking or logging.
+- The transcript's queue: only the read of a session's transcript, with capture on.
 - The probe's queue: all its state, every send and every log line.
 
 Nothing in the probe force-unwraps, uses `try!` or calls `fatalError`.

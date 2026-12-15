@@ -33,7 +33,7 @@ A request's effective total is its `total`, or `input + output` when the produce
 
 ### The privacy gate
 
-``StoragePolicy`` decides what of each event Brim keeps, before it is shown, stored or restored. It drops unknown types, since a newer producer might put the app's text in a type this build can't vet, and removes captured text unless capture is on. Capture is off by default, and this build has no setting to turn it on yet.
+``StoragePolicy`` decides what of each event Brim keeps, before it is shown, stored or restored. It drops unknown types, since a newer producer might put the app's text in a type this build can't vet, and removes captured text unless capture is on. Capture is off by default; <doc:Relaunch> describes the setting.
 
 Captured text (``Event/RequestText``) holds a request's prompt and response, each cut to 4,096 characters so a captured request stays small, and marked truncated when either was cut. Only `request.completed` carries text.
 

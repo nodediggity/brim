@@ -18,6 +18,7 @@ Brim watches apps that use Foundation Models in the iOS Simulator. It reads thei
 - <doc:Insights>
 - <doc:Sources>
 - <doc:Storage>
+- <doc:Relaunch>
 - <doc:Presentation>
 - <doc:Testing>
 
@@ -81,6 +82,14 @@ Brim watches apps that use Foundation Models in the iOS Simulator. It reads thei
 ### The probe server
 
 - ``ProbeServer``
+
+### Relaunching with the probe
+
+- ``ProbeLauncher``
+- ``ProbeRelaunches``
+- ``ProbeRelaunching``
+- ``AppRelaunches``
+- ``RelaunchUnavailable``
 
 ### Simulators
 
@@ -225,6 +234,7 @@ Brim watches apps that use Foundation Models in the iOS Simulator. It reads thei
 - ``ContextChartPresenter``
 - ``ConversationPresenter``
 - ``TimingPresenter``
+- ``CapturedTextPresenter``
 - ``InspectorWindowView``
 
 ### Inspector view models
@@ -238,6 +248,7 @@ Brim watches apps that use Foundation Models in the iOS Simulator. It reads thei
 - ``ConversationViewModel``
 - ``TimingChartViewModel``
 - ``TimingTableViewModel``
+- ``CapturedTextViewModel``
 
 ### Compare
 
@@ -281,6 +292,7 @@ Brim watches apps that use Foundation Models in the iOS Simulator. It reads thei
 - ``ExportView``
 - ``ExportPresenter``
 - ``ExportPanelViewModel``
+- ``ExportDestination``
 - ``ExportAlertViewModel``
 
 ### Wording
@@ -288,3 +300,4 @@ Brim watches apps that use Foundation Models in the iOS Simulator. It reads thei
 - ``SessionWording``
 - ``SourceProblemWording``
 - ``AppNameWording``
+- ``RelaunchWording``

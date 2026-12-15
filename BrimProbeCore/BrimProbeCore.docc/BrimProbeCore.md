@@ -33,6 +33,10 @@ A ``ProbeEvent`` is what the probe sends: a payload, the time, and its origin (t
 - ``ProbeSocketPath``
 - ``DropOldestBuffer``
 
+### Captured text
+
+- ``TextCapture``
+
 ### Hooking
 
 - ``ProbeSymbolTable``
