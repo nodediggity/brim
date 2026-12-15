@@ -70,6 +70,11 @@ for _ in $(seq 1 100); do
   grep -q "\[BrimDemo\] $scenario: \(completed\|failed\|context exceeded\)" "$work/app.log" && break
 done
 grep '\[BrimDemo\]' "$work/app.log" || { echo "error: no result from BrimDemo (see $work/app.log)" >&2; exit 1; }
+# The model can fail a request on its own, which would show as a difference; say so rather than compare.
+if grep -q "\[BrimDemo\] $scenario: .*(UNEXPECTED)" "$work/app.log"; then
+  echo "error: $scenario didn't end as expected in BrimDemo itself, so nothing was compared; run it again (see $work/app.log)" >&2
+  exit 1
+fi
 
 count() { grep -c "\"type\":\"$1\"" "$events" || true; }
 # Then for every session to end, as the demo drops them, so their last measurement is in (≤ 60 s; a stall adds up)…
@@ -77,10 +82,20 @@ for _ in $(seq 1 60); do
   (( $(count session.started) > 0 && $(count session.ended) >= $(count session.started) )) && break
   sleep 1
 done
-# …and for each session's setup, counted behind the demo's requests (≤ 60 s).
+# …and for each session's setup, counted behind the demo's requests (≤ 60 s), then for none more for 3 s, as a session
+# can send a second when its output format is counted after its instructions.
+unmeasured() {
+  jq -rs '(map(select(.type == "session.started") | .data.session) | unique)
+    - (map(select(.type == "setup.measured") | .data.session) | unique) | length' "$events"
+}
 for _ in $(seq 1 60); do
-  (( $(count setup.measured) >= $(count session.started) )) && break
+  (( $(unmeasured) == 0 )) && break
   sleep 1
+done
+measured=-1
+while (( $(count setup.measured) != measured )); do
+  measured=$(count setup.measured)
+  sleep 3
 done
 cleanup
 sleep 1
