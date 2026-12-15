@@ -41,13 +41,23 @@ enum PopoverSamples {
             inputs: inputs(numbers: aggregator.sessionNumbers, names: [chat.key: "Trip planner chat"], filter: filter))
     }
 
-    /// Today's ended sessions: one on the phone, shut down and on an older runtime, and one on the Mac.
-    static func ended() -> [SimulatorGroupViewModel] {
+    /// The probe server on and the probe bundled.
+    static let probeReady = AppRelaunches(probeServerIsOn: true, probeIsBundled: true)
+    /// The phone's app relaunching.
+    static let relaunchRunning = AppRelaunches(probeServerIsOn: true, probeIsBundled: true, states: [ProcessID(udid: phone.udid, pid: 4242): .running])
+    /// The phone's app's relaunch failed.
+    static let relaunchFailed = AppRelaunches(
+        probeServerIsOn: true, probeIsBundled: true, states: [ProcessID(udid: phone.udid, pid: 4242): .failed(ProbeLauncher.Failure.probeMissing)])
+
+    /// Today's ended sessions: one on the phone, shut down and on an older runtime unless booted, and one on the Mac.
+    static func ended(relaunches: AppRelaunches = AppRelaunches()) -> [SimulatorGroupViewModel] {
         let aggregator = aggregator([
             Sample(device: phone, pid: 4242, process: "SignalSample", id: "s1", startMinutesAgo: 30, usage: [(900, 0, 120), (1700, 900, 150)], endedMinutesAgo: 3),
             Sample(device: nil, pid: 7070, process: "Notes", id: "s1", startMinutesAgo: 50, usage: [(400, 0, 80)], endedMinutesAgo: 20),
         ])
-        let inputs = inputs(numbers: aggregator.sessionNumbers, simulators: [device("iPhone 17 Pro", runtime: "iOS-26-2", booted: false)])
+        let inputs = inputs(
+            numbers: aggregator.sessionNumbers, simulators: [device("iPhone 17 Pro", runtime: "iOS-26-2", booted: relaunches.probeServerIsOn)],
+            relaunches: relaunches)
         return SessionListPresenter.ended(sessions: aggregator.sessionsByRecentActivity, groups: aggregator.groupedBySimulator, inputs: inputs)
     }
 
@@ -62,13 +72,14 @@ enum PopoverSamples {
 
     static func inputs(
         numbers: [Session.Key: Int], names: [Session.Key: String] = [:], renaming: Session.Key? = nil, filter: SessionFilter? = nil,
-        simulators: [SimulatorDevice] = [phone, pad]
+        simulators: [SimulatorDevice] = [phone, pad], relaunches: AppRelaunches = AppRelaunches()
     ) -> PopoverInputs {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC")!
         return PopoverInputs(
             numbers: numbers, names: names, simulators: simulators, host: HostModel(majorVersion: 27, minorVersion: 1, availability: .available),
-            budget: .default, now: now, locale: Locale(identifier: "en_US"), calendar: calendar, renaming: renaming, filter: filter)
+            budget: .default, now: now, locale: Locale(identifier: "en_US"), calendar: calendar, renaming: renaming, filter: filter,
+            relaunches: relaunches)
     }
 
     /// Compare between the trip planner and the same chat sending its output format once, named as the design names them.

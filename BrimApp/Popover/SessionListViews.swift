@@ -5,6 +5,8 @@ final class SessionListView: NSStackView {
     var onSelect: (Session.Key) -> Void = { _ in }
     var onAction: (SessionMenuItem.Action, Session.Key) -> Void = { _, _ in }
     var onFilter: (SessionFilter?) -> Void = { _ in }
+    var onRelaunch: (AppRelaunchTarget) -> Void = { _ in }
+    var onDismissRelaunch: (ProcessID) -> Void = { _ in }
 
     convenience init(tiles: [SummaryTileViewModel], groups: [SimulatorGroupViewModel]) {
         let tileViews = tiles.map { SummaryTileView($0) }
@@ -13,11 +15,13 @@ final class SessionListView: NSStackView {
         tileRow.spacing = 8
         var views: [NSView] = tiles.isEmpty ? [] : [tileRow]
         var rows: [SessionListRowView] = []
+        var cards: [AppCardView] = []
         for group in groups {
             views.append(SimulatorHeaderView(group))
             for app in group.apps {
                 let card = AppCardView(app)
                 rows += card.rows
+                cards.append(card)
                 views.append(card)
             }
         }
@@ -30,6 +34,10 @@ final class SessionListView: NSStackView {
         }
         for tile in tileViews {
             tile.onFilter = { [weak self] in self?.onFilter($0) }
+        }
+        for card in cards {
+            card.onRelaunch = { [weak self] in self?.onRelaunch($0) }
+            card.onDismissRelaunch = { [weak self] in self?.onDismissRelaunch($0) }
         }
     }
 }
@@ -109,13 +117,76 @@ private final class SimulatorHeaderView: NSStackView {
 
 private final class AppCardView: CardView {
     let rows: [SessionListRowView]
+    var onRelaunch: (AppRelaunchTarget) -> Void = { _ in }
+    var onDismissRelaunch: (ProcessID) -> Void = { _ in }
 
     init(_ viewModel: AppCardViewModel) {
         rows = viewModel.sessions.map { SessionListRowView($0) }
-        let header = NSStackView(views: [AvatarView(viewModel.avatar, size: 22), NSTextField.label(viewModel.appName, .headline)])
+        let relaunch = viewModel.relaunch
+        let control: NSView = relaunch.state == .running ? RelaunchSpinner(relaunch.accessibilityLabel) : RelaunchButton(relaunch)
+        let header = NSStackView(views: [
+            AvatarView(viewModel.avatar, size: 22), NSTextField.label(viewModel.appName, .headline), PopoverLayout.flexibleSpace(), control,
+        ])
         header.spacing = 8
         header.edgeInsets = NSEdgeInsets(top: 4, left: 6, bottom: 0, right: 6)
-        super.init(PopoverLayout.column([header] + rows, spacing: 4), insets: NSEdgeInsets(uniform: 6))
+        let failure = relaunch.failure.map { RelaunchFailureLine(message: $0, dismissTitle: relaunch.dismissTitle) }
+        super.init(PopoverLayout.column([header] + (failure.map { [$0] } ?? []) + rows, spacing: 4), insets: NSEdgeInsets(uniform: 6))
+        (control as? RelaunchButton)?.onPress = { [weak self] in self?.onRelaunch(relaunch.target) }
+        failure?.onDismiss = { [weak self] in self?.onDismissRelaunch(relaunch.target.process) }
+    }
+}
+
+/// A mini spinner in the relaunch button's place, spinning only while in a window so snapshots draw it at rest.
+private final class RelaunchSpinner: NSProgressIndicator {
+    convenience init(_ accessibilityLabel: String) {
+        self.init(frame: .zero)
+        style = .spinning
+        controlSize = .mini
+        isIndeterminate = true
+        isDisplayedWhenStopped = true
+        setAccessibilityLabel(accessibilityLabel)
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if window == nil { stopAnimation(nil) } else { startAnimation(nil) }
+    }
+}
+
+/// An app's Relaunch with Probe button, its symbol alone, dimmed and disabled when it can't run.
+final class RelaunchButton: ActionButton {
+    convenience init(_ viewModel: AppRelaunchViewModel) {
+        self.init(frame: .zero)
+        isBordered = false
+        image = .symbol("arrow.clockwise.circle", pointSize: 13, weight: .regular)
+        isEnabled = viewModel.state == .available
+        contentTintColor = isEnabled ? .secondaryLabelColor : .tertiaryLabelColor
+        setAccessibilityLabel(viewModel.accessibilityLabel)
+        toolTip = viewModel.toolTip
+        setContentCompressionResistancePriority(.required, for: .horizontal)
+    }
+}
+
+/// `Relaunch failed: <message>` in amber under the app's head, with Dismiss.
+final class RelaunchFailureLine: NSStackView {
+    var onDismiss: () -> Void = {}
+
+    convenience init(message: String, dismissTitle: String) {
+        let icon = NSImageView(image: .symbol("exclamationmark.triangle", pointSize: 10, weight: .regular) ?? NSImage())
+        icon.contentTintColor = .brimAmber
+        icon.setAccessibilityElement(false)
+        icon.setContentCompressionResistancePriority(.required, for: .horizontal)
+        let text = PopoverLayout.wrapping(message, .caption2, color: .brimAmber)
+        let dismiss = ActionButton(title: dismissTitle)
+        dismiss.isBordered = false
+        dismiss.attributedTitle = NSAttributedString(
+            string: dismissTitle, attributes: [.font: NSFont.preferredFont(forTextStyle: .caption2), .foregroundColor: NSColor.brimAmber])
+        dismiss.setContentCompressionResistancePriority(.required, for: .horizontal)
+        self.init(views: [icon, text, dismiss])
+        alignment = .firstBaseline
+        spacing = 4
+        edgeInsets = NSEdgeInsets(top: 0, left: 6, bottom: 0, right: 6)
+        dismiss.onPress = { [weak self] in self?.onDismiss() }
     }
 }
 

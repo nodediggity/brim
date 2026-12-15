@@ -65,12 +65,24 @@ struct FocusViewTests {
         let button = try #require(descendants(of: view).compactMap { $0 as? SessionActionsButton }.first)
 
         let menu = button.actionsMenu()
-        let clearName = try #require(focus.session.header.actions.firstIndex { $0.action == .clearName })
-        menu.performActionForItem(at: clearName)
+        menu.performActionForItem(at: try #require(menu.items.firstIndex { $0.title == "Clear Name" }))
 
-        #expect(menu.items.map(\.title) == focus.session.header.actions.map(\.title))
+        #expect(menu.items.filter { !$0.isSeparatorItem }.map(\.title) == focus.session.header.actions.map(\.title))
         #expect(chosen == [.clearName])
         #expect(button.accessibilityLabel() == focus.session.header.actionsAccessibilityLabel)
+    }
+
+    @Test("The actions menu puts Relaunch with Probe after a divider, disabled when it can't run") func relaunchInTheActionsMenu() throws {
+        let view = FocusView(PopoverSamples.focus(.tripPlanner))
+        let button = try #require(descendants(of: view).compactMap { $0 as? SessionActionsButton }.first)
+
+        let menu = button.actionsMenu()
+
+        #expect(!menu.autoenablesItems)
+        #expect(menu.items.map(\.isSeparatorItem) == [false, true, false])
+        #expect(menu.items.last?.title == "Relaunch SignalSample with Probe")
+        #expect(menu.items.last?.isEnabled == false)
+        #expect(menu.items.first?.isEnabled == true)
     }
 
     @Test("The title has its own line under the app name, both whole at the popover's width, and the rename field takes that line") func titleLine() throws {

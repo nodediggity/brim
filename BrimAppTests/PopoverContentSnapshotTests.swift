@@ -25,6 +25,18 @@ final class PopoverContentSnapshotTests: XCTestCase {
         assert(content(.ended(back: "Active sessions", groups: [], emptyText: "No sessions")), width: 340, named: "content-ended-empty")
     }
 
+    func test_appCardsReadyToRelaunch() {
+        assert(ended(PopoverSamples.probeReady), width: 340, named: "content-relaunch-ready")
+    }
+
+    func test_appCardRelaunching() {
+        assert(ended(PopoverSamples.relaunchRunning), width: 340, named: "content-relaunch-running")
+    }
+
+    func test_appCardWhoseRelaunchFailed() {
+        assert(ended(PopoverSamples.relaunchFailed), width: 340, named: "content-relaunch-failed")
+    }
+
     func test_menuRows() {
         let menu = PopoverMenuRows()
         menu.display(PopoverMenuPresenter.map(latency: LatencyStatistics(), canOpenInspector: true, canCompare: true, locale: Locale(identifier: "en_US")))
@@ -35,6 +47,10 @@ final class PopoverContentSnapshotTests: XCTestCase {
 
     private let endedToday = EndedTodayRowViewModel(
         title: "Ended today", count: "3 sessions", accessibilityLabel: "Ended today, 3 sessions", accessibilityHint: "Lists today's ended sessions")
+
+    private func ended(_ relaunches: AppRelaunches) -> NSView {
+        content(.ended(back: "Active sessions", groups: PopoverSamples.ended(relaunches: relaunches), emptyText: nil))
+    }
 
     private func content(_ viewModel: PopoverContentViewModel) -> NSView {
         let content = PopoverContentStack()

@@ -76,8 +76,12 @@ private final class WrappingLabel: NSTextField {
 extension NSMenu {
     static func session(_ items: [SessionMenuItem], onAction: @escaping (SessionMenuItem.Action) -> Void) -> NSMenu {
         let menu = NSMenu()
+        menu.autoenablesItems = false
         for item in items {
-            menu.addItem(ClosureMenuItem(title: item.title) { onAction(item.action) })
+            if case .relaunch = item.action, !menu.items.isEmpty { menu.addItem(.separator()) }
+            let menuItem = ClosureMenuItem(title: item.title) { onAction(item.action) }
+            menuItem.isEnabled = item.isEnabled
+            menu.addItem(menuItem)
         }
         return menu
     }

@@ -22,11 +22,14 @@ enum PopoverComposer {
         let model = tracking.popover
         popover.content.onSelect = { [weak model] in model?.select($0) }
         popover.content.onShowEnded = { [weak model] in model?.showEndedSessions() }
-        popover.content.onSessionAction = { [weak model] action, key in
+        let relaunches = tracking.relaunches
+        popover.content.onRelaunch = { [weak relaunches] in relaunches?.relaunch($0.process, bundleID: $0.bundleID) }
+        popover.content.onDismissRelaunch = { [weak relaunches] in relaunches?.dismiss($0) }
+        popover.content.onSessionAction = { [weak model, weak relaunches] action, key in
             switch action {
             case .rename: model?.startRenaming(key)
             case .clearName: model?.rename(key, to: "")
-            case .relaunch: break
+            case let .relaunch(target): relaunches?.relaunch(target.process, bundleID: target.bundleID)
             }
         }
         popover.content.onCommitRename = { [weak model] in model?.commitRenaming(to: $0) }

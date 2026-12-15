@@ -5,6 +5,8 @@ final class PopoverContentStack: NSStackView, PopoverContentView {
     var onSelect: (Session.Key) -> Void = { _ in }
     var onSessionAction: (SessionMenuItem.Action, Session.Key) -> Void = { _, _ in }
     var onFilter: (SessionFilter?) -> Void = { _ in }
+    var onRelaunch: (AppRelaunchTarget) -> Void = { _ in }
+    var onDismissRelaunch: (ProcessID) -> Void = { _ in }
     /// The rename field's name was committed, or the edit cancelled.
     var onCommitRename: (String) -> Void = { _ in }
     var onCancelRename: () -> Void = {}
@@ -102,6 +104,8 @@ final class PopoverContentStack: NSStackView, PopoverContentView {
         list.onSelect = { [weak self] in self?.onSelect($0) }
         list.onAction = { [weak self] in self?.onSessionAction($0, $1) }
         list.onFilter = { [weak self] in self?.onFilter($0) }
+        list.onRelaunch = { [weak self] in self?.onRelaunch($0) }
+        list.onDismissRelaunch = { [weak self] in self?.onDismissRelaunch($0) }
         return list
     }
 

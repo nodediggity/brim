@@ -85,6 +85,63 @@ struct SessionListViewTests {
         #expect(selected == [named.key])
     }
 
+    @Test("An app card's relaunch button is its symbol, labelled with its tooltip, enabled when it can run; a press asks to relaunch the app")
+    func relaunchButton() throws {
+        let groups = PopoverSamples.ended(relaunches: PopoverSamples.probeReady)
+        let apps = groups.flatMap(\.apps)
+        let list = SessionListView(tiles: [], groups: groups)
+        var relaunched: [AppRelaunchTarget] = []
+        list.onRelaunch = { relaunched.append($0) }
+
+        let buttons = descendants(of: list).compactMap { $0 as? RelaunchButton }
+        buttons.forEach { $0.performClick(nil) }
+
+        #expect(buttons.map { $0.accessibilityLabel() } == apps.map(\.relaunch.accessibilityLabel))
+        #expect(buttons.map(\.toolTip) == apps.map(\.relaunch.toolTip))
+        #expect(buttons.map(\.isEnabled) == apps.map { $0.relaunch.state == .available })
+        #expect(buttons.map(\.contentTintColor) == apps.map { $0.relaunch.state == .available ? .secondaryLabelColor : .tertiaryLabelColor })
+        #expect(relaunched == apps.filter { $0.relaunch.state == .available }.map(\.relaunch.target))
+    }
+
+    @Test("A relaunch running shows a mini spinner, labelled for it, in the button's place") func relaunchRunning() throws {
+        let groups = PopoverSamples.ended(relaunches: PopoverSamples.relaunchRunning)
+        let list = SessionListView(tiles: [], groups: groups)
+
+        let spinners = descendants(of: list).compactMap { $0 as? NSProgressIndicator }
+        let buttons = descendants(of: list).compactMap { $0 as? RelaunchButton }
+
+        #expect(spinners.count == 1)
+        #expect(spinners.first?.controlSize == .mini)
+        #expect(spinners.first?.accessibilityLabel() == "Relaunching with probe")
+        #expect(buttons.count == groups.flatMap(\.apps).count - 1)
+    }
+
+    @Test("A failed relaunch shows its message under the app's head, and Dismiss asks to clear it") func relaunchFailed() throws {
+        let groups = PopoverSamples.ended(relaunches: PopoverSamples.relaunchFailed)
+        let failed = try #require(groups.flatMap(\.apps).first { $0.relaunch.failure != nil })
+        let list = SessionListView(tiles: [], groups: groups)
+        var dismissed: [ProcessID] = []
+        list.onDismissRelaunch = { dismissed.append($0) }
+
+        let lines = descendants(of: list).compactMap { $0 as? RelaunchFailureLine }
+        let texts = lines.flatMap { descendants(of: $0).compactMap { ($0 as? NSTextField)?.stringValue } }
+        let dismiss = try #require(lines.first.flatMap { descendants(of: $0).compactMap { $0 as? NSButton }.first })
+        dismiss.performClick(nil)
+
+        #expect(lines.count == 1)
+        #expect(texts == [failed.relaunch.failure])
+        #expect(dismiss.title == failed.relaunch.dismissTitle)
+        #expect(dismissed == [failed.relaunch.target.process])
+    }
+
+    @Test("The failure line's Dismiss is titled as its view model says") func dismissTitle() throws {
+        let line = RelaunchFailureLine(message: "Relaunch failed: the device is busy", dismissTitle: "Ignorer")
+
+        let dismiss = try #require(descendants(of: line).compactMap { $0 as? NSButton }.first)
+
+        #expect(dismiss.title == "Ignorer")
+    }
+
     // MARK: - Helpers
 
     private func view(_ overview: OverviewViewModel) -> SessionListView {

@@ -221,12 +221,46 @@ struct PopoverUIIntegrationTests {
         #expect(weakTracking == nil, "Expected the tracking released")
     }
 
+    @Test("An app card's relaunch button relaunches the app with the probe; a failure shows under its head until Dismiss")
+    func relaunchFromTheAppCard() async throws {
+        let launched = Launches()
+        let (_, popover, tracking, open, cleanup) = makeSUT(relaunching: failingRelaunch(recording: launched))
+        defer { cleanup() }
+        try await startSessionOnABootedSimulator(tracking)
+        try open()
+
+        try #require(relaunchButton(in: popover)).performClick(nil)
+
+        #expect(await eventually { relaunchFailure(in: popover) != nil })
+        #expect(launched.calls == ["com.example.Notes \(simulatorUDID) false"])
+        try #require(relaunchFailure(in: popover).flatMap { descendants(of: $0).compactMap { $0 as? NSButton }.first }).performClick(nil)
+        #expect(relaunchFailure(in: popover) == nil)
+        #expect(relaunchButton(in: popover)?.isEnabled == true)
+    }
+
+    @Test("Relaunch with Probe in the shown session's menu relaunches its app")
+    func relaunchFromTheMenu() async throws {
+        let launched = Launches()
+        let (_, popover, tracking, open, cleanup) = makeSUT(relaunching: failingRelaunch(recording: launched))
+        defer { cleanup() }
+        try await startSessionOnABootedSimulator(tracking)
+        tracking.popover.select(try #require(tracking.popoverState.sessions.screen.sessions.first?.key))
+        try open()
+
+        let focus = try #require(focusView(in: popover))
+        let menu = try #require(descendants(of: focus).compactMap { $0 as? SessionActionsButton }.first).actionsMenu()
+        menu.performActionForItem(at: try #require(menu.items.firstIndex { $0.title == "Relaunch Notes with Probe" }))
+
+        #expect(await eventually { !launched.calls.isEmpty })
+        #expect(launched.calls == ["com.example.Notes \(simulatorUDID) false"])
+    }
+
     // MARK: - Helpers
 
-    private func makeSUT(dependencies: AppDependencies = AppDependencies()) -> (
+    private func makeSUT(dependencies: AppDependencies = AppDependencies(), relaunching: ProbeRelaunching = .unavailable) -> (
         sut: MenuBarPanelController, popover: PopoverViewController, tracking: Tracking, open: () throws -> Void, cleanup: () -> Void
     ) {
-        let tracking = Tracking(menuBar: MenuBarGlyphViewDummy(), history: NullEventArchive(), names: NullSessionNamesStore(), settings: NullSettingsStore(), inspectorView: NullInspectorViewStore(), exportFiles: AtomicFileWriter(), storeFailed: { _ in })
+        let tracking = Tracking(menuBar: MenuBarGlyphViewDummy(), history: NullEventArchive(), names: NullSessionNamesStore(), settings: NullSettingsStore(), inspectorView: NullInspectorViewStore(), exportFiles: AtomicFileWriter(), relaunching: relaunching, storeFailed: { _ in })
         let sut = PopoverComposer.panel(tracking: tracking, dependencies: dependencies)
         tracking.onChange = { [weak sut] in sut?.refresh() }
         let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -240,6 +274,51 @@ struct PopoverUIIntegrationTests {
             withExtendedLifetime(tracking) { sut.close() }
             NSStatusBar.system.removeStatusItem(statusItem)
         })
+    }
+
+    private final class Launches: Sendable {
+        private let recorded = Mutex<[String]>([])
+
+        var calls: [String] { recorded.withLock { $0 } }
+
+        func record(_ launch: String) {
+            recorded.withLock { $0.append(launch) }
+        }
+    }
+
+    private let simulatorUDID = "3AC75E3C-D6ED-4E8E-B42E-09A1A9D63B0A"
+
+    /// The probe ready, each launch recorded and then failing.
+    private func failingRelaunch(recording launched: Launches) -> ProbeRelaunching {
+        ProbeRelaunching(
+            probeServerIsOn: true, probeIsBundled: true,
+            launch: { bundleID, udid, captureText in
+                launched.record("\(bundleID) \(udid) \(captureText)")
+                throw CancellationError()
+            },
+            relaunched: { _, _ in })
+    }
+
+    /// A session of Notes on a simulator the tracking sees booted.
+    private func startSessionOnABootedSimulator(_ tracking: Tracking) async throws {
+        let (updates, monitor) = AsyncStream<[SimulatorDevice]>.makeStream()
+        tracking.watchSimulators(updates)
+        monitor.yield([SimulatorDevice(
+            udid: simulatorUDID, name: "iPhone 17 Pro", state: "Booted", isAvailable: true, deviceTypeIdentifier: nil,
+            runtime: SimulatorRuntime(identifier: "com.apple.CoreSimulator.SimRuntime.iOS-27-1"))])
+        try #require(await eventually { !tracking.popoverState.simulators.isEmpty })
+        tracking.apply(Event(
+            timestamp: Date().timeIntervalSince1970 * 1000, source: .probe,
+            origin: Event.Origin(udid: simulatorUDID, pid: 4242, bundleID: "com.example.Notes", process: "Notes"),
+            payload: .sessionStarted(.init(session: "s1"))))
+    }
+
+    private func relaunchButton(in popover: PopoverViewController) -> RelaunchButton? {
+        descendants(of: popover.content).lazy.compactMap { $0 as? RelaunchButton }.first
+    }
+
+    private func relaunchFailure(in popover: PopoverViewController) -> RelaunchFailureLine? {
+        descendants(of: popover.content).lazy.compactMap { $0 as? RelaunchFailureLine }.first
     }
 
     private func renameField(in popover: PopoverViewController) -> RenameField? {
