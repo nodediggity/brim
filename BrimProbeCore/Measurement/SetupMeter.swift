@@ -85,7 +85,7 @@ public final class SetupMeter: @unchecked Sendable {
             guard let measured = await count(id, instructions: instructions, prompt: prompt) else { return }
             let took = clock().timeIntervalSince(began)
             queue.async { [self] in
-                log.notice("session \(id) setup: instructions=\(measured.instructions ?? -1) tools=\(measured.toolDefinitions ?? -1) (\(measured.toolCount ?? 0)) outputFormat=\(measured.outputFormat ?? -1) took \(String(format: "%.1f", took))s")
+                log.notice("session \(id) setup: instructions=\(measured.instructions ?? -1) tools=\(measured.toolDefinitions ?? -1) (\(measured.toolCount ?? -1)) outputFormat=\(measured.outputFormat ?? -1) took \(String(format: "%.1f", took))s")
                 report(measured)
             }
         }

@@ -35,7 +35,7 @@ The overflow error is seen when it's thrown, on whatever thread throws it, with 
 
 ### The context size
 
-``ProbeModel/contextSize`` can block while the model loads, and is 0 until it has. The probe looks it up on a queue of its own when a request starts or ends and it doesn't know it yet, one lookup at a time; a 0 is tried again after 2 seconds, doubling to at most a minute. Once known, it's on each later `request.completed`; `session.started` carries it only when it was already known.
+``ProbeModel/contextSize`` can block while the model loads, and is 0 until it has. The probe looks it up on a queue of its own when a request starts or ends and it doesn't know it yet, one lookup at a time; after a 0 it isn't looked up again for 2 seconds, doubling to at most a minute, and then only at the next request's start or end. Once known, it's on each later `request.completed`; `session.started` carries it only when it was already known.
 
 ### A session's setup
 
@@ -44,7 +44,7 @@ Where the model can count, ``SetupMeter`` measures what a session sends before i
 - the instructions, once, without their tools, and the tools as the instructions with them less without, with how many there are;
 - the output format of the first structured prompt, as the prompt with its format less without.
 
-It sends `setup.measured` with what it counted. A session with no instructions gets one empty event, so Brim stops waiting for its setup. When the instructions' count fails, it sends nothing for that look and logs the error, as an empty event would read as no instructions; the instructions aren't looked for again, but a structured prompt found with them is. `BRIM_PROBE_MEASURE_SETUP=0` turns it off.
+It sends `setup.measured` with what it counted. A session whose first look finds neither instructions nor a structured prompt gets one empty event, so Brim stops waiting for its setup. When the instructions' count fails, it sends nothing for that look and logs the error, as an empty event would read as no instructions; the instructions aren't looked for again, but a structured prompt found with them is. `BRIM_PROBE_MEASURE_SETUP=0` turns it off.
 
 ### One count at a time
 
@@ -72,8 +72,8 @@ The probe's queue can hold up what waits behind it, so when a request's end keep
 
 A golden test checks the probe's events against real runs of BrimDemo's scenarios. `scripts/probe-golden.sh` runs one with the probe on a private socket, without Brim, and compares its events with the scenario's golden file in `BrimProbeCoreTests/Golden/Files`, or records it.
 
-Two runs of a scenario differ in their timing and in what the model writes, so both are normalised first. The time, the pid and the durations become 0, the udid and both context sizes go, sessions are renamed `s1`, `s2`… in the order they start and their requests `s1-r1`…, and the events are put in an order that doesn't depend on timing: the statuses, then per session its start, its setup, each request's start, overflow, completion and transcript, then its end. A golden file is its own normalised form.
+Two runs of a scenario differ in their timing and in what the model writes, so both are normalised first. The time, the pid and the durations become 0, the udid and both context sizes go, sessions are renamed `s1`, `s2`… in the order they start and their requests `s1-r1`…, and the events are put in an order that doesn't depend on timing: the statuses, then per session its start, its setup, each request's start, overflow, completion and transcript, then its end. A golden file is its own normalised form. A `transcript.measured` is placed after the last completion that arrived before it, which depends on timing, so golden files of runtimes that measure transcripts, iOS 26.4 to 26.x, may differ in its place from run to run.
 
-The comparison then needs the same events in the same order. A session's first input, its setup and first prompt, must match exactly; other counts within 16 tokens or a quarter, whichever is larger, as later inputs carry earlier outputs, which vary between runs. Exactness must match, each total must add up, and `setup.measured` must match exactly. With text captured, prompts must match, and a response must be there or not as in the golden file, whatever it says.
+The comparison then needs the same events in the same order. A session's first input, its setup and first prompt, must match exactly; other counts within 16 tokens or a quarter, whichever is larger, as later inputs carry earlier outputs, which vary between runs. Exactness must match, each total must add up, and `setup.measured` must match exactly. With text captured, prompts and truncation must match, and a response must be there or not as in the golden file, whatever it says.
 
 `BRIM_PROBE_TEST_STALL_MS`, read only by a Debug build, holds the probe's queue that long at each request's end. A run with it must still match, since usage is read apart from that queue.

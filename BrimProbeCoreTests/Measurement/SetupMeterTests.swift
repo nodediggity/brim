@@ -29,6 +29,17 @@ final class SetupMeterTests: XCTestCase {
         XCTAssertEqual(model.countsAsked.count, 1)
     }
 
+    func test_requestEnded_logsWhatItDidntCountAsMinusOne() {
+        let (sut, reports, log) = makeSUT()
+        let session = FakeSession()
+        session.transcript = Transcript(entries: [instructions(tools: 0), prompt(), response()])
+
+        requestEnded(sut, "s1", session)
+
+        wait(reports, for: 1)
+        XCTAssertEqual(log.lines(containing: "setup:"), ["session s1 setup: instructions=54 tools=-1 (-1) outputFormat=-1 took 0.0s"])
+    }
+
     func test_requestEnded_withNoInstructionsSendsAnEmptyMeasurementOnce() {
         let (sut, reports, _) = makeSUT()
         let session = FakeSession()

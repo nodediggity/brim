@@ -232,7 +232,7 @@ public final class Probe: @unchecked Sendable {
         logHeld(request, began: began, steps: [("usage", read)])
         nonisolated(unsafe) let reading = session
         // Every completion of a session goes through the transcript's queue, so a failed request can't overtake the one before it.
-        transcriptQueue.async { [self, completed] in
+        transcriptQueue.async { [self, completed, failed] in
             // A failed request added nothing to the transcript, so the next prompt there isn't its own.
             let transcript = failed ? nil : reading.transcript
             queue.async { [self] in
