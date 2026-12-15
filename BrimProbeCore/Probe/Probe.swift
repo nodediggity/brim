@@ -132,8 +132,9 @@ public final class Probe: @unchecked Sendable {
                     send(.requestCompleted(completed), at: time)
                     return
                 }
+                nonisolated(unsafe) let reading = session
                 transcriptQueue.async { [self] in
-                    let transcript = session.transcript
+                    let transcript = reading.transcript
                     queue.async { [self] in
                         var completed = completed
                         let captured = TextCapture.request(in: transcript, from: tracked.transcriptIndex)

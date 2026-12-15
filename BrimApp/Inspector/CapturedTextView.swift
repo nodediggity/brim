@@ -52,7 +52,7 @@ final class CapturedTextRowView: NSStackView {
 
     init(_ row: CapturedTextViewModel.Row, isExpanded: Bool) {
         number = row.number
-        var content: [NSView] = row.passages.map(Self.passage)
+        var content: [NSView] = row.passages.map { Self.passage($0) }
         if let truncation = row.truncation { content.append(PopoverLayout.wrapping(truncation, .caption1, color: .secondaryLabelColor)) }
         passages = NSStackView(views: content)
         super.init(frame: .zero)
