@@ -53,7 +53,7 @@ final class InspectorSnapshotTests: XCTestCase {
     /// The window's default width.
     private func content(of sample: PopoverSamples.Sample, view: InspectorView) -> NSView {
         let content = InspectorContentStack()
-        content.display(InspectorContentPresenter.map(session: session(sample), view: view, budget: .default, locale: locale))
+        content.display(InspectorContentPresenter.map(session: session(sample), view: view, captureText: false, budget: .default, locale: locale))
         return content
     }
 

@@ -63,10 +63,10 @@ final class InspectorCardsTests: XCTestCase {
         let content = InspectorContentStack()
         let session = session(.tripPlanner)
 
-        content.display(InspectorContentPresenter.map(session: session, view: .tokens, budget: .default, locale: locale))
+        content.display(InspectorContentPresenter.map(session: session, view: .tokens, captureText: false, budget: .default, locale: locale))
         XCTAssertEqual(shownCharts(in: content), ["ContextChartView"])
 
-        content.display(InspectorContentPresenter.map(session: session, view: .timing, budget: .default, locale: locale))
+        content.display(InspectorContentPresenter.map(session: session, view: .timing, captureText: false, budget: .default, locale: locale))
         XCTAssertEqual(shownCharts(in: content), ["TimingChartView"])
     }
 

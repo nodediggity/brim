@@ -25,7 +25,7 @@ struct InspectorExportButtonTests {
         let header = header()
 
         sut.display(.session(InspectorPaneViewModel(
-            header: header, view: .tokens, content: InspectorContentPresenter.map(session: session, view: .tokens, budget: .default, locale: inputs.locale),
+            header: header, view: .tokens, content: InspectorContentPresenter.map(session: session, view: .tokens, captureText: false, budget: .default, locale: inputs.locale),
             canCompare: true)))
 
         #expect(sut.export.accessibilityLabel() == "Export Session")

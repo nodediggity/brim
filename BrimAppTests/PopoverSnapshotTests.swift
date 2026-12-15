@@ -49,7 +49,7 @@ final class PopoverSnapshotTests: XCTestCase {
                 session: session, number: 1, name: "Trip planner chat", simulators: inputs.simulators, host: inputs.host, budget: .default,
                 locale: inputs.locale, calendar: inputs.calendar),
             view: .tokens,
-            content: InspectorContentPresenter.map(session: session, view: .tokens, budget: .default, locale: locale), canCompare: true)))
+            content: InspectorContentPresenter.map(session: session, view: .tokens, captureText: false, budget: .default, locale: locale), canCompare: true)))
         assert(sut, width: 900, named: "popover-inspector")
     }
 

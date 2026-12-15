@@ -92,7 +92,9 @@ public final class Tracking {
     }
 
     private var inspected: InspectedSession? {
-        inspector.session.map { InspectedSession(session: $0, view: inspector.view, name: popover.name(for: $0.key)) }
+        inspector.session.map { InspectedSession(
+            session: $0, view: inspector.view, name: popover.name(for: $0.key), captureText: settings.captureText)
+        }
     }
 
     /// Shows the session in the popover at its own size, as a notification's click asks.

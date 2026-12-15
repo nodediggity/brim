@@ -23,8 +23,17 @@ final class InspectorPresenterTests: XCTestCase {
             session: session, number: 3, name: "Trip planner", simulators: [], host: host, budget: .default, locale: locale, calendar: calendar)
         XCTAssertTrue(header.title.hasSuffix("— Trip planner"), header.title)
         XCTAssertEqual(window.displayed, [.session(InspectorPaneViewModel(
-            header: header, view: .timing, content: InspectorContentPresenter.map(session: session, view: .timing, budget: .default, locale: locale),
+            header: header, view: .timing, content: InspectorContentPresenter.map(session: session, view: .timing, captureText: false, budget: .default, locale: locale),
             canCompare: false))])
+    }
+
+    func test_present_showsTheCapturedTextAsTheInspectedSessionsSettingSays() {
+        let (sut, window) = makeSUT()
+
+        sut.present(state(InspectedSession(session: session(tokens: 1_277), view: .tokens, captureText: true)))
+
+        guard case let .session(pane) = window.displayed.last else { return XCTFail("Expected the session, got \(String(describing: window.displayed.last))") }
+        guard case .on = pane.content.capturedText else { return XCTFail("Expected capture on, got \(pane.content.capturedText)") }
     }
 
     func test_present_offersCompareWithTwoRunsToCompare() {

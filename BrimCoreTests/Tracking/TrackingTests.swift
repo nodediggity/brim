@@ -82,6 +82,17 @@ final class TrackingTests: XCTestCase {
         XCTAssertEqual(store.insertedEvents.last?.payload, makeRequestCompleted("s1", "r2"))
     }
 
+    func test_inspectorState_showsTheInspectedSessionWithTheCaptureSetting() throws {
+        let (sut, _, _, _, _) = makeSUT()
+        sut.apply(event(makeSessionStarted("s1")))
+        sut.inspector.open(preferring: try key(of: "s1", in: sut))
+        XCTAssertEqual(sut.inspectorState.inspected?.captureText, false)
+
+        sut.updateSettings { $0.setCaptureText(true) }
+
+        XCTAssertEqual(sut.inspectorState.inspected?.captureText, true)
+    }
+
     func test_setPaused_dropsASourcesEventsAndShowsThePauseInTheMenuBar() async throws {
         let (sut, store, glyphs, _, _) = makeSUT()
         let source = EventSourceSpy(kind: .log)
