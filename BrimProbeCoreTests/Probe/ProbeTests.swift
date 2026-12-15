@@ -912,6 +912,50 @@ final class ProbeTests: XCTestCase {
         XCTAssertEqual(log.errors, [])
     }
 
+    func test_register_timesItsWorkOnTheAppsThreadAndLogsItAtTheSessionsEnd() {
+        let (sut, _, log) = makeSUT(started: true)
+        var session: FakeSession? = FakeSession()
+
+        sut.register(session!, slot: 0)
+        respond(session!)
+        onAnotherThread { [session] in
+            session?.isResponding = true
+            session?.isResponding = false
+        }
+        drain()
+        session = nil
+        drain()
+        drain()
+
+        XCTAssertEqual(stopwatch.sections, ["register", "request boundary", "request boundary", "request boundary", "request boundary", "deallocation"])
+        XCTAssertEqual(log.lines(containing: "overhead"), [
+            "overhead register: n=1 wall p50/p95/max=0.080/0.080/0.080ms cpu=0.050/0.050/0.050ms main-thread=1",
+            "overhead request boundary: n=4 wall p50/p95/max=0.020/0.020/0.020ms cpu=0.010/0.010/0.010ms main-thread=2",
+            "overhead deallocation: n=1 wall p50/p95/max=0.012/0.012/0.012ms cpu=0.006/0.006/0.006ms main-thread=1",
+        ])
+    }
+
+    func test_register_logsTheOverheadSinceTheProcessStartedAtEachSessionsEnd() {
+        let (sut, _, log) = makeSUT(started: true)
+        var first: FakeSession? = FakeSession()
+        var second: FakeSession? = FakeSession()
+        sut.register(first!, slot: 0)
+        sut.register(second!, slot: 0)
+
+        first = nil
+        drain()
+        drain()
+        second = nil
+        drain()
+        drain()
+
+        XCTAssertEqual(log.lines(containing: "overhead register"), [
+            "overhead register: n=2 wall p50/p95/max=0.080/0.080/0.080ms cpu=0.050/0.050/0.050ms main-thread=2",
+            "overhead register: n=2 wall p50/p95/max=0.080/0.080/0.080ms cpu=0.050/0.050/0.050ms main-thread=2",
+        ])
+        XCTAssertEqual(log.lines(containing: "overhead deallocation").map { $0.contains("n=1") }, [true, false])
+    }
+
     func test_sendsAndLogsOnlyFromItsQueue() {
         let (sut, connections, log) = makeSUT(started: true)
         var session: FakeSession? = FakeSession()
@@ -924,7 +968,7 @@ final class ProbeTests: XCTestCase {
 
         XCTAssertEqual(connections.sent.map(\.payload).count, 6, "Expected a session's whole life")
         XCTAssertEqual(Set(connections.sendingQueues), ["ProbeTests"])
-        XCTAssertEqual(log.lines.count, 6, "Expected a session's whole life")
+        XCTAssertEqual(log.lines.count, 9, "Expected a session's whole life")
         XCTAssertEqual(Set(log.queues), ["ProbeTests"])
     }
 
@@ -1078,6 +1122,7 @@ final class ProbeTests: XCTestCase {
     private let usageReads = UsageReads()
     private let contextSizeQueue = DispatchQueue(label: "ProbeTests.contextSize")
     private let model = FakeModel(countsTokens: false)
+    private let stopwatch = FakeStopwatch()
 
     private func makeSUT(
         environment: [String: String] = ["BRIM_SOCKET": "/tmp/probe.sock"], origin: ProbeEvent.Origin? = nil, model: FakeModel? = nil,
@@ -1088,7 +1133,7 @@ final class ProbeTests: XCTestCase {
         let now = now
         let sut = Probe(
             environment: environment, origin: origin ?? self.origin, model: model ?? self.model, queue: queue, transcriptQueue: transcriptQueue,
-            contextSizeQueue: contextSizeQueue, clock: { clock.now(from: now) }, connect: connections.connect, readUsage: usageReads.schedule, log: log)
+            contextSizeQueue: contextSizeQueue, clock: { clock.now(from: now) }, connect: connections.connect, readUsage: usageReads.schedule, stopwatch: stopwatch, log: log)
         trackForMemoryLeaks(sut)
         if started {
             sut.start(.init(state: .hooked, runtime: "iOS 27.1"))
@@ -1106,6 +1151,20 @@ final class ProbeTests: XCTestCase {
         queue.sync {}
         lookUps()
         queue.sync {}
+    }
+
+    /// Gives each section a fixed time, keeping the sections it timed.
+    private final class FakeStopwatch: ProbeStopwatch {
+        private let timed = Mutex<[String]>([])
+        private let times = ["register": (0.08, 0.05), "request boundary": (0.02, 0.01), "deallocation": (0.012, 0.006)]
+
+        var sections: [String] { timed.withLock { $0 } }
+
+        func time(_ section: String, _ work: () -> Void) -> (wall: Double, cpu: Double) {
+            work()
+            timed.withLock { $0.append(section) }
+            return times[section] ?? (0, 0)
+        }
     }
 
     /// Keeps each usage read the probe schedules, to run on the tests' usage queue when they choose.

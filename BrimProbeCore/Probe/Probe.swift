@@ -24,6 +24,7 @@ public final class Probe: @unchecked Sendable {
     private let clock: @Sendable () -> Date
     private let connect: Connect
     private let readUsage: ScheduleUsageRead
+    private let stopwatch: any ProbeStopwatch
     private let log: any ProbeLog
     private var sink: (any ProbeEventSink)?
     private var sessionCount = 0
@@ -38,6 +39,8 @@ public final class Probe: @unchecked Sendable {
     private var lookingUpContextSize = false
     private var nextContextSizeLookup = Date.distantPast
     private var contextSizeRetryDelay: TimeInterval = 2
+    /// The probe's work on the app's threads since the process started, per section.
+    private var overhead: [OverheadSection: (wall: OverheadStatistics, cpu: OverheadStatistics, onMainThread: Int)] = [:]
 
     public init(
         environment: [String: String],
@@ -49,6 +52,7 @@ public final class Probe: @unchecked Sendable {
         clock: @escaping @Sendable () -> Date = Date.init,
         connect: @escaping Connect = { ProbeClient(path: $0, statusReport: $1, stateHandler: $2) },
         readUsage: ScheduleUsageRead? = nil,
+        stopwatch: any ProbeStopwatch = SignpostStopwatch(),
         log: any ProbeLog = SystemProbeLog()
     ) {
         self.environment = environment
@@ -61,6 +65,7 @@ public final class Probe: @unchecked Sendable {
         self.clock = clock
         self.connect = connect
         self.readUsage = readUsage ?? { delay, work in usageQueue.asyncAfter(deadline: .now() + delay, execute: work) }
+        self.stopwatch = stopwatch
         self.log = log
         guard model.countsTokens else { return }
         // Both meters count on the model the app is using, so one count runs at a time.
@@ -110,23 +115,25 @@ public final class Probe: @unchecked Sendable {
     /// Follows `session`, which the initialiser routed through `slot` returned, called on the thread that made it, from
     /// inside the initialiser.
     public func register(_ session: some ProbeSession, slot: Int) {
-        let tracked = TrackedSession(session)
-        // A session can start from an earlier transcript, whose requests aren't its own. Read before the app can add a prompt.
-        if captureText { tracked.transcriptIndex = session.transcript.count }
-        let (time, onMainThread) = (clock(), Thread.isMainThread)
-        queue.async { [self] in
-            sessionCount += 1
-            tracked.id = "\(origin.pid)-\(sessionCount)"
-            sessions[tracked.id] = tracked
-            log.notice("session \(tracked.id) created via slot \(slot) (main thread: \(onMainThread))")
-            send(.sessionStarted(session: tracked.id, model: "system", contextSize: contextSize), at: time)
+        timed(.register) {
+            let tracked = TrackedSession(session)
+            // A session can start from an earlier transcript, whose requests aren't its own. Read before the app can add a prompt.
+            if captureText { tracked.transcriptIndex = session.transcript.count }
+            let (time, onMainThread) = (clock(), Thread.isMainThread)
+            queue.async { [self] in
+                sessionCount += 1
+                tracked.id = "\(origin.pid)-\(sessionCount)"
+                sessions[tracked.id] = tracked
+                log.notice("session \(tracked.id) created via slot \(slot) (main thread: \(onMainThread))")
+                send(.sessionStarted(session: tracked.id, model: "system", contextSize: contextSize), at: time)
+            }
+            // Queued after the start, so the id is set by the time the end is handled.
+            DeallocationObserver.observe(session) { [self] in
+                timed(.deallocation) { queue.async { [self] in end(tracked) } }
+            }
+            // Before returning to the app, so its first request isn't missed.
+            observe(tracked)
         }
-        // Queued after the start, so the id is set by the time the end is handled.
-        DeallocationObserver.observe(session) { [self] in
-            queue.async { [self] in end(tracked) }
-        }
-        // Before returning to the app, so its first request isn't missed.
-        observe(tracked)
     }
 
     /// Takes an overflow thrown on any thread, with no session attached.
@@ -139,7 +146,7 @@ public final class Probe: @unchecked Sendable {
     }
 
     private func observe(_ tracked: TrackedSession) {
-        tracked.session?.onRespondingChange { [self] in boundary(of: tracked) }
+        tracked.session?.onRespondingChange { [self] in timed(.requestBoundary) { boundary(of: tracked) } }
     }
 
     /// Runs on the thread changing `isResponding`, so it only counts, hands off and observes again.
@@ -274,7 +281,34 @@ public final class Probe: @unchecked Sendable {
         transcriptMeter?.sessionEnded(tracked.id)
         setupMeter?.sessionEnded(tracked.id)
         log.notice("session \(tracked.id) ended (\(sessions.count) live)")
+        // Queued, so the deallocation's own time, queued just after this, is in it.
+        queue.async { [self] in logOverhead() }
         send(.sessionEnded(session: tracked.id))
+    }
+
+    /// Runs `work` on the app's thread, timed; the time goes to the probe's queue after.
+    private func timed(_ section: OverheadSection, _ work: () -> Void) {
+        let taken = stopwatch.time(section.rawValue, work)
+        let onMainThread = Thread.isMainThread
+        queue.async { [self] in
+            var entry = overhead[section] ?? (OverheadStatistics(), OverheadStatistics(), 0)
+            entry.wall.add(taken.wall)
+            entry.cpu.add(taken.cpu)
+            if onMainThread { entry.onMainThread += 1 }
+            overhead[section] = entry
+        }
+    }
+
+    /// Wall time far above CPU time means the app's thread was waiting, not working.
+    private func logOverhead() {
+        for section in OverheadSection.allCases {
+            guard let entry = overhead[section] else { continue }
+            log.notice("overhead \(section.rawValue): n=\(entry.wall.count) wall p50/p95/max=\(percentiles(entry.wall))ms cpu=\(percentiles(entry.cpu))ms main-thread=\(entry.onMainThread)")
+        }
+    }
+
+    private func percentiles(_ statistics: OverheadStatistics) -> String {
+        [50, 95, 100].map { String(format: "%.3f", statistics.percentile($0) ?? 0) }.joined(separator: "/")
     }
 
     private func send(_ payload: ProbeEvent.Payload, at time: Date? = nil) {
@@ -283,6 +317,13 @@ public final class Probe: @unchecked Sendable {
 }
 
 /// A session the probe follows, held weakly so the app's references alone decide its life.
+/// The probe's work on the app's threads. The error hook runs on every throw, so it isn't timed.
+private enum OverheadSection: String, CaseIterable {
+    case register
+    case requestBoundary = "request boundary"
+    case deallocation
+}
+
 /// Apart from the probe's queue, so a read waiting behind other work there can't come after the next request has ended.
 private let usageQueue = DispatchQueue(label: "sh.brim.probe.usage", qos: .userInitiated, attributes: .concurrent)
 
