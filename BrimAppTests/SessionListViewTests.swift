@@ -112,7 +112,7 @@ struct SessionListViewTests {
 
         #expect(spinners.count == 1)
         #expect(spinners.first?.controlSize == .mini)
-        #expect(spinners.first?.accessibilityLabel() == "Relaunching with probe")
+        #expect(spinners.first?.accessibilityLabel() == "Relaunching with Probe")
         #expect(buttons.count == groups.flatMap(\.apps).count - 1)
     }
 

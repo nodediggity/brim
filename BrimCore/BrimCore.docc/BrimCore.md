@@ -89,6 +89,9 @@ Brim watches apps that use Foundation Models in the iOS Simulator. It reads thei
 - ``ProbeRelaunches``
 - ``ProbeRelaunchConfiguration``
 - ``AppRelaunches``
+- ``AppRelaunchTarget``
+- ``AppRelaunchViewModel``
+- ``AppRelaunchPresenter``
 - ``RelaunchUnavailable``
 
 ### Simulators

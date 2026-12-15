@@ -142,8 +142,6 @@ enum AppComposer {
             bundleIdentifier: { resolver.bundleIdentifier(forExecutable: $0) })
     }
 
-    /// In the sandbox the home is the app's container, whose Application Support is too deep for a socket's path.
-    /// `BRIM_SOCKET` moves it, a relative path taken from the home.
     /// The probe server's socket, or `nil` when `BRIM_PROBE_SERVER=0` leaves the server out.
     nonisolated static func probeServerSocketPath(environment: [String: String]) -> String? {
         environment["BRIM_PROBE_SERVER"] == "0" ? nil : probeSocketPath(environment: environment)
@@ -167,6 +165,8 @@ enum AppComposer {
         bundle.path(forResource: "libBrimProbe", ofType: "dylib", inDirectory: "Probe")
     }
 
+    /// In the sandbox the home is the app's container, whose Application Support is too deep for a socket's path.
+    /// `BRIM_SOCKET` moves it, a relative path taken from the home.
     nonisolated static func probeSocketPath(environment: [String: String], home: URL = .homeDirectory) -> String {
         environment["BRIM_SOCKET"].map { URL(fileURLWithPath: $0, relativeTo: home).absoluteURL.path }
             ?? home.appending(path: "Brim/probe.sock").path

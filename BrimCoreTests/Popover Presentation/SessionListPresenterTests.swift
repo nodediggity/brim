@@ -139,8 +139,8 @@ final class SessionListPresenterTests: XCTestCase {
 
         XCTAssertEqual(app.relaunch, AppRelaunchViewModel(
             target: AppRelaunchTarget(process: session.key.processID, bundleID: "com.example.RecipeRemix"), state: .available,
-            accessibilityLabel: "Relaunch with probe",
-            toolTip: "Relaunch with probe: terminates the app and launches it again with Brim's probe for per-request detail",
+            accessibilityLabel: "Relaunch with Probe",
+            toolTip: "Relaunch with Probe: terminates the app and launches it again with Brim's probe for per-request detail",
             failure: nil, dismissTitle: "Dismiss"))
     }
 
@@ -148,7 +148,7 @@ final class SessionListPresenterTests: XCTestCase {
         let app = ended([makeSession("a", bundleID: "com.example.RecipeRemix")])[0].apps[0]
 
         XCTAssertEqual(app.relaunch.state, .unavailable)
-        XCTAssertEqual(app.relaunch.accessibilityLabel, "Relaunch with probe")
+        XCTAssertEqual(app.relaunch.accessibilityLabel, "Relaunch with Probe")
         XCTAssertEqual(app.relaunch.toolTip, "Only simulator apps can be relaunched with the probe.")
         XCTAssertNil(app.relaunch.failure)
     }
@@ -160,7 +160,7 @@ final class SessionListPresenterTests: XCTestCase {
         let app = ended([session], inputs: inputs(numbers: numbers([session]), simulators: [bootedSimulator], relaunches: relaunches))[0].apps[0]
 
         XCTAssertEqual(app.relaunch.state, .running)
-        XCTAssertEqual(app.relaunch.accessibilityLabel, "Relaunching with probe")
+        XCTAssertEqual(app.relaunch.accessibilityLabel, "Relaunching with Probe")
         XCTAssertNil(app.relaunch.toolTip)
     }
 

@@ -26,7 +26,7 @@ scripts/launch-with-probe.sh <bundle-id> [udid|booted] [-- app arguments…]
 
 It builds the probe's library if needed and launches the installed app on a booted simulator with the probe injected, for that launch only. With Brim running, its sessions appear there; the script's usage lists its options. Set `BRIM_CAPTURE_TEXT=1` to have the probe send each request's prompt and response; Brim shows and stores them only while its capture setting is on.
 
-An app already running can be relaunched with the probe from Brim's popover instead: the button on its app card, or Relaunch with probe in a session's ⋯ menu. Brim passes its capture setting as it is then. It can't pass the app's launch arguments, as the sandbox can't read them, so an app that needs them is launched with the script or from its scheme. Only simulator apps can be relaunched. `BrimCore`'s catalogue describes the relaunch and the capture in full, in *Relaunching with the probe and capturing text*.
+An app already running can be relaunched with the probe from Brim's popover instead: the button on its app card, or Relaunch \<app\> with Probe in a session's ⋯ menu. Brim passes its capture setting as it is then. It can't pass the app's launch arguments, as the sandbox can't read them, so an app that needs them is launched with the script or from its scheme. Only simulator apps can be relaunched. `BrimCore`'s catalogue describes the relaunch and the capture in full, in *Relaunching with the probe and capturing text*.
 
 ## Supporting a new runtime
 

@@ -4,7 +4,7 @@ import Foundation
 enum AppRelaunchPresenter {
     static func map(_ target: AppRelaunchTarget, inputs: PopoverInputs) -> AppRelaunchViewModel {
         let locale = inputs.locale
-        let relaunch = popoverLocalized("Relaunch with probe", locale: locale)
+        let relaunch = popoverLocalized("Relaunch with Probe", locale: locale)
         let failure: String? = if case let .failed(error) = inputs.relaunches.states[target.process] {
             RelaunchWording.failure(error, locale: locale)
         } else {
@@ -12,14 +12,14 @@ enum AppRelaunchPresenter {
         }
         let (state, label, toolTip): (AppRelaunchViewModel.State, String, String?) =
             if isRunning(target, inputs: inputs) {
-                (.running, popoverLocalized("Relaunching with probe", locale: locale), nil)
+                (.running, popoverLocalized("Relaunching with Probe", locale: locale), nil)
             } else if let reason = unavailability(of: target, inputs: inputs) {
                 (.unavailable, relaunch, RelaunchWording.unavailable(reason, locale: locale))
             } else {
                 (
                     .available, relaunch,
                     popoverLocalized(
-                        "Relaunch with probe: terminates the app and launches it again with Brim's probe for per-request detail",
+                        "Relaunch with Probe: terminates the app and launches it again with Brim's probe for per-request detail",
                         locale: locale)
                 )
             }
