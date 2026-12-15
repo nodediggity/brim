@@ -1,0 +1,7 @@
+{"data":{"dropped":0,"runtime":"iOS 27.2","state":"loaded"},"origin":{"bundleID":"sh.brim.BrimDemo","pid":0,"process":"BrimDemo"},"source":"probe","ts":0,"type":"probe.status","v":1}
+{"data":{"detail":"init(model:SystemLanguageModel,tools:,instructions:String?) (table 27.0 used for 27.2)","runtime":"iOS 27.2","state":"hooked"},"origin":{"bundleID":"sh.brim.BrimDemo","pid":0,"process":"BrimDemo"},"source":"probe","ts":0,"type":"probe.status","v":1}
+{"data":{"model":"system","session":"s1"},"origin":{"bundleID":"sh.brim.BrimDemo","pid":0,"process":"BrimDemo"},"source":"probe","ts":0,"type":"session.started","v":1}
+{"data":{"exactness":"counted","instructions":54,"outputFormat":167,"session":"s1"},"origin":{"bundleID":"sh.brim.BrimDemo","pid":0,"process":"BrimDemo"},"source":"probe","ts":0,"type":"setup.measured","v":1}
+{"data":{"request":"s1-r1","session":"s1"},"origin":{"bundleID":"sh.brim.BrimDemo","pid":0,"process":"BrimDemo"},"source":"probe","ts":0,"type":"request.started","v":1}
+{"data":{"request":"s1-r1","session":"s1","timing":{"durationMs":0},"usage":{"cached":0,"exactness":"exact","input":241,"output":77,"total":318}},"origin":{"bundleID":"sh.brim.BrimDemo","pid":0,"process":"BrimDemo"},"source":"probe","ts":0,"type":"request.completed","v":1}
+{"data":{"session":"s1"},"origin":{"bundleID":"sh.brim.BrimDemo","pid":0,"process":"BrimDemo"},"source":"probe","ts":0,"type":"session.ended","v":1}

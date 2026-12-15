@@ -214,6 +214,13 @@ final class ProbeGoldenTests: XCTestCase {
         }
     }
 
+    func test_goldenFiles_coverTheRunsWithTheirCaptures() throws {
+        let runs = ["multi-turn", "multi-turn-captured", "overflow", "structured-schema-in-prompt", "tool-call"]
+        let names = Set(try GoldenFiles.all(prefix: "").map(\.lastPathComponent))
+
+        XCTAssertEqual(names, Set(runs.flatMap { ["golden-ios27.2-\($0).ndjson", "capture-ios27.2-\($0).ndjson"] }))
+    }
+
     func test_captures_matchTheirGoldenFiles() throws {
         for url in try GoldenFiles.all(prefix: "capture-") {
             let golden = GoldenFiles.directory.appendingPathComponent(url.lastPathComponent.replacingOccurrences(of: "capture-", with: "golden-"))
