@@ -473,6 +473,39 @@
           }
         }
       }
+    },
+    "Privacy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacy"
+          }
+        }
+      }
+    },
+    "Capture prompt and response text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capture prompt and response text"
+          }
+        }
+      }
+    },
+    "Off by default. Apps relaunched with the probe from now on send each request's prompt and response; Brim shows and stores them. Turning this off removes captured text, including stored history.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off by default. Apps relaunched with the probe from now on send each request's prompt and response; Brim shows and stores them. Turning this off removes captured text, including stored history."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

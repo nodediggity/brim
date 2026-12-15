@@ -105,8 +105,12 @@ public struct SettingsViewModel: Equatable, Sendable {
         }
     }
 
-    /// The Privacy & data tab.
+    /// The Privacy & data tab: the capture switch, closed by the footer, then the history.
     public struct Data: Equatable, Sendable {
+        public let privacyTitle: String
+        public let captureTitle: String
+        public let captureDescription: String
+        public let captureEnabled: Bool
         public let title: String
         public let retention: RetentionStepper
         public let storedAtTitle: String

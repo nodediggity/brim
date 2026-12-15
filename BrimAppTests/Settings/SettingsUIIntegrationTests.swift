@@ -50,6 +50,21 @@ struct SettingsUIIntegrationTests {
         #expect(sut.data.retentionValue.stringValue == "14 days")
     }
 
+    @Test("Turning text capture on saves it and shows it; turning it off again saves that")
+    func captureText() {
+        let (sut, store, cleanup) = makeSUT()
+        defer { cleanup() }
+        sut.showWindow(nil)
+
+        sut.data.onCaptureText(true)
+        #expect(store.saved?.captureText == true)
+        #expect(sut.data.captureSwitch.state == .on)
+
+        sut.data.onCaptureText(false)
+        #expect(store.saved?.captureText == false)
+        #expect(sut.data.captureSwitch.state == .off)
+    }
+
     @Test("A predicate the log tool rejects shows why; one it accepts is applied, and Use default goes back")
     func predicate() async {
         let (sut, store, cleanup) = makeSUT(check: { $0 == "nonsense" ? .rejected(reason: "Couldn't parse it.") : .accepted })

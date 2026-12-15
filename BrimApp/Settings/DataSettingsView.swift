@@ -1,8 +1,9 @@
 import BrimCore
 import Cocoa
 
-/// The Privacy & data tab: how long the history is kept, where it is, and deleting it.
+/// The Privacy & data tab: text capture, then how long the history is kept, where it is, and deleting it.
 final class DataSettingsView: NSView {
+    var onCaptureText: (Bool) -> Void = { _ in }
     var onRetentionDays: (Int) -> Void = { _ in }
     var onShowStore: () -> Void {
         get { storedAt.onPress }
@@ -12,6 +13,12 @@ final class DataSettingsView: NSView {
     /// Asks the user to confirm, calling back only once they do.
     var confirm: (SettingsViewModel.Confirmation, @escaping () -> Void) -> Void = { _, _ in }
 
+    let captureTitle = NSTextField.label("", .body)
+    let captureDescription = NSTextField(wrappingLabelWithString: "")
+    let captureSwitch = NSSwitch()
+    var privacyHeader: NSTextField { privacy.header }
+    var privacyFooter: NSTextField { privacy.footer }
+    var dataHeader: NSTextField { section.header }
     let retentionTitle = NSTextField.label("", .body)
     let retentionValue = NSTextField.label("", .body)
     let stepper = NSStepper()
@@ -23,11 +30,14 @@ final class DataSettingsView: NSView {
     /// The restored counts' row, hidden when a launch restored nothing.
     var restoredRow: NSView { section.row(for: restoredLine) }
     private let restoredLine: NSStackView
+    private let privacy: SettingsFormSection
     private let section: SettingsFormSection
     private var confirmation: SettingsViewModel.Confirmation?
 
     init() {
         restoredLine = NSStackView.settingsRow([restoredTitle, restoredValue])
+        privacy = SettingsFormSection(
+            rows: [NSStackView.settingsTitle(captureTitle, description: captureDescription, control: captureSwitch)], header: true, footer: true)
         section = SettingsFormSection(
             rows: [
                 NSStackView.settingsRow([retentionTitle, retentionValue, stepper], leading: 2),
@@ -35,8 +45,11 @@ final class DataSettingsView: NSView {
                 restoredLine,
                 NSStackView.settingsRow([deleteAll]),
             ],
-            header: true, footer: true)
+            header: true)
         super.init(frame: .zero)
+        captureSwitch.controlSize = .mini
+        captureSwitch.target = self
+        captureSwitch.action = #selector(switched)
         stepper.increment = 1
         stepper.valueWraps = false
         stepper.target = self
@@ -46,15 +59,19 @@ final class DataSettingsView: NSView {
         storedAt.preferredMaxLayoutWidth = SettingsFormPage.width - 160
         restoredTitle.setContentCompressionResistancePriority(.required, for: .horizontal)
         deleteAll.onPress = { [weak self] in self?.askToDelete() }
-        addPinned(SettingsFormPage(sections: [section]))
+        addPinned(SettingsFormPage(sections: [privacy, section]))
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     func display(_ viewModel: SettingsViewModel.Data) {
+        privacy.header.stringValue = viewModel.privacyTitle
+        privacy.footer.stringValue = viewModel.footer
+        captureTitle.stringValue = viewModel.captureTitle
+        captureDescription.stringValue = viewModel.captureDescription
+        captureSwitch.state = viewModel.captureEnabled ? .on : .off
         section.header.stringValue = viewModel.title
-        section.footer.stringValue = viewModel.footer
         retentionTitle.stringValue = viewModel.retention.title
         retentionValue.stringValue = viewModel.retention.value
         stepper.minValue = Double(viewModel.retention.range.lowerBound)
@@ -68,6 +85,10 @@ final class DataSettingsView: NSView {
         restoredValue.stringValue = viewModel.restored?.value ?? ""
         deleteAll.title = viewModel.deleteTitle
         confirmation = viewModel.confirmation
+    }
+
+    @objc private func switched() {
+        onCaptureText(captureSwitch.state == .on)
     }
 
     @objc private func stepped() {

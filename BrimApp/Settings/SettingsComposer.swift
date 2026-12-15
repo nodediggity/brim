@@ -27,6 +27,7 @@ enum SettingsComposer {
         window.sources.onApplyPredicate = { text in Task { await adapter.editor.apply(text) } }
         window.sources.onUseDefault = { adapter.editor.useDefault() }
         window.data.onRetentionDays = { days in adapter.update { $0.setRetentionDays(days) } }
+        window.data.onCaptureText = { enabled in adapter.update { $0.setCaptureText(enabled) } }
         window.data.onShowStore = { [storeDirectory = dependencies.storeDirectory, reveal = dependencies.revealInFinder] in reveal(storeDirectory) }
         window.data.onDeleteAll = { adapter.deleteAllData() }
         return window

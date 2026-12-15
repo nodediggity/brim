@@ -108,6 +108,18 @@ final class SettingsPresenterTests: XCTestCase {
         XCTAssertEqual(data.footer, "Brim makes no network connections. Everything stays on this Mac.")
     }
 
+    func test_map_wordsTheCaptureSwitch() {
+        let data = map().data
+
+        XCTAssertEqual(data.privacyTitle, "Privacy")
+        XCTAssertEqual(data.captureTitle, "Capture prompt and response text")
+        XCTAssertEqual(
+            data.captureDescription,
+            "Off by default. Apps relaunched with the probe from now on send each request's prompt and response; Brim shows and stores them. Turning this off removes captured text, including stored history.")
+        XCTAssertFalse(data.captureEnabled)
+        XCTAssertTrue(map(Settings(captureText: true)).data.captureEnabled)
+    }
+
     func test_map_keepsAStoreOutsideTheHomeFolderAsItIs() {
         XCTAssertEqual(map(storeDirectory: URL(fileURLWithPath: "/tmp/events"), home: URL(fileURLWithPath: "/Users/me")).data.storedAt, "/tmp/events")
     }

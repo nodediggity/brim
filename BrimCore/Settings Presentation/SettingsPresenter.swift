@@ -102,6 +102,12 @@ public final class SettingsPresenter {
         _ settings: Settings, restored: (events: Int, unreadable: Int), storeDirectory: URL, home: URL, locale: Locale
     ) -> SettingsViewModel.Data {
         SettingsViewModel.Data(
+            privacyTitle: settingsLocalized("Privacy", locale: locale),
+            captureTitle: settingsLocalized("Capture prompt and response text", locale: locale),
+            captureDescription: settingsLocalized(
+                "Off by default. Apps relaunched with the probe from now on send each request's prompt and response; Brim shows and stores them. Turning this off removes captured text, including stored history.",
+                locale: locale),
+            captureEnabled: settings.captureText,
             title: settingsLocalized("Data", locale: locale),
             retention: .init(
                 title: settingsLocalized("Keep history for", locale: locale), days: settings.retentionDays, range: Settings.retentionRange,

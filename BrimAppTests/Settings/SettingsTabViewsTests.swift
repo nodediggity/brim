@@ -194,18 +194,40 @@ struct DataSettingsViewTests {
         #expect(sut.restoredRow.isHidden)
     }
 
-    @Test("The stepper and the folder ask for their actions") func actions() {
+    @Test("The capture switch shows its titles and the setting, in a Privacy section the footer closes") func capture() {
+        let sut = DataSettingsView()
+
+        sut.display(makeSettingsViewModel(Settings(captureText: true)).data)
+
+        #expect(sut.privacyHeader.stringValue == "Privacy")
+        #expect(sut.privacyFooter.stringValue == "Brim makes no network connections. Everything stays on this Mac.")
+        #expect(sut.dataHeader.stringValue == "Data")
+        #expect(sut.captureTitle.stringValue == "Capture prompt and response text")
+        #expect(sut.captureDescription.stringValue.hasPrefix("Off by default."))
+        #expect(sut.captureSwitch.state == .on)
+        #expect(accessibilityTitle(of: sut.captureSwitch) == "Capture prompt and response text")
+
+        sut.display(makeSettingsViewModel().data)
+        #expect(sut.captureSwitch.state == .off)
+    }
+
+    @Test("The stepper, the capture switch and the folder ask for their actions") func actions() {
         let sut = DataSettingsView()
         sut.display(makeSettingsViewModel().data)
         var asked: [String] = []
         sut.onRetentionDays = { asked.append("days \($0)") }
         sut.onShowStore = { asked.append("show") }
+        sut.onCaptureText = { asked.append("capture \($0)") }
 
         sut.stepper.integerValue = 8
         sut.stepper.sendAction(sut.stepper.action, to: sut.stepper.target)
+        sut.captureSwitch.state = .on
+        sut.captureSwitch.sendAction(sut.captureSwitch.action, to: sut.captureSwitch.target)
+        sut.captureSwitch.state = .off
+        sut.captureSwitch.sendAction(sut.captureSwitch.action, to: sut.captureSwitch.target)
         sut.storedAt.onPress()
 
-        #expect(asked == ["days 8", "show"])
+        #expect(asked == ["days 8", "capture true", "capture false", "show"])
     }
 
     @Test("Delete all data asks to confirm, and deletes only once confirmed") func delete() {
