@@ -229,10 +229,18 @@ public final class Probe: @unchecked Sendable {
     private func complete(
         _ completed: ProbeEvent.RequestCompleted, of tracked: TrackedSession, session: (any ProbeSession)?, measuringTranscript: Bool, at time: Date
     ) {
+        let began = clock()
         send(.requestCompleted(completed), at: time)
-        guard let session else { return }
-        if measuringTranscript { transcriptMeter?.requestEnded(tracked.id, session: session, request: completed.request) }
-        setupMeter?.requestEnded(tracked.id, session: session)
+        let sent = clock()
+        if let session, measuringTranscript { transcriptMeter?.requestEnded(tracked.id, session: session, request: completed.request) }
+        let metered = clock()
+        if let session { setupMeter?.requestEnded(tracked.id, session: session) }
+        let ended = clock()
+        // Everything behind it on the queue waited, so say which step it was.
+        guard ended.timeIntervalSince(began) > 0.25 else { return }
+        log.error(
+            "\(completed.request) held the probe queue for \(milliseconds(from: began, to: ended)) ms: events \(milliseconds(from: began, to: sent)), "
+                + "transcript meter \(milliseconds(from: sent, to: metered)), setup meter \(milliseconds(from: metered, to: ended))")
     }
 
     /// Looks the model's context size up on its own queue, as it can block for seconds: while it's unknown, one lookup at a

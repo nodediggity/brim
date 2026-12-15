@@ -886,6 +886,32 @@ final class ProbeTests: XCTestCase {
         XCTAssertEqual(counting.mostCountsAtOnce, 1)
     }
 
+    func test_isResponding_logsARequestsEndThatHeldTheQueueOver250msWithEachStep() {
+        let clock = TestClock()
+        let (sut, connections, log) = makeSUT(clock: clock, started: true)
+        let session = FakeSession()
+        sut.register(session, slot: 0)
+        connections.whileSendingACompletion = { clock.advance(by: 0.3) }
+
+        respond(session)
+        drain()
+
+        XCTAssertEqual(log.errors, ["4242-1-1 held the probe queue for 300 ms: events 300, transcript meter 0, setup meter 0"])
+    }
+
+    func test_isResponding_logsNothingForARequestsEndThatHeldTheQueue250msOrLess() {
+        let clock = TestClock()
+        let (sut, connections, log) = makeSUT(clock: clock, started: true)
+        let session = FakeSession()
+        sut.register(session, slot: 0)
+        connections.whileSendingACompletion = { clock.advance(by: 0.25) }
+
+        respond(session)
+        drain()
+
+        XCTAssertEqual(log.errors, [])
+    }
+
     func test_sendsAndLogsOnlyFromItsQueue() {
         let (sut, connections, log) = makeSUT(started: true)
         var session: FakeSession? = FakeSession()
@@ -1143,6 +1169,13 @@ final class ProbeTests: XCTestCase {
         private let state = Mutex<
             (paths: [String], report: ProbeClient.StatusReport?, stateHandler: ProbeClient.StateHandler?, sent: [(event: ProbeEvent, queue: String)])
         >(([], nil, nil, []))
+        private let sendingACompletion = Mutex<(@Sendable () -> Void)?>(nil)
+
+        /// Runs as each `request.completed` is sent.
+        var whileSendingACompletion: (@Sendable () -> Void)? {
+            get { sendingACompletion.withLock { $0 } }
+            set { sendingACompletion.withLock { $0 = newValue } }
+        }
 
         var paths: [String] { state.withLock { $0.paths } }
         var statusReport: ProbeClient.StatusReport? { state.withLock { $0.report } }
@@ -1185,6 +1218,7 @@ final class ProbeTests: XCTestCase {
         func send(_ event: ProbeEvent) {
             let queue = currentQueueLabel()
             state.withLock { $0.sent.append((event, queue)) }
+            if case .requestCompleted = event.payload { whileSendingACompletion?() }
         }
     }
 }
