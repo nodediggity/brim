@@ -92,7 +92,7 @@ Nothing in the probe force-unwraps, uses `try!` or calls `fatalError`.
 | `<request> transcript queued or unchanged (<n> waiting)` | At debug level: a transcript is waiting, or was measured already. |
 | `<request> measurement skipped: the session is responding again` | A transcript wasn't measured. |
 | `<request> tokenCount failed: <error>` | An error: a transcript's count failed. |
-| `<request> held the probe queue for <ms> ms: events <ms>, transcript meter <ms>, setup meter <ms>` | An error: completing a request took the queue over 250 ms. |
+| `<request> held the probe queue for <ms> ms: usage <ms>, events <ms>, transcript meter <ms>, setup meter <ms>` | An error: a request's end kept the queue over 250 ms; with capture on, `text <ms>` in place of the usage, or the usage alone, as the two are timed apart. |
 | `session <id> ended (<n> live)` | A session ended. |
 | `overhead <section>: n=<n> wall p50/p95/max=<ms>/<ms>/<ms>ms cpu=<ms>/<ms>/<ms>ms main-thread=<n>` | After each session's end, per section timed since the process started. |
 

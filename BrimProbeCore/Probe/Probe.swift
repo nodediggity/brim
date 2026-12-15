@@ -194,6 +194,7 @@ public final class Probe: @unchecked Sendable {
         _ tracked: TrackedSession, session: (any ProbeSession)?, request number: Int, startedAt start: Date, endedAt time: Date,
         snapshot: UsageLedger.Snapshot?, readAt: Date
     ) {
+        let began = clock()
         let request = "\(tracked.id)-\(number)"
         lookUpContextSize()
         var completed = ProbeEvent.RequestCompleted(
@@ -219,25 +220,33 @@ public final class Probe: @unchecked Sendable {
         }
         let overflow = overflows.take(requestStartedAt: start, endedAt: time, hadUsage: hadUsage)
         if overflow != nil { log.notice("\(request) ended with a context overflow") }
+        let read = clock()
         // Without usage from the system, the transcript gives the request a number.
         let measuresTranscript = snapshot == nil
         guard captureText, let session else {
-            complete(completed, overflow: overflow, of: tracked, session: session, measuringTranscript: measuresTranscript, at: time)
+            complete(
+                completed, overflow: overflow, of: tracked, session: session, measuringTranscript: measuresTranscript, at: time,
+                began: began, steps: [("usage", read)])
             return
         }
+        logHeld(request, began: began, steps: [("usage", read)])
         nonisolated(unsafe) let reading = session
         // Every completion of a session goes through the transcript's queue, so a failed request can't overtake the one before it.
         transcriptQueue.async { [self, completed] in
             // A failed request added nothing to the transcript, so the next prompt there isn't its own.
             let transcript = failed ? nil : reading.transcript
             queue.async { [self] in
+                let resumed = clock()
                 var completed = completed
                 if let transcript {
                     let captured = TextCapture.request(in: transcript, from: tracked.transcriptIndex)
                     completed.text = captured.text
                     tracked.transcriptIndex = captured.next
                 }
-                complete(completed, overflow: overflow, of: tracked, session: reading, measuringTranscript: measuresTranscript, at: time)
+                let captured = clock()
+                complete(
+                    completed, overflow: overflow, of: tracked, session: reading, measuringTranscript: measuresTranscript, at: time,
+                    began: resumed, steps: [("text", captured)])
             }
         }
     }
@@ -245,9 +254,8 @@ public final class Probe: @unchecked Sendable {
     /// Sends the request's completion, then measures what follows from its end.
     private func complete(
         _ completed: ProbeEvent.RequestCompleted, overflow: OverflowTracker.Overflow?, of tracked: TrackedSession, session: (any ProbeSession)?,
-        measuringTranscript: Bool, at time: Date
+        measuringTranscript: Bool, at time: Date, began: Date, steps: [(name: String, until: Date)]
     ) {
-        let began = clock()
         if let overflow {
             // Before the request it ended, as the log source orders them.
             send(.contextExceeded(session: tracked.id, tokenCount: overflow.tokenCount, contextSize: overflow.contextSize ?? contextSize), at: time)
@@ -258,11 +266,18 @@ public final class Probe: @unchecked Sendable {
         let metered = clock()
         if let session { setupMeter?.requestEnded(tracked.id, session: session) }
         let ended = clock()
-        // Everything behind it on the queue waited, so say which step it was.
-        guard ended.timeIntervalSince(began) > 0.25 else { return }
-        log.error(
-            "\(completed.request) held the probe queue for \(milliseconds(from: began, to: ended)) ms: events \(milliseconds(from: began, to: sent)), "
-                + "transcript meter \(milliseconds(from: sent, to: metered)), setup meter \(milliseconds(from: metered, to: ended))")
+        logHeld(completed.request, began: began, steps: steps + [("events", sent), ("transcript meter", metered), ("setup meter", ended)])
+    }
+
+    /// Everything behind it on the queue waited, so says which step it was, each timed from the one before.
+    private func logHeld(_ request: String, began: Date, steps: [(name: String, until: Date)]) {
+        guard let ended = steps.last?.until, ended.timeIntervalSince(began) > 0.25 else { return }
+        var from = began
+        let shares = steps.map { step in
+            defer { from = step.until }
+            return "\(step.name) \(milliseconds(from: from, to: step.until))"
+        }
+        log.error("\(request) held the probe queue for \(milliseconds(from: began, to: ended)) ms: \(shares.joined(separator: ", "))")
     }
 
     /// Looks the model's context size up on its own queue, as it can block for seconds: while it's unknown, one lookup at a

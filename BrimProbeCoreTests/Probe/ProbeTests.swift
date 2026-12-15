@@ -968,7 +968,21 @@ final class ProbeTests: XCTestCase {
         respond(session)
         drain()
 
-        XCTAssertEqual(log.errors, ["4242-1-1 held the probe queue for 300 ms: events 300, transcript meter 0, setup meter 0"])
+        XCTAssertEqual(log.errors, ["4242-1-1 held the probe queue for 300 ms: usage 0, events 300, transcript meter 0, setup meter 0"])
+    }
+
+    func test_isResponding_withTextCaptureLogsARequestsEndThatHeldTheQueueOver250msWithTheText() {
+        let clock = TestClock()
+        let (sut, connections, log) = makeSUT(environment: capturing, clock: clock, started: true)
+        let session = FakeSession()
+        session.transcript = Transcript(entries: [prompt("First"), response("One")])
+        sut.register(session, slot: 0)
+        connections.whileSendingACompletion = { clock.advance(by: 0.3) }
+
+        respond(session)
+        drainWithTranscripts()
+
+        XCTAssertEqual(log.errors, ["4242-1-1 held the probe queue for 300 ms: text 0, events 300, transcript meter 0, setup meter 0"])
     }
 
     func test_isResponding_logsNothingForARequestsEndThatHeldTheQueue250msOrLess() {

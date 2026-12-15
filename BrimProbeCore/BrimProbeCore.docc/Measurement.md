@@ -66,7 +66,7 @@ A session that ends still has its running or waiting snapshot measured, so the l
 
 The probe times its work on the app's threads: registering a session, each request boundary and the hand-off at a session's deallocation. A ``ProbeStopwatch`` runs each and gives its wall time and the thread's CPU time; ``SignpostStopwatch`` reads the system's clocks inside an `app thread` signpost interval, in `sh.brim.probe`'s Points of Interest, so Instruments shows each one. The times go to the probe's queue afterwards, with whether the work ran on the main thread, into ``OverheadStatistics`` per section, which keep the most recent 1,000 and give nearest-rank percentiles. At each session's end the probe logs one line per section since the process started. Wall time far above CPU time means the thread was waiting, not working.
 
-The probe's queue can hold up what waits behind it, so when completing a request takes it more than 250 ms, the probe logs how long each step took: sending the events, and handing the request to each meter.
+The probe's queue can hold up what waits behind it, so when a request's end keeps it more than 250 ms at a stretch, the probe logs how long each step took: the usage, or with capture on the text, sending the events, and handing the request to each meter. With capture on, the usage and the rest are two stretches, as the transcript is read in between.
 
 ### The golden test
 
