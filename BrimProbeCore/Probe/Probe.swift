@@ -199,33 +199,30 @@ public final class Probe: @unchecked Sendable {
         lookUpContextSize()
         var completed = ProbeEvent.RequestCompleted(
             session: tracked.id, request: request, durationMs: time.timeIntervalSince(start) * 1_000, contextSize: contextSize)
-        // Known only where there's usage: a failed request adds none.
-        var failed = false
-        var hadUsage = false
-        if let snapshot {
+        let usageReading = snapshot.map { tracked.ledger.record(request: number, $0) }
+        if let snapshot, let usageReading {
             let timing = "read +\(milliseconds(from: time, to: readAt)) ms, queued \(milliseconds(from: readAt, to: clock())) ms"
             let cumulative = "cumulative input=\(snapshot.usage.input) output=\(snapshot.usage.output)"
-            switch tracked.ledger.record(request: number, snapshot) {
+            switch usageReading {
             case let .usage(usage):
                 completed.usage = usage
-                hadUsage = true
                 log.notice("\(request) usage Δ input=\(usage.input) output=\(usage.output) \(usage.exactness.rawValue) (\(cumulative); \(timing))")
             case .unchanged:
-                failed = true
                 log.notice("\(request) usage unchanged (\(cumulative); \(timing))")
             case .unattributed:
-                hadUsage = true
                 log.error("\(request) usage read +\(milliseconds(from: time, to: readAt)) ms, after request \(snapshot.requestsEnded) ended: its share goes to a later request as estimated")
             }
         }
-        let overflow = overflows.take(requestStartedAt: start, endedAt: time, hadUsage: hadUsage)
+        // Known only where there's usage: a failed request adds none.
+        let failed = usageReading == .unchanged
+        let overflow = overflows.take(requestStartedAt: start, endedAt: time, hadUsage: usageReading != nil && !failed)
         if overflow != nil { log.notice("\(request) ended with a context overflow") }
         let read = clock()
         // Without usage from the system, the transcript gives the request a number.
-        let measuresTranscript = snapshot == nil
+        let measuringTranscript = snapshot == nil
         guard captureText, let session else {
             complete(
-                completed, overflow: overflow, of: tracked, session: session, measuringTranscript: measuresTranscript, at: time,
+                completed, overflow: overflow, of: tracked, session: session, measuringTranscript: measuringTranscript, at: time,
                 began: began, steps: [("usage", read)])
             return
         }
@@ -245,7 +242,7 @@ public final class Probe: @unchecked Sendable {
                 }
                 let captured = clock()
                 complete(
-                    completed, overflow: overflow, of: tracked, session: reading, measuringTranscript: measuresTranscript, at: time,
+                    completed, overflow: overflow, of: tracked, session: reading, measuringTranscript: measuringTranscript, at: time,
                     began: resumed, steps: [("text", captured)])
             }
         }
@@ -346,7 +343,6 @@ public final class Probe: @unchecked Sendable {
     }
 }
 
-/// A session the probe follows, held weakly so the app's references alone decide its life.
 /// The probe's work on the app's threads. The error hook runs on every throw, so it isn't timed.
 private enum OverheadSection: String, CaseIterable {
     case register
@@ -358,6 +354,7 @@ private enum OverheadSection: String, CaseIterable {
 /// serial, so the reads hand their snapshots to the probe's queue in the order the requests ended.
 private let usageQueue = DispatchQueue(label: "sh.brim.probe.usage", qos: .userInitiated)
 
+/// A session the probe follows, held weakly so the app's references alone decide its life.
 private final class TrackedSession: @unchecked Sendable {
     /// Where a change of `isResponding` leaves the session's requests.
     enum Boundary {
