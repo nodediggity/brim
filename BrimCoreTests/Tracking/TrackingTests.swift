@@ -842,7 +842,8 @@ final class TrackingTests: XCTestCase {
 
     func makeSUT(
         names: SessionNamesStoreSpy = SessionNamesStoreSpy(), settings: SettingsStoreSpy = SettingsStoreSpy(), policy: StoragePolicy = StoragePolicy(),
-        exportFiles: ExportFileWriterSpy = ExportFileWriterSpy(), file: StaticString = #filePath, line: UInt = #line
+        exportFiles: ExportFileWriterSpy = ExportFileWriterSpy(), relaunching: ProbeRelaunching = .unavailable,
+        file: StaticString = #filePath, line: UInt = #line
     ) -> (sut: Tracking, store: EventStoreSpy, glyphs: MenuBarGlyphViewSpy, time: TimeSpy, history: EventHistory) {
         let time = TimeSpy(now: Date(timeIntervalSince1970: nowMs / 1000))
         let store = EventStoreSpy()
@@ -850,7 +851,7 @@ final class TrackingTests: XCTestCase {
         let history = EventHistory(store: store, policy: policy, now: { time.now() })
         let sut = Tracking(
             menuBar: glyphs, history: history, names: names, settings: settings, inspectorView: InspectorViewStoreSpy(), exportFiles: exportFiles,
-            now: { time.now() }, calendar: utcCalendar, storeFailed: { _ in })
+            relaunching: relaunching, now: { time.now() }, calendar: utcCalendar, storeFailed: { _ in })
         trackForMemoryLeaks(sut, file: file, line: line)
         trackForMemoryLeaks(history, file: file, line: line)
         return (sut, store, glyphs, time, history)

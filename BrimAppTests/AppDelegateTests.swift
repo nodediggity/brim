@@ -412,6 +412,48 @@ struct AppDelegateTests {
         #expect(AppComposer.probeSocketPath(environment: ["SIGNAL_SOCKET": "/tmp/p.sock"], home: home) == "/Users/someone/Library/Containers/sh.brim.macos/Data/Brim/probe.sock")
     }
 
+    @Test("Relaunching needs the probe server, which BRIM_PROBE_SERVER=0 leaves out, and the probe in Brim's bundle")
+    func relaunchingNeedsTheServerAndTheProbe() {
+        let on = AppComposer.relaunching(environment: [:], runner: ProcessRunner(), probePath: "/Probe/libBrimProbe.dylib") { _, _ in }
+        let off = AppComposer.relaunching(environment: ["BRIM_PROBE_SERVER": "0"], runner: ProcessRunner(), probePath: nil) { _, _ in }
+
+        #expect(on.probeServerIsOn && on.probeIsBundled)
+        #expect(!off.probeServerIsOn && !off.probeIsBundled)
+    }
+
+    @Test("The bundled probe is Brim's resource Probe/libBrimProbe.dylib")
+    func bundledProbe() throws {
+        let path = try #require(AppComposer.bundledProbePath())
+
+        #expect(path.hasSuffix(".app/Contents/Resources/Probe/libBrimProbe.dylib"))
+        #expect(FileManager.default.fileExists(atPath: path))
+    }
+
+    @Test("A relaunch is checked by the launcher, with the probe and the server's socket")
+    func relaunchingLaunchesWithTheLauncher() async {
+        let socket = "/tmp/" + String(repeating: "s", count: 100) + ".sock"
+        let relaunching = AppComposer.relaunching(
+            environment: ["BRIM_SOCKET": socket], runner: ProcessRunner(), probePath: AppComposer.bundledProbePath()) { _, _ in }
+        let missing = AppComposer.relaunching(environment: [:], runner: ProcessRunner(), probePath: "/nowhere/libBrimProbe.dylib") { _, _ in }
+
+        await #expect(throws: ProbeLauncher.Failure.socketPathTooLong(bytes: socket.utf8.count)) {
+            try await relaunching.launch("com.example.App", "3AC75E3C-D6ED-4E8E-B42E-09A1A9D63B0A", false)
+        }
+        await #expect(throws: ProbeLauncher.Failure.probeMissing) {
+            try await missing.launch("com.example.App", "3AC75E3C-D6ED-4E8E-B42E-09A1A9D63B0A", false)
+        }
+    }
+
+    @Test("The tracking relaunches with what the dependencies give")
+    func trackingRelaunchesWithTheDependencies() {
+        let relaunching = ProbeRelaunching(probeServerIsOn: true, probeIsBundled: true, launch: { _, _, _ in 1 }, relaunched: { _, _ in })
+        let (sut, _, cleanup) = makeSUT(dependencies: AppDependencies(relaunching: relaunching))
+        defer { cleanup() }
+
+        #expect(sut.tracking?.popoverState.relaunches.probeServerIsOn == true)
+        #expect(sut.tracking?.popoverState.relaunches.probeIsBundled == true)
+    }
+
     @Test("Quitting sends every running child SIGTERM")
     func quittingTerminatesChildren() async {
         let runner = ProcessRunner()

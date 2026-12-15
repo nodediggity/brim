@@ -17,6 +17,7 @@ enum AppComposer {
         let checker = predicateChecker(runner: runner, listSimulators: listSimulators)
         let notifications = UserNotificationDelivery()
         let notificationLogger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "Brim", category: "notifications")
+        let probeLogger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "Brim", category: "probe")
         return AppDependencies(
             history: makeHistory(at: storeURL, storeFailed: storeFailed),
             sessionNames: UserDefaultsSessionNamesStore(),
@@ -33,6 +34,9 @@ enum AppComposer {
             openAppleIntelligenceSettings: { openAppleIntelligenceSettings() },
             openSimulator: { openSimulatorApp() },
             exportView: { SavePanelExportView(window: $0) },
+            relaunching: relaunching(environment: environment, runner: runner) { bundleID, pid in
+                probeLogger.notice("Relaunched \(bundleID, privacy: .public) with the probe, pid \(pid)")
+            },
             notifications: notifications,
             notificationDropped: { notification, drop in
                 notificationLogger.notice("Notification \(notification.identifier, privacy: .public) not shown: \(String(describing: drop), privacy: .public)")
@@ -54,7 +58,7 @@ enum AppComposer {
         Tracking(
             menuBar: StatusItemGlyphView(statusItem: statusItem), history: dependencies.history, names: dependencies.sessionNames,
             settings: dependencies.settings, inspectorView: dependencies.inspectorView, exportFiles: dependencies.exportFiles,
-            storeFailed: dependencies.storeFailed)
+            relaunching: dependencies.relaunching, storeFailed: dependencies.storeFailed)
     }
 
     /// `BRIM_EVENTS_DIR` moves the store for development and test runs. A relative path is taken from the home
@@ -80,7 +84,7 @@ enum AppComposer {
         readHostContextSize: @escaping @Sendable () async -> Int?
     ) -> @MainActor () -> [any EventSource] {
         let withLog = environment["BRIM_LOG_SOURCE"] != "0"
-        let socketPath = environment["BRIM_PROBE_SERVER"] == "0" ? nil : probeSocketPath(environment: environment)
+        let socketPath = probeServerSocketPath(environment: environment)
         return {
             guard withLog || socketPath != nil else { return [] }
             let size = Task { await readHostContextSize() }
@@ -140,6 +144,29 @@ enum AppComposer {
 
     /// In the sandbox the home is the app's container, whose Application Support is too deep for a socket's path.
     /// `BRIM_SOCKET` moves it, a relative path taken from the home.
+    /// The probe server's socket, or `nil` when `BRIM_PROBE_SERVER=0` leaves the server out.
+    nonisolated static func probeServerSocketPath(environment: [String: String]) -> String? {
+        environment["BRIM_PROBE_SERVER"] == "0" ? nil : probeSocketPath(environment: environment)
+    }
+
+    /// Relaunches through CoreSimulator's `simctl` with the probe in Brim's bundle and the server's socket.
+    nonisolated static func relaunching(
+        environment: [String: String], runner: ProcessRunner, probePath: String? = bundledProbePath(),
+        relaunched: @escaping @MainActor (_ bundleID: String, _ pid: Int32) -> Void
+    ) -> ProbeRelaunching {
+        let socketPath = probeServerSocketPath(environment: environment)
+        let launcher = ProbeLauncher(probePath: probePath, socketPath: socketPath ?? "") {
+            try await runner.output($0, $1, environment: $2, timeout: $3)
+        }
+        return ProbeRelaunching(
+            probeServerIsOn: socketPath != nil, probeIsBundled: probePath != nil,
+            launch: { try await launcher.relaunch(bundleID: $0, udid: $1, captureText: $2) }, relaunched: relaunched)
+    }
+
+    nonisolated static func bundledProbePath(bundle: Bundle = .main) -> String? {
+        bundle.path(forResource: "libBrimProbe", ofType: "dylib", inDirectory: "Probe")
+    }
+
     nonisolated static func probeSocketPath(environment: [String: String], home: URL = .homeDirectory) -> String {
         environment["BRIM_SOCKET"].map { URL(fileURLWithPath: $0, relativeTo: home).absoluteURL.path }
             ?? home.appending(path: "Brim/probe.sock").path

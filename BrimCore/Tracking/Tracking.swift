@@ -6,6 +6,10 @@ public final class Tracking {
     public private(set) lazy var popover = PopoverModel(tracker: tracker, naming: naming, calendar: calendar) { [weak self] in self?.present() }
     public private(set) lazy var inspector = InspectorModel(tracker: tracker, store: inspectorViewStore) { [weak self] in self?.present() }
     public private(set) lazy var compare = CompareModel(tracker: tracker) { [weak self] in self?.present() }
+    public private(set) lazy var relaunches = ProbeRelaunches(
+        simulators: { [weak self] in self?.simulators.devices ?? [] }, probeServerIsOn: relaunching.probeServerIsOn,
+        probeIsBundled: relaunching.probeIsBundled, captureText: { false }, launch: relaunching.launch,
+        relaunched: relaunching.relaunched, changed: { [weak self] in self?.present() })
     public var onChange: (@MainActor () -> Void)?
     /// Told of each alert while notifications are on.
     public var onAlert: (@MainActor (ThresholdAlerts.Alert) -> Void)?
@@ -27,10 +31,11 @@ public final class Tracking {
     private let history: any EventArchive
     private var isExporting = false
     private let exporter: SessionExporter
+    private let relaunching: ProbeRelaunching
 
     public init(
         menuBar: any MenuBarGlyphView, history: any EventArchive, names: any SessionNamesStore, settings: any SettingsStore,
-        inspectorView: any InspectorViewStore, exportFiles: any ExportFileWriter,
+        inspectorView: any InspectorViewStore, exportFiles: any ExportFileWriter, relaunching: ProbeRelaunching = .unavailable,
         now: @escaping () -> Date = Date.init, calendar: Calendar = .current,
         storeFailed: @escaping @MainActor (any Error) -> Void
     ) {
@@ -42,6 +47,7 @@ public final class Tracking {
         settingsStore = settings
         inspectorViewStore = inspectorView
         self.history = history
+        self.relaunching = relaunching
         self.now = now
         self.calendar = calendar
     }
@@ -65,6 +71,7 @@ public final class Tracking {
             simulators: simulators.devices, budget: settings.budget, canOpenInspector: inspector.canOpen,
             inspected: inspector.isInPopover ? inspected : nil, canCompare: compare.canOpen, compared: compare.isInPopover ? compared : nil)
         state.sourcesOff = !settings.logSourceEnabled && !settings.probeSourceEnabled
+        state.relaunches = relaunches.relaunches
         return state
     }
 
