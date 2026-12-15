@@ -48,13 +48,6 @@ final class EmbedSymbolTableScriptTests: XCTestCase {
     }
 
     private func runScript(_ input: URL, _ output: URL) throws -> (status: Int32, errors: String) {
-        let process = Process()
-        let errors = Pipe()
-        process.executableURL = URL(fileURLWithPath: "/bin/sh")
-        process.arguments = [RepositoryFiles.url("scripts/embed-symbol-table.sh").path, input.path, output.path]
-        process.standardError = errors
-        try process.run()
-        process.waitUntilExit()
-        return (process.terminationStatus, String(decoding: errors.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self))
+        try runRepositoryScript("scripts/embed-symbol-table.sh", [input.path, output.path], shell: "/bin/sh")
     }
 }

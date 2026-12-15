@@ -5,7 +5,7 @@ final class GoldenEventFileTests: XCTestCase {
     func test_decode_readsEachEventAsTheProbeWritesIt() throws {
         let events = everyKindOfEvent()
 
-        let decoded = try GoldenEventFile.decode(events.reduce(into: Data()) { $0.append(try! ProbeEventEncoder.encode($1)) })
+        let decoded = try GoldenEventFile.decode(events.reduce(into: Data()) { $0.append(try ProbeEventEncoder.encode($1)) })
 
         XCTAssertEqual(decoded, events)
     }

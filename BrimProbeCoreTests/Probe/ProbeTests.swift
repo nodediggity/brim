@@ -734,7 +734,7 @@ final class ProbeTests: XCTestCase {
         sut.register(FakeSession(), slot: 0)
         drain()
 
-        XCTAssertEqual(model.readQueues, [])
+        XCTAssertEqual(model.contextSizeReadQueues, [])
     }
 
     func test_isResponding_looksUpTheContextSizeOnItsQueueWhenARequestStarts() {
@@ -743,7 +743,7 @@ final class ProbeTests: XCTestCase {
         let session = FakeSession()
         sut.register(session, slot: 0)
         model.sizes = [4_096]
-        model.whileReading = { clock.advance(by: 0.3) }
+        model.whileReadingContextSize = { clock.advance(by: 0.3) }
 
         session.isResponding = true
         queue.sync {}
@@ -753,7 +753,7 @@ final class ProbeTests: XCTestCase {
         queue.resume()
         drain()
 
-        XCTAssertEqual(model.readQueues, ["ProbeTests.contextSize"])
+        XCTAssertEqual(model.contextSizeReadQueues, ["ProbeTests.contextSize"])
         XCTAssertEqual(log.lines(containing: "context size"), ["context size lookup: 4096 after 300 ms"])
     }
 
@@ -769,7 +769,7 @@ final class ProbeTests: XCTestCase {
         session.isResponding = false
         drain()
 
-        XCTAssertEqual(model.readQueues.count, 2)
+        XCTAssertEqual(model.contextSizeReadQueues.count, 2)
     }
 
     func test_isResponding_looksUpTheContextSizeOnceAtATime() {
@@ -784,7 +784,7 @@ final class ProbeTests: XCTestCase {
         contextSizeQueue.resume()
         drain()
 
-        XCTAssertEqual(model.readQueues.count, 1)
+        XCTAssertEqual(model.contextSizeReadQueues.count, 1)
     }
 
     func test_isResponding_putsTheKnownContextSizeOnWhatItSends() {
@@ -833,7 +833,7 @@ final class ProbeTests: XCTestCase {
         respond(session)
         drain()
 
-        XCTAssertEqual(model.readQueues.count, 1)
+        XCTAssertEqual(model.contextSizeReadQueues.count, 1)
     }
 
     func test_isResponding_looksUpAnUnknownContextSizeAgainAfterADelayThatDoublesUpToAMinute() {
@@ -845,15 +845,15 @@ final class ProbeTests: XCTestCase {
         drain()
 
         for delay: TimeInterval in [2, 4, 8, 16, 32, 60, 60] {
-            let lookups = model.readQueues.count
+            let lookups = model.contextSizeReadQueues.count
             clock.advance(by: delay - 0.5)
             respond(session)
             drain()
-            XCTAssertEqual(model.readQueues.count, lookups, "Expected no lookup before \(delay) s")
+            XCTAssertEqual(model.contextSizeReadQueues.count, lookups, "Expected no lookup before \(delay) s")
             clock.advance(by: 0.5)
             respond(session)
             drain()
-            XCTAssertEqual(model.readQueues.count, lookups + 1, "Expected a lookup after \(delay) s")
+            XCTAssertEqual(model.contextSizeReadQueues.count, lookups + 1, "Expected a lookup after \(delay) s")
         }
     }
 
@@ -998,22 +998,19 @@ final class ProbeTests: XCTestCase {
         XCTAssertEqual(log.errors, [])
     }
 
-    func test_register_timesItsWorkOnTheAppsThreadAndLogsItAtTheSessionsEnd() {
-        let (sut, _, log) = makeSUT(started: true)
-        var session: FakeSession? = FakeSession()
+    func test_register_timesItsWorkOnTheAppsThreads() {
+        let (sut, _, _) = makeSUT(started: true)
 
-        sut.register(session!, slot: 0)
-        respond(session!)
-        onAnotherThread { [session] in
-            session?.isResponding = true
-            session?.isResponding = false
-        }
-        drain()
-        session = nil
-        drain()
-        drain()
+        liveTwoRequestsOnTwoThreads(sut)
 
         XCTAssertEqual(stopwatch.sections, ["register", "request boundary", "request boundary", "request boundary", "request boundary", "deallocation"])
+    }
+
+    func test_register_logsItsOverheadPerSectionAtTheSessionsEnd() {
+        let (sut, _, log) = makeSUT(started: true)
+
+        liveTwoRequestsOnTwoThreads(sut)
+
         XCTAssertEqual(log.lines(containing: "overhead"), [
             "overhead register: n=1 wall p50/p95/max=0.080/0.080/0.080ms cpu=0.050/0.050/0.050ms main-thread=1",
             "overhead request boundary: n=4 wall p50/p95/max=0.020/0.020/0.020ms cpu=0.010/0.010/0.010ms main-thread=2",
@@ -1330,6 +1327,21 @@ final class ProbeTests: XCTestCase {
         session.usageSoFar = .init(input: 250, cached: 40, output: 50)
         session.whileReadingUsage = endingAnotherRequest(of: session)
         respond(session)
+    }
+
+    /// A session with a request on the main thread and one on another, then released.
+    private func liveTwoRequestsOnTwoThreads(_ sut: Probe) {
+        var session: FakeSession? = FakeSession()
+        sut.register(session!, slot: 0)
+        respond(session!)
+        onAnotherThread { [session] in
+            session?.isResponding = true
+            session?.isResponding = false
+        }
+        drain()
+        session = nil
+        drain()
+        drain()
     }
 
     private func respond(_ session: FakeSession) {

@@ -84,7 +84,17 @@ final class SetupMeterTests: XCTestCase {
         XCTAssertEqual(model.countsAsked.count, 4)
     }
 
-    func test_requestEnded_readsTheTranscriptOnItsQueueAndLogsASlowRead() {
+    func test_requestEnded_readsTheTranscriptOnItsQueue() {
+        let (sut, reports, _) = makeSUT()
+        let session = FakeSession()
+
+        requestEnded(sut, "s1", session)
+
+        wait(reports, for: 1)
+        XCTAssertEqual(session.transcriptReadQueues, ["SetupMeterTests.transcript"])
+    }
+
+    func test_requestEnded_logsATranscriptReadOver250ms() {
         let clock = TestClock()
         let (sut, reports, log) = makeSUT(clock: clock)
         let session = FakeSession()
@@ -96,7 +106,6 @@ final class SetupMeterTests: XCTestCase {
         requestEnded(sut, "s2", quick)
 
         wait(reports, for: 2)
-        XCTAssertEqual(session.transcriptReadQueues, ["SetupMeterTests.transcript"])
         XCTAssertEqual(log.lines(containing: "transcript read"), ["session s1 transcript read took 300 ms"])
     }
 

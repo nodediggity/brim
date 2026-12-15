@@ -3,29 +3,40 @@ import Synchronization
 
 /// Keeps the lines the probe logs.
 final class LogSpy: ProbeLog {
-    private let state = Mutex<[(line: String, queue: String, isError: Bool)]>([])
+    enum Level {
+        case notice, debug, error
+    }
+
+    private let state = Mutex<[(line: String, queue: String, level: Level)]>([])
 
     var lines: [String] { state.withLock { $0.map(\.line) } }
     /// The label of the queue each line was logged from.
     var queues: [String] { state.withLock { $0.map(\.queue) } }
-    var errors: [String] { state.withLock { $0.filter(\.isError).map(\.line) } }
+    var errors: [String] { lines(at: .error) }
+    var debugLines: [String] { lines(at: .debug) }
 
     func lines(containing text: String) -> [String] {
         lines.filter { $0.contains(text) }
     }
 
     func notice(_ line: String) {
-        let queue = currentQueueLabel()
-        state.withLock { $0.append((line, queue, false)) }
+        record(line, at: .notice)
     }
 
     func debug(_ line: String) {
-        let queue = currentQueueLabel()
-        state.withLock { $0.append((line, queue, false)) }
+        record(line, at: .debug)
     }
 
     func error(_ line: String) {
+        record(line, at: .error)
+    }
+
+    private func lines(at level: Level) -> [String] {
+        state.withLock { $0.filter { $0.level == level }.map(\.line) }
+    }
+
+    private func record(_ line: String, at level: Level) {
         let queue = currentQueueLabel()
-        state.withLock { $0.append((line, queue, true)) }
+        state.withLock { $0.append((line, queue, level)) }
     }
 }

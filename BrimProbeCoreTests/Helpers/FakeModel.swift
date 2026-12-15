@@ -11,11 +11,11 @@ final class FakeModel: ProbeModel {
         get { state.withLock { $0.sizes } }
         set { state.withLock { $0.sizes = newValue } }
     }
-    var whileReading: (@Sendable () -> Void)? {
+    var whileReadingContextSize: (@Sendable () -> Void)? {
         get { state.withLock { $0.whileReading } }
         set { state.withLock { $0.whileReading = newValue } }
     }
-    var readQueues: [String] { state.withLock { $0.reads } }
+    var contextSizeReadQueues: [String] { state.withLock { $0.reads } }
     let countsTokens: Bool
     private let counts: @Sendable ([Transcript.Entry]) throws -> Int
     private let counting = Mutex<(asked: [[Transcript.Entry]], running: Int, mostAtOnce: Int)>(([], 0, 0))

@@ -158,12 +158,17 @@ final class ProbeGoldenTests: XCTestCase {
         XCTAssertEqual(ProbeGolden.compare(uncounted, golden: golden).count, 1)
     }
 
-    func test_compare_needsTheSamePromptsAndTruncation() {
+    func test_compare_needsTheSamePrompts() {
         let golden = normalized(captured(prompt: "Name a colour.", response: "Blue."))
 
         XCTAssertEqual(
             ProbeGolden.compare(normalized(captured(prompt: "Name a color.", response: "Blue.")), golden: golden),
             [#"line 1 (s1-r1): prompt "Name a color.", expected "Name a colour.""#])
+    }
+
+    func test_compare_needsTheSameTruncation() {
+        let golden = normalized(captured(prompt: "Name a colour.", response: "Blue."))
+
         XCTAssertEqual(
             ProbeGolden.compare(normalized(captured(prompt: "Name a colour.", response: "Blue.", truncated: true)), golden: golden),
             ["line 1 (s1-r1): truncated, expected not"])

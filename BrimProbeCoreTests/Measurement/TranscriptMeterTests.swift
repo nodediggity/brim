@@ -30,7 +30,7 @@ final class TranscriptMeterTests: XCTestCase {
         drain()
 
         XCTAssertEqual(model.countsAsked.count, 1)
-        XCTAssertEqual(log.lines(containing: "unchanged"), ["s1-2 transcript queued or unchanged (0 waiting)"])
+        XCTAssertEqual(log.debugLines, ["s1-2 transcript queued or unchanged (0 waiting)"])
     }
 
     func test_requestEnded_measuresATranscriptWithAsManyEntriesButNewOnes() {
@@ -80,7 +80,19 @@ final class TranscriptMeterTests: XCTestCase {
         XCTAssertEqual(model.countsAsked.count, 0)
     }
 
-    func test_requestEnded_logsAFailedCountAndTriesTheTranscriptAgainLater() {
+    func test_requestEnded_logsAFailedCount() {
+        let (sut, _, log) = makeSUT(counting: { throw CountFailed() })
+        let session = FakeSession()
+        session.transcript = transcript(entries: 2)
+
+        requestEnded(sut, "s1", session, "s1-1")
+
+        let logged = eventually { !log.errors.isEmpty }
+        XCTAssertTrue(logged)
+        XCTAssertEqual(log.errors, ["s1-1 tokenCount failed: \(CountFailed())"])
+    }
+
+    func test_requestEnded_triesATranscriptWhoseCountFailedAgainLater() {
         let failing = Mutex(true)
         let (sut, reports, log) = makeSUT(counting: {
             if failing.withLock({ $0 }) { throw CountFailed() }
@@ -89,14 +101,13 @@ final class TranscriptMeterTests: XCTestCase {
         let session = FakeSession()
         session.transcript = transcript(entries: 2)
         requestEnded(sut, "s1", session, "s1-1")
-        let logged = eventually { !log.errors.isEmpty }
+        let failed = eventually { !log.errors.isEmpty }
+        XCTAssertTrue(failed)
 
         failing.withLock { $0 = false }
         requestEnded(sut, "s1", session, "s1-2")
 
         wait(reports, for: 1)
-        XCTAssertTrue(logged)
-        XCTAssertEqual(log.errors, ["s1-1 tokenCount failed: \(CountFailed())"])
         XCTAssertEqual(reports.measured, [Measured(session: "s1", tokens: 185, entries: 2)])
     }
 

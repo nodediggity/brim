@@ -2,9 +2,10 @@ import BrimProbeCore
 import Synchronization
 import XCTest
 
+@MainActor
 final class CountingChainTests: XCTestCase {
     func test_run_runsEachCountInTheOrderAskedOneAtATime() {
-        let sut = CountingChain()
+        let sut = makeSUT()
         let record = Mutex<(order: [Int], running: Int, mostAtOnce: Int)>(([], 0, 0))
 
         for number in 1...5 {
@@ -25,5 +26,13 @@ final class CountingChainTests: XCTestCase {
         XCTAssertTrue(done)
         XCTAssertEqual(record.withLock { $0.order }, [1, 2, 3, 4, 5])
         XCTAssertEqual(record.withLock { $0.mostAtOnce }, 1)
+    }
+
+    // MARK: - Helpers
+
+    private func makeSUT(file: StaticString = #filePath, line: UInt = #line) -> CountingChain {
+        let sut = CountingChain()
+        trackForMemoryLeaks(sut, file: file, line: line)
+        return sut
     }
 }
