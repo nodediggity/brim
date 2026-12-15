@@ -204,6 +204,33 @@ extension TrackingTests {
         XCTAssertEqual(included.map { $0.contains("Plan a trip") }, [true, true])
     }
 
+    func test_writeExport_leavesTheTextOutWhenCaptureIsTurnedOffWhileItReads() async throws {
+        let files = ExportFileWriterSpy()
+        let (sut, store, _, _, _) = makeSUT(exportFiles: files)
+        sut.updateSettings { $0.setCaptureText(true) }
+        let events = [
+            event(makeSessionStarted("s1")), event(makeRequestStarted("s1", "r1")),
+            event(makeRequestCompleted("s1", "r1", text: Event.RequestText(prompt: "Plan a trip"))),
+        ]
+        events.forEach(sut.apply)
+        store.stub { $0.retrieval = .success(StoredEvents(events: events)) }
+        let result = try await sut.prepareExport(locale: english)
+        let prepared = try XCTUnwrap(result)
+        let folder = URL(fileURLWithPath: "/tmp/Run")
+        let retrievals = store.messages.count
+        let release = store.holdRetrievals()
+        let writing = Task { try await sut.writeExport(prepared, to: ExportDestination(folder: folder, includeText: true), locale: english) }
+        await assertEventually { store.messages.count > retrievals }
+
+        sut.updateSettings { $0.setCaptureText(false) }
+        release()
+        _ = try await writing.value
+
+        let written = ["Run.ndjson", "Run.summary.json"].map { self.written(folder.appendingPathComponent($0), by: files) }
+        XCTAssertEqual(written.map { $0.contains("Plan a trip") }, [false, false])
+        XCTAssertEqual(written.map(\.isEmpty), [false, false])
+    }
+
     func test_export_savesThePopoversSessionThroughTheView() async throws {
         let (sut, store, _, _, _) = makeSUT()
         let started = event(makeSessionStarted("s1"))

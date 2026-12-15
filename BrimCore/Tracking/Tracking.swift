@@ -183,7 +183,12 @@ public final class Tracking {
     /// Reads the session again, so what was removed while the panel was open stays out. Returns the files written.
     public func writeExport(_ prepared: PreparedExport, to destination: ExportDestination, locale: Locale) async throws -> [URL] {
         guard let session = tracker.aggregator.session(prepared.key) else { throw SessionExportError.nothingStored }
-        return try exporter.write(try await export(of: session, includeText: destination.includeText, locale: locale).export, to: destination.folder)
+        var export = try await export(of: session, includeText: destination.includeText, locale: locale).export
+        // Capture turned off while the files were read takes their text with it.
+        if destination.includeText, !settings.captureText {
+            export = try await self.export(of: session, includeText: false, locale: locale).export
+        }
+        return try exporter.write(export, to: destination.folder)
     }
 
     private func runExport(view: any ExportView, locale: Locale, prepare: () async throws -> PreparedExport?) async {
@@ -228,7 +233,9 @@ public final class Tracking {
 
     public func restore() async {
         guard let stored = await recorder.restore(retention: settings.retention, captureText: settings.captureText) else { return }
-        stored.events.forEach { tracker.apply($0) }
+        // Capture may have been turned off while the history was read.
+        let policy = StoragePolicy(captureText: settings.captureText)
+        stored.events.compactMap(policy.storable).forEach { tracker.apply($0) }
         for session in tracker.aggregator.sessionsByRecentActivity {
             alerts.acknowledge(session, budget: settings.budget)
         }

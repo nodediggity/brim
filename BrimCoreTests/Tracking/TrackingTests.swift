@@ -82,6 +82,26 @@ final class TrackingTests: XCTestCase {
         XCTAssertEqual(store.insertedEvents.last?.payload, makeRequestCompleted("s1", "r2"))
     }
 
+    func test_restore_leavesTextOutWhenCaptureIsTurnedOffWhileItReads() async {
+        let settings = SettingsStoreSpy()
+        settings.stubbedSettings = Settings(captureText: true)
+        let (sut, store, _, _, _) = makeSUT(settings: settings, policy: StoragePolicy(captureText: true))
+        store.stub { $0.retrieval = .success(StoredEvents(events: [
+            self.event(makeSessionStarted("s1")), self.event(makeRequestStarted("s1", "r1")),
+            self.event(makeRequestCompleted("s1", "r1", text: .init(prompt: "Hi"))),
+        ])) }
+        let release = store.holdRetrievals()
+        let restoring = Task { await sut.restore() }
+        await assertEventually { store.messages.contains { if case .retrieve = $0 { true } else { false } } }
+
+        sut.updateSettings { $0.setCaptureText(false) }
+        release()
+        await restoring.value
+
+        XCTAssertEqual(sut.popoverState.sessions.screen.sessions.first?.requests.count, 1)
+        XCTAssertNil(sut.popoverState.sessions.screen.sessions.first?.requests.first?.text)
+    }
+
     func test_inspectorState_showsTheInspectedSessionWithTheCaptureSetting() throws {
         let (sut, _, _, _, _) = makeSUT()
         sut.apply(event(makeSessionStarted("s1")))

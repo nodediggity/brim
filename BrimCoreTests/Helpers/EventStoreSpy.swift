@@ -1,4 +1,5 @@
 import BrimCore
+import Dispatch
 import Synchronization
 
 /// Records what is asked of the store, and answers with stubbed results.
@@ -19,6 +20,7 @@ final class EventStoreSpy: EventStore {
     }
 
     private let state = Mutex<(messages: [Message], stubs: Stubs)>(([], Stubs()))
+    private let retrievalGate = Mutex<DispatchSemaphore?>(nil)
 
     var messages: [Message] { state.withLock { $0.messages } }
 
@@ -35,7 +37,21 @@ final class EventStoreSpy: EventStore {
     }
 
     func insert(_ events: [Event]) throws { try record(.insert(events), \.insertion) }
-    func retrieve(since timestamp: Double) throws -> StoredEvents { try record(.retrieve(since: timestamp), \.retrieval) }
+    func retrieve(since timestamp: Double) throws -> StoredEvents {
+        let result = Result { try record(.retrieve(since: timestamp), \.retrieval) }
+        retrievalGate.withLock { $0 }?.wait()
+        return try result.get()
+    }
+
+    /// Holds every retrieval, once recorded, until the returned closure is called.
+    func holdRetrievals() -> @Sendable () -> Void {
+        let gate = DispatchSemaphore(value: 0)
+        retrievalGate.withLock { $0 = gate }
+        return { [self] in
+            retrievalGate.withLock { $0 = nil }
+            for _ in 0..<8 { gate.signal() }
+        }
+    }
     func deleteEvents(before timestamp: Double) throws { try record(.deleteEvents(before: timestamp), \.deletion) }
     func deleteAll() throws { try record(.deleteAll, \.deletion) }
     func removeCapturedText() throws -> Int { try record(.removeCapturedText, \.removal) }
