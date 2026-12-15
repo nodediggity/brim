@@ -44,7 +44,7 @@ Where the model can count, ``SetupMeter`` measures what a session sends before i
 - the instructions, once, without their tools, and the tools as the instructions with them less without, with how many there are;
 - the output format of the first structured prompt, as the prompt with its format less without.
 
-It sends `setup.measured` with what it counted. A session with no instructions gets one empty event, so Brim stops waiting for its setup. When the instructions' count fails, it sends nothing for that look and logs the error, as an empty event would read as no instructions. `BRIM_PROBE_MEASURE_SETUP=0` turns it off.
+It sends `setup.measured` with what it counted. A session with no instructions gets one empty event, so Brim stops waiting for its setup. When the instructions' count fails, it sends nothing for that look and logs the error, as an empty event would read as no instructions; the instructions aren't looked for again, but a structured prompt found with them is. `BRIM_PROBE_MEASURE_SETUP=0` turns it off.
 
 ### One count at a time
 

@@ -97,7 +97,11 @@ public final class SetupMeter: @unchecked Sendable {
         if let instructions {
             var bare = instructions
             bare.toolDefinitions = []
-            guard let withoutTools = await count(.instructions(bare), "instructions") else { return nil }
+            // Only the instructions' look is lost, so a structured prompt in it is looked for again.
+            let lookAgain: @Sendable () -> Void = { [weak self] in
+                if prompt != nil { self?.pending[id]?.outputFormat = true }
+            }
+            guard let withoutTools = await count(.instructions(bare), "instructions", failing: lookAgain) else { return nil }
             measured.instructions = withoutTools
             if !instructions.toolDefinitions.isEmpty {
                 measured.toolCount = instructions.toolDefinitions.count
@@ -114,11 +118,15 @@ public final class SetupMeter: @unchecked Sendable {
         return measured
     }
 
-    private func count(_ entry: Transcript.Entry, _ what: String) async -> Int? {
+    /// `failing` runs on the queue before the failure is logged.
+    private func count(_ entry: Transcript.Entry, _ what: String, failing: (@Sendable () -> Void)? = nil) async -> Int? {
         do {
             return try await model.tokenCount(for: [entry])
         } catch {
-            queue.async { [log] in log.error("tokenCount(\(what)) failed: \(error)") }
+            queue.async { [log] in
+                failing?()
+                log.error("tokenCount(\(what)) failed: \(error)")
+            }
             return nil
         }
     }

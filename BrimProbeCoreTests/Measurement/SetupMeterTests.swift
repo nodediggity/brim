@@ -114,6 +114,21 @@ final class SetupMeterTests: XCTestCase {
         expectNoMore(reports, than: 0)
     }
 
+    func test_requestEnded_looksForTheOutputFormatAgainAfterALookWhoseInstructionsCountFailed() {
+        let (sut, reports, log) = makeSUT(failing: [.instructionsCounted])
+        let session = FakeSession()
+        session.transcript = Transcript(entries: [instructions(tools: 0), structuredPrompt(), response()])
+        requestEnded(sut, "s1", session)
+        let logged = eventually { !log.errors.isEmpty }
+        XCTAssertTrue(logged)
+
+        session.transcript = Transcript(entries: [instructions(tools: 0), structuredPrompt(), response(), prompt(), response()])
+        requestEnded(sut, "s1", session)
+
+        wait(reports, for: 1)
+        XCTAssertEqual(reports.measured, [.init(session: "s1", outputFormat: 167)])
+    }
+
     func test_requestEnded_countsOneAtATimeAcrossSessions() {
         let (sut, reports, _) = makeSUT()
         let first = FakeSession(), second = FakeSession()
