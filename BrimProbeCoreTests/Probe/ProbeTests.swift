@@ -430,11 +430,7 @@ final class ProbeTests: XCTestCase {
         let session = FakeSession()
         sut.register(session, slot: 0)
         session.usageSoFar = .init(input: 100, cached: 0, output: 20)
-        session.whileReadingUsage = { [weak session] in
-            session?.whileReadingUsage = nil
-            session?.isResponding = true
-            session?.isResponding = false
-        }
+        session.whileReadingUsage = endingAnotherRequest(of: session)
 
         respond(session)
         drain()
@@ -476,6 +472,61 @@ final class ProbeTests: XCTestCase {
         XCTAssertEqual(log.lines(containing: "usage"), [
             "4242-1-1 usage Δ input=100 output=20 exact (cumulative input=100 output=20; read +20 ms, queued 500 ms)",
             "4242-1-2 usage unchanged (cumulative input=100 output=20; read +21 ms, queued 0 ms)",
+        ])
+    }
+
+    func test_isResponding_logsAUsageReadAfterTheNextRequestEndedAsAnError() {
+        let clock = TestClock()
+        let (sut, _, log) = makeSUT(clock: clock, started: true)
+        let session = FakeSession()
+        sut.register(session, slot: 0)
+        session.usageSoFar = .init(input: 100, cached: 0, output: 20)
+        session.whileReadingUsage = endingAnotherRequest(of: session)
+
+        respond(session)
+        clock.advance(by: 0.035)
+        drain()
+
+        XCTAssertEqual(log.errors, ["4242-1-1 usage read +35 ms, after request 2 ended: its share goes to a later request as estimated"])
+    }
+
+    func test_isResponding_givesALateReadsShareToTheNextRequestReadInTimeAsEstimated() {
+        let (sut, connections, _) = makeSUT(started: true)
+        let session = FakeSession()
+        sut.register(session, slot: 0)
+
+        lateRead(of: session)
+        drain()
+        session.usageSoFar = .init(input: 300, cached: 40, output: 60)
+        respond(session)
+        drain()
+
+        XCTAssertEqual(connections.completedUsage, [
+            nil,
+            .init(input: 250, cached: 40, output: 50, total: 300, exactness: .estimated),
+            .init(input: 50, cached: 0, output: 10, total: 60, exactness: .exact),
+        ])
+    }
+
+    func test_isResponding_givesEachRequestItsUsageWhileTheProbesQueueIsHeld() {
+        let (sut, connections, _) = makeSUT(started: true)
+        let session = FakeSession()
+        sut.register(session, slot: 0)
+        drain()
+        queue.suspend()
+
+        session.usageSoFar = .init(input: 100, cached: 0, output: 20)
+        respond(session)
+        usageReads.run()
+        session.usageSoFar = .init(input: 250, cached: 0, output: 50)
+        respond(session)
+        usageReads.run()
+        queue.resume()
+        drain()
+
+        XCTAssertEqual(connections.completedUsage, [
+            .init(input: 100, cached: 0, output: 20, total: 120, exactness: .exact),
+            .init(input: 150, cached: 0, output: 30, total: 180, exactness: .exact),
         ])
     }
 
@@ -745,6 +796,22 @@ final class ProbeTests: XCTestCase {
         let done = DispatchGroup()
         DispatchQueue.global().async(group: done, execute: work)
         done.wait()
+    }
+
+    /// Ends the session's next request while its usage is read, once, as a read that comes late.
+    private func endingAnotherRequest(of session: FakeSession) -> @Sendable () -> Void {
+        { [weak session] in
+            session?.whileReadingUsage = nil
+            session?.isResponding = true
+            session?.isResponding = false
+        }
+    }
+
+    /// Two requests, the first read after the second ended, with 250 input, 40 cached and 50 output between them.
+    private func lateRead(of session: FakeSession) {
+        session.usageSoFar = .init(input: 250, cached: 40, output: 50)
+        session.whileReadingUsage = endingAnotherRequest(of: session)
+        respond(session)
     }
 
     private func respond(_ session: FakeSession) {

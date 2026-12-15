@@ -162,7 +162,7 @@ public final class Probe: @unchecked Sendable {
             case .unchanged:
                 log.notice("\(request) usage unchanged (\(cumulative); \(timing))")
             case .unattributed:
-                break
+                log.error("\(request) usage read +\(milliseconds(from: time, to: readAt)) ms, after request \(snapshot.requestsEnded) ended: its share goes to a later request as estimated")
             }
         }
         guard captureText, let session else {
