@@ -119,6 +119,41 @@ struct AppDelegateTests {
         #expect(settings.tabs.selectedTabViewItemIndex == 1)
     }
 
+    @Test("The inspector window's Open Privacy Settings opens Settings on Privacy & data")
+    func privacySettingsFromTheInspectorWindow() throws {
+        let (sut, _, cleanup) = makeSUT()
+        defer { cleanup() }
+        let tracking = try #require(sut.tracking)
+        tracking.apply(makeSessionStarted("s1"))
+        tracking.openInspector()
+        tracking.inspector.moveToWindow()
+        sut.showInspectorWindow()
+        let inspector = try #require(sut.inspectorWindow)
+
+        try #require(button(titled: "Open Privacy Settings", in: inspector.content)).performClick(nil)
+
+        let settings = try #require(sut.settingsWindow)
+        #expect(settings.window?.isVisible == true)
+        #expect(settings.tabs.selectedTabViewItemIndex == 2)
+    }
+
+    @Test("The popover's inspector's Open Privacy Settings opens Settings on Privacy & data")
+    func privacySettingsFromThePopover() throws {
+        let (sut, statusItem, cleanup) = makeSUT()
+        defer { cleanup() }
+        let tracking = try #require(sut.tracking)
+        let popover = try #require(sut.panel?.content as? PopoverViewController)
+        sut.togglePanel(try #require(statusItem.button))
+        tracking.apply(makeSessionStarted("s1"))
+        tracking.openInspector()
+
+        try #require(button(titled: "Open Privacy Settings", in: popover.inspectorContent)).performClick(nil)
+
+        let settings = try #require(sut.settingsWindow)
+        #expect(settings.window?.isVisible == true)
+        #expect(settings.tabs.selectedTabViewItemIndex == 2)
+    }
+
     @Test("A session reaching critical is posted as a notification")
     func postsANotification() async {
         let delivery = NotificationDeliverySpy(authorization: .authorized)

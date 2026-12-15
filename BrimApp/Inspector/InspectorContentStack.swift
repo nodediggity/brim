@@ -1,24 +1,34 @@
 import BrimCore
 import Cocoa
 
-/// The inspector's content, 20 in from its edges: the chart of the chosen view, then the conversation and timing
-/// cards side by side, each half the width.
+/// The inspector's content, 20 in from its edges: the chart of the chosen view, then the conversation card beside the
+/// timing card and the captured text, each column half the width.
 final class InspectorContentStack: NSView {
     private let tokens = ContextChartView()
     private let timingChart = TimingChartView()
     private let conversation = ConversationView()
     private let timing = TimingTableView()
+    private let capturedText = CapturedTextView()
+
+    var onOpenPrivacySettings: () -> Void {
+        get { capturedText.onOpenSettings }
+        set { capturedText.onOpenSettings = newValue }
+    }
 
     init() {
         super.init(frame: .zero)
-        let cards = NSStackView(views: [conversation, timing])
+        let column = NSStackView(views: [timing, capturedText])
+        column.orientation = .vertical
+        column.spacing = 16
+        for view in [timing, capturedText] { view.widthAnchor.constraint(equalTo: column.widthAnchor).isActive = true }
+        let cards = NSStackView(views: [conversation, column])
         cards.alignment = .top
         cards.distribution = .fillEqually
         cards.spacing = 16
         // Each card keeps its own height rather than the taller one's: the stack holds its views to its height only
         // as hard as it hugs them.
         cards.setHuggingPriority(.init(1), for: .vertical)
-        for card in [conversation, timing] {
+        for card in [conversation, column] {
             let shortest = card.heightAnchor.constraint(equalToConstant: 0)
             shortest.priority = .fittingSizeCompression
             shortest.isActive = true
@@ -42,6 +52,7 @@ final class InspectorContentStack: NSView {
         timingChart.isHidden = !viewModel.chart.isTiming
         conversation.display(viewModel.conversation)
         timing.display(viewModel.timing)
+        capturedText.display(viewModel.capturedText)
     }
 }
 

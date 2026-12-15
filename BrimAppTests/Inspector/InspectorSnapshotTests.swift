@@ -41,6 +41,33 @@ final class InspectorSnapshotTests: XCTestCase {
         assert(content(of: .tripPlanner, view: .timing), width: 1040, named: "inspector-content-timing")
     }
 
+    func test_capturedText_withCaptureOff() {
+        assert(capturedText(CapturedTextPresenter.map(session: session(.tripPlanner), captureText: false, locale: locale)),
+            width: 492, named: "inspector-captured-text-off")
+    }
+
+    func test_capturedText_withoutText() {
+        assert(capturedText(CapturedTextPresenter.map(session: session(.tripPlanner), captureText: true, locale: locale)),
+            width: 492, named: "inspector-captured-text-empty")
+    }
+
+    func test_capturedText_withARowOpen() {
+        let rows: [CapturedTextViewModel.Row] = [
+            .init(
+                number: "#1", preview: "Plan a three-day trip to Lisbon for two, mid-range budget, with one day trip out of the city.",
+                passages: [
+                    .init(title: "Prompt", text: "Plan a three-day trip to Lisbon for two, mid-range budget, with one day trip out of the city."),
+                    .init(title: "Response", text: "Day 1: Alfama and the castle, then dinner in Bairro Alto.\nDay 2: a day trip to Sintra.\nDay 3: Belém and the riverfront."),
+                ],
+                truncation: "Cut to 4,096 characters per field."),
+            .init(
+                number: "#2", preview: "Swap day 2 for something by the sea.",
+                passages: [.init(title: "Prompt", text: "Swap day 2 for something by the sea.")], truncation: nil),
+            .init(number: "#3", preview: "Day 2: Cascais by train.", passages: [.init(title: "Response", text: "Day 2: Cascais by train.")], truncation: nil),
+        ]
+        assert(capturedText(.on(.init(title: "Captured text", emptyText: nil, rows: rows)), opening: 0), width: 492, named: "inspector-captured-text")
+    }
+
     func test_placeholder() {
         let placeholder = InspectorPlaceholderView()
         placeholder.display(InspectorPlaceholderViewModel(
@@ -73,6 +100,13 @@ final class InspectorSnapshotTests: XCTestCase {
     private func conversation(of sample: PopoverSamples.Sample) -> NSView {
         let view = ConversationView()
         view.display(ConversationPresenter.map(session: session(sample), budget: .default, locale: locale))
+        return view
+    }
+
+    private func capturedText(_ viewModel: CapturedTextViewModel, opening row: Int? = nil) -> NSView {
+        let view = CapturedTextView()
+        view.display(viewModel)
+        if let row { view.rows[row].disclosure.performClick(nil) }
         return view
     }
 

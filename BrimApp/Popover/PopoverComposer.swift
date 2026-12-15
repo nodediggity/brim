@@ -7,7 +7,7 @@ import Cocoa
 enum PopoverComposer {
     static func panel(
         tracking: Tracking, dependencies: AppDependencies, showSettings: @escaping () -> Void = {}, showSourcesSettings: @escaping () -> Void = {},
-        showInspectorWindow: @escaping () -> Void = {},
+        showPrivacySettings: @escaping () -> Void = {}, showInspectorWindow: @escaping () -> Void = {},
         showCompareWindow: @escaping () -> Void = {}
     ) -> MenuBarPanelController {
         let popover = PopoverViewController()
@@ -40,6 +40,7 @@ enum PopoverComposer {
         popover.content.onOpenInspector = { [weak inspector] in inspector?.open(preferring: $0) }
         popover.menuRows.onOpenInspector = { [weak tracking] in tracking?.openInspector() }
         popover.inspectorBar.onBack = { [weak inspector] in inspector?.closePane() }
+        popover.inspectorContent.onOpenPrivacySettings = showPrivacySettings
         popover.inspectorBar.viewSwitch.onView = { [weak inspector] in inspector?.setView($0) }
         popover.inspectorBar.onOpenInWindow = { [weak inspector] in
             inspector?.moveToWindow()

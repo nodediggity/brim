@@ -33,6 +33,10 @@ final class SettingsWindowController: NSWindowController, SettingsView {
         tabs.selectedTabViewItemIndex = 1
     }
 
+    func showPrivacy() {
+        tabs.selectedTabViewItemIndex = 2
+    }
+
     /// Centred the first time; later it opens where the user left it, on the tab they left.
     override func showWindow(_ sender: Any?) {
         onWillShow()
