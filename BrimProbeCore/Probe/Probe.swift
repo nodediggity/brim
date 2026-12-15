@@ -334,8 +334,9 @@ private enum OverheadSection: String, CaseIterable {
     case deallocation
 }
 
-/// Apart from the probe's queue, so a read waiting behind other work there can't come after the next request has ended.
-private let usageQueue = DispatchQueue(label: "sh.brim.probe.usage", qos: .userInitiated, attributes: .concurrent)
+/// Apart from the probe's queue, so a read waiting behind other work there can't come after the next request has ended;
+/// serial, so the reads hand their snapshots to the probe's queue in the order the requests ended.
+private let usageQueue = DispatchQueue(label: "sh.brim.probe.usage", qos: .userInitiated)
 
 private final class TrackedSession: @unchecked Sendable {
     /// Where a change of `isResponding` leaves the session's requests.

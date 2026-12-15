@@ -842,6 +842,24 @@ final class ProbeTests: XCTestCase {
         XCTAssertEqual(session.transcriptReadQueues, [])
     }
 
+    func test_isResponding_readsEachRequestsUsageInTheOrderTheRequestsEnded() {
+        let (sut, connections, _) = makeSUT(readingUsageOnItsOwnQueue: true, started: true)
+        let session = FakeSession()
+        sut.register(session, slot: 0)
+        session.usageSoFar = .init(input: 100, cached: 0, output: 20)
+        let slowFirstRead = Mutex(true)
+        session.whileReadingUsage = {
+            if slowFirstRead.withLock({ defer { $0 = false }; return $0 }) { Thread.sleep(forTimeInterval: 0.2) }
+        }
+
+        respond(session)
+        respond(session)
+
+        let deadline = Date() + 2
+        while connections.completedUsage.count < 2, Date() < deadline { Thread.sleep(forTimeInterval: 0.01) }
+        XCTAssertEqual(connections.completedUsage, [nil, .init(input: 100, cached: 0, output: 20, total: 120, exactness: .estimated)])
+    }
+
     func test_isResponding_measuresTheTranscriptWhereTheSessionHasNoUsage() {
         let (sut, connections, _) = makeSUT(environment: notMeasuringSetup, model: FakeModel(), started: true)
         let session = FakeSession()
@@ -1161,14 +1179,14 @@ final class ProbeTests: XCTestCase {
 
     private func makeSUT(
         environment: [String: String] = ["BRIM_SOCKET": "/tmp/probe.sock"], origin: ProbeEvent.Origin? = nil, model: FakeModel? = nil,
-        clock: TestClock = TestClock(), started: Bool = false
+        clock: TestClock = TestClock(), readingUsageOnItsOwnQueue: Bool = false, started: Bool = false
     ) -> (Probe, Connections, LogSpy) {
         let connections = Connections()
         let log = LogSpy()
         let now = now
         let sut = Probe(
             environment: environment, origin: origin ?? self.origin, model: model ?? self.model, queue: queue, transcriptQueue: transcriptQueue,
-            contextSizeQueue: contextSizeQueue, clock: { clock.now(from: now) }, connect: connections.connect, readUsage: usageReads.schedule, stopwatch: stopwatch, log: log)
+            contextSizeQueue: contextSizeQueue, clock: { clock.now(from: now) }, connect: connections.connect, readUsage: readingUsageOnItsOwnQueue ? nil : usageReads.schedule, stopwatch: stopwatch, log: log)
         trackForMemoryLeaks(sut)
         if started {
             sut.start(.init(state: .hooked, runtime: "iOS 27.1"))
