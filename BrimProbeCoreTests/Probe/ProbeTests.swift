@@ -1,4 +1,5 @@
 import BrimProbeCore
+import FoundationModels
 import Observation
 import Synchronization
 import XCTest
@@ -262,6 +263,7 @@ final class ProbeTests: XCTestCase {
         session.isResponding = true
         clock.advance(by: 0.25)
         session.isResponding = false
+        clock.advance(by: 5)
         drain()
 
         XCTAssertEqual(connections.requestEvents.last, event(.requestCompleted(.init(session: "4242-1", request: "4242-1-1", durationMs: 250)), at: 1.25))
@@ -386,11 +388,151 @@ final class ProbeTests: XCTestCase {
         XCTAssertEqual(Set(log.queues), ["ProbeTests"])
     }
 
+    func test_start_withTextCaptureOnEndsItsStatusSayingSo() throws {
+        let (sut, connections, _) = makeSUT(environment: ["BRIM_SOCKET": "/tmp/probe.sock", "BRIM_CAPTURE_TEXT": "1"])
+        let (bare, bareConnections, _) = makeSUT(environment: ["BRIM_SOCKET": "/tmp/probe.sock", "BRIM_CAPTURE_TEXT": "1"])
+
+        sut.start(.init(state: .hooked, detail: "init (table 27.0)", runtime: "iOS 27.1"))
+        bare.start(.init(state: .hooked, runtime: "iOS 27.1"))
+        drain()
+
+        let capturing = ProbeEvent.Status(state: .hooked, detail: "init (table 27.0); text capture on", runtime: "iOS 27.1")
+        XCTAssertEqual(connections.sent.last, event(.status(capturing)))
+        XCTAssertEqual(try XCTUnwrap(connections.statusReport)(0).payload, .status(.init(state: .hooked, detail: capturing.detail, runtime: "iOS 27.1", dropped: 0)))
+        XCTAssertEqual(bareConnections.sent.last?.payload, .status(.init(state: .hooked, detail: "text capture on", runtime: "iOS 27.1")))
+    }
+
+    func test_start_withTextCaptureOffOrAnyOtherValueLeavesItsStatus() {
+        for value in [nil, "0", "true"] {
+            var environment = ["BRIM_SOCKET": "/tmp/probe.sock"]
+            environment["BRIM_CAPTURE_TEXT"] = value
+            let (sut, connections, _) = makeSUT(environment: environment)
+
+            sut.start(.init(state: .hooked, detail: "init (table 27.0)", runtime: "iOS 27.1"))
+            drain()
+
+            XCTAssertEqual(connections.sent.last?.payload, .status(.init(state: .hooked, detail: "init (table 27.0)", runtime: "iOS 27.1")))
+        }
+    }
+
+    func test_isResponding_withTextCaptureSendsEachRequestsTextReadByPosition() {
+        let (sut, connections, _) = makeSUT(environment: capturing, started: true)
+        let session = FakeSession()
+        sut.register(session, slot: 0)
+
+        session.isResponding = true
+        session.transcript = Transcript(entries: [prompt("First"), response("One")])
+        session.isResponding = false
+        session.isResponding = true
+        session.transcript = Transcript(entries: [prompt("First"), response("One"), prompt("Second"), response("Two")])
+        session.isResponding = false
+        drainWithTranscripts()
+
+        XCTAssertEqual(connections.requestEvents.compactMap(\.completedText), [
+            ProbeEvent.Text(prompt: "First", response: "One", truncated: false),
+            ProbeEvent.Text(prompt: "Second", response: "Two", truncated: false),
+        ])
+    }
+
+    func test_isResponding_withTextCaptureCompletesTheRequestAtTheChangeThatEndsIt() {
+        let clock = TestClock()
+        let (sut, connections, _) = makeSUT(environment: capturing, clock: clock, started: true)
+        let session = FakeSession()
+        sut.register(session, slot: 0)
+
+        clock.advance(by: 1)
+        session.isResponding = true
+        clock.advance(by: 0.25)
+        session.isResponding = false
+        clock.advance(by: 5)
+        drainWithTranscripts()
+
+        XCTAssertEqual(connections.requestEvents.last?.time, time(1.25))
+    }
+
+    func test_isResponding_readsTheTranscriptOnTheTranscriptQueueAndSendsOnItsOwn() {
+        let (sut, connections, _) = makeSUT(environment: capturing, started: true)
+        let session = FakeSession()
+        session.transcript = Transcript(entries: [prompt("Hi")])
+        sut.register(session, slot: 0)
+
+        respond(session)
+        drainWithTranscripts()
+
+        XCTAssertEqual(session.transcriptReadQueues, ["ProbeTests.transcript"])
+        XCTAssertEqual(Set(connections.sendingQueues), ["ProbeTests"])
+    }
+
+    func test_isResponding_withTextCaptureOffReadsNoTranscript() {
+        let (sut, connections, _) = makeSUT(started: true)
+        let session = FakeSession()
+        session.transcript = Transcript(entries: [prompt("Hi")])
+        sut.register(session, slot: 0)
+
+        respond(session)
+        drainWithTranscripts()
+
+        XCTAssertEqual(session.transcriptReadQueues, [])
+        XCTAssertEqual(connections.requestEvents.last?.payload, .requestCompleted(.init(session: "4242-1", request: "4242-1-1", durationMs: 0)))
+    }
+
+    func test_isResponding_withTextCaptureEndsTheSessionAfterItsLastRequestWithItsText() {
+        let (sut, connections, _) = makeSUT(environment: capturing, started: true)
+        var session: FakeSession? = FakeSession()
+        session?.transcript = Transcript(entries: [prompt("Hi")])
+        sut.register(session!, slot: 0)
+        drain()
+
+        respond(session!)
+        session = nil
+        drainWithTranscripts()
+        drain()
+
+        XCTAssertEqual(connections.sessionEvents.map(\.payload), [
+            .sessionStarted(session: "4242-1", model: "system", contextSize: nil),
+            .requestStarted(session: "4242-1", request: "4242-1-1"),
+            .requestCompleted(.init(session: "4242-1", request: "4242-1-1", durationMs: 0, text: .init(prompt: "Hi", response: nil, truncated: false))),
+            .sessionEnded(session: "4242-1"),
+        ])
+    }
+
     // MARK: - Helpers
 
     @Observable
     fileprivate final class FakeSession: ProbeSession, @unchecked Sendable {
         var isResponding = false
+        @ObservationIgnored private let state = Mutex<(transcript: Transcript, reads: [String])>((Transcript(), []))
+
+        var transcript: Transcript {
+            get {
+                let queue = currentQueueLabel()
+                return state.withLock {
+                    $0.reads.append(queue)
+                    return $0.transcript
+                }
+            }
+            set { state.withLock { $0.transcript = newValue } }
+        }
+
+        var transcriptReadQueues: [String] { state.withLock { $0.reads } }
+    }
+
+    private let capturing = ["BRIM_SOCKET": "/tmp/probe.sock", "BRIM_CAPTURE_TEXT": "1"]
+    private let transcriptQueue = DispatchQueue(label: "ProbeTests.transcript")
+
+    /// Lets each request's transcript read, and the send queued after it, finish.
+    private func drainWithTranscripts() {
+        drain()
+        transcriptQueue.sync {}
+        drain()
+    }
+
+    private func prompt(_ text: String) -> Transcript.Entry {
+        .prompt(Transcript.Prompt(segments: [.text(.init(content: text))]))
+    }
+
+    private func response(_ text: String) -> Transcript.Entry {
+        .response(Transcript.Response(assetIDs: [], segments: [.text(.init(content: text))]))
     }
 
     private final class TestClock: Sendable {
@@ -416,7 +558,8 @@ final class ProbeTests: XCTestCase {
         let connections = Connections()
         let log = LogSpy()
         let now = now
-        let sut = Probe(environment: environment, origin: origin ?? self.origin, queue: queue, clock: { clock.now(from: now) }, connect: connections.connect, log: log)
+        let sut = Probe(
+            environment: environment, origin: origin ?? self.origin, queue: queue, transcriptQueue: transcriptQueue, clock: { clock.now(from: now) }, connect: connections.connect, log: log)
         trackForMemoryLeaks(sut)
         if started {
             sut.start(.init(state: .hooked, runtime: "iOS 27.1"))
@@ -483,5 +626,11 @@ final class ProbeTests: XCTestCase {
             let queue = currentQueueLabel()
             state.withLock { $0.sent.append((event, queue)) }
         }
+    }
+}
+
+private extension ProbeEvent {
+    var completedText: ProbeEvent.Text? {
+        if case let .requestCompleted(completed) = payload { completed.text } else { nil }
     }
 }

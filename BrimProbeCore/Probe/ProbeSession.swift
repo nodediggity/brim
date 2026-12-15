@@ -1,8 +1,11 @@
+import FoundationModels
 import Observation
 
 /// A session the probe follows.
 public protocol ProbeSession: AnyObject {
     var isResponding: Bool { get }
+    /// Read off the probe's queue, as it can take a while.
+    var transcript: Transcript { get }
 
     /// Calls `action` once, on the changing thread just before `isResponding` next changes.
     func onRespondingChange(_ action: @escaping @Sendable () -> Void)

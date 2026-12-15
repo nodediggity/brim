@@ -14,6 +14,9 @@ public final class Probe: @unchecked Sendable {
     private let environment: [String: String]
     private let origin: ProbeEvent.Origin
     private let queue: DispatchQueue
+    private let transcriptQueue: DispatchQueue
+    /// Set by `BRIM_CAPTURE_TEXT=1`, which Brim passes when its capture setting is on.
+    private let captureText: Bool
     private let clock: @Sendable () -> Date
     private let connect: Connect
     private let log: any ProbeLog
@@ -26,6 +29,7 @@ public final class Probe: @unchecked Sendable {
         environment: [String: String],
         origin: ProbeEvent.Origin,
         queue: DispatchQueue = DispatchQueue(label: "sh.brim.probe", qos: .utility),
+        transcriptQueue: DispatchQueue = DispatchQueue(label: "sh.brim.probe.transcript", qos: .utility),
         clock: @escaping @Sendable () -> Date = Date.init,
         connect: @escaping Connect = { ProbeClient(path: $0, statusReport: $1, stateHandler: $2) },
         log: any ProbeLog = SystemProbeLog()
@@ -33,6 +37,8 @@ public final class Probe: @unchecked Sendable {
         self.environment = environment
         self.origin = origin
         self.queue = queue
+        self.transcriptQueue = transcriptQueue
+        captureText = environment["BRIM_CAPTURE_TEXT"] == "1"
         self.clock = clock
         self.connect = connect
         self.log = log
@@ -40,6 +46,7 @@ public final class Probe: @unchecked Sendable {
 
     /// Connects to Brim and reports `loaded`, then `status`, which each later connection is told first.
     public func start(_ status: ProbeEvent.Status) {
+        let status = reporting(status)
         queue.async { [self] in
             let path = ProbeSocketPath.path(in: environment)
             log.notice("Brim probe loaded pid=\(origin.pid) udid=\(origin.udid ?? "-") socket=\(path ?? "-") \(status.state.rawValue)"
@@ -60,6 +67,13 @@ public final class Probe: @unchecked Sendable {
             send(.status(.init(state: .loaded, runtime: status.runtime, dropped: 0)))
             send(.status(status))
         }
+    }
+
+    private func reporting(_ status: ProbeEvent.Status) -> ProbeEvent.Status {
+        guard captureText else { return status }
+        var status = status
+        status.detail = status.detail.map { "\($0); text capture on" } ?? "text capture on"
+        return status
     }
 
     /// Follows `session`, which the initialiser routed through `slot` returned, called on the thread that made it, from
@@ -113,8 +127,21 @@ public final class Probe: @unchecked Sendable {
             queue.async { [self] in
                 tracked.inFlight = false
                 let durationMs = time.timeIntervalSince(start) * 1_000
-                send(.requestCompleted(.init(session: tracked.id, request: "\(tracked.id)-\(number)", durationMs: durationMs)), at: time)
-                withExtendedLifetime(session) {}
+                let completed = ProbeEvent.RequestCompleted(session: tracked.id, request: "\(tracked.id)-\(number)", durationMs: durationMs)
+                guard captureText, let session else {
+                    send(.requestCompleted(completed), at: time)
+                    return
+                }
+                transcriptQueue.async { [self] in
+                    let transcript = session.transcript
+                    queue.async { [self] in
+                        var completed = completed
+                        let captured = TextCapture.request(in: transcript, from: tracked.transcriptIndex)
+                        completed.text = captured.text
+                        tracked.transcriptIndex = captured.next
+                        send(.requestCompleted(completed), at: time)
+                    }
+                }
             }
         }
         // At once, as a request ending and the next starting can be milliseconds apart.
@@ -145,6 +172,8 @@ private final class TrackedSession: @unchecked Sendable {
     var id = ""
     /// Set on the probe's queue, in step with the overflows handed to it.
     var inFlight = false
+    /// Where the next request's text starts in the transcript; set on the probe's queue.
+    var transcriptIndex = 0
     private let changes = Mutex<(count: Int, start: Date)>((0, .distantPast))
 
     init(_ session: any ProbeSession) {

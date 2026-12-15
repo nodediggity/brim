@@ -6,12 +6,13 @@
 #
 # Builds libBrimProbe.dylib into .build/probe if needed (BRIM_PROBE_REBUILD=1 forces it). The probe finds
 # Brim's socket in its container; set BRIM_SOCKET to send elsewhere, as to `nc -lU <path>` for a quick look.
-# Set BRIM_CONSOLE=1 to attach the app's stdout and stderr, and SIMCTL_CHILD_<NAME>=<value> to give the app
-# any other variable, such as SIMCTL_CHILD_BRIM_PROBE_THROW_HOOK=0.
+# Set BRIM_CAPTURE_TEXT=1 for the probe to send each request's prompt and response, which Brim keeps only while
+# its capture setting is on. Set BRIM_CONSOLE=1 to attach the app's stdout and stderr, and
+# SIMCTL_CHILD_<NAME>=<value> to give the app any other variable, such as SIMCTL_CHILD_BRIM_PROBE_THROW_HOOK=0.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-[[ $# -ge 1 && "$1" != -* ]] || { sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 64; }
+[[ $# -ge 1 && "$1" != -* ]] || { sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 64; }
 bundle_id=$1; shift
 udid=booted
 if [[ $# -gt 0 && "$1" != "--" ]]; then
@@ -38,9 +39,12 @@ if [[ -n "${BRIM_SOCKET:-}" ]]; then
   socket=(env "SIMCTL_CHILD_BRIM_SOCKET=$BRIM_SOCKET")
 fi
 
+capture=()
+[[ -n "${BRIM_CAPTURE_TEXT:-}" ]] && capture=(env "SIMCTL_CHILD_BRIM_CAPTURE_TEXT=$BRIM_CAPTURE_TEXT")
+
 console=()
 [[ "${BRIM_CONSOLE:-}" == 1 ]] && console=(--console-pty)
 
 echo "Launching $bundle_id on $udid with $probe"
 SIMCTL_CHILD_DYLD_INSERT_LIBRARIES="$probe" \
-  ${socket[@]+"${socket[@]}"} xcrun simctl launch ${console[@]+"${console[@]}"} --terminate-running-process "$udid" "$bundle_id" "$@"
+  ${socket[@]+"${socket[@]}"} ${capture[@]+"${capture[@]}"} xcrun simctl launch ${console[@]+"${console[@]}"} --terminate-running-process "$udid" "$bundle_id" "$@"
