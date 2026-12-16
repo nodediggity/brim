@@ -39,7 +39,7 @@ final class SessionAggregatorFoldingTests: XCTestCase {
         let session = sut.session(logKey)
         XCTAssertEqual(session?.key, probeKey)
         XCTAssertEqual(session?.requests.map(\.sources), [[.log, .probe], [.log, .probe]])
-        XCTAssertEqual(session?.requests.map(\.completedAt), [2000, 9000])
+        XCTAssertEqual(session?.requests.map(\.completedAt), [2001, 9000])
         XCTAssertEqual(session?.requests.map(\.startedAt), [1000, 5000])
     }
 

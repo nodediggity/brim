@@ -254,7 +254,7 @@ final class SessionAggregatorTests: XCTestCase {
         }
     }
 
-    func test_apply_moreReportsForARequestKeepTheEarliestStartAndTheFirstCompletion() {
+    func test_apply_moreReportsForARequestKeepTheEarliestStartAndTheLatestCompletion() {
         let sut = makeAggregator(applying: [
             makeEvent(requestCompleted(timing: .init(durationMs: 5)), timestamp: 30),
             makeEvent(requestStarted(), timestamp: 20),
@@ -265,7 +265,39 @@ final class SessionAggregatorTests: XCTestCase {
         let requests = sut.session(key)?.requests
         XCTAssertEqual(requests?.map(\.id), ["4242-1-1"])
         XCTAssertEqual(requests?.first?.startedAt, 10)
-        XCTAssertEqual(requests?.first?.completedAt, 30)
+        XCTAssertEqual(requests?.first?.completedAt, 40)
+    }
+
+    func test_apply_aLaterCompletionFromTheSameSourceIsTheRequestsState() {
+        let first = Event.TokenUsage(input: 358, output: 20, total: 378, exactness: .exact)
+        let last = Event.TokenUsage(input: 454, output: 27, total: 481, exactness: .estimated)
+
+        let sut = makeAggregator(applying: [
+            makeEvent(requestStarted(), source: .log, timestamp: 20),
+            makeEvent(requestCompleted(usage: first, timing: .init(durationMs: 10, ttftMs: 4)), source: .log, timestamp: 30),
+            makeEvent(requestCompleted(usage: last, timing: .init(durationMs: 5, ttftMs: 2)), source: .log, timestamp: 50),
+        ])
+
+        let request = sut.session(key)?.requests.first
+        XCTAssertEqual(request?.usage, last)
+        XCTAssertEqual(request?.completedAt, 50)
+        XCTAssertEqual(request?.timing, Event.RequestTiming(durationMs: 30, ttftMs: 4))
+    }
+
+    func test_apply_anEarlierCompletionFromTheSameSourceArrivingLaterLeavesTheRequestsState() {
+        let first = Event.TokenUsage(total: 378, exactness: .exact)
+        let last = Event.TokenUsage(total: 481, exactness: .exact)
+
+        let sut = makeAggregator(applying: [
+            makeEvent(requestStarted(), source: .log, timestamp: 20),
+            makeEvent(requestCompleted(usage: last, timing: .init(durationMs: 5)), source: .log, timestamp: 50),
+            makeEvent(requestCompleted(usage: first, timing: .init(durationMs: 10)), source: .log, timestamp: 30),
+        ])
+
+        let request = sut.session(key)?.requests.first
+        XCTAssertEqual(request?.usage, last)
+        XCTAssertEqual(request?.completedAt, 50)
+        XCTAssertEqual(request?.timing?.durationMs, 5)
     }
 
     func test_apply_moreReportsForARequestReplaceItsUsageOnlyWithAStrictlyHigherExactness() {
@@ -279,8 +311,8 @@ final class SessionAggregatorTests: XCTestCase {
 
         for (held, offered, kept) in cases {
             let sut = makeAggregator(applying: [
-                makeEvent(requestCompleted(usage: held.map { .init(total: 100, exactness: $0) }), timestamp: 30),
-                makeEvent(completedWithTotal(200, exactness: offered), timestamp: 40),
+                makeEvent(requestCompleted(usage: held.map { .init(total: 100, exactness: $0) }), source: .log, timestamp: 30),
+                makeEvent(completedWithTotal(200, exactness: offered), source: .probe, timestamp: 40),
             ])
 
             let usage = sut.session(key)?.requests.first?.usage
@@ -369,8 +401,8 @@ final class SessionAggregatorTests: XCTestCase {
 
     func test_apply_requestCompletedOffersItsTotalEvenWhenTheRequestKeepsItsEarlierUsage() {
         let sut = makeAggregator(applying: [
-            makeEvent(completedWithTotal(100, exactness: .counted), timestamp: 30),
-            makeEvent(completedWithTotal(120, exactness: .counted), timestamp: 40),
+            makeEvent(completedWithTotal(100, exactness: .counted), source: .log, timestamp: 30),
+            makeEvent(completedWithTotal(120, exactness: .counted), source: .probe, timestamp: 40),
         ])
 
         let session = sut.session(key)
