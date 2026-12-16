@@ -132,7 +132,7 @@ final class TimingTableView: NSView {
         let rows: [[NSView]] = viewModel.rows.map { row in
             // A row is its cells, each an element of the row's request, so they fade in together.
             func cell(_ text: String, _ column: Int, color: NSColor = .labelColor) -> NSTextField {
-                let label = RollingNumberLabel(text, style: .callout, color: color, value: nil, key: "timing-row \(row.number) \(column)")
+                let label = NSTextField.label(text, .callout, color: color, key: "timing-row \(row.number) \(column)")
                 label.font = .monospacedDigits(.callout)
                 return label
             }

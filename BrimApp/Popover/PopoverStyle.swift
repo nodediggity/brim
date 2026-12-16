@@ -37,6 +37,13 @@ extension NSTextField {
         return label
     }
 
+    static func label(_ text: String, _ style: NSFont.TextStyle, color: NSColor = .labelColor, key: String) -> NSTextField {
+        let label = ElementLabel(labelWithString: text)
+        label.styleAsLabel(style, color: color)
+        label.elementKey = key
+        return label
+    }
+
     func styleAsLabel(_ style: NSFont.TextStyle, color: NSColor) {
         font = .preferredFont(forTextStyle: style)
         textColor = color

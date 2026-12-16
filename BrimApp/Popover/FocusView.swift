@@ -140,8 +140,8 @@ private final class RequestRowView: NSView, ShownElement {
     let cells: [NSView]
 
     init(_ viewModel: RecentRequestsViewModel.Row) {
-        func cell(_ text: String, color: NSColor = .labelColor, weight: NSFont.Weight = .regular) -> NSTextField {
-            let label = NSTextField.label(text, .callout, color: color)
+        func cell(_ text: String, color: NSColor = .labelColor, weight: NSFont.Weight = .regular, key: String? = nil) -> NSTextField {
+            let label = key.map { NSTextField.label(text, .callout, color: color, key: $0) } ?? NSTextField.label(text, .callout, color: color)
             label.font = .monospacedDigits(.callout, weight: weight)
             label.toolTip = viewModel.toolTip
             label.setContentCompressionResistancePriority(.required, for: .horizontal)
@@ -149,12 +149,12 @@ private final class RequestRowView: NSView, ShownElement {
         }
         // The spinner and the duration are different elements, so the duration fades in as the spinner goes.
         let time: NSView = switch viewModel.time {
-        case let .duration(text): Self.duration(text, key: "request-duration \(viewModel.number)", toolTip: viewModel.toolTip)
+        case let .duration(text): cell(text, color: .secondaryLabelColor, key: "request-duration \(viewModel.number)")
         case .responding: Self.spinner(key: "request-responding \(viewModel.number)")
         }
         cells = [
             cell(viewModel.number, weight: .semibold), cell(viewModel.input), cell(viewModel.cached, color: .secondaryLabelColor),
-            cell(viewModel.output), time, Self.growth(viewModel.growth, cell: cell),
+            cell(viewModel.output), time, Self.growth(viewModel.growth) { cell($0, color: $1, weight: $2) },
         ]
         elementKey = "request \(viewModel.number)"
         super.init(frame: .zero)
@@ -166,14 +166,6 @@ private final class RequestRowView: NSView, ShownElement {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
-
-    private static func duration(_ text: String, key: String, toolTip: String?) -> NSView {
-        let label = RollingNumberLabel(text, style: .callout, color: .secondaryLabelColor, value: nil, key: key)
-        label.font = .monospacedDigits(.callout)
-        label.toolTip = toolTip
-        label.setContentCompressionResistancePriority(.required, for: .horizontal)
-        return label
-    }
 
     /// Drawn at rest, without spinning.
     private static func spinner(key: String) -> NSView {

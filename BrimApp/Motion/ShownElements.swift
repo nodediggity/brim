@@ -36,6 +36,11 @@ final class ElementStack: NSStackView, ShownElement {
     var elementKey: String?
 }
 
+/// A label that's one element, as a row's cell or a duration, which doesn't roll.
+final class ElementLabel: NSTextField, ShownElement {
+    var elementKey: String?
+}
+
 /// A mini spinner standing for something under way, drawn at rest.
 final class ElementSpinner: NSProgressIndicator, ShownElement {
     var elementKey: String?
