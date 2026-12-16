@@ -81,6 +81,32 @@ struct PopoverContentMotionTests {
         #expect(sut.arrangedSubviews.allSatisfy { $0.layer?.animationKeys() ?? [] == [] })
     }
 
+    @Test("An update of the same screen fades in what it adds, and leaves what it kept") func updateFadesInWhatsNew() throws {
+        let sut = makeSUT()
+        sut.display(.live(.overview(PopoverSamples.overview(sessions: 2)), endedToday: nil))
+        let keptKeys = Set(rows(in: sut).map(\.key))
+
+        sut.display(.live(.overview(PopoverSamples.overview(sessions: 3)), endedToday: nil))
+
+        let (kept, new) = (rows(in: sut).filter { keptKeys.contains($0.key) }, rows(in: sut).filter { !keptKeys.contains($0.key) })
+        #expect(kept.count == 2)
+        #expect(kept.allSatisfy { fade(of: $0, in: sut) == nil })
+        let newRow = try #require(new.first)
+        let fade = try #require(fade(of: newRow, in: sut))
+        #expect(fade.duration == 0.2)
+    }
+
+    @Test("Navigating fades nothing in inside the arriving screen, which slides as a whole") func navigationFadesNothingInside() {
+        let sut = makeSUT()
+        sut.display(.ended(back: "All sessions", groups: [], emptyText: nil))
+
+        sut.display(overview)
+
+        #expect(rows(in: sut).allSatisfy { row in
+            sequence(first: row, next: \.superview).prefix { !sut.arrangedSubviews.contains($0) }.allSatisfy { $0.layer?.animation(forKey: MotionPlayer.opacityKey) == nil }
+        })
+    }
+
     @Test("With Reduce Motion the screens only cross-fade") func reduceMotion() throws {
         let sut = makeSUT(reduceMotion: true)
         sut.display(overview)
@@ -128,6 +154,15 @@ struct PopoverContentMotionTests {
         sut.motion = MotionPlayer(reduceMotion: { reduceMotion })
         sut.frame = NSRect(x: 0, y: 0, width: 340, height: 400)
         return sut
+    }
+
+    /// The fade of `view`, or of what holds it, below the stack.
+    private func fade(of view: NSView, in sut: PopoverContentStack) -> CAAnimation? {
+        sequence(first: view, next: \.superview).prefix { $0 !== sut }.lazy.compactMap { $0.layer?.animation(forKey: MotionPlayer.opacityKey) }.first
+    }
+
+    private func rows(in sut: PopoverContentStack) -> [SessionListRowView] {
+        descendants(of: sut).compactMap { $0 as? SessionListRowView }
     }
 
     private func picture(in sut: PopoverContentStack) -> NSView? {

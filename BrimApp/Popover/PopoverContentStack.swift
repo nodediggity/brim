@@ -36,6 +36,7 @@ final class PopoverContentStack: NSStackView, PopoverContentView {
         let change = shown.map { PopoverContentChange(from: $0, to: viewModel) }
         shown = viewModel
         let picture = if case .navigated = change, motion.animates(self, as: .layout) { MotionPlayer.picture(of: self) } else { NSView?.none }
+        let elements = ShownElementsMotion.read(in: self)
         let views: [NSView] = switch viewModel {
         case let .live(live, endedToday):
             liveViews(live) + (endedToday.map { [endedTodayRow($0)] } ?? [])
@@ -50,10 +51,10 @@ final class PopoverContentStack: NSStackView, PopoverContentView {
             view.widthAnchor.constraint(equalTo: widthAnchor).isActive = true
         }
         focusRenameField(in: views)
-        animate(views, change: change, leaving: picture)
+        animate(views, change: change, leaving: picture, elements: elements)
     }
 
-    private func animate(_ views: [NSView], change: PopoverContentChange?, leaving picture: NSView?) {
+    private func animate(_ views: [NSView], change: PopoverContentChange?, leaving picture: NSView?, elements: ShownElementsMotion.Shown) {
         switch change {
         case let .navigated(deeper):
             let side: CGFloat = deeper ? 14 : -14
@@ -63,7 +64,9 @@ final class PopoverContentStack: NSStackView, PopoverContentView {
         case .reformed:
             for view in views { motion.play(.appear(from: nil), on: view, as: .live) }
         case .updated:
-            guard let slide, let timing = motion.timing(of: .layout), clock() - slide.began < timing.length else { return }
+            guard let slide, let timing = motion.timing(of: .layout), clock() - slide.began < timing.length else {
+                return ShownElementsMotion.play(from: elements, in: self, motion: motion)
+            }
             for view in views { motion.play(.appear(from: .init(x: slide.side, y: 0)), on: view, as: .layout, startedAt: slide.began) }
         case nil:
             break

@@ -190,9 +190,11 @@ final class RelaunchFailureLine: NSStackView {
     }
 }
 
-final class SessionListRowView: PressableRow {
+final class SessionListRowView: PressableRow, ShownElement {
     let key: Session.Key
     var onAction: (SessionMenuItem.Action) -> Void = { _ in }
+
+    var elementKey: String { "session-row \(key)" }
 
     init(_ viewModel: SessionListRowViewModel) {
         key = viewModel.key
