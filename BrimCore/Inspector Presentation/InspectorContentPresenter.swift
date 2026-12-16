@@ -10,6 +10,7 @@ public enum InspectorContentPresenter {
         case .timing: .timing(TimingPresenter.chart(session: session, locale: locale))
         }
         return InspectorContentViewModel(
+            session: session.key,
             chart: chart,
             conversation: ConversationPresenter.map(session: session, budget: budget, locale: locale),
             timing: TimingPresenter.table(session: session, locale: locale),

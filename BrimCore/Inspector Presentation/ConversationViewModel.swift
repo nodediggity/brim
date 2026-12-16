@@ -46,12 +46,15 @@ public struct ConversationViewModel: Equatable, Sendable {
     public struct Total: Equatable, Sendable {
         public let title: String
         public let value: String
+        /// The tokens the value gives, for rolling it.
+        public let tokens: Int?
         public let mark: ExactnessBadgeViewModel
         public let accessibilityLabel: String
 
-        public init(title: String, value: String, mark: ExactnessBadgeViewModel, accessibilityLabel: String) {
+        public init(title: String, value: String, tokens: Int?, mark: ExactnessBadgeViewModel, accessibilityLabel: String) {
             self.title = title
             self.value = value
+            self.tokens = tokens
             self.mark = mark
             self.accessibilityLabel = accessibilityLabel
         }

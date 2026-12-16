@@ -5,12 +5,17 @@ public struct InspectorContentViewModel: Equatable, Sendable {
         case timing(TimingChartViewModel)
     }
 
+    /// The session shown, so a change of session isn't taken for an update of the one shown.
+    public let session: Session.Key
     public let chart: Chart
     public let conversation: ConversationViewModel
     public let timing: TimingTableViewModel
     public let capturedText: CapturedTextViewModel
 
-    public init(chart: Chart, conversation: ConversationViewModel, timing: TimingTableViewModel, capturedText: CapturedTextViewModel) {
+    public init(
+        session: Session.Key, chart: Chart, conversation: ConversationViewModel, timing: TimingTableViewModel, capturedText: CapturedTextViewModel
+    ) {
+        self.session = session
         self.chart = chart
         self.conversation = conversation
         self.timing = timing

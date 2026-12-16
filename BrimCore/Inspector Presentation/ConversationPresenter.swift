@@ -21,7 +21,7 @@ public enum ConversationPresenter {
             longTag: inspectorLocalized("long", locale: locale),
             rows: rows,
             total: .init(
-                title: title, value: total, mark: TokenWording.badge(for: exactness, locale: locale),
+                title: title, value: total, tokens: session.contextTokens, mark: TokenWording.badge(for: exactness, locale: locale),
                 accessibilityLabel: session.contextTokens == nil
                     ? inspectorLocalized("\(title), unknown", locale: locale)
                     : spoken(title, total, exactness: exactness, locale: locale)),

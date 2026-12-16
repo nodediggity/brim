@@ -4,14 +4,19 @@ public struct InspectorHeaderViewModel: Equatable, Sendable {
     public struct Fill: Equatable, Sendable {
         public let glyph: MenuBarGlyph
         public let counts: String
+        /// The tokens the counts give, for rolling them.
+        public let tokens: Int?
         public let level: ContextBudget.Level
         /// The counts' exactness.
         public let toolTip: String
         public let accessibilityLabel: String
 
-        public init(glyph: MenuBarGlyph, counts: String, level: ContextBudget.Level, toolTip: String, accessibilityLabel: String) {
+        public init(
+            glyph: MenuBarGlyph, counts: String, tokens: Int?, level: ContextBudget.Level, toolTip: String, accessibilityLabel: String
+        ) {
             self.glyph = glyph
             self.counts = counts
+            self.tokens = tokens
             self.level = level
             self.toolTip = toolTip
             self.accessibilityLabel = accessibilityLabel

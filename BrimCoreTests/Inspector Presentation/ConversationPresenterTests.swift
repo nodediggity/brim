@@ -85,13 +85,14 @@ final class ConversationPresenterTests: XCTestCase {
         let card = map(tripPlanner, tokens: 2618, exactness: .exact)
 
         XCTAssertEqual(card.total, ConversationViewModel.Total(
-            title: "Context used", value: "2,618", mark: mark(.exact), accessibilityLabel: "Context used, 2,618 tokens, exact"))
+            title: "Context used", value: "2,618", tokens: 2618, mark: mark(.exact), accessibilityLabel: "Context used, 2,618 tokens, exact"))
     }
 
     func test_total_ofAnUnmeasuredSessionIsUnknown() {
         let card = map([])
 
         XCTAssertEqual(card.total.value, "—")
+        XCTAssertNil(card.total.tokens)
         XCTAssertEqual(card.total.mark, mark(nil))
         XCTAssertEqual(card.total.accessibilityLabel, "Context used, unknown")
     }

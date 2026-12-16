@@ -8,6 +8,7 @@ final class InspectorContentPresenterTests: XCTestCase {
 
         let content = InspectorContentPresenter.map(session: session, view: .tokens, captureText: false, budget: .default, locale: locale)
 
+        XCTAssertEqual(content.session, session.key)
         XCTAssertEqual(content.chart, .tokens(ContextChartPresenter.map(session: session, budget: .default, locale: locale)))
         XCTAssertEqual(content.conversation, ConversationPresenter.map(session: session, budget: .default, locale: locale))
         XCTAssertEqual(content.timing, TimingPresenter.table(session: session, locale: locale))

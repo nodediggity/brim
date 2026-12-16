@@ -41,6 +41,7 @@ public enum InspectorHeaderPresenter {
         return InspectorHeaderViewModel.Fill(
             glyph: MenuBarPresenter.map(sessions: [session], budget: budget, isPaused: false, sourceProblem: false, locale: locale),
             counts: inspectorLocalized("· \(tokens) / \(size)", locale: locale),
+            tokens: session.contextTokens,
             level: level,
             toolTip: exactness.map { TokenWording.toolTip(for: $0, locale: locale) } ?? TokenWording.badge(for: nil, locale: locale).toolTip,
             accessibilityLabel: TokenWording.spokenFill(of: session, fill: ContextBudget.fill(for: session), level: level, locale: locale))
