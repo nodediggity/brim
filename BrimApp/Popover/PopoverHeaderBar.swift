@@ -96,6 +96,10 @@ private final class SourceStatusView: NSStackView {
 private final class SourceMarkView: NSView {
     private let state: SourceStatusViewModel.State
     private let color: NSColor
+    /// A reconnecting source's ring turns, a turn a second.
+    private lazy var idle = IdleMotion(
+        start: { [weak self] in self?.layer?.add(Self.turning(around: Self.size), forKey: "brim.motion.rotation") },
+        stop: { [weak self] in self?.layer?.removeAnimation(forKey: "brim.motion.rotation") })
 
     init(state: SourceStatusViewModel.State, color: NSColor) {
         self.state = state
@@ -103,12 +107,35 @@ private final class SourceMarkView: NSView {
         super.init(frame: .zero)
         setAccessibilityElement(false)
         setContentCompressionResistancePriority(.required, for: .horizontal)
+        if state == .reconnecting { wantsLayer = true }
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if state == .reconnecting { idle.update(isShown: window != nil) }
+    }
+
+    /// About the mark's centre, as a view's layer turns about its corner. Started as the mark joins a window, before
+    /// it's laid out, so from its fixed size.
+    private static func turning(around size: NSSize) -> CAAnimation {
+        let centre = CATransform3DMakeTranslation(size.width / 2, size.height / 2, 0)
+        let back = CATransform3DMakeTranslation(-size.width / 2, -size.height / 2, 0)
+        let turn = CAKeyframeAnimation(keyPath: "transform")
+        turn.values = (0...4).map { quarter in
+            NSValue(caTransform3D: CATransform3DConcat(CATransform3DConcat(back, CATransform3DMakeRotation(-CGFloat(quarter) * .pi / 2, 0, 0, 1)), centre))
+        }
+        turn.calculationMode = .linear
+        turn.duration = 1
+        turn.repeatCount = .infinity
+        return turn
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    override var intrinsicContentSize: NSSize { NSSize(width: 10, height: 10) }
+    private static let size = NSSize(width: 10, height: 10)
+
+    override var intrinsicContentSize: NSSize { Self.size }
 
     override func draw(_ dirtyRect: NSRect) {
         let circle = NSRect(x: 1.5, y: 1.5, width: 7, height: 7)

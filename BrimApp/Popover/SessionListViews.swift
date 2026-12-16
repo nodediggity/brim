@@ -229,7 +229,7 @@ final class SessionListRowView: PressableRow {
     private static func status(_ status: SessionStatus) -> NSView {
         switch status {
         case let .responding(text):
-            let dot = NSImageView(image: .symbol("circle.fill", pointSize: 6, weight: .regular) ?? NSImage())
+            let dot = IdleSymbolView(image: .symbol("circle.fill", pointSize: 6, weight: .regular) ?? NSImage(), effect: .pulse)
             dot.contentTintColor = .brimBlue
             let row = NSStackView(views: [dot, NSTextField.label(text, .caption1, color: .secondaryLabelColor)])
             row.spacing = 4

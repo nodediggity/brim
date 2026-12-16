@@ -146,7 +146,7 @@ private final class StatusView: NSView {
         case let .responding(text):
             let pill = RoundedBackgroundView()
             pill.fillColor = NSColor.brimBlue.withAlphaComponent(0.15)
-            let dots = NSImageView(image: .symbol("ellipsis", pointSize: 10, weight: .semibold) ?? NSImage())
+            let dots = IdleSymbolView(image: .symbol("ellipsis", pointSize: 10, weight: .semibold) ?? NSImage(), effect: .iterativeVariableColor)
             dots.contentTintColor = .brimBlue
             dots.setAccessibilityElement(false)
             dots.setContentCompressionResistancePriority(.required, for: .horizontal)

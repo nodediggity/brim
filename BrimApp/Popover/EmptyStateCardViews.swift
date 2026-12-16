@@ -134,8 +134,60 @@ private final class VersionBox: NSView {
     }
 }
 
+/// A ring over the mark's pings while it's shown: it grows to 1.5 times while fading, after a pause, again and again.
 private final class ListeningMark: NSView {
+    private let ping = CAShapeLayer()
+    private lazy var idle = IdleMotion(
+        start: { [weak self] in self?.ping.add(Self.pinging(), forKey: "brim.motion.ping") },
+        stop: { [weak self] in self?.ping.removeAnimation(forKey: "brim.motion.ping") })
+
     override var intrinsicContentSize: NSSize { NSSize(width: 40, height: 40) }
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        wantsLayer = true
+        ping.fillColor = nil
+        ping.lineWidth = 1.5
+        ping.opacity = 0
+        layer?.addSublayer(ping)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func layout() {
+        super.layout()
+        ping.frame = bounds
+        ping.path = CGPath(ellipseIn: bounds.insetBy(dx: 6, dy: 6), transform: nil)
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        effectiveAppearance.performAsCurrentDrawingAppearance { ping.strokeColor = NSColor.brimBlue.withAlphaComponent(0.5).cgColor }
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        viewDidChangeEffectiveAppearance()
+        idle.update(isShown: window != nil)
+    }
+
+    private static func pinging() -> CAAnimation {
+        func part(_ keyPath: String, to value: Double) -> CABasicAnimation {
+            let part = CABasicAnimation(keyPath: keyPath)
+            part.fromValue = 1.0
+            part.toValue = value
+            part.beginTime = 1.2
+            part.duration = 1.6
+            part.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            return part
+        }
+        let group = CAAnimationGroup()
+        group.animations = [part("transform.scale", to: 1.5), part("opacity", to: 0)]
+        group.duration = 2.8
+        group.repeatCount = .infinity
+        return group
+    }
 
     override func draw(_ dirtyRect: NSRect) {
         let centre = NSPoint(x: bounds.midX, y: bounds.midY)
