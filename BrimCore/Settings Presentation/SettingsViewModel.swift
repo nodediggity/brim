@@ -130,9 +130,10 @@ public struct SettingsViewModel: Equatable, Sendable {
 }
 
 extension SettingsViewModel.Predicate {
-    /// The problem, when it's new since `old`, for VoiceOver to announce; nothing when there was nothing before.
+    /// The problem, when it's new since `old` or a check has just ended with it again, for VoiceOver to announce;
+    /// nothing when there was nothing before.
     public func announcements(since old: SettingsViewModel.Predicate?) -> [String] {
-        guard let old, let problem, problem != old.problem else { return [] }
+        guard let old, let problem, !isChecking, problem != old.problem || old.isChecking else { return [] }
         return [problem]
     }
 }

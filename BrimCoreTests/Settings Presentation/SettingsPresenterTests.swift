@@ -159,6 +159,15 @@ final class SettingsPresenterTests: XCTestCase {
         XCTAssertEqual(rejected.announcements(since: nil), [])
     }
 
+    func test_predicateAnnouncements_tellOfAProblemAgainWhenACheckEndsWithIt() {
+        let unchecked = map(predicateProblem: .noSimulatorBooted).sources.predicate
+        let checkingAgain = map(isChecking: true, predicateProblem: .noSimulatorBooted).sources.predicate
+
+        XCTAssertEqual(unchecked.announcements(since: checkingAgain), ["Boot a simulator to check the predicate."])
+        XCTAssertEqual(checkingAgain.announcements(since: unchecked), [])
+        XCTAssertEqual(checkingAgain.announcements(since: checkingAgain), [])
+    }
+
     // MARK: - Helpers
 
     @MainActor
