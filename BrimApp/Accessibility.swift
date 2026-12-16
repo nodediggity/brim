@@ -10,3 +10,11 @@ extension NSAccessibilityElement {
         return element
     }
 }
+
+extension NSControl {
+    /// Hides a decoration from VoiceOver, which meets a control through its cell.
+    func hideFromAccessibility() {
+        setAccessibilityElement(false)
+        cell?.setAccessibilityElement(false)
+    }
+}

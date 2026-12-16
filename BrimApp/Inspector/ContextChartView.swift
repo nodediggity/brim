@@ -45,6 +45,7 @@ final class ContextChartView: NSView {
         }
         let icon = NSImageView(image: .symbol(symbol, pointSize: NSFont.preferredFont(forTextStyle: .callout).pointSize, weight: .regular) ?? NSImage())
         icon.contentTintColor = color
+        icon.hideFromAccessibility()
         let label = NSTextField(wrappingLabelWithString: text)
         label.font = .preferredFont(forTextStyle: .callout)
         label.textColor = color

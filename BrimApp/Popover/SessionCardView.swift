@@ -152,7 +152,7 @@ private final class StatusView: NSView {
             pill.fillColor = NSColor.brimBlue.withAlphaComponent(0.15)
             let dots = IdleSymbolView(image: .symbol("ellipsis", pointSize: 10, weight: .semibold) ?? NSImage(), effect: .iterativeVariableColor)
             dots.contentTintColor = .brimBlue
-            dots.setAccessibilityElement(false)
+            dots.hideFromAccessibility()
             dots.setContentCompressionResistancePriority(.required, for: .horizontal)
             let label = NSTextField.label(text, .caption1, color: .brimBlue)
             label.font = .monospacedDigits(.caption1, weight: .semibold)
@@ -286,7 +286,7 @@ private final class PartsLegendView: NSStackView, ShownElement {
         if let note = viewModel.note {
             let circle = NSImageView(image: .symbol("circle", pointSize: 9, weight: .regular) ?? NSImage())
             circle.contentTintColor = .secondaryLabelColor
-            circle.setAccessibilityElement(false)
+            circle.hideFromAccessibility()
             let row = NSStackView(views: [circle, NSTextField.label(note, .caption1, color: .secondaryLabelColor)])
             row.spacing = 5
             views.append(row)

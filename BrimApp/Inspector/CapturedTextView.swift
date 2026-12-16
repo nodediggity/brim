@@ -69,7 +69,7 @@ final class CapturedTextRowView: NSStackView {
         let label = NSTextField.label(row.number, .callout)
         label.font = .textStyle(.callout, weight: .semibold)
         let preview = NSTextField.label(row.preview, .callout, color: .secondaryLabelColor)
-        for view in [label, preview] { view.setAccessibilityElement(false) }
+        for view in [label, preview] { view.hideFromAccessibility() }
         label.setContentHuggingPriority(.required, for: .horizontal)
         label.setContentCompressionResistancePriority(.required, for: .horizontal)
         let header = NSStackView(views: [disclosure, label, preview])
@@ -131,7 +131,7 @@ private final class DashedPanelView: NSView {
     func display(_ viewModel: CapturedTextViewModel.Off, onOpenSettings: @escaping () -> Void) {
         let icon = NSImageView(image: .symbol("eye.slash", pointSize: 20, weight: .regular) ?? NSImage())
         icon.contentTintColor = .secondaryLabelColor
-        icon.setAccessibilityElement(false)
+        icon.hideFromAccessibility()
         let centred = NSMutableParagraphStyle()
         centred.alignment = .center
         let message = PopoverLayout.wrapping(NSAttributedString(string: viewModel.message, attributes: [

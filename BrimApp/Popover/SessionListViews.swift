@@ -88,7 +88,7 @@ private final class SimulatorHeaderView: NSStackView, ShownElement {
     convenience init(_ viewModel: SimulatorGroupViewModel) {
         let icon = NSImageView(image: .symbol(viewModel.isHost ? "desktopcomputer" : "iphone", pointSize: 10, weight: .semibold) ?? NSImage())
         icon.contentTintColor = .secondaryLabelColor
-        icon.setAccessibilityElement(false)
+        icon.hideFromAccessibility()
         let font = NSFont.textStyle(.caption1, weight: .semibold)
         let title = NSTextField.label(viewModel.title, .caption1, color: .secondaryLabelColor)
         title.font = font
@@ -104,6 +104,7 @@ private final class SimulatorHeaderView: NSStackView, ShownElement {
         let notes = viewModel.notes.map { note -> NSView in
             let triangle = NSImageView(image: .symbol("exclamationmark.triangle", pointSize: 9, weight: .regular) ?? NSImage())
             triangle.contentTintColor = .brimAmber
+            triangle.hideFromAccessibility()
             let text = PopoverLayout.wrapping(note, .caption2, color: .brimAmber)
             let row = NSStackView(views: [triangle, text])
             row.alignment = .firstBaseline
@@ -194,7 +195,7 @@ final class RelaunchFailureLine: NSStackView, ShownElement {
     convenience init(message: String, dismissTitle: String, key: String? = nil) {
         let icon = NSImageView(image: .symbol("exclamationmark.triangle", pointSize: 10, weight: .regular) ?? NSImage())
         icon.contentTintColor = .brimAmber
-        icon.setAccessibilityElement(false)
+        icon.hideFromAccessibility()
         icon.setContentCompressionResistancePriority(.required, for: .horizontal)
         let text = PopoverLayout.wrapping(message, .caption2, color: .brimAmber)
         let dismiss = ActionButton(title: dismissTitle)

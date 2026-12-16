@@ -18,7 +18,7 @@ final class PopoverHeaderBar: NSView, PopoverHeaderView {
         super.init(frame: .zero)
         let icon = NSImageView(image: .symbol("rectangle.bottomhalf.filled", pointSize: 15, weight: .semibold) ?? NSImage())
         icon.contentTintColor = .labelColor
-        icon.setAccessibilityElement(false)
+        icon.hideFromAccessibility()
         let name = NSTextField(labelWithString: String(localized: "Brim", comment: "The app's name in the popover's header."))
         name.font = .preferredFont(forTextStyle: .headline)
         sources.orientation = .horizontal

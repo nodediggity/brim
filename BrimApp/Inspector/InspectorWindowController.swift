@@ -126,6 +126,7 @@ final class InspectorPlaceholderView: NSView {
         super.init(frame: .zero)
         let icon = NSImageView(image: .symbol("rectangle.bottomhalf.filled", pointSize: 40, weight: .regular) ?? NSImage())
         icon.contentTintColor = .secondaryLabelColor
+        icon.hideFromAccessibility()
         title.font = .textStyle(.title2, weight: .bold)
         text.font = .preferredFont(forTextStyle: .body)
         text.textColor = .secondaryLabelColor

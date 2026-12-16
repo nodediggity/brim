@@ -18,7 +18,7 @@ final class PausedBannerBar: RoundedBackgroundView, PausedBannerView {
         cornerRadius = 10
         let icon = NSImageView(image: .symbol("pause.circle", pointSize: 13, weight: .regular) ?? NSImage())
         icon.contentTintColor = .secondaryLabelColor
-        icon.setAccessibilityElement(false)
+        icon.hideFromAccessibility()
         text.font = .preferredFont(forTextStyle: .callout)
         text.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         resume.controlSize = .small

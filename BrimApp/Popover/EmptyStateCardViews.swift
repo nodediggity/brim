@@ -30,7 +30,7 @@ enum EmptyStateCardViews {
     private static func modelUnavailable(_ viewModel: ModelUnavailableViewModel, openSettings: @escaping () -> Void) -> NSView {
         let icon = NSImageView(image: .symbol("exclamationmark.circle", pointSize: 20, weight: .regular) ?? NSImage())
         icon.contentTintColor = .brimAmber
-        icon.setAccessibilityElement(false)
+        icon.hideFromAccessibility()
         let link = ActionButton(title: viewModel.settingsLinkTitle, onPress: openSettings)
         link.isBordered = false
         link.contentTintColor = .linkColor

@@ -83,7 +83,7 @@ final class RollingNumberLabel: NSTextField, ShownElement {
         copy.cell?.wraps = label.cell?.wraps ?? false
         copy.maximumNumberOfLines = label.maximumNumberOfLines
         copy.frame.size = label.frame.size
-        copy.setAccessibilityElement(false)
+        copy.hideFromAccessibility()
         return copy
     }
 }
