@@ -9,7 +9,7 @@ final class SessionListView: NSStackView {
     var onDismissRelaunch: (ProcessID) -> Void = { _ in }
 
     convenience init(tiles: [SummaryTileViewModel], groups: [SimulatorGroupViewModel]) {
-        let tileViews = tiles.map { SummaryTileView($0) }
+        let tileViews = tiles.enumerated().map { SummaryTileView($1, index: $0) }
         let tileRow = NSStackView(views: tileViews)
         tileRow.distribution = .fillEqually
         tileRow.spacing = 8
@@ -47,7 +47,8 @@ final class SummaryTileView: PressableRow {
     let isOutlined: Bool
     private let outlineColor: NSColor
 
-    init(_ viewModel: SummaryTileViewModel) {
+    /// `index` keeps its number the same element as its count changes.
+    init(_ viewModel: SummaryTileViewModel, index: Int) {
         isOutlined = viewModel.isChosen
         outlineColor = viewModel.isAlert ? .brimRed : .secondaryLabelColor
         super.init()
@@ -58,7 +59,8 @@ final class SummaryTileView: PressableRow {
             onPress = { [weak self] in self?.onFilter(selects) }
         }
         cornerRadius = 10
-        let number = NSTextField.label(viewModel.number, .title2, color: viewModel.isAlert ? .brimRed : .labelColor)
+        let number = RollingNumberLabel(
+            viewModel.number, style: .title2, color: viewModel.isAlert ? .brimRed : .labelColor, value: Double(viewModel.count), key: "tile-number \(index)")
         number.font = .monospacedDigits(.title2, weight: .bold)
         let caption = NSTextField.label(viewModel.caption, .caption1, color: .secondaryLabelColor)
         addPinned(PopoverLayout.column([number, caption], spacing: 2), insets: NSEdgeInsets(uniform: 10))
@@ -80,7 +82,9 @@ final class SummaryTileView: PressableRow {
     }
 }
 
-private final class SimulatorHeaderView: NSStackView {
+private final class SimulatorHeaderView: NSStackView, ShownElement {
+    private(set) var elementKey: String?
+
     convenience init(_ viewModel: SimulatorGroupViewModel) {
         let icon = NSImageView(image: .symbol(viewModel.isHost ? "desktopcomputer" : "iphone", pointSize: 10, weight: .semibold) ?? NSImage())
         icon.contentTintColor = .secondaryLabelColor
@@ -111,17 +115,20 @@ private final class SimulatorHeaderView: NSStackView {
         alignment = .leading
         spacing = 2
         edgeInsets = NSEdgeInsets(top: 4, left: 0, bottom: 0, right: 0)
+        elementKey = "simulator \(viewModel.id)"
         for note in notes { note.widthAnchor.constraint(equalTo: widthAnchor).isActive = true }
     }
 }
 
-private final class AppCardView: CardView {
+private final class AppCardView: CardView, ShownElement {
+    let elementKey: String?
     let rows: [SessionListRowView]
     var onRelaunch: (AppRelaunchTarget) -> Void = { _ in }
     var onDismissRelaunch: (ProcessID) -> Void = { _ in }
 
     init(_ viewModel: AppCardViewModel) {
         rows = viewModel.sessions.map { SessionListRowView($0) }
+        elementKey = "app \(viewModel.id)"
         let relaunch = viewModel.relaunch
         let control: NSView = relaunch.state == .running ? RelaunchSpinner(relaunch.accessibilityLabel) : RelaunchButton(relaunch)
         let header = NSStackView(views: [
@@ -209,10 +216,12 @@ final class SessionListRowView: PressableRow, ShownElement {
         glyph.contentTintColor = .labelColor
         glyph.setContentCompressionResistancePriority(.required, for: .horizontal)
         let top = NSStackView(views: [title, PopoverLayout.flexibleSpace(), glyph])
-        let caption = NSTextField.label(viewModel.caption, .caption1, color: .secondaryLabelColor)
+        let caption = RollingNumberLabel(
+            viewModel.caption, style: .caption1, color: .secondaryLabelColor, value: viewModel.captionCount.map(Double.init),
+            key: "session-row-caption \(viewModel.key)")
         caption.font = .monospacedDigits(.caption1)
         caption.toolTip = viewModel.captionToolTip
-        let bottom = NSStackView(views: [caption, PopoverLayout.flexibleSpace(), Self.status(viewModel.status)])
+        let bottom = NSStackView(views: [caption, PopoverLayout.flexibleSpace(), Self.status(viewModel.status, key: viewModel.key)])
         let bar: NSView = switch viewModel.bar {
         case let .fill(fill): ContextBarView(fill: fill, color: .bar(viewModel.level), key: "session-row-bar \(viewModel.key)")
         case .stripes: StripedBarView(height: 6, cornerRadius: 3, key: "session-row-stripes \(viewModel.key)")
@@ -228,17 +237,21 @@ final class SessionListRowView: PressableRow, ShownElement {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    private static func status(_ status: SessionStatus) -> NSView {
+    /// Responding and the time since are different elements, so one fades in as the other goes.
+    private static func status(_ status: SessionStatus, key: Session.Key) -> NSView {
+        let view = ElementStack()
         switch status {
         case let .responding(text):
             let dot = IdleSymbolView(image: .symbol("circle.fill", pointSize: 6, weight: .regular) ?? NSImage(), effect: .pulse)
             dot.contentTintColor = .brimBlue
-            let row = NSStackView(views: [dot, NSTextField.label(text, .caption1, color: .secondaryLabelColor)])
-            row.spacing = 4
-            return row
+            view.setViews([dot, NSTextField.label(text, .caption1, color: .secondaryLabelColor)], in: .leading)
+            view.spacing = 4
+            view.elementKey = "session-row-responding \(key)"
         case let .text(text):
-            return NSTextField.label(text, .caption1, color: .secondaryLabelColor)
+            view.setViews([NSTextField.label(text, .caption1, color: .secondaryLabelColor)], in: .leading)
+            view.elementKey = "session-row-since \(key)"
         }
+        return view
     }
 }
 

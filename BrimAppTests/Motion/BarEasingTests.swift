@@ -50,7 +50,7 @@ struct BarEasingTests {
 
         for row in rows {
             let view = SessionListRowView(row)
-            let barKeys = descendants(of: view).compactMap { ($0 as? any ShownElement)?.elementKey }
+            let barKeys = descendants(of: view).filter { $0 is ContextBarView || $0 is StripedBarView }.compactMap { ($0 as? any ShownElement)?.elementKey }
             #expect(barKeys.count == 1)
             #expect(barKeys.allSatisfy { $0.hasSuffix("\(row.key)") && $0 != view.elementKey })
         }

@@ -96,6 +96,21 @@ struct PopoverContentMotionTests {
         #expect(fade.duration == 0.2)
     }
 
+    @Test("A new app fades in as a whole card, and the sessions' count rolls up") func overviewUpdate() throws {
+        let sut = makeSUT()
+        sut.display(.live(.overview(PopoverSamples.overview(sessions: 2)), endedToday: nil))
+        let before = Set(descendants(of: sut).compactMap { ($0 as? any ShownElement)?.elementKey })
+
+        sut.display(.live(.overview(PopoverSamples.overview(sessions: 3)), endedToday: nil))
+
+        let new = descendants(of: sut).compactMap { $0 as? any ShownElement }.filter { $0.elementKey.map { !before.contains($0) } ?? false }
+        let card = try #require(new.first { $0.elementKey?.hasPrefix("app ") == true })
+        #expect(card.layer?.animation(forKey: MotionPlayer.opacityKey) != nil)
+        #expect(new.filter { $0.layer?.animation(forKey: MotionPlayer.opacityKey) != nil }.count == 1)
+        let count = try #require(descendants(of: sut).first { ($0 as? any ShownElement)?.elementKey == "tile-number 0" })
+        #expect(count.superview?.subviews.contains { ($0 as? NSTextField)?.stringValue == "2" && $0 !== count } == true)
+    }
+
     @Test("Navigating fades nothing in inside the arriving screen, which slides as a whole") func navigationFadesNothingInside() {
         let sut = makeSUT()
         sut.display(.ended(back: "All sessions", groups: [], emptyText: nil))

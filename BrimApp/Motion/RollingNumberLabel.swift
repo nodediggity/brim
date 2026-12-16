@@ -6,7 +6,7 @@ final class RollingNumberLabel: NSTextField, ShownElement {
     let elementKey: String?
     let elementValue: Double?
 
-    init(_ text: String, style: NSFont.TextStyle, value: Double?, key: String?) {
+    init(_ text: String, style: NSFont.TextStyle, color: NSColor = .labelColor, value: Double?, key: String?) {
         elementKey = key
         elementValue = value
         super.init(frame: .zero)
@@ -15,7 +15,7 @@ final class RollingNumberLabel: NSTextField, ShownElement {
         isBordered = false
         drawsBackground = false
         stringValue = text
-        styleAsLabel(style, color: .labelColor)
+        styleAsLabel(style, color: color)
     }
 
     @available(*, unavailable)

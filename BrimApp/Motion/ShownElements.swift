@@ -16,6 +16,11 @@ extension ShownElement {
     func ease(_ value: EasedValue, from old: any ShownElement, with motion: MotionPlayer) {}
 }
 
+/// A stack that's one element, as a status shown in one of two forms.
+final class ElementStack: NSStackView, ShownElement {
+    var elementKey: String?
+}
+
 /// Moves what a rebuild changed: elements that weren't shown fade in, and kept ones ease to their new values.
 @MainActor
 enum ShownElementsMotion {
