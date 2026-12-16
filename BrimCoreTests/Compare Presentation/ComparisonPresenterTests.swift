@@ -200,6 +200,7 @@ final class ComparisonPresenterTests: XCTestCase {
 
         XCTAssertEqual(row.delta, "+341")
         XCTAssertEqual(row.direction, .more)
+        XCTAssertEqual(row.accessibilityLabel, "Request 2, run A 1,014, run B 1,355, difference +341, exact")
     }
 
     func test_tableRows_beyondTheShorterRunHaveNoInputOrDifference() {
