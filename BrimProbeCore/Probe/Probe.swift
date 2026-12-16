@@ -239,7 +239,7 @@ public final class Probe: @unchecked Sendable {
             queue.async { [self] in
                 let resumed = clock()
                 var completed = completed
-                if let transcript, let request = TranscriptRequest.at(tracked.transcriptIndex, in: transcript) {
+                if let transcript, let request = TranscriptRequest.at(tracked.transcriptIndex, in: transcript), request.isAnswered {
                     if captureText { completed.text = TextCapture.text(of: request) }
                     tracked.transcriptIndex = request.next
                     // The system sums the usage of each time the model ran, though the session holds only what the last left.

@@ -73,6 +73,13 @@ final class TranscriptRequestTests: XCTestCase {
         XCTAssertNil(TranscriptRequest.at(-1, in: Transcript(entries: [prompt("Hi")])))
     }
 
+    func test_isAnswered_whenItsEntriesHoldAResponse() throws {
+        let transcript = Transcript(entries: [prompt("Weather?"), toolCalls(), toolOutput(), response("Sunny."), prompt("Next"), toolCalls()])
+
+        XCTAssertEqual(try XCTUnwrap(TranscriptRequest.at(0, in: transcript)).isAnswered, true)
+        XCTAssertEqual(try XCTUnwrap(TranscriptRequest.at(1, in: transcript)).isAnswered, false)
+    }
+
     // MARK: - Helpers
 
     private func instructions() -> Transcript.Entry {

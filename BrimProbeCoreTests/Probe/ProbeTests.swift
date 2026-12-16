@@ -1344,6 +1344,39 @@ final class ProbeTests: XCTestCase {
         XCTAssertEqual(connections.completedUsage, [estimatedSum])
     }
 
+    func test_isResponding_leavesItsPlaceForARequestThatLeftNoAnswerAsAThrowingToolLeavesIt() {
+        let (sut, connections, _) = makeSUT(environment: notMeasuringSetup, model: countingEntries, started: true)
+        let session = FakeSession()
+        sut.register(session, slot: 0)
+        session.usageSoFar = .init(input: 272, cached: 0, output: 19)
+        session.transcript = Transcript(entries: [prompt("Next"), toolCalls()])
+        respond(session)
+        drain()
+        session.usageSoFar = .init(input: 1_499, cached: 0, output: 91)
+        session.transcript = Transcript(entries: [prompt("Next"), toolCalls(), toolOutput(), response("Sunny.")])
+        respond(session)
+        drain()
+
+        XCTAssertTrue(eventually { connections.completedUsage.count == 3 })
+        XCTAssertEqual(connections.completedUsage, [.init(input: 272, cached: 0, output: 19, total: 291, exactness: .exact), estimatedSum, counted(input: 300, output: 100)])
+    }
+
+    func test_isResponding_withTextCaptureCapturesNoTextForARequestThatLeftNoAnswer() {
+        let (sut, connections, _) = makeSUT(environment: capturing, started: true)
+        let session = FakeSession()
+        sut.register(session, slot: 0)
+        session.usageSoFar = .init(input: 272, cached: 0, output: 19)
+        session.transcript = Transcript(entries: [prompt("Next")])
+        respond(session)
+        drain()
+        session.usageSoFar = .init(input: 372, cached: 0, output: 39)
+        session.transcript = Transcript(entries: [prompt("Next"), response("Done.")])
+        respond(session)
+        drain()
+
+        XCTAssertEqual(connections.requestEvents.filter(\.isCompletion).map(\.completedText), [nil, ProbeEvent.Text(prompt: "Next", response: "Done.", truncated: false)])
+    }
+
     func test_isResponding_completesAToolLoopWithTheSystemsSumAsEstimatedWhereTheModelCantCount() {
         let (sut, connections, log) = makeSUT(started: true)
         let session = FakeSession()
@@ -1362,7 +1395,7 @@ final class ProbeTests: XCTestCase {
         let (sut, connections, _) = makeSUT(environment: capturing, started: true)
         var session: FakeSession? = FakeSession()
         sut.register(session!, slot: 0)
-        session?.transcript = Transcript(entries: [prompt("Hi")])
+        session?.transcript = Transcript(entries: [prompt("Hi"), response("Hello")])
         drain()
 
         respond(session!)
@@ -1373,7 +1406,7 @@ final class ProbeTests: XCTestCase {
         XCTAssertEqual(connections.sessionEvents.map(\.payload), [
             .sessionStarted(session: "4242-1", model: "system", contextSize: nil),
             .requestStarted(session: "4242-1", request: "4242-1-1"),
-            .requestCompleted(.init(session: "4242-1", request: "4242-1-1", durationMs: 0, text: .init(prompt: "Hi", response: nil, truncated: false))),
+            .requestCompleted(.init(session: "4242-1", request: "4242-1-1", durationMs: 0, text: .init(prompt: "Hi", response: "Hello", truncated: false))),
             .sessionEnded(session: "4242-1"),
         ])
     }

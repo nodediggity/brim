@@ -19,6 +19,12 @@ public struct TranscriptRequest: Sendable {
         return TranscriptRequest(entries: transcript[promptIndex..<next], held: transcript[..<next], next: next)
     }
 
+    /// Whether the model answered it. A request that completed without one isn't this one: a throwing tool rolls the
+    /// transcript back to before its prompt, so the next request's is found instead.
+    public var isAnswered: Bool {
+        entries.contains(where: Self.isResponse)
+    }
+
     public var callsATool: Bool {
         entries.contains { if case .toolCalls = $0 { true } else { false } }
     }
