@@ -39,15 +39,11 @@ private final class TurnsLeftCardView: CardView {
         super.init(row, insets: NSEdgeInsets(uniform: 12))
         elementKey = "focus-turns-left"
         toolTip = viewModel.toolTip
-        setAccessibilityElement(true)
-        setAccessibilityRole(.staticText)
-        setAccessibilityLabel(viewModel.accessibilityLabel)
+        readAsOne(.staticText, label: viewModel.accessibilityLabel, help: [viewModel.toolTip, viewModel.badge.toolTip])
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
-
-    override func accessibilityChildren() -> [Any]? { [] }
 }
 
 private final class OverflowCardView: CardView {
@@ -161,15 +157,11 @@ private final class RequestRowView: NSView, ShownElement {
         elementKey = "request \(viewModel.number)"
         super.init(frame: .zero)
         addPinned(RecentRequestsCardView.row(cells, accessible: false))
-        setAccessibilityElement(true)
-        setAccessibilityRole(.staticText)
-        setAccessibilityLabel(viewModel.accessibilityLabel)
+        readAsOne(.staticText, label: viewModel.accessibilityLabel, help: [viewModel.toolTip])
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
-
-    override func accessibilityChildren() -> [Any]? { [] }
 
     /// Drawn at rest, without spinning.
     private static func spinner(key: String) -> NSView {

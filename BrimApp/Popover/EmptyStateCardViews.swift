@@ -120,15 +120,11 @@ private final class VersionBox: NSView {
         valueLabel.textColor = isMismatched ? .brimAmber : .labelColor
         let stack = EmptyStateCardViews.stack([NSTextField.label(caption, .caption1, color: .secondaryLabelColor), valueLabel], spacing: 2)
         addPinned(stack, insets: NSEdgeInsets(top: 8, left: 8, bottom: 8, right: 8))
-        setAccessibilityElement(true)
-        setAccessibilityRole(.group)
-        setAccessibilityLabel("\(caption), \(value)")
+        readAsOne(.group, label: "\(caption), \(value)")
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
-
-    override func accessibilityChildren() -> [Any]? { [] }
 
     override func draw(_ dirtyRect: NSRect) {
         let outline = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: 8, yRadius: 8)

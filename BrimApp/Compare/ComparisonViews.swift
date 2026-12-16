@@ -22,14 +22,11 @@ final class CompareBannerView: RoundedBackgroundView {
         row.spacing = 20
         row.alignment = .centerY
         addPinned(row, insets: NSEdgeInsets(uniform: 22))
-        setAccessibilityElement(true)
-        setAccessibilityRole(.staticText)
+        readAsOne(.staticText)
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
-
-    override func accessibilityChildren() -> [Any]? { [] }
 
     func display(_ banner: ComparisonViewModel.Banner) {
         let summary = PopoverLayout.wrapping(banner.summary, .title3)
@@ -61,14 +58,11 @@ class CompareCardView: InspectorCardView {
     init() {
         super.init(spacing: 10)
         stack.setHuggingPriority(.required, for: .vertical)
-        setAccessibilityElement(true)
-        setAccessibilityRole(.staticText)
+        readAsOne(.staticText)
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
-
-    override func accessibilityChildren() -> [Any]? { [] }
 
     static func figure(_ value: String, toolTip: String, detail: String?, color: NSColor, detailColor: NSColor) -> NSView {
         let number = NSTextField.label(value, .largeTitle, color: color)
@@ -109,6 +103,7 @@ final class RunCardView: CompareCardView {
         let title = NSTextField.label(card.title, .body, color: .secondaryLabelColor)
         let figure = Self.figure(card.context, toolTip: card.contextToolTip, detail: card.fill, color: .labelColor, detailColor: fillColor)
         setRows([title, figure, bar, caption])
+        setAccessibilityHelp(card.contextToolTip)
         // The warning marker overhangs the 8-point bar by 3 above and below.
         stack.setCustomSpacing(7, after: figure)
         stack.setCustomSpacing(7, after: bar)
@@ -124,6 +119,7 @@ final class DifferenceCardView: CompareCardView {
         let figure = Self.figure(card.value, toolTip: card.valueToolTip, detail: card.percent, color: color, detailColor: color)
         let lines = PopoverLayout.column(card.lines.map { PopoverLayout.wrapping($0, .body, color: .secondaryLabelColor) }, spacing: 3)
         setRows(card.lines.isEmpty ? [title, figure] : [title, figure, lines])
+        setAccessibilityHelp(card.valueToolTip)
         setAccessibilityLabel(card.accessibilityLabel)
     }
 }

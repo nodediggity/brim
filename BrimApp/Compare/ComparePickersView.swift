@@ -77,14 +77,11 @@ final class RunPickerView: NSView {
         row.spacing = 12
         row.alignment = .centerY
         addPinned(row, insets: NSEdgeInsets(uniform: 12))
-        setAccessibilityElement(true)
-        setAccessibilityRole(.popUpButton)
+        readAsOne(.popUpButton)
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
-
-    override func accessibilityChildren() -> [Any]? { [] }
 
     func display(_ picker: ComparePickersViewModel.Picker, entries: [ComparePickersViewModel.Entry]) {
         badgeLabel.stringValue = picker.badge
@@ -95,6 +92,7 @@ final class RunPickerView: NSView {
         detail.toolTip = picker.detailToolTip
         setAccessibilityLabel(picker.accessibilityLabel)
         setAccessibilityValue(picker.accessibilityValue)
+        setAccessibilityHelp(picker.detailToolTip)
         menuOfRuns = NSMenu()
         for entry in entries {
             let item = ClosureMenuItem(title: entry.title) { [weak self] in self?.onPick(entry.key) }

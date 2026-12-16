@@ -25,14 +25,11 @@ class PressableRow: RoundedBackgroundView {
 
     init() {
         super.init(frame: .zero)
-        setAccessibilityElement(true)
-        setAccessibilityRole(.button)
+        readAsOne(.button)
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
-
-    override func accessibilityChildren() -> [Any]? { [] }
 
     override func updateTrackingAreas() {
         super.updateTrackingAreas()

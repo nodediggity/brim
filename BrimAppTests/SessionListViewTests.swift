@@ -50,14 +50,15 @@ struct SessionListViewTests {
         #expect(chosen == [nil])
     }
 
-    @Test("Each row is a button read as one sentence, with a hint, its caption's exactness as a tooltip") func rows() {
+    @Test("Each row is a button read as one sentence, with a hint and its caption's exactness as help, the exactness its caption's tooltip") func rows() {
         let overview = PopoverSamples.overview()
         let expected = overview.groups.flatMap(\.apps).flatMap(\.sessions)
 
         let rows = descendants(of: view(overview)).compactMap { $0 as? SessionListRowView }
 
         #expect(rows.map { $0.accessibilityLabel() } == expected.map(\.accessibilityLabel))
-        #expect(rows.allSatisfy { $0.accessibilityRole() == .button && $0.accessibilityHelp() == "Shows this session" })
+        #expect(rows.allSatisfy { $0.accessibilityRole() == .button })
+        #expect(rows.map { $0.accessibilityHelp() } == expected.map { ["Shows this session", $0.captionToolTip].compactMap { $0 }.joined(separator: " ") })
         let toolTips = Set(descendants(of: view(overview)).compactMap(\.toolTip))
         #expect(expected.compactMap(\.captionToolTip).allSatisfy(toolTips.contains))
     }

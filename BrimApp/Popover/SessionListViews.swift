@@ -253,7 +253,7 @@ final class SessionListRowView: PressableRow, ShownElement {
         addPinned(column, insets: NSEdgeInsets(top: 8, left: 10, bottom: 8, right: 10))
 
         setAccessibilityLabel(viewModel.accessibilityLabel)
-        setAccessibilityHelp(viewModel.accessibilityHint)
+        setAccessibilityHelp([viewModel.accessibilityHint, viewModel.captionToolTip].compactMap { $0 }.joined(separator: " "))
         menu = .session(viewModel.menu) { [weak self] in self?.onAction($0) }
     }
 

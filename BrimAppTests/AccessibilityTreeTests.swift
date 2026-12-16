@@ -98,7 +98,7 @@ struct AccessibilityTreeTests {
 
         #expect(ended.filter { $0.name == "Relaunch with Probe" }.map(\.help) == ["The simulator isn't running.", "Only simulator apps can be relaunched with the probe."])
         #expect(ended.first { $0.name.hasPrefix("IPHONE") }?.help == PopoverSamples.phone.udid)
-        #expect(session.first { $0.name.hasPrefix("Estimate:") }?.help == "Tokens left divided by the average growth per request after the first.")
+        #expect(session.first { $0.name.hasPrefix("Estimate:") }?.help == "Tokens left divided by the average growth per request after the first. Heuristic estimate.")
         #expect(session.first { $0.name.hasPrefix("Session 1 ·") && $0.role == NSAccessibility.Role.staticText.rawValue }?.help == "Double-click to rename")
         #expect(session.first { $0.name == "Exactness: exact" }?.help == "Reported by the Foundation Models framework.")
     }
@@ -114,6 +114,24 @@ struct AccessibilityTreeTests {
         #expect(twice == [])
     }
 
+    @Test("Every tooltip reaches VoiceOver as help, including those inside what reads as one element")
+    func everyToolTipIsHelp() async {
+        let compare = CompareContentView()
+        compare.display(PopoverSamples.compareContent())
+        let inspector = InspectorContentStack()
+        inspector.display(InspectorContentPresenter.map(
+            session: PopoverSamples.aggregator([.tripPlanner]).sessionsByRecentActivity[0], view: .tokens, captureText: false, budget: .default, locale: locale))
+        let surfaces = [
+            content(.live(.overview(PopoverSamples.overview()), endedToday: nil)), content(.session(back: "All sessions", session: PopoverSamples.focus(.tripPlanner))),
+            compare, inspector,
+        ]
+
+        for surface in surfaces {
+            #expect(toolTipsLostInside(surface) == [])
+            #expect(await unspokenToolTips(in: surface) == [])
+        }
+    }
+
     // MARK: - Helpers
 
     private let locale = Locale(identifier: "en_US")
@@ -122,6 +140,21 @@ struct AccessibilityTreeTests {
         let content = PopoverContentStack()
         content.display(viewModel)
         return content
+    }
+
+    /// The tooltips shown in `view` that no element VoiceOver reaches has in its help.
+    private func unspokenToolTips(in view: NSView) async -> [String] {
+        func toolTips(_ view: NSView) -> [String] { (view.toolTip.map { [$0] } ?? []) + view.subviews.flatMap(toolTips) }
+        let shown = Set(toolTips(view))
+        let helps = await spokenElements(in: view).flatMap(\.all).map(\.help)
+        return shown.filter { toolTip in !helps.contains { $0.contains(toolTip) } }.sorted()
+    }
+
+    /// The tooltips inside what reads as one element that the element's help leaves out.
+    private func toolTipsLostInside(_ view: NSView, readAsOne: NSView? = nil) -> [String] {
+        let readAsOne = readAsOne ?? (view.isAccessibilityElement() && view.accessibilityChildren()?.isEmpty == true ? view : nil)
+        let lost = readAsOne.flatMap { one in view.toolTip.flatMap { one !== view && !(one.accessibilityHelp() ?? "").contains($0) ? [$0] : nil } } ?? []
+        return lost + view.subviews.flatMap { toolTipsLostInside($0, readAsOne: readAsOne) }
     }
 
     /// The elements VoiceOver can step into.

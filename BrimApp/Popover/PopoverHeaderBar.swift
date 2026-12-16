@@ -98,12 +98,8 @@ private final class SourceStatusView: NSStackView, ShownElement {
         spacing = 3
         elementKey = "source \(viewModel.source.rawValue) \(viewModel.state)"
         toolTip = viewModel.accessibilityLabel
-        setAccessibilityElement(true)
-        setAccessibilityRole(.staticText)
-        setAccessibilityLabel(viewModel.accessibilityLabel)
+        readAsOne(.staticText, label: viewModel.accessibilityLabel)
     }
-
-    override func accessibilityChildren() -> [Any]? { [] }
 }
 
 private final class SourceMarkView: NSView {

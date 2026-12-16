@@ -260,15 +260,11 @@ private final class FillView: NSView {
         hug.priority = .defaultLow
         hug.isActive = true
 
-        setAccessibilityElement(true)
-        setAccessibilityRole(.staticText)
-        setAccessibilityLabel(viewModel.accessibilityLabel)
+        readAsOne(.staticText, label: viewModel.accessibilityLabel, help: [viewModel.badge.toolTip, viewModel.tokensLeft?.toolTip])
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
-
-    override func accessibilityChildren() -> [Any]? { [] }
 }
 
 private final class PartsLegendView: NSStackView, ShownElement {
@@ -314,12 +310,8 @@ private final class LegendEntryView: NSStackView {
         count.toolTip = entry.tokens.toolTip
         self.init(views: [PartSquare(part: entry.part), label, PopoverLayout.flexibleSpace(), count])
         spacing = 6
-        setAccessibilityElement(true)
-        setAccessibilityRole(.staticText)
-        setAccessibilityLabel(entry.tokens.accessibilityLabel)
+        readAsOne(.staticText, label: entry.tokens.accessibilityLabel, help: [entry.tokens.toolTip])
     }
-
-    override func accessibilityChildren() -> [Any]? { [] }
 }
 
 private final class PartSquare: NSView {

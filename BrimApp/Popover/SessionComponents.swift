@@ -110,15 +110,11 @@ final class ExactnessBadgeView: NSView {
         setContentHuggingPriority(.required, for: .horizontal)
         setContentCompressionResistancePriority(.required, for: .horizontal)
         toolTip = viewModel.toolTip
-        setAccessibilityElement(true)
-        setAccessibilityRole(.staticText)
-        setAccessibilityLabel(viewModel.accessibilityLabel)
+        readAsOne(.staticText, label: viewModel.accessibilityLabel)
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
-
-    override func accessibilityChildren() -> [Any]? { [] }
 
     private var tint: NSColor {
         switch exactness {

@@ -57,7 +57,7 @@ final class ExactnessMarkView: NSView {
     }
 }
 
-/// A horizontal row read as one accessibility element, by its own sentence.
+/// A horizontal row read as one accessibility element, by its own sentence, with its views' tooltips as help.
 final class InspectorRowView: NSStackView, ShownElement {
     var elementKey: String?
 
@@ -68,15 +68,11 @@ final class InspectorRowView: NSStackView, ShownElement {
         spacing = 8
         // Centred rather than on a baseline, as swatches and marks have none.
         alignment = .centerY
-        setAccessibilityElement(true)
-        setAccessibilityRole(.staticText)
-        setAccessibilityLabel(accessibilityLabel)
+        readAsOne(.staticText, label: accessibilityLabel, help: views.map(\.toolTip))
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
-
-    override func accessibilityChildren() -> [Any]? { [] }
 }
 
 /// The Tokens/Timing switch, in the popover's bar and the window's toolbar.

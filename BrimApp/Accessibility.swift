@@ -11,6 +11,19 @@ extension NSAccessibilityElement {
     }
 }
 
+extension NSView {
+    /// Makes the view one element VoiceOver reads by its label without stepping into its pieces; what their tooltips
+    /// explain goes in `help`, read after a pause. Without `help`, the view's own tooltip is its help.
+    func readAsOne(_ role: NSAccessibility.Role, label: String? = nil, help: [String?] = []) {
+        setAccessibilityElement(true)
+        setAccessibilityRole(role)
+        if let label { setAccessibilityLabel(label) }
+        let help = help.compactMap { $0 }
+        if !help.isEmpty { setAccessibilityHelp(help.joined(separator: " ")) }
+        setAccessibilityChildren([])
+    }
+}
+
 extension NSControl {
     /// Hides a decoration from VoiceOver, which meets a control through its cell.
     func hideFromAccessibility() {
@@ -24,15 +37,11 @@ final class SpokenTextView: NSView {
     init(_ content: NSView, label: String) {
         super.init(frame: .zero)
         addPinned(content)
-        setAccessibilityElement(true)
-        setAccessibilityRole(.staticText)
-        setAccessibilityLabel(label)
+        readAsOne(.staticText, label: label)
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
-
-    override func accessibilityChildren() -> [Any]? { [] }
 }
 
 extension NSEvent {
