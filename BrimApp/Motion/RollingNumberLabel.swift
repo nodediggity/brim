@@ -6,16 +6,44 @@ final class RollingNumberLabel: NSTextField, ShownElement {
     let elementKey: String?
     let elementValue: Double?
 
-    init(_ text: String, style: NSFont.TextStyle, color: NSColor = .labelColor, value: Double?, key: String?) {
+    private let wraps: Bool
+
+    convenience init(_ text: String, style: NSFont.TextStyle, color: NSColor = .labelColor, value: Double?, key: String?) {
+        self.init(value: value, key: key, wraps: false)
+        stringValue = text
+        styleAsLabel(style, color: color)
+    }
+
+    /// Wrapping, it takes its width from its layout, as `PopoverLayout.wrapping` does.
+    convenience init(attributed text: NSAttributedString, wraps: Bool = false, value: Double?, key: String?) {
+        self.init(value: value, key: key, wraps: wraps)
+        attributedStringValue = text
+        if wraps {
+            cell?.wraps = true
+            lineBreakMode = .byWordWrapping
+            maximumNumberOfLines = 0
+            setContentHuggingPriority(.init(1), for: .horizontal)
+            setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        }
+    }
+
+    private init(value: Double?, key: String?, wraps: Bool) {
         elementKey = key
         elementValue = value
+        self.wraps = wraps
         super.init(frame: .zero)
         isEditable = false
         isSelectable = false
         isBordered = false
         drawsBackground = false
-        stringValue = text
-        styleAsLabel(style, color: color)
+    }
+
+    override func layout() {
+        super.layout()
+        if wraps, preferredMaxLayoutWidth != frame.width {
+            preferredMaxLayoutWidth = frame.width
+            invalidateIntrinsicContentSize()
+        }
     }
 
     @available(*, unavailable)
@@ -28,6 +56,8 @@ final class RollingNumberLabel: NSTextField, ShownElement {
         leaving.font = old.font
         leaving.textColor = old.textColor
         leaving.alignment = old.alignment
+        leaving.cell?.wraps = old.cell?.wraps ?? false
+        leaving.maximumNumberOfLines = old.maximumNumberOfLines
         let x = alignment == .right ? frame.maxX - old.frame.width : frame.minX
         leaving.frame = NSRect(x: x, y: frame.minY, width: old.frame.width, height: old.frame.height)
         leaving.setAccessibilityElement(false)

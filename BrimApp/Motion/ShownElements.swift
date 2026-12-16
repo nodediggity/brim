@@ -21,6 +21,11 @@ final class ElementStack: NSStackView, ShownElement {
     var elementKey: String?
 }
 
+/// A mini spinner standing for something under way, drawn at rest.
+final class ElementSpinner: NSProgressIndicator, ShownElement {
+    var elementKey: String?
+}
+
 /// Moves what a rebuild changed: elements that weren't shown fade in, and kept ones ease to their new values.
 @MainActor
 enum ShownElementsMotion {

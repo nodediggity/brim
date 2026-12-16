@@ -26,11 +26,15 @@ final class FocusView: NSStackView {
     }
 }
 
-private final class TurnsLeftCardView: CardView {
+private final class TurnsLeftCardView: CardView, ShownElement {
+    let elementKey: String? = "focus-turns-left"
+
     init(_ viewModel: TurnsLeftCardViewModel) {
         let clock = NSImageView(image: .symbol("clock.badge.questionmark", pointSize: 13, weight: .regular) ?? NSImage())
         clock.contentTintColor = .secondaryLabelColor
-        let text = PopoverLayout.wrapping(NSAttributedString(viewModel.text, font: .preferredFont(forTextStyle: .callout)))
+        let text = RollingNumberLabel(
+            attributed: NSAttributedString(viewModel.text, font: .preferredFont(forTextStyle: .callout)), wraps: true, value: Double(viewModel.turns),
+            key: "focus-turns")
         let row = NSStackView(views: [clock, text, ExactnessBadgeView(viewModel.badge)])
         row.spacing = 10
         super.init(row, insets: NSEdgeInsets(uniform: 12))
@@ -44,7 +48,8 @@ private final class TurnsLeftCardView: CardView {
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 }
 
-private final class OverflowCardView: CardView {
+private final class OverflowCardView: CardView, ShownElement {
+    let elementKey: String? = "focus-overflow"
     let openInspector: ActionButton
 
     init(_ viewModel: OverflowCardViewModel) {
@@ -80,7 +85,9 @@ private final class OverflowCardView: CardView {
 }
 
 /// The newest requests in a table whose columns line up across rows, and the footer's badge and note.
-private final class RecentRequestsCardView: CardView {
+private final class RecentRequestsCardView: CardView, ShownElement {
+    let elementKey: String? = "focus-requests"
+
     init(_ viewModel: RecentRequestsViewModel) {
         let title = NSStackView(views: [
             NSTextField.label(viewModel.title, .headline), PopoverLayout.flexibleSpace(),
@@ -128,7 +135,8 @@ private final class RecentRequestsCardView: CardView {
 }
 
 /// One request, read as one sentence; its counts' exactness is each cell's tooltip.
-private final class RequestRowView: NSView {
+private final class RequestRowView: NSView, ShownElement {
+    let elementKey: String?
     let cells: [NSView]
 
     init(_ viewModel: RecentRequestsViewModel.Row) {
@@ -139,14 +147,16 @@ private final class RequestRowView: NSView {
             label.setContentCompressionResistancePriority(.required, for: .horizontal)
             return label
         }
+        // The spinner and the duration are different elements, so the duration fades in as the spinner goes.
         let time: NSView = switch viewModel.time {
-        case let .duration(text): cell(text, color: .secondaryLabelColor)
-        case .responding: Self.spinner()
+        case let .duration(text): Self.duration(text, key: "request-duration \(viewModel.number)", toolTip: viewModel.toolTip)
+        case .responding: Self.spinner(key: "request-responding \(viewModel.number)")
         }
         cells = [
             cell(viewModel.number, weight: .semibold), cell(viewModel.input), cell(viewModel.cached, color: .secondaryLabelColor),
             cell(viewModel.output), time, Self.growth(viewModel.growth, cell: cell),
         ]
+        elementKey = "request \(viewModel.number)"
         super.init(frame: .zero)
         addPinned(RecentRequestsCardView.row(cells, accessible: false))
         setAccessibilityElement(true)
@@ -157,9 +167,18 @@ private final class RequestRowView: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
+    private static func duration(_ text: String, key: String, toolTip: String?) -> NSView {
+        let label = RollingNumberLabel(text, style: .callout, color: .secondaryLabelColor, value: nil, key: key)
+        label.font = .monospacedDigits(.callout)
+        label.toolTip = toolTip
+        label.setContentCompressionResistancePriority(.required, for: .horizontal)
+        return label
+    }
+
     /// Drawn at rest, without spinning.
-    private static func spinner() -> NSView {
-        let spinner = NSProgressIndicator()
+    private static func spinner(key: String) -> NSView {
+        let spinner = ElementSpinner()
+        spinner.elementKey = key
         spinner.style = .spinning
         spinner.controlSize = .mini
         spinner.isIndeterminate = true

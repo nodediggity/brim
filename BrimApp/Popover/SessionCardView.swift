@@ -191,20 +191,21 @@ private final class FillView: NSView {
                     ? .monospacedDigitSystemFont(ofSize: 44, weight: .bold) : .systemFont(ofSize: 20, weight: .bold)
                 text.append(NSAttributedString(string: String(character), attributes: [.font: font, .foregroundColor: color]))
             }
-            amount = NSTextField(labelWithAttributedString: text)
+            amount = RollingNumberLabel(attributed: text, value: viewModel.percent.map(Double.init), key: "focus-percent")
         case let .unknown(text):
-            let label = NSTextField(labelWithString: text)
-            label.font = .monospacedDigitSystemFont(ofSize: 44, weight: .bold)
-            label.textColor = color
-            amount = label
+            amount = RollingNumberLabel(
+                attributed: NSAttributedString(string: text, attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: 44, weight: .bold), .foregroundColor: color]),
+                value: nil, key: "focus-percent")
         case let .full(text):
             let triangle = NSImageView(image: .symbol("exclamationmark.triangle.fill", pointSize: 30, weight: .bold) ?? NSImage())
             triangle.contentTintColor = color
             let label = NSTextField(labelWithString: text)
             label.font = .systemFont(ofSize: 34, weight: .bold)
             label.textColor = color
-            let row = NSStackView(views: [triangle, label])
+            // Another element than the percentage, so it fades in in its place.
+            let row = ElementStack(views: [triangle, label])
             row.spacing = 6
+            row.elementKey = "focus-full"
             amount = row
         }
         amount.setContentCompressionResistancePriority(.required, for: .horizontal)
@@ -215,13 +216,13 @@ private final class FillView: NSView {
         if emphasis.location != NSNotFound {
             counts.addAttribute(.font, value: NSFont.monospacedDigits(.callout, weight: .semibold), range: emphasis)
         }
-        let countsLabel = NSTextField(labelWithAttributedString: counts)
+        let countsLabel = RollingNumberLabel(attributed: counts, value: viewModel.tokens.map(Double.init), key: "focus-tokens")
         countsLabel.maximumNumberOfLines = 1
         countsLabel.lineBreakMode = .byTruncatingHead
         countsLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         let badge = ExactnessBadgeView(viewModel.badge)
         let left = viewModel.tokensLeft.map { left in
-            let label = NSTextField.label(left.text, .callout, color: .secondaryLabelColor)
+            let label = RollingNumberLabel(left.text, style: .callout, color: .secondaryLabelColor, value: Double(left.value), key: "focus-tokens-left")
             label.font = .monospacedDigits(.callout)
             label.toolTip = left.toolTip
             return label
@@ -264,7 +265,9 @@ private final class FillView: NSView {
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 }
 
-private final class PartsLegendView: NSStackView {
+private final class PartsLegendView: NSStackView, ShownElement {
+    let elementKey: String? = "focus-legend"
+
     convenience init(_ viewModel: PartsLegendViewModel) {
         let entries = viewModel.entries.map { LegendEntryView($0) }
         let grid = NSGridView(numberOfColumns: 2, rows: 0)
@@ -297,7 +300,9 @@ private final class LegendEntryView: NSStackView {
     convenience init(_ entry: PartsLegendViewModel.Entry) {
         let isFree = entry.part == .free
         let label = NSTextField.label(entry.label, .subheadline, color: isFree ? .secondaryLabelColor : .labelColor)
-        let count = NSTextField.label(entry.tokens.text, .subheadline, color: isFree ? .secondaryLabelColor : .labelColor)
+        let count = RollingNumberLabel(
+            entry.tokens.text, style: .subheadline, color: isFree ? .secondaryLabelColor : .labelColor, value: Double(entry.tokens.value),
+            key: "legend \(entry.part)")
         count.font = .monospacedDigits(.subheadline)
         count.setContentCompressionResistancePriority(.required, for: .horizontal)
         count.toolTip = entry.tokens.toolTip

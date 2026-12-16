@@ -38,6 +38,53 @@ struct PopoverElementsTests {
         #expect(!idle.keys.contains("session-row-responding \(row.key)"))
     }
 
+    @Test("The focus's numbers roll by their role, not their session, so a session taking over eases into it") func focus() throws {
+        let focus = PopoverSamples.focus(.tripPlanner)
+        let elements = Self.elements(in: FocusView(focus))
+        let other = Self.elements(in: FocusView(PopoverSamples.focus(.recipeRemix)))
+
+        #expect(elements["focus-percent"] == focus.session.fill.percent.map(Double.init))
+        #expect(elements["focus-tokens"] == focus.session.fill.tokens.map(Double.init))
+        #expect(elements["focus-tokens-left"] == focus.session.fill.tokensLeft.map { Double($0.value) })
+        let legend = try #require(focus.session.legend)
+        #expect(elements.keys.contains("focus-legend"))
+        for entry in legend.entries {
+            #expect(elements["legend \(entry.part)"] == Double(entry.tokens.value))
+        }
+        #expect(Set(elements.keys).intersection(other.keys).isSuperset(of: ["focus-percent", "focus-tokens", "focus-legend"]))
+    }
+
+    @Test("The focus's cards and request rows are elements, and a request's spinner and its duration are different ones")
+    func focusCards() throws {
+        let focus = PopoverSamples.focus(.tripPlanner)
+        let elements = Self.elements(in: FocusView(focus))
+        let requests = try #require(focus.requests)
+
+        #expect(elements.keys.contains("focus-requests"))
+        for row in requests.rows {
+            #expect(elements.keys.contains("request \(row.number)"))
+            switch row.time {
+            case .responding: #expect(elements.keys.contains("request-responding \(row.number)"))
+            case .duration: #expect(elements.keys.contains("request-duration \(row.number)"))
+            }
+        }
+        switch focus.outlook {
+        case let .turnsLeft(card):
+            #expect(elements.keys.contains("focus-turns-left"))
+            #expect(elements["focus-turns"] == Double(card.turns))
+        case .overflow: #expect(elements.keys.contains("focus-overflow"))
+        case nil: break
+        }
+    }
+
+    @Test("A full window's amount is another element than the percentage, so it fades in in its place") func full() {
+        let elements = Self.elements(in: FocusView(PopoverSamples.focus(.overflowed)))
+
+        #expect(elements.keys.contains("focus-full"))
+        #expect(!elements.keys.contains("focus-percent"))
+        #expect(elements.keys.contains("focus-overflow"))
+    }
+
     /// Each keyed element's value, as the motion reads them.
     static func elements(in view: NSView) -> [String: Double?] {
         ([view] + descendants(of: view)).compactMap { $0 as? any ShownElement }.reduce(into: [:]) { elements, element in
