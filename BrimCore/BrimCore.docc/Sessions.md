@@ -27,7 +27,7 @@ A session keeps:
 - A session is **active** until it ends or has had no activity for the idle timeout, 10 minutes.
 - It is **live** while its last activity is within the timeout, exclusive. So a request that never completed stops showing as in flight once its session is that old.
 - It is **responding** while a request waits for its response and the session is live.
-- Brim shows the active sessions, or, for 8 seconds after the last one ended, that one, so a run of sessions carries on from one to the next instead of flashing idle between them.
+- Brim shows the active sessions, or, for 8 seconds after the last one ended, that one, so a run of sessions carries on from one to the next instead of flashing idle between them. A session only the log has reported, in a process the probe reports, waits a second before it's shown: the log's report of a request can arrive just before the probe's, and the probe's folds the log's session into its own, so shown at once it would be counted and listed for a moment.
 
 Recent activity orders sessions by their last activity, and on a tie by which one's latest activity arrived last. An event that arrived late doesn't count as more recent.
 

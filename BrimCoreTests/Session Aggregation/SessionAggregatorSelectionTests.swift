@@ -112,6 +112,40 @@ final class SessionAggregatorSelectionTests: XCTestCase {
         XCTAssertEqual(sut.shownSessions(now: 1_200, idleTimeout: 500, linger: 200).map(\.key), [])
     }
 
+    func test_shownSessions_holdBackForASecondASessionOnlyTheLogReportedInAProcessTheProbeReports() {
+        let log = Session.Key(pid: 100, session: "LOG-S2")
+        let sut = makeAggregator(applying: [
+            touch(first, at: 500),
+            makeEvent(makeRequestStarted(log.session, "LOG-R1"), origin: origin(of: log), source: .log, timestamp: 1_000),
+        ])
+
+        XCTAssertEqual(Session.foldWaitMs, 1_000)
+        XCTAssertEqual(sut.shownSessions(now: 1_000).map(\.key), [first], "until the probe's report of it can be folded in")
+        XCTAssertEqual(sut.shownSessions(now: 1_999).map(\.key), [first])
+        XCTAssertEqual(sut.shownSessions(now: 2_000).map(\.key), [log, first], "the probe didn't report it")
+    }
+
+    func test_shownSessions_showAtOnceASessionOnlyTheLogReportedInAProcessTheProbeDoesNot() {
+        let log = Session.Key(pid: 200, session: "LOG-S1")
+        let sut = makeAggregator(applying: [
+            touch(first, at: 500),
+            makeEvent(makeRequestStarted(log.session, "LOG-R1"), origin: origin(of: log), source: .log, timestamp: 1_000),
+        ])
+
+        XCTAssertEqual(sut.shownSessions(now: 1_000).map(\.key), [log, first])
+    }
+
+    func test_shownSessions_neverLingerOnASessionHeldBack() {
+        let log = Session.Key(pid: 100, session: "LOG-S2")
+        let sut = makeAggregator(applying: [
+            touch(first, at: 500),
+            end(first, at: 600),
+            makeEvent(makeRequestStarted(log.session, "LOG-R1"), origin: origin(of: log), source: .log, timestamp: 1_000),
+        ])
+
+        XCTAssertEqual(sut.shownSessions(now: 1_000).map(\.key), [first])
+    }
+
     // MARK: - Helpers
 
     private func active(in aggregator: SessionAggregator, now: Double, idleTimeout: Double = Session.idleTimeoutMs) -> [Session.Key] {
