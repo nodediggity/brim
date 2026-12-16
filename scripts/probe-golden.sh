@@ -12,7 +12,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 usage() { sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 64; }
-record=0 stall= capture=0
+record=0 stall='' capture=0
 while [[ $# -gt 0 && "$1" == --* ]]; do
   case "$1" in
     --record) record=1; shift ;;

@@ -47,3 +47,11 @@ jobs:
         run: >-
           xcodebuild docbuild -project BrimApp.xcodeproj -scheme CI_macOS -destination 'platform=macOS'
           -derivedDataPath .build OTHER_DOCC_FLAGS=--warnings-as-errors
+  scripts:
+    name: Scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: ShellCheck
+        run: shellcheck --version && shellcheck scripts/*.sh
