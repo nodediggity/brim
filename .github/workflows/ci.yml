@@ -23,25 +23,10 @@ jobs:
       - name: Versions
         run: sw_vers && uname -m && xcodebuild -version
       - name: Display
-        run: |
-          cat > "$RUNNER_TEMP/display.swift" <<'SWIFT'
-          import Cocoa
-          let app = NSApplication.shared
-          app.setActivationPolicy(.accessory)
-          for s in NSScreen.screens { print("screen", s.frame, "visible", s.visibleFrame, "scale", s.backingScaleFactor) }
-          print("asleep", CGDisplayIsAsleep(CGMainDisplayID()), "online displays", { var n: UInt32 = 0; CGGetOnlineDisplayList(0, nil, &n); return n }())
-          print("session", (CGSessionCopyCurrentDictionary() as? [String: Any]).map { $0.filter { ["CGSSessionScreenIsLocked", "kCGSSessionOnConsoleKey", "kCGSessionLoginDoneKey"].contains($0.key) } } ?? [:])
-          print("reduceMotion", NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
-          let w = NSWindow(contentRect: NSRect(x: 100, y: 100, width: 300, height: 200), styleMask: [.titled], backing: .buffered, defer: false)
-          w.orderFrontRegardless()
-          let moved = NSRect(x: 220, y: 180, width: 300, height: 200)
-          w.setFrame(moved, display: true)
-          RunLoop.main.run(until: Date().addingTimeInterval(1))
-          print("occlusion visible", w.occlusionState.contains(.visible), "onActiveSpace", w.isOnActiveSpace, "frame", w.frame, "set", moved)
-          w.setFrame(NSRect(x: 220, y: 180, width: 300, height: 500), display: true, animate: false)
-          print("frame after height 500", w.frame)
-          SWIFT
-          swift "$RUNNER_TEMP/display.swift"
+        # What the view snapshots and the idle animation tests skip on.
+        run: >-
+          swift -e 'import AppKit; let s = NSScreen.main!;
+          print("main screen \(s.frame.size) at \(s.backingScaleFactor)×, Reduce Motion \(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? "on" : "off")")'
       - name: Build and test
         run: >-
           xcodebuild test -project BrimApp.xcodeproj -scheme CI_macOS -destination 'platform=macOS'
