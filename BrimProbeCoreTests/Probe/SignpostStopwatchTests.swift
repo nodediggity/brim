@@ -14,9 +14,10 @@ final class SignpostStopwatchTests: XCTestCase {
     func test_time_givesTheWorksWallAndCPUTime() {
         let sut = makeSUT()
 
+        // Timed by the clock the stopwatch reads, as the wall clock can be slewed.
         let taken = sut.time("register") {
-            let end = Date() + 0.005
-            while Date() < end {}
+            let end = clock_gettime_nsec_np(CLOCK_UPTIME_RAW) + 5_000_000
+            while clock_gettime_nsec_np(CLOCK_UPTIME_RAW) < end {}
         }
 
         XCTAssertGreaterThanOrEqual(taken.wall, 5)
