@@ -18,6 +18,27 @@ xcodebuild test -project BrimApp.xcodeproj -scheme CI_macOS -destination 'platfo
 
 It must pass with no warnings. The `CI_macOS` scheme builds Brim, `BrimCore`, the probe (`BrimProbeCore`, `BrimProbeHooks` and its library, `BrimProbe`) and their tests; `BrimDemo` has its own scheme.
 
+## Continuous integration
+
+Every pull request, and every push to `main`, runs `.github/workflows/ci.yml` on GitHub's `xcode-27` machines (macOS 27, Apple silicon):
+
+| Job | What it checks |
+|---|---|
+| Build and test | `CI_macOS` builds and its tests pass, with warnings as errors. When a test fails, the result bundle is kept as the run's artifact. |
+| Docs | The DocC catalogues build with warnings as errors. |
+| Entitlements | Brim, built for release, is signed with exactly the entitlements it ships with (`scripts/check-entitlements.sh`). |
+| Probe on iOS … | On each iOS 27 runtime the machine has, the probe loads into `BrimDemo`, connects and hooks the runtime (`scripts/probe-smoke.sh`). |
+| Scripts | ShellCheck passes on `scripts/`. |
+| test | Every job above passed. It's the check a pull request needs. |
+
+GitHub's machines have no Apple Intelligence, Reduce Motion on and a 1024 × 768 screen at 1×, so some things are checked only on a Mac:
+
+- **The golden runs and live runs,** which need the model. Run the golden runs before merging a change to the probe.
+- **The view snapshots,** which skip on a display that isn't 2×. Run the tests on a 2× display before merging a change to a view.
+- **The idle animations,** which skip with Reduce Motion on.
+
+A run's log says, under Display, the screen and Reduce Motion it ran with.
+
 ## Running an app with the probe
 
 ```sh
@@ -55,7 +76,8 @@ The probe rebinds `LanguageModelSession`'s initialisers by their mangled names, 
 1. Run `scripts/dump-fm-symbols.sh`. It writes Foundation Models' exported symbols, raw and demangled, to `traces/`: from each installed simulator runtime that has the framework as its own file, and from the Simulator SDK.
 2. Add the runtime's entry to the table, with each initialiser's mangled name, whether it throws, whether it's generic, and whether it's hooked.
 3. Extend `ShippedSymbolTableTests` so the new entry is selected.
-4. Record the golden runs on the new runtime.
+4. Check the probe hooks it with `scripts/probe-smoke.sh <udid>`, on a simulator of that runtime; CI does the same on each iOS 27 runtime its machines have.
+5. Record the golden runs on the new runtime.
 
 A new major version also needs the trampolines and the error hook checked on it, with a live run of `BrimDemo`, before the probe's guard lets it run there. `BrimProbeCore`'s catalogue explains why.
 
@@ -64,7 +86,8 @@ A new major version also needs the trampolines and the error hook checked on it,
 `BrimCore`'s documentation is a DocC catalogue, `BrimCore/BrimCore.docc`: how Brim is put together and why, area by area. The probe's framework has its own, `BrimProbeCore/BrimProbeCore.docc`. Build them with:
 
 ```sh
-xcodebuild docbuild -project BrimApp.xcodeproj -scheme CI_macOS -destination 'platform=macOS' -derivedDataPath .build
+xcodebuild docbuild -project BrimApp.xcodeproj -scheme CI_macOS -destination 'platform=macOS' -derivedDataPath .build \
+  OTHER_DOCC_FLAGS=--warnings-as-errors
 open .build/Build/Products/Debug/BrimCore.doccarchive
 open .build/Build/Products/Debug/BrimProbeCore.doccarchive
 ```

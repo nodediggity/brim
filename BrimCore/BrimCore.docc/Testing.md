@@ -38,6 +38,7 @@ Run them all with the `CI_macOS` scheme, as `CONTRIBUTING.md` shows.
 - `BrimAppTests` reads the library embedded in Brim as a Mach-O file: its platform, architecture and oldest system, its one initialiser, that it loads only system libraries, and the symbol table it carries.
 - What only a real app shows, dyld patching the app's images, the trampolines called by Foundation Models, Observation of a real session and the error hook seeing a real overflow, is checked with a live run of `BrimDemo`.
 - The probe's measurement of a real session is checked by a golden test: `scripts/probe-golden.sh` runs one of `BrimDemo`'s scenarios with the probe on a private socket and compares its events with the scenario's golden file, which a test also checks offline against the raw capture it was recorded from. `CONTRIBUTING.md` says how to run and record it, and `BrimProbeCore`'s catalogue what it compares.
+- `scripts/probe-smoke.sh` launches `BrimDemo` with the probe on a simulator, without a request, and checks that the probe hooks its runtime, so it runs without the model. CI runs it on each iOS 27 runtime its machines have.
 - `scripts/sanitize-with-probe.sh` runs a scenario with the probe under Thread Sanitizer and the Main Thread Checker, by hand before a change to the probe is merged.
 - ``Tracking`` is tested with its ports doubled, so its rules (the restore before the sources, retention on the tick, the names cutoff) are checked together.
 - The app delegate is tested on stubbed stores and sources, and the popover through its composer, from a click to what the views show.
@@ -54,3 +55,5 @@ A view drawn without a window takes the main display's scale, which no public AP
 ### The display
 
 A window is on screen only while the display is awake, so the tests of the idle animations, which run only on screen, carry the `.displayAwake` trait: it declares the user active, as `caffeinate -u` does, and skips the test when the display stays asleep, as with the lid closed.
+
+A test never depends on the Mac's own Reduce Motion or screen size, as GitHub's machines, which run Brim's CI, have Reduce Motion on and a 1024 × 768 screen. A test that expects something to animate gives it a motion player with Reduce Motion off. The idle animations read the setting from the system in their views, so their tests also carry `.reduceMotionOff`, which skips them when it's on. A test that places a window gives it a frame that fits a 1024 × 768 screen, as AppKit moves a window that doesn't fit.
