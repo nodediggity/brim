@@ -34,7 +34,8 @@ public enum SessionCardPresenter {
             deviceLine: SessionWording.deviceLine(of: session, simulators: inputs.simulators, locale: locale),
             status: SessionWording.status(of: session, now: inputs.now, locale: locale) { _ in popoverLocalized("Ended", locale: locale) },
             actionsAccessibilityLabel: popoverLocalized("Session actions", locale: locale),
-            actions: menu(named: name != nil, locale: locale) + [AppRelaunchPresenter.menuItem(relaunch, appName: appName, inputs: inputs)])
+            actions: menu(named: name != nil, locale: locale) + [AppRelaunchPresenter.menuItem(relaunch, appName: appName, inputs: inputs)],
+            relaunchFailure: AppRelaunchPresenter.map(relaunch, inputs: inputs).failure)
     }
 
     static func menu(named: Bool, locale: Locale) -> [SessionMenuItem] {

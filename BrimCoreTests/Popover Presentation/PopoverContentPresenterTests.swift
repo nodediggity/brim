@@ -73,6 +73,23 @@ final class PopoverContentPresenterTests: XCTestCase {
         XCTAssertEqual(failed.announcements(since: nil), [])
     }
 
+    func test_announcements_tellOfARelaunchFailingFromTheSessionScreen() {
+        let session = makeSession(SessionID("7-1"), process: "App")
+        let failed = focus(session, relaunches: AppRelaunches(states: [session.key.processID: .failed(ProbeLauncher.Failure.probeMissing)]))
+        let ready = focus(session, relaunches: AppRelaunches())
+
+        XCTAssertEqual(failed.announcements(since: ready), ["Relaunch failed: libBrimProbe.dylib isn't in Brim's bundle"])
+        XCTAssertEqual(failed.announcements(since: failed), [])
+        XCTAssertEqual(ready.announcements(since: failed), [])
+    }
+
+    private func focus(_ session: Session, relaunches: AppRelaunches) -> PopoverContentViewModel {
+        let inputs = PopoverInputs(
+            numbers: [:], names: [:], simulators: [], host: host, budget: .default, now: 1_800_000_000_000, locale: locale,
+            calendar: Calendar(identifier: .gregorian), relaunches: relaunches)
+        return .session(back: "All sessions", session: FocusViewModel(session: SessionCardPresenter.map(session: session, inputs: inputs), outlook: nil, requests: nil))
+    }
+
     private func group(failure: String?) -> SimulatorGroupViewModel {
         let relaunch = AppRelaunchViewModel(
             target: AppRelaunchTarget(process: ProcessID(udid: "u", pid: 1), bundleID: nil), state: .available, accessibilityLabel: "Relaunch with Probe",

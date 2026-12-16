@@ -36,10 +36,13 @@ public struct SessionHeaderViewModel: Equatable, Sendable {
     public let status: SessionStatus
     public let actionsAccessibilityLabel: String
     public let actions: [SessionMenuItem]
+    /// Why relaunching the app from the actions menu failed, for VoiceOver to announce; the lists show it.
+    public let relaunchFailure: String?
 
     public init(
         key: Session.Key, appName: String, avatar: AvatarViewModel, title: String, titleToolTip: String, name: String, namePlaceholder: String,
-        isRenaming: Bool, deviceLine: String, status: SessionStatus, actionsAccessibilityLabel: String, actions: [SessionMenuItem]
+        isRenaming: Bool, deviceLine: String, status: SessionStatus, actionsAccessibilityLabel: String, actions: [SessionMenuItem],
+        relaunchFailure: String? = nil
     ) {
         self.key = key
         self.appName = appName
@@ -53,6 +56,7 @@ public struct SessionHeaderViewModel: Equatable, Sendable {
         self.status = status
         self.actionsAccessibilityLabel = actionsAccessibilityLabel
         self.actions = actions
+        self.relaunchFailure = relaunchFailure
     }
 }
 

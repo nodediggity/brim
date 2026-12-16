@@ -35,12 +35,16 @@ extension PopoverContentViewModel {
     }
 
     private var relaunchFailures: [(key: String, failure: String)] {
-        let groups: [SimulatorGroupViewModel] = switch self {
-        case let .live(.overview(overview), _): overview.groups
-        case let .ended(_, groups, _): groups
-        case .live(.empty, _), .session: []
+        switch self {
+        case let .live(.overview(overview), _): Self.relaunchFailures(in: overview.groups)
+        case let .ended(_, groups, _): Self.relaunchFailures(in: groups)
+        case let .session(_, focus): focus.session.header.relaunchFailure.map { [("session", $0)] } ?? []
+        case .live(.empty, _): []
         }
-        return groups.flatMap(\.apps).compactMap { app in app.relaunch.failure.map { (app.id, $0) } }
+    }
+
+    private static func relaunchFailures(in groups: [SimulatorGroupViewModel]) -> [(key: String, failure: String)] {
+        groups.flatMap(\.apps).compactMap { app in app.relaunch.failure.map { (app.id, $0) } }
     }
 }
 
