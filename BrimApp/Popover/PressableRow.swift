@@ -73,7 +73,7 @@ class PressableRow: RoundedBackgroundView {
     static var keyboardReaches: () -> Bool = systemKeyboardReach
 
     override var acceptsFirstResponder: Bool { isEnabled && Self.keyboardReaches() }
-    override var canBecomeKeyView: Bool { acceptsFirstResponder }
+    override var canBecomeKeyView: Bool { acceptsFirstResponder && !isHiddenOrHasHiddenAncestor }
     override var focusRingMaskBounds: NSRect { bounds }
 
     override func drawFocusRingMask() {

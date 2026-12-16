@@ -30,6 +30,14 @@ struct SessionListViewTests {
         #expect(tiles.map { $0.accessibilityHelp() } == overview.tiles.map(\.accessibilityHint))
     }
 
+    @Test("The keyboard reaches only the tiles that filter") func tilesFromTheKeyboard() {
+        PressableRow.keyboardReaches = { true }
+        defer { PressableRow.keyboardReaches = PressableRow.systemKeyboardReach }
+        let tiles = descendants(of: view(PopoverSamples.overview())).compactMap { $0 as? SummaryTileView }
+
+        #expect(tiles.map(\.canBecomeKeyView) == [false, true, true])
+    }
+
     @Test("The chosen tile is outlined, and the first tile then lists every session") func chosenTile() {
         let list = view(PopoverSamples.overview(filter: .critical))
         var chosen: [SessionFilter?] = []

@@ -46,11 +46,13 @@ final class SummaryTileView: PressableRow {
     var onFilter: (SessionFilter?) -> Void = { _ in }
     let isOutlined: Bool
     private let outlineColor: NSColor
+    private let filters: Bool
 
     /// `index` keeps its number the same element as its count changes.
     init(_ viewModel: SummaryTileViewModel, index: Int) {
         isOutlined = viewModel.isChosen
         outlineColor = viewModel.isAlert ? .brimRed : .secondaryLabelColor
+        filters = viewModel.isEnabled
         super.init()
         restingColor = viewModel.isAlert ? NSColor.brimRed.withAlphaComponent(0.15) : .secondaryFill(0.12)
         if viewModel.isEnabled {
@@ -72,6 +74,9 @@ final class SummaryTileView: PressableRow {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    /// A tile that doesn't filter is text, which the keyboard passes by.
+    override var acceptsFirstResponder: Bool { filters && super.acceptsFirstResponder }
 
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)

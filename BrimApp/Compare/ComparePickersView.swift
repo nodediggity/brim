@@ -116,7 +116,7 @@ final class RunPickerView: NSView {
     }
 
     override var acceptsFirstResponder: Bool { true }
-    override var canBecomeKeyView: Bool { true }
+    override var canBecomeKeyView: Bool { !isHiddenOrHasHiddenAncestor }
     override var focusRingMaskBounds: NSRect { bounds }
 
     override func drawFocusRingMask() {

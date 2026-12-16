@@ -96,6 +96,18 @@ struct PressableRowTests {
         #expect(panel.firstResponder === rows[2])
     }
 
+    @Test("Tab passes a row that's hidden, as in a pane the popover isn't showing") func hiddenRowIsPassed() {
+        PressableRow.keyboardReaches = { true }
+        defer { PressableRow.keyboardReaches = PressableRow.systemKeyboardReach }
+        let pane = NSView()
+        let sut = PressableRow()
+        pane.addSubview(sut)
+
+        pane.isHidden = true
+
+        #expect(!sut.canBecomeKeyView)
+    }
+
     @Test("Its focus ring follows its rounded corners") func focusRing() {
         let sut = PressableRow()
         sut.frame = NSRect(x: 0, y: 0, width: 100, height: 30)

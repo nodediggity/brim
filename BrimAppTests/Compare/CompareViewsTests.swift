@@ -44,6 +44,16 @@ final class CompareViewsTests: XCTestCase {
         XCTAssertTrue(shown.allSatisfy { $0 === sut.b.menuOfRuns })
     }
 
+    func test_picker_isPassedByTabWhileHidden() {
+        let pane = NSView()
+        let sut = ComparePickersView()
+        pane.addSubview(sut)
+
+        pane.isHidden = true
+
+        XCTAssertFalse(sut.b.canBecomeKeyView)
+    }
+
     func test_pickers_readAsPopUpButtonsNamingTheirRuns() {
         let viewModel = PopoverSamples.compareContent().pickers
         let sut = ComparePickersView()
