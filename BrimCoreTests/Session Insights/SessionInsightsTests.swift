@@ -191,7 +191,7 @@ final class SessionInsightsTests: XCTestCase {
     func test_parts_takeTheLatestResponseFromTheRequestThatCompletedLast() {
         var requests = makeCompletedRequests(tripPlanner)
         requests[3].completedAt = 70
-        let session = makeMeasuredSession(tokens: 2086, exactness: .exact, basis: .request, requests: requests)
+        let session = makeMeasuredSession(tokens: 2086, exactness: .exact, basis: .request("r1"), requests: requests)
 
         XCTAssertEqual(SessionInsights(session: session).shares, [
             share(.earlierTurns, 1872),
@@ -233,7 +233,7 @@ final class SessionInsightsTests: XCTestCase {
         _ usages: [Event.TokenUsage?],
         context: Int? = nil,
         exactness: Event.Exactness = .exact,
-        basis: Session.ContextMeasurement.Basis = .request,
+        basis: Session.ContextMeasurement.Basis = .request("r1"),
         contextSize: Int? = 4096,
         overflow: Session.Overflow? = nil,
         instructions: Int? = nil,

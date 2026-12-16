@@ -214,7 +214,7 @@ final class FocusPresenterTests: XCTestCase {
             key: Session.Key(pid: 100, session: "s1"), process: "RecipeRemix", contextSize: 4096, instructionsTokens: instructionsTokens, isImplicit: false,
             startedAt: nowMs - 60_000,
             lastActivity: lastActivity ?? nowMs, requests: requests,
-            contextMeasurement: contextTokens.map { Session.ContextMeasurement(tokens: $0, exactness: .exact, basis: .request, timestamp: nowMs) }, overflow: overflow)
+            contextMeasurement: contextTokens.map { Session.ContextMeasurement(tokens: $0, exactness: .exact, basis: .request("r1"), timestamp: nowMs) }, overflow: overflow)
     }
 
     /// Output 300 and cached 12, so the input is the total less 300.

@@ -141,6 +141,6 @@ final class ComparePickersPresenterTests: XCTestCase {
             key: Session.Key(udid: udid, pid: 100, session: id), process: "RecipeRemix", contextSize: 4096,
             instructionsTokens: nil, toolDefinitionsTokens: nil, outputFormatTokens: nil, isImplicit: false, startedAt: tenFortyMs,
             lastActivity: nowMs, endedAt: nil, requests: makeCompletedRequests(Array(repeating: total(1_000), count: requests)),
-            contextMeasurement: tokens.map { Session.ContextMeasurement(tokens: $0, exactness: exactness, basis: .request, timestamp: nowMs) })
+            contextMeasurement: tokens.map { Session.ContextMeasurement(tokens: $0, exactness: exactness, basis: .request("r1"), timestamp: nowMs) })
     }
 }

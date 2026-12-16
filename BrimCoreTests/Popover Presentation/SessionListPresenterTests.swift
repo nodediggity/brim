@@ -340,6 +340,6 @@ final class SessionListPresenterTests: XCTestCase {
             key: Session.Key(udid: udid, pid: pid, session: id), bundleID: bundleID, process: process, contextSize: 4096, isImplicit: false,
             startedAt: tenFortyMs, lastActivity: lastActivity ?? nowMs, endedAt: endedAt,
             requests: (0..<requests).map { Session.Request(id: RequestID(rawValue: "r\($0)"), startedAt: nowMs - 5000 + Double($0), completedAt: responding ? nil : nowMs - 4000) },
-            contextMeasurement: tokens.map { Session.ContextMeasurement(tokens: $0, exactness: .exact, basis: .request, timestamp: nowMs) }, overflow: overflow)
+            contextMeasurement: tokens.map { Session.ContextMeasurement(tokens: $0, exactness: .exact, basis: .request("r1"), timestamp: nowMs) }, overflow: overflow)
     }
 }

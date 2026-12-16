@@ -135,7 +135,7 @@ final class SessionSummaryTests: XCTestCase {
     func test_encoded_roundsTheFillToThreeDecimalsAndTakesTheLevelFromTheThresholds() throws {
         let session = Session(
             key: key, contextSize: 3000, isImplicit: false, startedAt: startMs, lastActivity: startMs,
-            contextMeasurement: Session.ContextMeasurement(tokens: 1000, exactness: .exact, basis: .request, timestamp: startMs))
+            contextMeasurement: Session.ContextMeasurement(tokens: 1000, exactness: .exact, basis: .request("r1"), timestamp: startMs))
 
         let summary = try json(session, budget: ContextBudget(warning: 0.3, critical: 0.5)!)
 
@@ -190,6 +190,6 @@ final class SessionSummaryTests: XCTestCase {
             key: key, bundleID: "com.example.RecipeRemix", process: "RecipeRemix", sources: [.probe, .log], model: "apple-foundation",
             contextSize: 4096, toolCount: 2, instructionsTokens: 120, toolDefinitionsTokens: 80, setupMeasured: true, isImplicit: false,
             startedAt: startMs, lastActivity: startMs + 4_000, endedAt: startMs + 60_000, requests: makeRequests(),
-            contextMeasurement: Session.ContextMeasurement(tokens: 900, exactness: .counted, basis: .request, timestamp: startMs + 4_000))
+            contextMeasurement: Session.ContextMeasurement(tokens: 900, exactness: .counted, basis: .request("r1"), timestamp: startMs + 4_000))
     }
 }

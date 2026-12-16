@@ -417,11 +417,11 @@ final class SessionAggregatorTests: XCTestCase {
         ])
 
         let session = sut.session(key)
-        XCTAssertEqual(session?.contextMeasurement, Session.ContextMeasurement(tokens: 900, exactness: .exact, basis: .request, timestamp: 30))
+        XCTAssertEqual(session?.contextMeasurement, Session.ContextMeasurement(tokens: 900, exactness: .exact, basis: .request("4242-1-1"), timestamp: 30))
         XCTAssertEqual(session?.contextTokens, 900)
     }
 
-    func test_apply_requestCompletedOffersItsTotalEvenWhenTheRequestKeepsItsEarlierUsage() {
+    func test_apply_requestCompletedOffersTheRequestsHeldTotalWhenItsOwnUsageLoses() {
         let sut = makeAggregator(applying: [
             makeEvent(completedWithTotal(100, exactness: .counted), source: .log, timestamp: 30),
             makeEvent(completedWithTotal(120, exactness: .counted), source: .probe, timestamp: 40),
@@ -429,7 +429,18 @@ final class SessionAggregatorTests: XCTestCase {
 
         let session = sut.session(key)
         XCTAssertEqual(session?.requests.first?.usage?.total, 100)
-        XCTAssertEqual(session?.contextMeasurement, Session.ContextMeasurement(tokens: 120, exactness: .counted, basis: .request, timestamp: 40))
+        XCTAssertEqual(session?.contextMeasurement, Session.ContextMeasurement(tokens: 100, exactness: .counted, basis: .request("4242-1-1"), timestamp: 40))
+    }
+
+    func test_apply_requestCompletedOffersTheMergedRequestAsOfItsLatestCompletionInEitherOrder() {
+        let logs = makeEvent(completedWithTotal(481), source: .log, timestamp: 30)
+        let probes = makeEvent(completedWithTotal(1293), source: .probe, timestamp: 31)
+
+        for events in [[logs, probes], [probes, logs]] {
+            let sut = makeAggregator(applying: events)
+
+            XCTAssertEqual(sut.session(key)?.contextMeasurement, Session.ContextMeasurement(tokens: 481, exactness: .exact, basis: .request("4242-1-1"), timestamp: 31), "\(events.map(\.source))")
+        }
     }
 
     func test_apply_requestCompletedWithoutATotalLeavesTheContextUntouched() {
@@ -443,10 +454,20 @@ final class SessionAggregatorTests: XCTestCase {
         }
     }
 
+    func test_apply_requestCompletedWithoutUsageDoesNotOfferTheTotalItsRequestHolds() {
+        let sut = makeAggregator(applying: [
+            makeEvent(completedWithTotal(100), timestamp: 10),
+            makeEvent(transcriptMeasured(tokens: 500), timestamp: 20),
+            makeEvent(requestCompleted(), timestamp: 30),
+        ])
+
+        XCTAssertEqual(sut.session(key)?.contextMeasurement, Session.ContextMeasurement(tokens: 500, exactness: .counted, basis: .transcript, timestamp: 20))
+    }
+
     func test_apply_requestCompletedOffersInputPlusOutputWhenTheUsageHasNoTotal() {
         let sut = makeAggregator(applying: [makeEvent(requestCompleted(usage: .init(input: 700, output: 50, exactness: .estimated)), timestamp: 20)])
 
-        XCTAssertEqual(sut.session(key)?.contextMeasurement, Session.ContextMeasurement(tokens: 750, exactness: .estimated, basis: .request, timestamp: 20))
+        XCTAssertEqual(sut.session(key)?.contextMeasurement, Session.ContextMeasurement(tokens: 750, exactness: .estimated, basis: .request("4242-1-1"), timestamp: 20))
     }
 
     func test_apply_transcriptMeasuredOffersItsTokensAsTheContext() {

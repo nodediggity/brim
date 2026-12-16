@@ -102,7 +102,7 @@ final class AlertNotificationPresenterTests: XCTestCase {
     ) -> ThresholdAlerts.Alert {
         ThresholdAlerts.Alert(
             session: key, kind: kind,
-            contextMeasurement: Session.ContextMeasurement(tokens: tokens, exactness: exactness, basis: .request, timestamp: tenFortyMs),
+            contextMeasurement: Session.ContextMeasurement(tokens: tokens, exactness: exactness, basis: .request("r1"), timestamp: tenFortyMs),
             contextSize: size, needed: needed)
     }
 

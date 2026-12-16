@@ -130,8 +130,8 @@ extension Session {
         case let .requestCompleted(payload):
             resolve(Request(reporting: payload, at: event.timestamp, from: event.source), reportedUnderOwnKey: reportedUnderOwnKey)
             contextSize = contextSize ?? payload.contextSize
-            if let usage = payload.usage, let tokens = usage.effectiveTotal {
-                offer(ContextMeasurement(tokens: tokens, exactness: usage.exactness, basis: .request, timestamp: event.timestamp))
+            if payload.usage?.effectiveTotal != nil, let request = request(payload.request) {
+                offerMeasurement(of: request)
             }
         case let .transcriptMeasured(payload):
             offer(ContextMeasurement(tokens: payload.tokens, exactness: payload.exactness, basis: .transcript, timestamp: event.timestamp))
@@ -147,6 +147,12 @@ extension Session {
         case .probeStatus, .unknown:
             break
         }
+    }
+
+    /// Offers the request as merged, as of its latest completion, so the sources' arrival order doesn't change the result.
+    mutating func offerMeasurement(of request: Request) {
+        guard let usage = request.usage, let tokens = usage.effectiveTotal, let completedAt = request.completedAt else { return }
+        offer(ContextMeasurement(tokens: tokens, exactness: usage.exactness, basis: .request(request.id), timestamp: completedAt))
     }
 
     /// Takes the measurement unless the one held is strictly newer, so on equal times the later arrival wins.

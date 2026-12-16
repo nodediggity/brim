@@ -115,7 +115,7 @@ final class InspectorHeaderPresenterTests: XCTestCase {
     private func makeMeasuredSession(tokens: Int, exactness: Event.Exactness, overflow: Session.Overflow? = nil) -> Session {
         makeSession(
             contextSize: 4096, requests: [request(1)],
-            contextMeasurement: Session.ContextMeasurement(tokens: tokens, exactness: exactness, basis: .request, timestamp: nowMs - 1000),
+            contextMeasurement: Session.ContextMeasurement(tokens: tokens, exactness: exactness, basis: .request("r1"), timestamp: nowMs - 1000),
             overflow: overflow)
     }
 

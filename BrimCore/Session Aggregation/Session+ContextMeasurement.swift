@@ -3,7 +3,7 @@ extension Session {
     public struct ContextMeasurement: Sendable, Hashable {
         /// What reported the measurement.
         public enum Basis: Sendable, Hashable {
-            case request
+            case request(RequestID)
             case transcript
             case overflow
         }
@@ -18,6 +18,10 @@ extension Session {
             self.exactness = exactness
             self.basis = basis
             self.timestamp = timestamp
+        }
+
+        public var isFromARequest: Bool {
+            if case .request = basis { true } else { false }
         }
     }
 }

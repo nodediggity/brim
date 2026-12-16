@@ -92,7 +92,7 @@ extension SessionInsights {
         let measurement = used.measurement
         var shares = setupShares(of: session, within: used.tokens)
         let left = used.tokens - shares.tokenCount
-        let latest = measurement.basis == .request ? lastCompletedUsage(in: session) : nil
+        let latest = measurement.isFromARequest ? lastCompletedUsage(in: session) : nil
         let latestResponse = latest?.effectiveTotal == measurement.tokens ? min(latest?.output ?? 0, left) : 0
         shares.append(Share(part: .earlierTurns, tokens: Tokens(count: left - latestResponse, exactness: measurement.exactness)))
         if latestResponse > 0 {

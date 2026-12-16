@@ -273,7 +273,7 @@ final class SessionCardPresenterTests: XCTestCase {
         return makeSession(
             contextSize: 4096, requests: [Session.Request(id: "r1", startedAt: nowMs - 2000, completedAt: nowMs - 1000, usage: usage)],
             instructionsTokens: instructionsTokens, toolDefinitionsTokens: toolDefinitionsTokens, outputFormatTokens: outputFormatTokens,
-            contextMeasurement: Session.ContextMeasurement(tokens: tokens, exactness: exactness, basis: .request, timestamp: nowMs - 1000),
+            contextMeasurement: Session.ContextMeasurement(tokens: tokens, exactness: exactness, basis: .request("r1"), timestamp: nowMs - 1000),
             overflow: overflow)
     }
 }
