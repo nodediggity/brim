@@ -59,6 +59,42 @@ jobs:
           -derivedDataPath .build -quiet
       - name: Check its entitlements
         run: scripts/check-entitlements.sh .build/Build/Products/Release/BrimApp.app
+  runtimes:
+    name: iOS runtimes
+    runs-on: xcode-27
+    timeout-minutes: 10
+    outputs:
+      versions: ${{ steps.list.outputs.versions }}
+    steps:
+      - name: List the iOS 27 runtimes
+        id: list
+        run: |
+          versions=$(xcrun simctl list runtimes -j \
+            | jq -c '[.runtimes[] | select(.platform == "iOS" and .isAvailable and (.version | startswith("27."))) | .version]')
+          echo "$versions"
+          echo "versions=$versions" >> "$GITHUB_OUTPUT"
+  probe:
+    name: Probe on iOS ${{ matrix.runtime }}
+    needs: runtimes
+    runs-on: xcode-27
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: ${{ fromJSON(needs.runtimes.outputs.versions) }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Pick an iPhone
+        id: device
+        env:
+          RUNTIME: ${{ matrix.runtime }}
+        run: |
+          udid=$(xcrun simctl list devices available -j | jq -r --arg key "com.apple.CoreSimulator.SimRuntime.iOS-${RUNTIME//./-}" \
+            '[.devices[$key][]? | select(.name | startswith("iPhone"))][0].udid // empty')
+          [[ -n "$udid" ]] || { echo "No iPhone on iOS $RUNTIME"; exit 1; }
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+      - name: Smoke test the probe
+        run: scripts/probe-smoke.sh ${{ steps.device.outputs.udid }}
   scripts:
     name: Scripts
     runs-on: ubuntu-latest
