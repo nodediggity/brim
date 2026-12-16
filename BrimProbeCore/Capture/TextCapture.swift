@@ -6,15 +6,12 @@ public enum TextCapture {
     public static let limit = 4_096
 
     /// The prompt and responses of the first request at or after entry `start`, and the entry where the request after it
-    /// begins, or `start` again when there's no prompt yet. By position rather than the newest prompt: the transcript is read
-    /// after the request ended, and by then the next request has usually added its prompt.
+    /// begins, or `start` again when there's no prompt yet.
     public static func request(in transcript: Transcript, from start: Int) -> (text: ProbeEvent.Text?, next: Int) {
-        let entries = Array(transcript)
-        guard start < entries.count, let promptIndex = entries[start...].firstIndex(where: isPrompt) else { return (nil, start) }
-        let next = entries[(promptIndex + 1)...].firstIndex(where: isPrompt) ?? entries.count
+        guard let request = TranscriptRequest.at(start, in: transcript) else { return (nil, start) }
         var prompt: String?
         var responses: [String] = []
-        for entry in entries[promptIndex..<next] {
+        for entry in request.entries {
             switch entry {
             case let .prompt(entry): prompt = text(entry.segments)
             case let .response(entry): responses.append(text(entry.segments))
@@ -22,11 +19,7 @@ public enum TextCapture {
             default: break
             }
         }
-        return (capturing(prompt: prompt, response: responses.isEmpty ? nil : responses.joined(separator: "\n")), next)
-    }
-
-    private static func isPrompt(_ entry: Transcript.Entry) -> Bool {
-        if case .prompt = entry { true } else { false }
+        return (capturing(prompt: prompt, response: responses.isEmpty ? nil : responses.joined(separator: "\n")), request.next)
     }
 
     private static func text(_ segments: [Transcript.Segment]) -> String {
