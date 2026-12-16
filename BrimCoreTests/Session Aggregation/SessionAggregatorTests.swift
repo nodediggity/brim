@@ -478,6 +478,43 @@ final class SessionAggregatorTests: XCTestCase {
         }
     }
 
+    func test_apply_aProbeOnlyToolLoopsCountedCompletionFillsInTheRequestKeepingItsEndAndDuration() throws {
+        let counted = Event.TokenUsage(input: 300, cached: 0, output: 100, total: 400, exactness: .counted)
+
+        let sut = makeAggregator(applying: [
+            makeEvent(requestStarted(), source: .probe, timestamp: 20),
+            makeEvent(requestCompleted(timing: .init(durationMs: 10)), source: .probe, timestamp: 30),
+            makeEvent(requestCompleted(usage: counted, timing: .init(durationMs: 10)), source: .probe, timestamp: 30),
+        ])
+
+        let session = try XCTUnwrap(sut.session(key))
+        XCTAssertEqual(session.requests.count, 1)
+        XCTAssertEqual(session.requests.first?.usage, counted)
+        XCTAssertEqual(session.requests.first?.completedAt, 30)
+        XCTAssertEqual(session.requests.first?.timing, Event.RequestTiming(durationMs: 10))
+        XCTAssertEqual(session.contextMeasurement, Session.ContextMeasurement(tokens: 400, exactness: .counted, basis: .request("4242-1-1"), timestamp: 30))
+    }
+
+    func test_apply_aProbeToolLoopsCountedCompletionLeavesTheLogsExactUsageInEitherOrder() {
+        let logs = [
+            makeEvent(requestStarted(), source: .log, timestamp: 20),
+            makeEvent(completedWithTotal(378), source: .log, timestamp: 25),
+            makeEvent(completedWithTotal(481), source: .log, timestamp: 30),
+        ]
+        let probes = [
+            makeEvent(requestStarted(), source: .probe, timestamp: 20),
+            makeEvent(requestCompleted(timing: .init(durationMs: 10)), source: .probe, timestamp: 30),
+            makeEvent(requestCompleted(usage: .init(input: 370, cached: 0, output: 100, total: 470, exactness: .counted), timing: .init(durationMs: 10)), source: .probe, timestamp: 30),
+        ]
+
+        for events in [logs + probes, probes + logs] {
+            let sut = makeAggregator(applying: events)
+
+            XCTAssertEqual(sut.session(key)?.requests.map(\.usage), [.init(total: 481, exactness: .exact)], "\(events.map(\.source))")
+            XCTAssertEqual(sut.session(key)?.contextMeasurement, Session.ContextMeasurement(tokens: 481, exactness: .exact, basis: .request("4242-1-1"), timestamp: 30), "\(events.map(\.source))")
+        }
+    }
+
     func test_apply_requestCompletedWithoutATotalLeavesTheContextUntouched() {
         for usage in [nil, Event.TokenUsage(input: 700, exactness: .exact)] {
             let sut = makeAggregator(applying: [
