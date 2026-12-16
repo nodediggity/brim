@@ -26,8 +26,7 @@ final class FocusView: NSStackView {
     }
 }
 
-private final class TurnsLeftCardView: CardView, ShownElement {
-    let elementKey: String? = "focus-turns-left"
+private final class TurnsLeftCardView: CardView {
 
     init(_ viewModel: TurnsLeftCardViewModel) {
         let clock = NSImageView(image: .symbol("clock.badge.questionmark", pointSize: 13, weight: .regular) ?? NSImage())
@@ -38,6 +37,7 @@ private final class TurnsLeftCardView: CardView, ShownElement {
         let row = NSStackView(views: [clock, text, ExactnessBadgeView(viewModel.badge)])
         row.spacing = 10
         super.init(row, insets: NSEdgeInsets(uniform: 12))
+        elementKey = "focus-turns-left"
         toolTip = viewModel.toolTip
         setAccessibilityElement(true)
         setAccessibilityRole(.staticText)
@@ -48,8 +48,7 @@ private final class TurnsLeftCardView: CardView, ShownElement {
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 }
 
-private final class OverflowCardView: CardView, ShownElement {
-    let elementKey: String? = "focus-overflow"
+private final class OverflowCardView: CardView {
     let openInspector: ActionButton
 
     init(_ viewModel: OverflowCardViewModel) {
@@ -78,6 +77,7 @@ private final class OverflowCardView: CardView, ShownElement {
         }
         lines.append(NSStackView(views: [openInspector, PopoverLayout.flexibleSpace()]))
         super.init(PopoverLayout.column(lines, spacing: 8), fill: NSColor.brimRed.withAlphaComponent(0.10), insets: NSEdgeInsets(uniform: 14))
+        elementKey = "focus-overflow"
     }
 
     @available(*, unavailable)
@@ -85,8 +85,7 @@ private final class OverflowCardView: CardView, ShownElement {
 }
 
 /// The newest requests in a table whose columns line up across rows, and the footer's badge and note.
-private final class RecentRequestsCardView: CardView, ShownElement {
-    let elementKey: String? = "focus-requests"
+private final class RecentRequestsCardView: CardView {
 
     init(_ viewModel: RecentRequestsViewModel) {
         let title = NSStackView(views: [
@@ -108,6 +107,7 @@ private final class RecentRequestsCardView: CardView, ShownElement {
         let column = PopoverLayout.column(lines, spacing: 6)
         column.setCustomSpacing(8, after: title)
         super.init(column, insets: NSEdgeInsets(uniform: 14))
+        elementKey = "focus-requests"
         // Each column after the first is as wide as its widest cell, the first takes the rest.
         for index in 1..<header.count {
             let cells = [header[index]] + rows.map { $0.cells[index] }

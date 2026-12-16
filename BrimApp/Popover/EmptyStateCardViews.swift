@@ -8,7 +8,14 @@ struct EmptyStateActions {
 }
 
 enum EmptyStateCardViews {
+    /// Each kind of card is its own element, so one fades in as another goes.
     static func make(_ card: EmptyStateCard, actions: EmptyStateActions) -> NSView {
+        let view = view(card, actions: actions)
+        (view as? CardView)?.elementKey = "empty-state \(card.kind)"
+        return view
+    }
+
+    private static func view(_ card: EmptyStateCard, actions: EmptyStateActions) -> NSView {
         switch card {
         case let .modelUnavailable(viewModel): modelUnavailable(viewModel, openSettings: actions.openSettings)
         case let .versionMismatch(viewModel): versionMismatch(viewModel)
@@ -225,5 +232,17 @@ private final class IdleSquare: NSView {
         square.lineWidth = 2.5
         NSColor.secondaryLabelColor.setStroke()
         square.stroke()
+    }
+}
+
+private extension EmptyStateCard {
+    var kind: String {
+        switch self {
+        case .modelUnavailable: "model-unavailable"
+        case .versionMismatch: "version-mismatch"
+        case .listening: "listening"
+        case .nothingToWatch: "nothing-to-watch"
+        case .sourcesOff: "sources-off"
+        }
     }
 }

@@ -44,7 +44,9 @@ extension NSStackView {
     }
 }
 
-class CardView: RoundedBackgroundView {
+class CardView: RoundedBackgroundView, ShownElement {
+    var elementKey: String?
+
     init(_ content: NSView, fill: NSColor = .quaternaryFill(0.5), insets: NSEdgeInsets) {
         super.init(frame: .zero)
         fillColor = fill

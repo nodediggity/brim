@@ -85,6 +85,15 @@ struct PopoverElementsTests {
         #expect(elements.keys.contains("focus-overflow"))
     }
 
+    @Test("Each kind of empty-state card is its own element, so one fades in as another goes") func emptyStates() {
+        let listening = cards(simulators: [device("iPhone 17 Pro")])
+        let nothing = cards(simulators: []) + cards(sourcesOff: true)
+        let keys = (listening + nothing).map { Self.elements(in: EmptyStateCardViews.make($0, actions: EmptyStateActions())).keys.sorted() }
+
+        #expect(keys.allSatisfy { $0.count == 1 && $0.first?.hasPrefix("empty-state ") == true })
+        #expect(Set(keys.compactMap(\.first)).count == Set((listening + nothing).map(\.kind)).count)
+    }
+
     /// Each keyed element's value, as the motion reads them.
     static func elements(in view: NSView) -> [String: Double?] {
         ([view] + descendants(of: view)).compactMap { $0 as? any ShownElement }.reduce(into: [:]) { elements, element in
@@ -99,4 +108,8 @@ extension SessionListRowViewModel {
             key: key, title: title, glyph: glyph, bar: bar, level: level, caption: caption, captionCount: captionCount, captionToolTip: captionToolTip,
             status: status, isHighlighted: isHighlighted, menu: menu, accessibilityLabel: accessibilityLabel, accessibilityHint: accessibilityHint)
     }
+}
+
+private extension EmptyStateCard {
+    var kind: String { "\(self)".prefix { $0 != "(" }.description }
 }

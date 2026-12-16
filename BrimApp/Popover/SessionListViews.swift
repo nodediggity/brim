@@ -120,15 +120,13 @@ private final class SimulatorHeaderView: NSStackView, ShownElement {
     }
 }
 
-private final class AppCardView: CardView, ShownElement {
-    let elementKey: String?
+private final class AppCardView: CardView {
     let rows: [SessionListRowView]
     var onRelaunch: (AppRelaunchTarget) -> Void = { _ in }
     var onDismissRelaunch: (ProcessID) -> Void = { _ in }
 
     init(_ viewModel: AppCardViewModel) {
         rows = viewModel.sessions.map { SessionListRowView($0) }
-        elementKey = "app \(viewModel.id)"
         let relaunch = viewModel.relaunch
         let control: NSView = relaunch.state == .running ? RelaunchSpinner(relaunch.accessibilityLabel) : RelaunchButton(relaunch)
         let header = NSStackView(views: [
@@ -138,6 +136,7 @@ private final class AppCardView: CardView, ShownElement {
         header.edgeInsets = NSEdgeInsets(top: 4, left: 6, bottom: 0, right: 6)
         let failure = relaunch.failure.map { RelaunchFailureLine(message: $0, dismissTitle: relaunch.dismissTitle) }
         super.init(PopoverLayout.column([header] + (failure.map { [$0] } ?? []) + rows, spacing: 4), insets: NSEdgeInsets(uniform: 6))
+        elementKey = "app \(viewModel.id)"
         (control as? RelaunchButton)?.onPress = { [weak self] in self?.onRelaunch(relaunch.target) }
         failure?.onDismiss = { [weak self] in self?.onDismissRelaunch(relaunch.target.process) }
     }
