@@ -78,7 +78,7 @@ struct PopoverUIIntegrationTests {
         try #require(descendants(of: popover.content).compactMap { $0 as? SessionListRowView }.first).press()
         #expect(await eventually { sut.panel.frame.size == sut.panel.frameRect(forContentRect: NSRect(origin: .zero, size: popover.view.fittingSize)).size })
         // Until the spring has settled, a new size becomes its end.
-        try await Task.sleep(for: .milliseconds(500))
+        #expect(await eventually { !sut.isAnimating })
         let before = sut.panel.frame
 
         tracking.togglePause()

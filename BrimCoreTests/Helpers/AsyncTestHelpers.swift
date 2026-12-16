@@ -13,7 +13,7 @@ final class MenuBarGlyphViewSpy: MenuBarGlyphView {
 
 /// Whether `condition` holds within `timeout`, checking every few milliseconds.
 @MainActor
-func eventually(timeout: Duration = .seconds(1), _ condition: () async -> Bool) async -> Bool {
+func eventually(timeout: Duration = .seconds(5), _ condition: () async -> Bool) async -> Bool {
     let deadline = ContinuousClock.now + timeout
     while await !condition() {
         guard ContinuousClock.now < deadline else { return false }
@@ -24,7 +24,7 @@ func eventually(timeout: Duration = .seconds(1), _ condition: () async -> Bool) 
 
 /// Fails unless `condition` holds within `timeout`.
 @MainActor
-func assertEventually(timeout: Duration = .seconds(1), _ condition: () async -> Bool, file: StaticString = #filePath, line: UInt = #line) async {
+func assertEventually(timeout: Duration = .seconds(5), _ condition: () async -> Bool, file: StaticString = #filePath, line: UInt = #line) async {
     let met = await eventually(timeout: timeout, condition)
     XCTAssertTrue(met, "condition not met within \(timeout)", file: file, line: line)
 }

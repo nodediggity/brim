@@ -154,8 +154,7 @@ struct MenuBarPanelTests {
         sut.fitToContent()
 
         #expect(sut.panel.frame.height == 300)
-        #expect(await eventually { sut.panel.frame.height == 400 })
-        try await Task.sleep(for: .milliseconds(600))
+        #expect(await eventually { !sut.isAnimating })
         #expect(sut.panel.frame.height == 400)
     }
 

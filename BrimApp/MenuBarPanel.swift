@@ -55,6 +55,7 @@ final class MenuBarPanelController: NSObject, NSWindowDelegate {
     let content: NSViewController
     var motion = MotionPlayer()
     private let frameAnimator = WindowFrameAnimator()
+    var isAnimating: Bool { frameAnimator.isRunning }
 
     init(content: NSViewController) {
         self.content = content

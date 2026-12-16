@@ -401,7 +401,7 @@ struct AppDelegateTests {
         let sources = makeSources()
 
         #expect(sources.isEmpty)
-        #expect(await !eventually { !recorder.calls.isEmpty })
+        #expect(await !eventually(timeout: .seconds(1)) { !recorder.calls.isEmpty })
     }
 
     @Test("The probe server listens at the socket path")
