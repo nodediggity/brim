@@ -24,6 +24,24 @@ struct InspectorMotionTests {
         #expect(total.superview?.subviews.contains { $0 is NSTextField && $0 !== total } == true)
     }
 
+    @Test("Switching Tokens and Timing cross-fades the content with layout timing; updating or showing another session doesn't")
+    func switchView() throws {
+        let sut = makeSUT()
+        sut.display(content(requests: 3))
+        #expect(sut.layer?.animation(forKey: MotionPlayer.crossFadeKey) == nil)
+
+        sut.display(content(requests: 3, view: .timing))
+
+        let fade = try #require(sut.layer?.animation(forKey: MotionPlayer.crossFadeKey) as? CATransition)
+        #expect(fade.duration == 0.3)
+        sut.layer?.removeAllAnimations()
+        sut.display(content(requests: 4, view: .timing))
+        sut.display(InspectorContentPresenter.map(
+            session: PopoverSamples.aggregator([.recipeRemix]).sessionsByRecentActivity[0], view: .tokens, captureText: false, budget: .default,
+            locale: locale))
+        #expect(sut.layer?.animation(forKey: MotionPlayer.crossFadeKey) == nil)
+    }
+
     @Test("Another session's cards come in without fading or rolling") func anotherSession() {
         let sut = makeSUT()
         sut.display(content(requests: 2))
@@ -81,8 +99,8 @@ struct InspectorMotionTests {
         return sut
     }
 
-    private func content(requests: Int) -> InspectorContentViewModel {
-        InspectorContentPresenter.map(session: Self.session(requests: requests), view: .tokens, captureText: false, budget: .default, locale: locale)
+    private func content(requests: Int, view: InspectorView = .tokens) -> InspectorContentViewModel {
+        InspectorContentPresenter.map(session: Self.session(requests: requests), view: view, captureText: false, budget: .default, locale: locale)
     }
 
     private func header(requests: Int) -> InspectorHeaderViewModel {

@@ -49,6 +49,8 @@ final class InspectorContentStack: NSView {
     func display(_ viewModel: InspectorContentViewModel) {
         let updating = shown.map { $0.session == viewModel.session && $0.isTiming == viewModel.chart.isTiming } ?? false
         let sameSession = shown?.session == viewModel.session
+        // Switching Tokens and Timing blends one into the other.
+        if sameSession, !updating { motion.crossFade(self, as: .layout) }
         shown = (viewModel.session, viewModel.chart.isTiming)
         let elements = ShownElementsMotion.read(in: self, motion: motion)
         switch viewModel.chart {
