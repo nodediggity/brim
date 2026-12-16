@@ -74,6 +74,17 @@ struct MotionPlayerTests {
         #expect(view.layer?.animation(forKey: MotionPlayer.offsetKey) == nil)
     }
 
+    @Test("A cross-fade blends what the view draws into what it draws next, on the category's curve") func crossFade() throws {
+        let view = NSView()
+
+        MotionPlayer(reduceMotion: { false }).crossFade(view, as: .hover)
+
+        let fade = try #require(view.layer?.animation(forKey: MotionPlayer.crossFadeKey) as? CATransition)
+        #expect(fade.type == .fade)
+        #expect(fade.duration == 0.12)
+        #expect(fade.timingFunction == CAMediaTimingFunction(name: .easeOut))
+    }
+
     @Test("A view in a hidden window takes its end state at once, as it's shown at rest") func hiddenWindow() {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 100, height: 100), styleMask: [], backing: .buffered, defer: true)
         window.isReleasedWhenClosed = false
@@ -82,6 +93,7 @@ struct MotionPlayerTests {
         var completed = 0
 
         MotionPlayer(reduceMotion: { false }).play(.disappear(to: nil), on: view, as: .layout) { completed += 1 }
+        MotionPlayer(reduceMotion: { false }).crossFade(view, as: .hover)
 
         #expect(view.layer?.animationKeys() ?? [] == [])
         #expect(view.layer?.opacity == 0)

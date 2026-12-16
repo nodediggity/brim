@@ -14,6 +14,23 @@ struct PressableRowTests {
         #expect(sut.fillColor == .clear)
     }
 
+    @Test("The hover eases in and out; entering again or other changes of colour don't fade") func hoverEases() throws {
+        // Out of a window, as views in a hidden one are shown at rest.
+        let sut = PressableRow()
+        sut.hoverColor = .red
+        sut.motion = MotionPlayer(reduceMotion: { false })
+
+        sut.mouseEntered(with: try enterExit(.mouseEntered))
+        #expect((sut.layer?.animation(forKey: MotionPlayer.crossFadeKey) as? CATransition)?.duration == 0.12)
+        sut.layer?.removeAllAnimations()
+        sut.mouseEntered(with: try enterExit(.mouseEntered))
+        sut.restingColor = .blue
+        #expect(sut.layer?.animation(forKey: MotionPlayer.crossFadeKey) == nil)
+
+        sut.mouseExited(with: try enterExit(.mouseExited))
+        #expect(sut.layer?.animation(forKey: MotionPlayer.crossFadeKey) != nil)
+    }
+
     @Test("Its window closing clears the hover, as the pointer's leaving isn't told then") func closingClearsTheHover() throws {
         let (sut, window) = makeSUT()
         sut.mouseEntered(with: try enterExit(.mouseEntered))

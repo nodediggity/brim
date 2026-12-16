@@ -18,6 +18,8 @@ struct MotionPlayer {
 
     static let opacityKey = "brim.motion.opacity"
     static let offsetKey = "brim.motion.offset"
+    /// Core Animation keeps a layer's transition under its own key.
+    static let crossFadeKey = kCATransition
 
     var reduceMotion: () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
 
@@ -30,9 +32,7 @@ struct MotionPlayer {
         case let .disappear(to): (false, to)
         }
         layer.opacity = appearing ? 1 : 0
-        // A hidden window, such as the panel before it opens, is shown at rest.
-        let isHidden = view.window.map { !$0.isVisible } ?? false
-        guard let timing = motion.timing(reduceMotion: reduceMotion), !isHidden else {
+        guard let timing = motion.timing(reduceMotion: reduceMotion), !Self.isInAHiddenWindow(view) else {
             completion?()
             return
         }
@@ -52,6 +52,27 @@ struct MotionPlayer {
             layer.add(move, forKey: Self.offsetKey)
         }
         CATransaction.commit()
+    }
+
+    /// Blends what `view` draws now into what it draws next.
+    func crossFade(_ view: NSView, as motion: Motion) {
+        view.wantsLayer = true
+        guard let layer = view.layer, let timing = timing(of: motion), !Self.isInAHiddenWindow(view) else { return }
+        let fade = CATransition()
+        fade.type = .fade
+        fade.duration = timing.duration
+        let curve: CAMediaTimingFunctionName = switch timing.curve {
+        case .spring: .default
+        case .easeOut: .easeOut
+        case .easeInOut: .easeInEaseOut
+        }
+        fade.timingFunction = CAMediaTimingFunction(name: curve)
+        layer.add(fade, forKey: Self.crossFadeKey)
+    }
+
+    /// A hidden window, such as the panel before it opens, is shown at rest.
+    private static func isInAHiddenWindow(_ view: NSView) -> Bool {
+        view.window.map { !$0.isVisible } ?? false
     }
 
     /// A picture of `view` as it's drawn, to leave while what replaces it arrives.

@@ -1,3 +1,4 @@
+import BrimCore
 import Cocoa
 
 /// A row that acts as a button: a click or VoiceOver's press runs `onPress`, and hovering highlights it when it has a
@@ -14,7 +15,13 @@ class PressableRow: RoundedBackgroundView {
         }
     }
 
-    private var isHovered = false { didSet { updateFill() } }
+    private var isHovered = false {
+        didSet {
+            if isHovered != oldValue { motion.crossFade(self, as: .hover) }
+            updateFill()
+        }
+    }
+    var motion = MotionPlayer()
 
     init() {
         super.init(frame: .zero)
