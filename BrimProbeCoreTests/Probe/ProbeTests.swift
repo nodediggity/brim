@@ -1254,7 +1254,7 @@ final class ProbeTests: XCTestCase {
         XCTAssertEqual(completed, ["4242-1-1", "4242-1-2"])
     }
 
-    func test_isResponding_completesARequestThatCalledAToolWithoutTheSystemsSumThenWithWhatItLeftHeldCountedAtItsEnd() {
+    func test_isResponding_completesARequestThatCalledAToolWithTheSystemsSumAsEstimatedThenWithWhatItLeftHeldCountedAtItsEnd() {
         let clock = TestClock()
         let (sut, connections, log) = makeSUT(environment: notMeasuringSetup, model: countingEntries, clock: clock, started: true)
         let session = FakeSession()
@@ -1271,7 +1271,7 @@ final class ProbeTests: XCTestCase {
 
         XCTAssertTrue(eventually { connections.completedUsage.count == 2 })
         XCTAssertEqual(connections.requestEvents.filter(\.isCompletion), [
-            event(.requestCompleted(.init(session: "4242-1", request: "4242-1-1", durationMs: 500)), at: 1.5),
+            event(.requestCompleted(.init(session: "4242-1", request: "4242-1-1", usage: estimatedSum, durationMs: 500)), at: 1.5),
             event(.requestCompleted(.init(session: "4242-1", request: "4242-1-1", usage: counted(input: 300, output: 100), durationMs: 500)), at: 1.5),
         ])
         XCTAssertEqual(log.lines(containing: "tool loop").first, "4242-1-1 tool loop: counting what's held")
@@ -1288,7 +1288,7 @@ final class ProbeTests: XCTestCase {
         drain()
 
         XCTAssertTrue(eventually { connections.completedUsage.count == 2 })
-        XCTAssertEqual(connections.completedUsage, [nil, counted(input: 300, output: 100)])
+        XCTAssertEqual(connections.completedUsage, [estimatedSum, counted(input: 300, output: 100)])
         XCTAssertEqual(connections.requestEvents.compactMap(\.completedText), [ProbeEvent.Text(prompt: "Weather?", response: "Sunny.", truncated: false)])
     }
 
@@ -1306,7 +1306,7 @@ final class ProbeTests: XCTestCase {
         drain()
 
         XCTAssertTrue(eventually { connections.completedUsage.count == 3 })
-        XCTAssertEqual(connections.completedUsage, [.init(input: 100, cached: 0, output: 20, total: 120, exactness: .exact), nil, counted(input: 500, output: 100)])
+        XCTAssertEqual(connections.completedUsage, [.init(input: 100, cached: 0, output: 20, total: 120, exactness: .exact), estimatedSum, counted(input: 500, output: 100)])
     }
 
     func test_isResponding_givesTheRequestAfterAToolLoopOnlyItsOwnUsage() {
@@ -1323,7 +1323,25 @@ final class ProbeTests: XCTestCase {
         respond(session)
         drain()
 
-        XCTAssertEqual(connections.completedUsage, [nil, counted(input: 300, output: 100), .init(input: 500, cached: 0, output: 30, total: 530, exactness: .exact)])
+        XCTAssertEqual(connections.completedUsage, [estimatedSum, counted(input: 300, output: 100), .init(input: 500, cached: 0, output: 30, total: 530, exactness: .exact)])
+    }
+
+    func test_isResponding_leavesAToolLoopWithTheSumWhereTheSessionIsRespondingAgainBeforeItsCount() {
+        let (sut, connections, log) = makeSUT(environment: notMeasuringSetup, model: countingEntries, started: true)
+        let session = FakeSession()
+        sut.register(session, slot: 0)
+        session.usageSoFar = .init(input: 1_227, cached: 0, output: 72)
+        session.transcript = Transcript(entries: [prompt("Weather?"), toolCalls(), toolOutput(), response("Sunny.")])
+        transcriptQueue.suspend()
+        respond(session)
+        drain(waitingForTranscripts: false)
+        session.isResponding = true
+
+        transcriptQueue.resume()
+        drain()
+
+        XCTAssertTrue(eventually { !log.lines(containing: "count skipped").isEmpty })
+        XCTAssertEqual(connections.completedUsage, [estimatedSum])
     }
 
     func test_isResponding_completesAToolLoopWithTheSystemsSumAsEstimatedWhereTheModelCantCount() {
@@ -1336,8 +1354,8 @@ final class ProbeTests: XCTestCase {
         respond(session)
         drain()
 
-        XCTAssertEqual(connections.completedUsage, [.init(input: 1_227, cached: 0, output: 72, total: 1_299, exactness: .estimated)])
-        XCTAssertEqual(log.lines(containing: "tool loop"), ["4242-1-1 tool loop: the model can't count, so the sum goes as estimated"])
+        XCTAssertEqual(connections.completedUsage, [estimatedSum])
+        XCTAssertEqual(log.lines(containing: "tool loop"), ["4242-1-1 tool loop: the model can't count, so the sum stays, estimated"])
     }
 
     func test_isResponding_withTextCaptureEndsTheSessionAfterItsLastRequestWithItsText() {
@@ -1374,6 +1392,9 @@ final class ProbeTests: XCTestCase {
     private func response(_ text: String) -> Transcript.Entry {
         .response(Transcript.Response(assetIDs: [], segments: [.text(.init(content: text))]))
     }
+
+    /// The usage of a tool loop's every run, which the system sums.
+    private let estimatedSum = ProbeEvent.Usage(input: 1_227, cached: 0, output: 72, total: 1_299, exactness: .estimated)
 
     /// Counts 100 tokens an entry.
     private let countingEntries = FakeModel(counts: { $0.count * 100 })

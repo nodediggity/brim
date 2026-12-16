@@ -53,6 +53,26 @@ final class TranscriptRequestTests: XCTestCase {
         XCTAssertEqual(sut.finalResponses.map(\.id), entries[1...].map(\.id))
     }
 
+    func test_heldBeforeFinalResponses_isWhatItHeldWithoutTheResponsesAfterItsLastToolOutput() throws {
+        let entries = [instructions(), prompt("Weather?"), response("Let me check."), toolCalls(), toolOutput(), response("Sunny."), response("Enjoy."), prompt("Next")]
+
+        let sut = try XCTUnwrap(TranscriptRequest.at(1, in: Transcript(entries: entries)))
+
+        XCTAssertEqual(sut.heldBeforeFinalResponses.map(\.id), entries[0..<5].map(\.id))
+    }
+
+    func test_heldBeforeFinalResponses_leavesOutAllItsResponsesWithoutATool() throws {
+        let entries = [prompt("First"), response("One"), prompt("Second"), response("Two")]
+
+        let sut = try XCTUnwrap(TranscriptRequest.at(1, in: Transcript(entries: entries)))
+
+        XCTAssertEqual(sut.heldBeforeFinalResponses.map(\.id), entries[0..<3].map(\.id))
+    }
+
+    func test_at_findsNothingBeforeTheTranscriptsStart() {
+        XCTAssertNil(TranscriptRequest.at(-1, in: Transcript(entries: [prompt("Hi")])))
+    }
+
     // MARK: - Helpers
 
     private func instructions() -> Transcript.Entry {

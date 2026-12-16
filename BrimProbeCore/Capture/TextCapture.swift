@@ -5,13 +5,6 @@ public enum TextCapture {
     /// Most characters kept per field, so a captured request stays small.
     public static let limit = 4_096
 
-    /// The prompt and responses of the first request at or after entry `start`, and the entry where the request after it
-    /// begins, or `start` again when there's no prompt yet.
-    public static func request(in transcript: Transcript, from start: Int) -> (text: ProbeEvent.Text?, next: Int) {
-        guard let request = TranscriptRequest.at(start, in: transcript) else { return (nil, start) }
-        return (text(of: request), request.next)
-    }
-
     /// The request's prompt and responses.
     public static func text(of request: TranscriptRequest) -> ProbeEvent.Text? {
         var prompt: String?

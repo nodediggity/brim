@@ -243,9 +243,10 @@ public final class Probe: @unchecked Sendable {
                     if captureText { completed.text = TextCapture.text(of: request) }
                     tracked.transcriptIndex = request.next
                     // The system sums the usage of each time the model ran, though the session holds only what the last left.
+                    // The sum goes as estimated, so the request keeps a number if the count never comes.
                     if request.callsATool, let summed = completed.usage {
-                        countToolLoop(of: completed, request: request, summed: summed, at: time)
-                        if toolLoopMeter == nil { completed.usage?.exactness = .estimated } else { completed.usage = nil }
+                        completed.usage?.exactness = .estimated
+                        countToolLoop(of: completed, entries: request, session: reading, summed: summed, at: time)
                     }
                 }
                 let captured = clock()
@@ -257,15 +258,17 @@ public final class Probe: @unchecked Sendable {
     }
 
     /// Completes the request again once its usage is counted, at its end, so it's held as of then.
-    private func countToolLoop(of completed: ProbeEvent.RequestCompleted, request: TranscriptRequest, summed: ProbeEvent.Usage, at time: Date) {
+    private func countToolLoop(
+        of completed: ProbeEvent.RequestCompleted, entries: TranscriptRequest, session: any ProbeSession, summed: ProbeEvent.Usage, at time: Date
+    ) {
         guard let toolLoopMeter else {
-            log.notice("\(completed.request) tool loop: the model can't count, so the sum goes as estimated")
+            log.notice("\(completed.request) tool loop: the model can't count, so the sum stays, estimated")
             return
         }
         log.notice("\(completed.request) tool loop: counting what's held")
         let counted = ProbeEvent.RequestCompleted(
             session: completed.session, request: completed.request, durationMs: completed.durationMs, contextSize: completed.contextSize)
-        toolLoopMeter.count(completed.request, held: Array(request.held), finalResponses: request.finalResponses, summed: summed) { [self] usage in
+        toolLoopMeter.count(completed.request, of: entries, session: session, summed: summed) { [self] usage in
             var counted = counted
             counted.usage = usage
             send(.requestCompleted(counted), at: time)

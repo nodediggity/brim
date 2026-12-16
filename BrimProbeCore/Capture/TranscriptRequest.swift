@@ -1,21 +1,22 @@
 import FoundationModels
 
 /// One request's entries in its session's transcript, found by position.
-public struct TranscriptRequest {
+public struct TranscriptRequest: Sendable {
     /// From the request's prompt up to the next prompt.
-    public let entries: ArraySlice<Transcript.Entry>
+    public let entries: Slice<Transcript>
     /// Every entry before the next prompt: what the session held once the request ended.
-    public let held: ArraySlice<Transcript.Entry>
+    public let held: Slice<Transcript>
     /// Where the request after it begins.
     public let next: Int
 
     /// The first request at or after entry `start`. By position rather than the newest prompt: the transcript is read
     /// after the request ended, and by then the next request has usually added its prompt.
     public static func at(_ start: Int, in transcript: Transcript) -> TranscriptRequest? {
-        let all = Array(transcript)
-        guard start < all.count, let promptIndex = all[start...].firstIndex(where: isPrompt) else { return nil }
-        let next = all[(promptIndex + 1)...].firstIndex(where: isPrompt) ?? all.count
-        return TranscriptRequest(entries: all[promptIndex..<next], held: all[..<next], next: next)
+        guard start >= transcript.startIndex, start < transcript.endIndex,
+            let promptIndex = transcript[start...].firstIndex(where: isPrompt)
+        else { return nil }
+        let next = transcript[(promptIndex + 1)...].firstIndex(where: isPrompt) ?? transcript.endIndex
+        return TranscriptRequest(entries: transcript[promptIndex..<next], held: transcript[..<next], next: next)
     }
 
     public var callsATool: Bool {
@@ -24,11 +25,23 @@ public struct TranscriptRequest {
 
     /// The responses after its last tool output: what the model's last run wrote.
     public var finalResponses: [Transcript.Entry] {
-        let lastOutput = entries.lastIndex { if case .toolOutput = $0 { true } else { false } }
-        return entries[(lastOutput.map { $0 + 1 } ?? entries.startIndex)...].filter { if case .response = $0 { true } else { false } }
+        entries[finalRunStart...].filter(Self.isResponse)
+    }
+
+    /// What the session held without the final responses.
+    public var heldBeforeFinalResponses: [Transcript.Entry] {
+        Array(held[..<finalRunStart]) + entries[finalRunStart...].filter { !Self.isResponse($0) }
+    }
+
+    private var finalRunStart: Int {
+        entries.lastIndex { if case .toolOutput = $0 { true } else { false } }.map { $0 + 1 } ?? entries.startIndex
     }
 
     private static func isPrompt(_ entry: Transcript.Entry) -> Bool {
         if case .prompt = entry { true } else { false }
+    }
+
+    private static func isResponse(_ entry: Transcript.Entry) -> Bool {
+        if case .response = entry { true } else { false }
     }
 }

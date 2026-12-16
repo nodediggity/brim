@@ -478,12 +478,13 @@ final class SessionAggregatorTests: XCTestCase {
         }
     }
 
-    func test_apply_aProbeOnlyToolLoopsCountedCompletionFillsInTheRequestKeepingItsEndAndDuration() throws {
+    func test_apply_aProbeOnlyToolLoopsCountedCompletionReplacesItsEstimatedSumKeepingItsEndAndDuration() throws {
         let counted = Event.TokenUsage(input: 300, cached: 0, output: 100, total: 400, exactness: .counted)
+        let sum = Event.TokenUsage(input: 1227, cached: 0, output: 72, total: 1299, exactness: .estimated)
 
         let sut = makeAggregator(applying: [
             makeEvent(requestStarted(), source: .probe, timestamp: 20),
-            makeEvent(requestCompleted(timing: .init(durationMs: 10)), source: .probe, timestamp: 30),
+            makeEvent(requestCompleted(usage: sum, timing: .init(durationMs: 10)), source: .probe, timestamp: 30),
             makeEvent(requestCompleted(usage: counted, timing: .init(durationMs: 10)), source: .probe, timestamp: 30),
         ])
 
@@ -503,7 +504,7 @@ final class SessionAggregatorTests: XCTestCase {
         ]
         let probes = [
             makeEvent(requestStarted(), source: .probe, timestamp: 20),
-            makeEvent(requestCompleted(timing: .init(durationMs: 10)), source: .probe, timestamp: 30),
+            makeEvent(requestCompleted(usage: .init(input: 1227, cached: 0, output: 72, total: 1299, exactness: .estimated), timing: .init(durationMs: 10)), source: .probe, timestamp: 30),
             makeEvent(requestCompleted(usage: .init(input: 370, cached: 0, output: 100, total: 470, exactness: .counted), timing: .init(durationMs: 10)), source: .probe, timestamp: 30),
         ]
 

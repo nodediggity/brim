@@ -3,38 +3,13 @@ import FoundationModels
 import XCTest
 
 final class TextCaptureTests: XCTestCase {
-    func test_request_isThePromptAndResponseOfTheFirstRequestAtOrAfterTheStart() {
+    func test_text_isTheRequestsPromptAndResponse() {
         let transcript = Transcript(entries: [instructions("Be brief."), prompt("Hi"), response("Hello")])
 
-        let captured = TextCapture.request(in: transcript, from: 0)
-
-        XCTAssertEqual(captured.text, ProbeEvent.Text(prompt: "Hi", response: "Hello", truncated: false))
-        XCTAssertEqual(captured.next, 3)
+        XCTAssertEqual(text(of: transcript), ProbeEvent.Text(prompt: "Hi", response: "Hello", truncated: false))
     }
 
-    func test_request_followsEachRequestByPositionEvenOnceTheNextHasStarted() {
-        let transcript = Transcript(entries: [prompt("First"), response("One"), prompt("Second"), response("Two"), prompt("Third")])
-
-        let first = TextCapture.request(in: transcript, from: 0)
-        let second = TextCapture.request(in: transcript, from: first.next)
-
-        XCTAssertEqual(first.text, ProbeEvent.Text(prompt: "First", response: "One", truncated: false))
-        XCTAssertEqual(first.next, 2)
-        XCTAssertEqual(second.text, ProbeEvent.Text(prompt: "Second", response: "Two", truncated: false))
-        XCTAssertEqual(second.next, 4)
-    }
-
-    func test_request_withNoPromptAtOrAfterTheStartIsNoneAndStaysThere() {
-        let transcript = Transcript(entries: [instructions("Be brief."), prompt("Hi"), response("Hello")])
-
-        XCTAssertNil(TextCapture.request(in: Transcript(entries: [instructions("Be brief.")]), from: 0).text)
-        XCTAssertEqual(TextCapture.request(in: Transcript(entries: [instructions("Be brief.")]), from: 0).next, 0)
-        XCTAssertNil(TextCapture.request(in: transcript, from: 3).text)
-        XCTAssertEqual(TextCapture.request(in: transcript, from: 3).next, 3)
-        XCTAssertEqual(TextCapture.request(in: transcript, from: 7).next, 7)
-    }
-
-    func test_request_joinsTheResponsesAndLeavesOutToolCallsToolOutputAndReasoning() {
+    func test_text_joinsTheResponsesAndLeavesOutToolCallsToolOutputAndReasoning() {
         let transcript = Transcript(entries: [
             prompt("Weather?"),
             .toolCalls(Transcript.ToolCalls([Transcript.ToolCall(id: "c1", toolName: "weather", arguments: GeneratedContent("Paris"))])),
@@ -44,49 +19,50 @@ final class TextCaptureTests: XCTestCase {
             response("Enjoy."),
         ])
 
-        let captured = TextCapture.request(in: transcript, from: 0)
+        let captured = text(of: transcript)
 
-        XCTAssertEqual(captured.text, ProbeEvent.Text(prompt: "Weather?", response: "It's sunny.\nEnjoy.", truncated: false))
-        XCTAssertEqual(captured.next, 6)
+        XCTAssertEqual(captured, ProbeEvent.Text(prompt: "Weather?", response: "It's sunny.\nEnjoy.", truncated: false))
     }
 
-    func test_request_joinsTextSegmentsAndWritesAStructuredOneAsJSON() {
+    func test_text_joinsTextSegmentsAndWritesAStructuredOneAsJSON() {
         let structured = GeneratedContent(properties: ["city": "Paris"])
         let transcript = Transcript(entries: [
             .prompt(Transcript.Prompt(segments: [.text(.init(content: "Plan")), .text(.init(content: "a trip"))])),
             .response(Transcript.Response(assetIDs: [], segments: [.structure(.init(schemaName: "Trip", content: structured))])),
         ])
 
-        let captured = TextCapture.request(in: transcript, from: 0)
+        let captured = text(of: transcript)
 
-        XCTAssertEqual(captured.text?.prompt, "Plan\na trip")
-        XCTAssertEqual(captured.text?.response, structured.jsonString)
+        XCTAssertEqual(captured?.prompt, "Plan\na trip")
+        XCTAssertEqual(captured?.response, structured.jsonString)
     }
 
-    func test_request_cutsEachFieldTo4096CharactersAndSaysSo() {
+    func test_text_cutsEachFieldTo4096CharactersAndSaysSo() {
         let long = String(repeating: "é", count: 4_097)
         let exact = String(repeating: "a", count: 4_096)
 
-        let cut = TextCapture.request(in: Transcript(entries: [prompt(long), response("Short")]), from: 0).text
-        let kept = TextCapture.request(in: Transcript(entries: [prompt(exact), response(exact)]), from: 0).text
+        let cut = text(of: Transcript(entries: [prompt(long), response("Short")]))
+        let kept = text(of: Transcript(entries: [prompt(exact), response(exact)]))
 
         XCTAssertEqual(cut, ProbeEvent.Text(prompt: String(repeating: "é", count: 4_096), response: "Short", truncated: true))
         XCTAssertEqual(kept, ProbeEvent.Text(prompt: exact, response: exact, truncated: false))
     }
 
-    func test_request_leavesEmptyFieldsOutAndIsNoneWhenBothAre() {
-        let unanswered = TextCapture.request(in: Transcript(entries: [prompt("Hi")]), from: 0)
-        let unprompted = TextCapture.request(in: Transcript(entries: [prompt(""), response("Hello")]), from: 0)
-        let empty = TextCapture.request(in: Transcript(entries: [prompt(""), response(""), prompt("Next")]), from: 0)
+    func test_text_leavesEmptyFieldsOutAndIsNoneWhenBothAre() {
+        let unanswered = text(of: Transcript(entries: [prompt("Hi")]))
+        let unprompted = text(of: Transcript(entries: [prompt(""), response("Hello")]))
+        let empty = text(of: Transcript(entries: [prompt(""), response(""), prompt("Next")]))
 
-        XCTAssertEqual(unanswered.text, ProbeEvent.Text(prompt: "Hi", response: nil, truncated: false))
-        XCTAssertEqual(unprompted.text, ProbeEvent.Text(prompt: nil, response: "Hello", truncated: false))
-        XCTAssertEqual(unanswered.next, 1)
-        XCTAssertNil(empty.text)
-        XCTAssertEqual(empty.next, 2)
+        XCTAssertEqual(unanswered, ProbeEvent.Text(prompt: "Hi", response: nil, truncated: false))
+        XCTAssertEqual(unprompted, ProbeEvent.Text(prompt: nil, response: "Hello", truncated: false))
+        XCTAssertNil(empty)
     }
 
     // MARK: - Helpers
+
+    private func text(of transcript: Transcript) -> ProbeEvent.Text? {
+        TranscriptRequest.at(0, in: transcript).flatMap(TextCapture.text(of:))
+    }
 
     private func instructions(_ text: String) -> Transcript.Entry {
         .instructions(Transcript.Instructions(segments: [.text(.init(content: text))], toolDefinitions: []))

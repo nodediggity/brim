@@ -8,6 +8,11 @@ import FoundationModels
 public final class ToolLoopMeter: Sendable {
     public typealias Report = @Sendable (ProbeEvent.Usage) -> Void
 
+    /// Held weakly, to see whether it's responding again.
+    private struct WeakSession: @unchecked Sendable {
+        weak var session: (any ProbeSession)?
+    }
+
     private let queue: DispatchQueue
     private let chain: CountingChain
     private let model: any ProbeModel
@@ -20,17 +25,25 @@ public final class ToolLoopMeter: Sendable {
         self.log = log
     }
 
-    /// Counts `held` as the total and `finalResponses` as the output, reporting the system's `summed` usage as estimated if
-    /// either count fails.
+    /// Counts what `entries` held as the total, and the same without its final responses as the input. Reports nothing
+    /// if a count fails, or if `session` is responding again by the time the count would start, as its model is busy and
+    /// the request already went with the system's `summed` usage.
     public func count(
-        _ request: String, held: [Transcript.Entry], finalResponses: [Transcript.Entry], summed: ProbeEvent.Usage, report: @escaping Report
+        _ request: String, of entries: TranscriptRequest, session: any ProbeSession, summed: ProbeEvent.Usage, report: @escaping Report
     ) {
+        let weak = WeakSession(session: session)
         chain.run { [self] in
+            guard weak.session?.isResponding != true else {
+                queue.async { [log] in log.notice("\(request) tool loop count skipped: the session is responding again; the sum stays, estimated") }
+                return
+            }
             let counted: Result<ProbeEvent.Usage, any Error>
             do {
-                let total = try await model.tokenCount(for: held)
-                let output = finalResponses.isEmpty ? 0 : try await model.tokenCount(for: finalResponses)
-                counted = .success(ProbeEvent.Usage(input: total - output, cached: 0, output: output, total: total, exactness: .counted))
+                let total = try await model.tokenCount(for: Array(entries.held))
+                let finalResponses = entries.finalResponses
+                // Counting what comes before them keeps whatever a count adds of its own in the input.
+                let input = finalResponses.isEmpty ? total : min(try await model.tokenCount(for: entries.heldBeforeFinalResponses), total)
+                counted = .success(ProbeEvent.Usage(input: input, cached: 0, output: total - input, total: total, exactness: .counted))
             } catch {
                 counted = .failure(error)
             }
@@ -41,10 +54,7 @@ public final class ToolLoopMeter: Sendable {
                         "\(request) tool loop counted: input=\(usage.input) output=\(usage.output) total=\(usage.total) (sum input=\(summed.input) output=\(summed.output))")
                     report(usage)
                 case let .failure(error):
-                    log.error("\(request) tool loop count failed: \(error); sending the sum as estimated")
-                    var estimated = summed
-                    estimated.exactness = .estimated
-                    report(estimated)
+                    log.error("\(request) tool loop count failed: \(error); the sum stays, estimated")
                 }
             }
         }
