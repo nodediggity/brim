@@ -124,8 +124,8 @@ final class RunPickerView: NSView {
     }
 
     override func keyDown(with event: NSEvent) {
-        let opens: Set<UInt16> = [49, 36, 76, 125]
-        guard opens.contains(event.keyCode) else { return super.keyDown(with: event) }
+        let downArrow: UInt16 = 125
+        guard event.isPlainPress(of: NSEvent.buttonPressKeys.union([downArrow])) else { return super.keyDown(with: event) }
         showMenu(menuOfRuns, self)
     }
 

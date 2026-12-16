@@ -44,6 +44,19 @@ final class CompareViewsTests: XCTestCase {
         XCTAssertTrue(shown.allSatisfy { $0 === sut.b.menuOfRuns })
     }
 
+    func test_picker_opensOnceForAHeldKeyAndNotForAModifiedOne() throws {
+        let sut = ComparePickersView()
+        sut.display(PopoverSamples.compareContent().pickers)
+        var shown = 0
+        sut.b.showMenu = { _, _ in shown += 1 }
+
+        sut.b.keyDown(with: try key(125, modifiers: [.numericPad, .function]))
+        sut.b.keyDown(with: try key(125, isARepeat: true, modifiers: [.numericPad, .function]))
+        sut.b.keyDown(with: try key(49, modifiers: .control))
+
+        XCTAssertEqual(shown, 1)
+    }
+
     func test_picker_isPassedByTabWhileHidden() {
         let pane = NSView()
         let sut = ComparePickersView()
@@ -142,10 +155,10 @@ final class CompareViewsTests: XCTestCase {
 
     // MARK: - Helpers
 
-    private func key(_ keyCode: UInt16) throws -> NSEvent {
+    private func key(_ keyCode: UInt16, isARepeat: Bool = false, modifiers: NSEvent.ModifierFlags = []) throws -> NSEvent {
         try XCTUnwrap(NSEvent.keyEvent(
-            with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil, characters: " ",
-            charactersIgnoringModifiers: " ", isARepeat: false, keyCode: keyCode))
+            with: .keyDown, location: .zero, modifierFlags: modifiers, timestamp: 0, windowNumber: 0, context: nil, characters: " ",
+            charactersIgnoringModifiers: " ", isARepeat: isARepeat, keyCode: keyCode))
     }
 
     private func toolTips(in view: NSView) -> [String] {

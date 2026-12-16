@@ -35,6 +35,17 @@ final class SpokenTextView: NSView {
     override func accessibilityChildren() -> [Any]? { [] }
 }
 
+extension NSEvent {
+    /// Space, Return and Enter: the keys that press a button.
+    static let buttonPressKeys: Set<UInt16> = [49, 36, 76]
+
+    /// One of `keys` pressed once without a modifier, as a button takes it: a held key doesn't press again.
+    func isPlainPress(of keys: Set<UInt16>) -> Bool {
+        let modifiers = modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting([.numericPad, .function, .capsLock])
+        return !isARepeat && modifiers.isEmpty && keys.contains(keyCode)
+    }
+}
+
 /// Posts to assistive apps; a view keeps one so tests can read what it posts.
 typealias AccessibilityPost = (Any, NSAccessibility.Notification, [NSAccessibility.NotificationUserInfoKey: Any]?) -> Void
 

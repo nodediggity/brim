@@ -77,6 +77,19 @@ struct PressableRowTests {
         #expect(presses == 3)
     }
 
+    @Test("A held key presses once, as a button does, and a key with a modifier doesn't press") func heldAndModifiedKeys() throws {
+        let (sut, _) = makeSUT()
+        var presses = 0
+        sut.onPress = { presses += 1 }
+
+        sut.keyDown(with: try key(49))
+        sut.keyDown(with: try key(49, isARepeat: true))
+        sut.keyDown(with: try key(36, modifiers: .command))
+        sut.keyDown(with: try key(36, modifiers: .option))
+
+        #expect(presses == 1)
+    }
+
     @Test("Tab moves the panel's focus from row to row, however often its rows are rebuilt") func tab() {
         PressableRow.keyboardReaches = { true }
         defer { PressableRow.keyboardReaches = PressableRow.systemKeyboardReach }
@@ -124,10 +137,10 @@ struct PressableRowTests {
         return (sut, window)
     }
 
-    private func key(_ code: UInt16) throws -> NSEvent {
+    private func key(_ code: UInt16, isARepeat: Bool = false, modifiers: NSEvent.ModifierFlags = []) throws -> NSEvent {
         try #require(NSEvent.keyEvent(
-            with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil, characters: " ", charactersIgnoringModifiers: " ",
-            isARepeat: false, keyCode: code))
+            with: .keyDown, location: .zero, modifierFlags: modifiers, timestamp: 0, windowNumber: 0, context: nil, characters: " ", charactersIgnoringModifiers: " ",
+            isARepeat: isARepeat, keyCode: code))
     }
 
     private func enterExit(_ type: NSEvent.EventType) throws -> NSEvent {

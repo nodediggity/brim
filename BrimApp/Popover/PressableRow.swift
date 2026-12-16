@@ -81,8 +81,7 @@ class PressableRow: RoundedBackgroundView {
     }
 
     override func keyDown(with event: NSEvent) {
-        let presses: Set<UInt16> = [49, 36, 76]
-        guard presses.contains(event.keyCode) else { return super.keyDown(with: event) }
+        guard event.isPlainPress(of: NSEvent.buttonPressKeys) else { return super.keyDown(with: event) }
         press()
     }
 
