@@ -20,6 +20,7 @@ Run them all with the `CI_macOS` scheme, as `CONTRIBUTING.md` shows.
 - **Specs for ports.** What every ``EventStore`` must do is one spec, run against each implementation, so a new store is held to the same contract.
 - **Fixed inputs.** Clocks are injected and moved by the test, and so are the locale and the calendar, so a test never depends on the machine's time, language or time zone.
 - **One behaviour, one test.** A test name says what happens, and when a test is written for an existing behaviour, breaking that behaviour in the code makes sure the test fails for the right reason.
+- **Waits end on their condition.** A test waits for what it expects with `eventually`, which checks every few milliseconds and gives up after 5 s, so a test that passes costs no more than it must and a full run's load doesn't fail it. A wait on a child process allows 10 s. A test that expects nothing to happen says how long it waits, and a test waiting for an animation to end waits for it to say so rather than for its length.
 
 ### Fixtures
 
@@ -47,3 +48,9 @@ Run them all with the `CI_macOS` scheme, as `CONTRIBUTING.md` shows.
 The views are snapshot-tested in light and dark appearances, and the menu bar's glyph in every style. The app runs sandboxed, so its tests can't write to the source tree. Stored snapshots are read from the test bundle, which carries `BrimAppTests/snapshots`. When a snapshot doesn't match, or when a test records one, the new image is attached to the test's result, to be saved into that folder.
 
 Snapshots draw views without their layers, so anything a snapshot must show, such as a rounded background, is drawn in `draw(_:)`.
+
+A view drawn without a window takes the main display's scale, which no public API sets, so the view snapshots, made at 2×, are skipped on a main display that isn't 2×, saying so. The glyph's snapshots are drawn as images and run on any display.
+
+### The display
+
+A window is on screen only while the display is awake, so the tests of the idle animations, which run only on screen, carry the `.displayAwake` trait: it declares the user active, as `caffeinate -u` does, and skips the test when the display stays asleep, as with the lid closed.
