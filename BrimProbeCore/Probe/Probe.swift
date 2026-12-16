@@ -137,9 +137,10 @@ public final class Probe: @unchecked Sendable {
                 log.notice("session \(tracked.id) created via slot \(slot) (main thread: \(onMainThread))")
                 send(.sessionStarted(session: tracked.id, model: "system", contextSize: contextSize), at: time)
             }
-            // Queued after the start, so the id is set by the time the end is handled.
+            // Queued after the start, so the id is set by the time the end is handled. The overhead is logged once
+            // the deallocation's own time is in, which the probe's queue can take after the end.
             DeallocationObserver.observe(session) { [self] in
-                timed(.deallocation) { queue.async { [self] in end(tracked) } }
+                timed(.deallocation, { queue.async { [self] in end(tracked) } }, then: { [self] in logOverhead() })
             }
             // Before returning to the app, so its first request isn't missed.
             observe(tracked)
@@ -335,13 +336,12 @@ public final class Probe: @unchecked Sendable {
         transcriptMeter?.sessionEnded(tracked.id)
         setupMeter?.sessionEnded(tracked.id)
         log.notice("session \(tracked.id) ended (\(sessions.count) live)")
-        // Queued, so the deallocation's own time, queued just after this, is in it.
-        queue.async { [self] in logOverhead() }
         send(.sessionEnded(session: tracked.id))
     }
 
-    /// Runs `work` on the app's thread, timed; the time goes to the probe's queue after.
-    private func timed(_ section: OverheadSection, _ work: () -> Void) {
+    /// Runs `work` on the app's thread, timed; the time goes to the probe's queue after, and `then` runs there once
+    /// it's in.
+    private func timed(_ section: OverheadSection, _ work: () -> Void, then: (@Sendable () -> Void)? = nil) {
         let taken = stopwatch.time(section.rawValue, work)
         let onMainThread = Thread.isMainThread
         queue.async { [self] in
@@ -350,6 +350,7 @@ public final class Probe: @unchecked Sendable {
             entry.cpu.add(taken.cpu)
             if onMainThread { entry.onMainThread += 1 }
             overhead[section] = entry
+            then?()
         }
     }
 
