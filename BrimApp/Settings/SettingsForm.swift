@@ -108,6 +108,7 @@ extension NSStackView {
     static func settingsCaption(_ text: NSTextField, symbol: String, color: NSColor) -> NSStackView {
         let icon = NSImageView(image: .symbol(symbol, pointSize: 10, weight: .regular) ?? NSImage())
         icon.contentTintColor = color
+        icon.hideFromAccessibility()
         text.font = .preferredFont(forTextStyle: .caption1)
         text.textColor = color
         text.preferredMaxLayoutWidth = SettingsFormPage.width - 80

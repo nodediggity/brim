@@ -46,6 +46,22 @@ struct AccessibilityTreeTests {
         #expect(await images(in: placeholder) == [])
     }
 
+    @Test("The Settings tabs' caption icons are hidden, and each control is named") func settings() async {
+        let budget = BudgetSettingsView()
+        budget.display(makeSettingsViewModel(notificationAuthorization: .denied).budget)
+        let sources = SourcesSettingsView()
+        sources.display(makeSettingsViewModel(predicateProblem: .noSimulatorBooted).sources)
+        let data = DataSettingsView()
+        data.display(makeSettingsViewModel().data)
+
+        for tab: NSView in [budget, sources, data] {
+            let images = await images(in: tab)
+            let unnamed = await unnamedControls(in: tab)
+            #expect(images == [])
+            #expect(unnamed == [])
+        }
+    }
+
     @Test("A captured text row reads as its disclosure, its number and preview not again") func capturedText() async {
         let view = CapturedTextView()
         view.display(.on(.init(session: Session.Key(pid: 7, session: "7-1"), title: "Captured text", emptyText: nil, rows: [
@@ -155,6 +171,17 @@ struct AccessibilityTreeTests {
         let readAsOne = readAsOne ?? (view.isAccessibilityElement() && view.accessibilityChildren()?.isEmpty == true ? view : nil)
         let lost = readAsOne.flatMap { one in view.toolTip.flatMap { one !== view && !(one.accessibilityHelp() ?? "").contains($0) ? [$0] : nil } } ?? []
         return lost + view.subviews.flatMap { toolTipsLostInside($0, readAsOne: readAsOne) }
+    }
+
+    /// The roles of the controls VoiceOver reaches without a name to read, leaving out a stepper's arrows, which it
+    /// reads by their kind.
+    private func unnamedControls(in view: NSView) async -> [String] {
+        let controls: Set<NSAccessibility.Role> = [.button, .checkBox, .radioButton, .slider, .popUpButton, .textField, .textArea, .comboBox, .incrementor]
+        func reached(_ element: SpokenElement) -> [SpokenElement] {
+            [element] + (element.role == NSAccessibility.Role.incrementor.rawValue ? [] : element.children.flatMap(reached))
+        }
+        return await spokenElements(in: view).flatMap(reached)
+            .filter { controls.contains(NSAccessibility.Role(rawValue: $0.role)) && $0.name.isEmpty }.map(\.role)
     }
 
     /// The elements VoiceOver can step into.
