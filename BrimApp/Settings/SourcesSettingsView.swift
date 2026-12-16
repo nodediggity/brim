@@ -6,6 +6,7 @@ final class SourcesSettingsView: NSView, NSTextViewDelegate {
     var onLogSourceEnabled: (Bool) -> Void = { _ in }
     var onProbeSourceEnabled: (Bool) -> Void = { _ in }
     var onApplyPredicate: (String) -> Void = { _ in }
+    var postAccessibility: AccessibilityPost = NSAccessibility.post
     var onUseDefault: () -> Void = {}
 
     let logTitle = NSTextField.label("", .body)
@@ -94,6 +95,7 @@ final class SourcesSettingsView: NSView, NSTextViewDelegate {
         problemText.stringValue = predicate.problem ?? ""
         spinner.isHidden = !predicate.isChecking
         if predicate.isChecking { spinner.startAnimation(nil) } else { spinner.stopAnimation(nil) }
+        announce(predicate.announcements(since: shown), with: postAccessibility)
         shown = predicate
         updateApply()
     }

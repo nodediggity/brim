@@ -18,3 +18,13 @@ extension NSControl {
         cell?.setAccessibilityElement(false)
     }
 }
+
+/// Posts to assistive apps; a view keeps one so tests can read what it posts.
+typealias AccessibilityPost = (Any, NSAccessibility.Notification, [NSAccessibility.NotificationUserInfoKey: Any]?) -> Void
+
+extension NSView {
+    /// Has VoiceOver read each text out, wherever its cursor is.
+    func announce(_ texts: [String], with post: AccessibilityPost) {
+        for text in texts { post(self, .announcementRequested, [.announcement: text, .priority: NSAccessibilityPriorityLevel.high.rawValue]) }
+    }
+}

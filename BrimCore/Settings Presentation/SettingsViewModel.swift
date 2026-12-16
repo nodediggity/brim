@@ -128,3 +128,11 @@ public struct SettingsViewModel: Equatable, Sendable {
     public let sources: Sources
     public let data: Data
 }
+
+extension SettingsViewModel.Predicate {
+    /// The problem, when it's new since `old`, for VoiceOver to announce; nothing when there was nothing before.
+    public func announcements(since old: SettingsViewModel.Predicate?) -> [String] {
+        guard let old, let problem, problem != old.problem else { return [] }
+        return [problem]
+    }
+}

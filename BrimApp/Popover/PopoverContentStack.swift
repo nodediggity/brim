@@ -17,7 +17,7 @@ final class PopoverContentStack: NSStackView, PopoverContentView {
     private(set) var shown: PopoverContentViewModel?
     var motion = MotionPlayer()
     var clock: () -> CFTimeInterval = CACurrentMediaTime
-    var postAccessibility: (Any, NSAccessibility.Notification, [NSAccessibility.NotificationUserInfoKey: Any]?) -> Void = NSAccessibility.post
+    var postAccessibility: AccessibilityPost = NSAccessibility.post
     /// The last navigation's slide, which views rebuilt during it carry on.
     private var slide: (began: CFTimeInterval, side: CGFloat)?
     /// What's typed in the rename field, kept as the screen is redrawn while the session is renamed.
@@ -35,6 +35,8 @@ final class PopoverContentStack: NSStackView, PopoverContentView {
 
     func display(_ viewModel: PopoverContentViewModel) {
         let change = shown.map { PopoverContentChange(from: $0, to: viewModel) }
+        // Only on the same screen: a failure shown again as the user comes back to it is read with the screen.
+        if change == .updated { announce(viewModel.announcements(since: shown), with: postAccessibility) }
         shown = viewModel
         let picture = if case .navigated = change, motion.animates(self, as: .layout) { MotionPlayer.picture(of: self) } else { NSView?.none }
         // Only an update of the same screen moves its elements.

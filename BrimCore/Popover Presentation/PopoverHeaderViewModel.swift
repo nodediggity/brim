@@ -69,3 +69,13 @@ public struct PauseButtonViewModel: Equatable, Sendable {
         self.accessibilityLabel = accessibilityLabel
     }
 }
+
+extension PopoverHeaderViewModel {
+    /// The sources' failures this shows that `old` didn't, for VoiceOver to announce; nothing when there was nothing before.
+    public func announcements(since old: PopoverHeaderViewModel?) -> [String] {
+        guard let old else { return [] }
+        let failed = { (header: PopoverHeaderViewModel) in header.problems.filter { $0.severity == .failed }.map(\.text) }
+        let before = failed(old)
+        return failed(self).filter { !before.contains($0) }
+    }
+}

@@ -25,3 +25,22 @@ public struct EndedTodayRowViewModel: Equatable, Sendable {
         self.accessibilityHint = accessibilityHint
     }
 }
+
+extension PopoverContentViewModel {
+    /// The relaunch failures this shows that `old` didn't, for VoiceOver to announce; nothing when there was nothing before.
+    public func announcements(since old: PopoverContentViewModel?) -> [String] {
+        guard let old else { return [] }
+        let before = Dictionary(old.relaunchFailures) { first, _ in first }
+        return relaunchFailures.filter { before[$0.key] != $0.failure }.map(\.failure)
+    }
+
+    private var relaunchFailures: [(key: String, failure: String)] {
+        let groups: [SimulatorGroupViewModel] = switch self {
+        case let .live(.overview(overview), _): overview.groups
+        case let .ended(_, groups, _): groups
+        case .live(.empty, _), .session: []
+        }
+        return groups.flatMap(\.apps).compactMap { app in app.relaunch.failure.map { (app.id, $0) } }
+    }
+}
+

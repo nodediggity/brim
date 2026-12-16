@@ -147,6 +147,18 @@ final class SettingsPresenterTests: XCTestCase {
         assertLocalizedKeysExist(in: try brimCoreBundle(), "Settings")
     }
 
+    func test_predicateAnnouncements_tellOfAProblemWhenItAppearsOrChanges() {
+        let rejected = map(predicateProblem: .rejected(reason: "bad")).sources.predicate
+        let unchecked = map(predicateProblem: .noSimulatorBooted).sources.predicate
+        let none = map().sources.predicate
+
+        XCTAssertEqual(rejected.announcements(since: none), ["The log tool rejected this predicate: bad"])
+        XCTAssertEqual(unchecked.announcements(since: rejected), ["Boot a simulator to check the predicate."])
+        XCTAssertEqual(rejected.announcements(since: rejected), [])
+        XCTAssertEqual(none.announcements(since: rejected), [])
+        XCTAssertEqual(rejected.announcements(since: nil), [])
+    }
+
     // MARK: - Helpers
 
     @MainActor

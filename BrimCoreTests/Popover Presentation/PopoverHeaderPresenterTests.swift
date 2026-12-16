@@ -66,6 +66,15 @@ final class PopoverHeaderPresenterTests: XCTestCase {
         ])
     }
 
+    func test_announcements_tellOfASourceFailingWhenItStartsToFail() {
+        let failed = map(health: [.probe: .failed(.anotherBrimListening(path: "/Users/someone/Brim/probe.sock"))])
+
+        XCTAssertEqual(failed.announcements(since: map()), ["Counter failed: Another Brim is already listening on ~/Brim/probe.sock."])
+        XCTAssertEqual(failed.announcements(since: failed), [])
+        XCTAssertEqual(failed.announcements(since: nil), [])
+        XCTAssertEqual(map(health: [.log: .degraded(.logFormatNotUnderstood)]).announcements(since: map()), [])
+    }
+
     func test_map_givesNoLineForAHealthWithoutAReason() {
         let healths: [SourceHealth] = [.idle, .running, .reconnecting(attempt: 2), .finished]
 

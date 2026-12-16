@@ -142,6 +142,22 @@ struct PopoverContentStackTests {
         #expect(posted.first?.1.first as? NSView === sut.arrangedSubviews.first)
     }
 
+    @Test("A relaunch failing is announced as its line appears on the same screen, not again when it's shown once more") func announcesRelaunchFailure() {
+        let sut = PopoverContentStack()
+        var announced: [String] = []
+        sut.postAccessibility = { _, notification, info in
+            if notification == .announcementRequested, let text = info?[.announcement] as? String { announced.append(text) }
+        }
+        let failed = PopoverContentViewModel.ended(back: "Active sessions", groups: PopoverSamples.ended(relaunches: PopoverSamples.relaunchFailed), emptyText: nil)
+
+        sut.display(.ended(back: "Active sessions", groups: PopoverSamples.ended(relaunches: PopoverSamples.probeReady), emptyText: nil))
+        sut.display(failed)
+        sut.display(.session(back: "All sessions", session: PopoverSamples.focus(.overflowed)))
+        sut.display(failed)
+
+        #expect(announced == ["Relaunch failed: libBrimProbe.dylib isn't in Brim's bundle"])
+    }
+
     private let endedToday = EndedTodayRowViewModel(
         title: "Ended today", count: "3 sessions", accessibilityLabel: "Ended today, 3 sessions", accessibilityHint: "Lists today's ended sessions")
 }

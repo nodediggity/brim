@@ -5,6 +5,21 @@ import Testing
 
 @MainActor
 struct PopoverHeaderBarTests {
+    @Test("A source failing is announced as its line appears") func announcesFailure() {
+        let sut = PopoverHeaderBar()
+        var announced: [String] = []
+        sut.postAccessibility = { _, notification, info in
+            if notification == .announcementRequested, let text = info?[.announcement] as? String { announced.append(text) }
+        }
+        let failed = header(sourceHealth: [.probe: .failed(.anotherBrimListening(path: "/Users/someone/Brim/probe.sock"))])
+
+        sut.display(header())
+        sut.display(failed)
+        sut.display(failed)
+
+        #expect(announced == ["Counter failed: Another Brim is already listening on ~/Brim/probe.sock."])
+    }
+
     @Test("The header shows the host model, with its availability as a tooltip") func hostModel() {
         let sut = PopoverHeaderBar()
 

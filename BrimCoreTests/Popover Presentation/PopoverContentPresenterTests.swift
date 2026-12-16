@@ -60,6 +60,28 @@ final class PopoverContentPresenterTests: XCTestCase {
     private let locale = Locale(identifier: "en_US")
     private let host = HostModel(majorVersion: 27, minorVersion: 1, availability: .available)
 
+    func test_announcements_tellOfARelaunchFailingWhenItsLineAppears() {
+        let failed = PopoverContentViewModel.ended(back: "Active sessions", groups: [group(failure: "Relaunch failed: x")], emptyText: nil)
+        let none = PopoverContentViewModel.ended(back: "Active sessions", groups: [group(failure: nil)], emptyText: nil)
+        let overview = PopoverContentViewModel.live(.overview(OverviewViewModel(tiles: [], groups: [group(failure: "Relaunch failed: x")])), endedToday: nil)
+
+        XCTAssertEqual(failed.announcements(since: none), ["Relaunch failed: x"])
+        XCTAssertEqual(overview.announcements(since: none), ["Relaunch failed: x"])
+        XCTAssertEqual(failed.announcements(since: failed), [])
+        XCTAssertEqual(failed.announcements(since: overview), [])
+        XCTAssertEqual(none.announcements(since: failed), [])
+        XCTAssertEqual(failed.announcements(since: nil), [])
+    }
+
+    private func group(failure: String?) -> SimulatorGroupViewModel {
+        let relaunch = AppRelaunchViewModel(
+            target: AppRelaunchTarget(process: ProcessID(udid: "u", pid: 1), bundleID: nil), state: .available, accessibilityLabel: "Relaunch with Probe",
+            toolTip: nil, failure: failure, dismissTitle: "Dismiss")
+        return SimulatorGroupViewModel(
+            id: "u", isHost: false, title: "iPhone", state: nil, toolTip: "u", notes: [],
+            apps: [AppCardViewModel(id: "app", appName: "App", avatar: AvatarViewModel(initials: "A", colorIndex: 0), relaunch: relaunch, sessions: [])])
+    }
+
     private func map(_ screen: PopoverScreen, groups: [SimulatorGroup] = [], numbers: [Session.Key: Int] = [:]) -> PopoverContentViewModel {
         PopoverContentPresenter.map(screen: screen, groups: groups, inputs: inputs(numbers: numbers))
     }

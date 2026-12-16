@@ -12,7 +12,8 @@ final class PopoverHeaderBar: NSView, PopoverHeaderView {
     let pauseButton: ActionButton = PauseButton()
     let problems = NSStackView()
     var motion = MotionPlayer()
-    private var hasShown = false
+    var postAccessibility: AccessibilityPost = NSAccessibility.post
+    private var shown: PopoverHeaderViewModel?
 
     init() {
         super.init(frame: .zero)
@@ -56,10 +57,11 @@ final class PopoverHeaderBar: NSView, PopoverHeaderView {
     func display(_ viewModel: PopoverHeaderViewModel) {
         hostModel.stringValue = viewModel.hostModel
         hostModel.toolTip = viewModel.hostModelToolTip
-        let shown = hasShown ? ShownElementsMotion.read(in: sources, motion: motion) : nil
+        let elements = shown != nil ? ShownElementsMotion.read(in: sources, motion: motion) : nil
         sources.setViews(viewModel.sources.map { SourceStatusView($0) }, in: .leading)
-        if let shown { ShownElementsMotion.play(from: shown, in: sources, motion: motion) }
-        hasShown = true
+        if let elements { ShownElementsMotion.play(from: elements, in: sources, motion: motion) }
+        announce(viewModel.announcements(since: shown), with: postAccessibility)
+        shown = viewModel
         let lines = viewModel.problems.map { problem in
             PopoverLayout.wrapping(problem.text, .caption1, color: problem.severity == .failed ? .brimRed : .brimAmber)
         }

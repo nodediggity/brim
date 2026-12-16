@@ -167,6 +167,20 @@ struct SourcesSettingsViewTests {
         #expect(sut.problemText.stringValue == "Boot a simulator to check the predicate.")
     }
 
+    @Test("What stopped a predicate is announced as it appears") func announcesProblem() {
+        let sut = SourcesSettingsView()
+        var announced: [String] = []
+        sut.postAccessibility = { _, notification, info in
+            if notification == .announcementRequested, let text = info?[.announcement] as? String { announced.append(text) }
+        }
+
+        sut.display(makeSettingsViewModel().sources)
+        sut.display(makeSettingsViewModel(predicateProblem: .noSimulatorBooted).sources)
+        sut.display(makeSettingsViewModel(predicateProblem: .noSimulatorBooted).sources)
+
+        #expect(announced == ["Boot a simulator to check the predicate."])
+    }
+
     @Test("The switch asks to turn the log off and on") func logSwitch() {
         let sut = SourcesSettingsView()
         sut.display(makeSettingsViewModel().sources)
