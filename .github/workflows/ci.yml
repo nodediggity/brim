@@ -103,3 +103,16 @@ jobs:
       - uses: actions/checkout@v7
       - name: ShellCheck
         run: shellcheck --version && shellcheck scripts/*.sh
+  test:
+    name: test
+    needs: [build-and-test, docs, entitlements, runtimes, probe, scripts]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every job passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          [[ -n "$RESULTS" ]] || exit 1
+          for result in $RESULTS; do [[ "$result" == success ]] || exit 1; done
