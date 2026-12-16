@@ -29,6 +29,10 @@ A session reports its usage only as a running total, which grows when a request 
 
 A request whose usage is unchanged failed, so it captures no text: it added nothing to the transcript, and the next prompt there is the next request's.
 
+### A tool loop
+
+A request whose model calls a tool runs the model again with the tool's output, maybe several times, and the session's usage adds up every run, while the session holds only what the last run left. The probe reads the transcript before completing a request with usage, and where the request's entries hold a tool call, ``TranscriptRequest`` gives what the session held once it ended (every entry before the next prompt) and its final responses (those after its last tool output). The probe sends `request.completed` at once without usage, and ``ToolLoopMeter`` counts both on the counting chain; a second `request.completed` for the request then carries the held tokens as the total and the final responses as the output, marked counted, at the request's end and with the same duration. If a count fails, the second carries the system's sum marked estimated, and the probe logs the error; where the model can't count, the first carries it. The ledger still takes the whole sum, so the next request's usage is its own.
+
 ### A context overflow
 
 The overflow error is seen when it's thrown, on whatever thread throws it, with no session attached. ``OverflowTracker`` keeps the newest one, while a request is in flight, and gives it to the next request that ends without usage, since the error comes before the request ends and leaves usage unchanged. A request with usage succeeded and leaves it for another. One from before the request started, or more than 5 seconds old, is dropped, and one thrown after the request ended is kept for a later one. The probe sends `context.exceeded` before the request's `request.completed`, at the request's end, with the error's context size, or the model's when the error has none.
@@ -48,7 +52,7 @@ It sends `setup.measured` with what it counted. A session whose first look finds
 
 ### One count at a time
 
-Counting tokens runs the model, and takes seconds on the Mac's. Both meters count on one ``CountingChain``, in detached tasks of utility priority, each after the one before has finished, so they never compete with each other or with the app's requests for the model. Each reports back on the probe's queue.
+Counting tokens runs the model, and takes seconds on the Mac's. The meters count on one ``CountingChain``, in detached tasks of utility priority, each after the one before has finished, so they never compete with each other or with the app's requests for the model. Each reports back on the probe's queue.
 
 ### Measuring transcripts
 

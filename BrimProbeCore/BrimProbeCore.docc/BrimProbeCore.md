@@ -36,6 +36,7 @@ A ``ProbeEvent`` is what the probe sends: a payload, the time, and its origin (t
 ### Captured text
 
 - ``TextCapture``
+- ``TranscriptRequest``
 
 ### Hooking
 
@@ -48,6 +49,7 @@ A ``ProbeEvent`` is what the probe sends: a payload, the time, and its origin (t
 - ``OverflowTracker``
 - ``SetupMeter``
 - ``TranscriptMeter``
+- ``ToolLoopMeter``
 - ``CountingChain``
 - ``MeasurementQueue``
 - ``DeallocationObserver``
