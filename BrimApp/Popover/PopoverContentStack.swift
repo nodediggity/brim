@@ -36,7 +36,7 @@ final class PopoverContentStack: NSStackView, PopoverContentView {
         let change = shown.map { PopoverContentChange(from: $0, to: viewModel) }
         shown = viewModel
         let picture = if case .navigated = change, motion.animates(self, as: .layout) { MotionPlayer.picture(of: self) } else { NSView?.none }
-        let elements = ShownElementsMotion.read(in: self)
+        let elements = ShownElementsMotion.read(in: self, motion: motion)
         let views: [NSView] = switch viewModel {
         case let .live(live, endedToday):
             liveViews(live) + (endedToday.map { [endedTodayRow($0)] } ?? [])

@@ -94,6 +94,24 @@ struct PopoverElementsTests {
         #expect(Set(keys.compactMap(\.first)).count == Set((listening + nothing).map(\.kind)).count)
     }
 
+    @Test("An app's relaunch button and its spinner are different elements fading with layout timing, and its failure line reveals")
+    func relaunch() throws {
+        let app = try #require(PopoverSamples.ended().first?.apps.first)
+        func elements(_ relaunches: AppRelaunches) -> [String: any ShownElement] {
+            let view = SessionListView(tiles: [], groups: PopoverSamples.ended(relaunches: relaunches))
+            return Dictionary(descendants(of: view).compactMap { $0 as? any ShownElement }.compactMap { e in e.elementKey.map { ($0, e) } }) { a, _ in a }
+        }
+        let ready = elements(PopoverSamples.probeReady)
+        let running = elements(PopoverSamples.relaunchRunning)
+        let failed = elements(PopoverSamples.relaunchFailed)
+
+        #expect(ready["relaunch \(app.id)"]?.entrance == .fade(.layout))
+        #expect(running["relaunch-running \(app.id)"]?.entrance == .fade(.layout))
+        #expect(running["relaunch \(app.id)"] == nil)
+        #expect(failed["relaunch-failure \(app.id)"]?.entrance == .reveal(.layout))
+        #expect(ready["relaunch-failure \(app.id)"] == nil)
+    }
+
     /// Each keyed element's value, as the motion reads them.
     static func elements(in view: NSView) -> [String: Double?] {
         ([view] + descendants(of: view)).compactMap { $0 as? any ShownElement }.reduce(into: [:]) { elements, element in

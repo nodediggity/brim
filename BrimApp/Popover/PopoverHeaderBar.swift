@@ -11,6 +11,7 @@ final class PopoverHeaderBar: NSView, PopoverHeaderView {
     let sources = NSStackView()
     let pauseButton: ActionButton = PauseButton()
     let problems = NSStackView()
+    var motion = MotionPlayer()
 
     init() {
         super.init(frame: .zero)
@@ -54,7 +55,9 @@ final class PopoverHeaderBar: NSView, PopoverHeaderView {
     func display(_ viewModel: PopoverHeaderViewModel) {
         hostModel.stringValue = viewModel.hostModel
         hostModel.toolTip = viewModel.hostModelToolTip
-        sources.setViews(viewModel.sources.map { SourceStatusView($0) }, in: .leading)
+        let shown = ShownElementsMotion.read(in: sources, motion: motion)
+        sources.setViews(viewModel.sources.enumerated().map { SourceStatusView($1, index: $0) }, in: .leading)
+        ShownElementsMotion.play(from: shown, in: sources, motion: motion)
         let lines = viewModel.problems.map { problem in
             PopoverLayout.wrapping(problem.text, .caption1, color: problem.severity == .failed ? .brimRed : .brimAmber)
         }
@@ -71,9 +74,12 @@ final class PopoverHeaderBar: NSView, PopoverHeaderView {
     }
 }
 
-/// A source's mark and short label, read as one element with its full status.
-private final class SourceStatusView: NSStackView {
-    convenience init(_ viewModel: SourceStatusViewModel) {
+/// A source's mark and short label, read as one element with its full status. Its state is part of its key, so a
+/// change of health fades it in.
+private final class SourceStatusView: NSStackView, ShownElement {
+    private(set) var elementKey: String?
+
+    convenience init(_ viewModel: SourceStatusViewModel, index: Int) {
         let (markColor, textColor): (NSColor, NSColor) = switch viewModel.state {
         case .running: (.brimBlue, .secondaryLabelColor)
         case .reconnecting: (.brimAmber, .brimAmber)
@@ -86,6 +92,7 @@ private final class SourceStatusView: NSStackView {
         self.init(views: [SourceMarkView(state: viewModel.state, color: markColor), text])
         orientation = .horizontal
         spacing = 3
+        elementKey = "source \(index) \(viewModel.state)"
         toolTip = viewModel.accessibilityLabel
         setAccessibilityElement(true)
         setAccessibilityRole(.staticText)

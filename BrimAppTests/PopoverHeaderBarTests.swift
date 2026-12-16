@@ -24,6 +24,18 @@ struct PopoverHeaderBarTests {
         #expect(sut.sources.arrangedSubviews.allSatisfy { $0.isAccessibilityElement() })
     }
 
+    @Test("A source whose health changed fades in with live timing; one unchanged doesn't move") func sourceFades() throws {
+        let sut = PopoverHeaderBar()
+        sut.motion = MotionPlayer(reduceMotion: { false })
+        sut.display(header(sourceHealth: [.log: .running, .probe: .running]))
+
+        sut.display(header(sourceHealth: [.log: .running, .probe: .reconnecting(attempt: 1)]))
+
+        let faded = sut.sources.arrangedSubviews.map { $0.layer?.animation(forKey: MotionPlayer.opacityKey) as? CABasicAnimation }
+        #expect(faded[0] == nil)
+        #expect(faded[1]?.duration == 0.2)
+    }
+
     @Test("A new header replaces the sources shown before") func replacedSources() {
         let sut = PopoverHeaderBar()
 

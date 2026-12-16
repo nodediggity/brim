@@ -128,13 +128,17 @@ private final class AppCardView: CardView {
     init(_ viewModel: AppCardViewModel) {
         rows = viewModel.sessions.map { SessionListRowView($0) }
         let relaunch = viewModel.relaunch
-        let control: NSView = relaunch.state == .running ? RelaunchSpinner(relaunch.accessibilityLabel) : RelaunchButton(relaunch)
+        let control: NSView = relaunch.state == .running
+            ? RelaunchSpinner(relaunch.accessibilityLabel, key: "relaunch-running \(viewModel.id)")
+            : RelaunchButton(relaunch, key: "relaunch \(viewModel.id)")
         let header = NSStackView(views: [
             AvatarView(viewModel.avatar, size: 22), NSTextField.label(viewModel.appName, .headline), PopoverLayout.flexibleSpace(), control,
         ])
         header.spacing = 8
         header.edgeInsets = NSEdgeInsets(top: 4, left: 6, bottom: 0, right: 6)
-        let failure = relaunch.failure.map { RelaunchFailureLine(message: $0, dismissTitle: relaunch.dismissTitle) }
+        let failure = relaunch.failure.map {
+            RelaunchFailureLine(message: $0, dismissTitle: relaunch.dismissTitle, key: "relaunch-failure \(viewModel.id)")
+        }
         super.init(PopoverLayout.column([header] + (failure.map { [$0] } ?? []) + rows, spacing: 4), insets: NSEdgeInsets(uniform: 6))
         elementKey = "app \(viewModel.id)"
         (control as? RelaunchButton)?.onPress = { [weak self] in self?.onRelaunch(relaunch.target) }
@@ -143,9 +147,13 @@ private final class AppCardView: CardView {
 }
 
 /// A mini spinner in the relaunch button's place, spinning only while in a window so snapshots draw it at rest.
-private final class RelaunchSpinner: NSProgressIndicator {
-    convenience init(_ accessibilityLabel: String) {
+private final class RelaunchSpinner: NSProgressIndicator, ShownElement {
+    private(set) var elementKey: String?
+    let entrance = ElementEntrance.fade(.layout)
+
+    convenience init(_ accessibilityLabel: String, key: String) {
         self.init(frame: .zero)
+        elementKey = key
         style = .spinning
         controlSize = .mini
         isIndeterminate = true
@@ -160,9 +168,13 @@ private final class RelaunchSpinner: NSProgressIndicator {
 }
 
 /// An app's Relaunch with Probe button, its symbol alone, dimmed and disabled when it can't run.
-final class RelaunchButton: ActionButton {
-    convenience init(_ viewModel: AppRelaunchViewModel) {
+final class RelaunchButton: ActionButton, ShownElement {
+    private(set) var elementKey: String?
+    let entrance = ElementEntrance.fade(.layout)
+
+    convenience init(_ viewModel: AppRelaunchViewModel, key: String) {
         self.init(frame: .zero)
+        elementKey = key
         isBordered = false
         image = .symbol("arrow.clockwise.circle", pointSize: 13, weight: .regular)
         isEnabled = viewModel.state == .available
@@ -174,10 +186,12 @@ final class RelaunchButton: ActionButton {
 }
 
 /// `Relaunch failed: <message>` in amber under the app's head, with Dismiss.
-final class RelaunchFailureLine: NSStackView {
+final class RelaunchFailureLine: NSStackView, ShownElement {
     var onDismiss: () -> Void = {}
+    private(set) var elementKey: String?
+    let entrance = ElementEntrance.reveal(.layout)
 
-    convenience init(message: String, dismissTitle: String) {
+    convenience init(message: String, dismissTitle: String, key: String? = nil) {
         let icon = NSImageView(image: .symbol("exclamationmark.triangle", pointSize: 10, weight: .regular) ?? NSImage())
         icon.contentTintColor = .brimAmber
         icon.setAccessibilityElement(false)
@@ -192,6 +206,7 @@ final class RelaunchFailureLine: NSStackView {
         alignment = .firstBaseline
         spacing = 4
         edgeInsets = NSEdgeInsets(top: 0, left: 6, bottom: 0, right: 6)
+        elementKey = key
         dismiss.onPress = { [weak self] in self?.onDismiss() }
     }
 }
