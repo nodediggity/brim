@@ -68,6 +68,29 @@ struct AccessibilityTreeTests {
         #expect(await spokenElements(in: container).map(\.name) == ["650"])
     }
 
+    @Test("What reads as one element holds nothing VoiceOver can step into; only the inspector's charts hold their bars") func oneElementIsOne() async {
+        let header = PopoverHeaderBar()
+        header.display(PopoverHeaderPresenter.map(
+            host: HostModel(majorVersion: 27, minorVersion: 1, availability: .available), sourceHealth: [.log: .running, .probe: .reconnecting(attempt: 2)],
+            isPaused: false, locale: locale, home: URL(fileURLWithPath: "/Users/someone", isDirectory: true)))
+        let menu = PopoverMenuRows()
+        menu.display(PopoverMenuPresenter.map(latency: LatencyStatistics(), canOpenInspector: true, canCompare: true, locale: locale))
+        let endedToday = EndedTodayRowViewModel(title: "Ended today", count: "3 sessions", accessibilityLabel: "Ended today, 3 sessions", accessibilityHint: "Lists them")
+        let session = PopoverSamples.aggregator([.tripPlanner]).sessionsByRecentActivity[0]
+        let inspector = InspectorContentStack()
+        inspector.display(InspectorContentPresenter.map(session: session, view: .tokens, captureText: false, budget: .default, locale: locale))
+        let compare = CompareContentView()
+        compare.display(PopoverSamples.compareContent())
+
+        #expect(await holders(in: header) == [])
+        #expect(await holders(in: menu) == [])
+        #expect(await holders(in: content(.live(.overview(PopoverSamples.overview()), endedToday: endedToday))) == [])
+        #expect(await holders(in: content(.session(back: "All sessions", session: PopoverSamples.focus(.tripPlanner)))) == [])
+        #expect(await holders(in: content(.live(.empty(cards(simulators: [device("iPhone 17 Pro", runtime: "iOS-26-5")])), endedToday: nil))) == [])
+        #expect(await holders(in: inspector) == ["Context after each request"])
+        #expect(await holders(in: compare) == [])
+    }
+
     // MARK: - Helpers
 
     private let locale = Locale(identifier: "en_US")
@@ -76,6 +99,11 @@ struct AccessibilityTreeTests {
         let content = PopoverContentStack()
         content.display(viewModel)
         return content
+    }
+
+    /// The elements VoiceOver can step into.
+    private func holders(in view: NSView) async -> [String] {
+        await spokenElements(in: view).flatMap(\.all).filter { !$0.children.isEmpty }.map(\.name)
     }
 
     /// The images VoiceOver reaches, leaving out what an element read as one holds.

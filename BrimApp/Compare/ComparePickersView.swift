@@ -84,6 +84,8 @@ final class RunPickerView: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
+    override func accessibilityChildren() -> [Any]? { [] }
+
     func display(_ picker: ComparePickersViewModel.Picker, entries: [ComparePickersViewModel.Entry]) {
         badgeLabel.stringValue = picker.badge
         title.stringValue = picker.title

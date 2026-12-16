@@ -46,6 +46,8 @@ private final class TurnsLeftCardView: CardView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func accessibilityChildren() -> [Any]? { [] }
 }
 
 private final class OverflowCardView: CardView {
@@ -166,6 +168,8 @@ private final class RequestRowView: NSView, ShownElement {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func accessibilityChildren() -> [Any]? { [] }
 
     /// Drawn at rest, without spinning.
     private static func spinner(key: String) -> NSView {

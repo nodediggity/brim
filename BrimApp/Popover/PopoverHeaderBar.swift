@@ -100,6 +100,8 @@ private final class SourceStatusView: NSStackView, ShownElement {
         setAccessibilityRole(.staticText)
         setAccessibilityLabel(viewModel.accessibilityLabel)
     }
+
+    override func accessibilityChildren() -> [Any]? { [] }
 }
 
 private final class SourceMarkView: NSView {

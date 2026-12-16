@@ -267,6 +267,8 @@ private final class FillView: NSView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func accessibilityChildren() -> [Any]? { [] }
 }
 
 private final class PartsLegendView: NSStackView, ShownElement {
@@ -316,6 +318,8 @@ private final class LegendEntryView: NSStackView {
         setAccessibilityRole(.staticText)
         setAccessibilityLabel(entry.tokens.accessibilityLabel)
     }
+
+    override func accessibilityChildren() -> [Any]? { [] }
 }
 
 private final class PartSquare: NSView {
