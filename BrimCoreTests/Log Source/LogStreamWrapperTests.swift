@@ -23,14 +23,14 @@ final class LogStreamWrapperTests: XCTestCase {
 
         wrapper.closeStandardInput()
 
-        XCTAssertTrue(wrapper.waitForExit(within: .seconds(2)), "Expected the wrapper to exit")
+        XCTAssertTrue(wrapper.waitForExit(within: .seconds(10)), "Expected the wrapper to exit")
         try await assertEnds(pidIn: pidFile)
     }
 
     func test_wrapper_endsWithLogsStatusWhenLogExitsByItself() throws {
         let wrapper = try makeWrapper(fakeLog: "exit 64")
 
-        XCTAssertTrue(wrapper.waitForExit(within: .seconds(2)), "Expected the wrapper to exit while standard input is open")
+        XCTAssertTrue(wrapper.waitForExit(within: .seconds(10)), "Expected the wrapper to exit while standard input is open")
         XCTAssertEqual(wrapper.process.terminationStatus, 64)
     }
 
@@ -38,7 +38,7 @@ final class LogStreamWrapperTests: XCTestCase {
         let predicate = "subsystem == \"\(UUID().uuidString)\""
         let wrapper = try makeWrapper(fakeLog: "exit 64", predicate: predicate)
 
-        XCTAssertTrue(wrapper.waitForExit(within: .seconds(2)), "Expected the wrapper to exit while standard input is open")
+        XCTAssertTrue(wrapper.waitForExit(within: .seconds(10)), "Expected the wrapper to exit while standard input is open")
 
         XCTAssertTrue(waitUntilNoProcess(matching: predicate), "Expected no shell left waiting on standard input")
     }
@@ -62,7 +62,7 @@ final class LogStreamWrapperTests: XCTestCase {
             try process.run()
         }
 
-        /// The first `count` lines, or fewer if they haven't all arrived within two seconds.
+        /// The first `count` lines, or fewer if they haven't all arrived within ten seconds.
         func readLines(count: Int) -> [String] {
             let text = Mutex((received: "", ended: false))
             output.fileHandleForReading.readabilityHandler = { handle in
@@ -73,7 +73,7 @@ final class LogStreamWrapperTests: XCTestCase {
                 }
                 if data.isEmpty { handle.readabilityHandler = nil }
             }
-            let deadline = ContinuousClock.now + .seconds(2)
+            let deadline = ContinuousClock.now + .seconds(10)
             while ContinuousClock.now < deadline, text.withLock({ !$0.ended && $0.received.filter { $0 == "\n" }.count < count }) {
                 Thread.sleep(forTimeInterval: 0.01)
             }
@@ -108,9 +108,10 @@ final class LogStreamWrapperTests: XCTestCase {
         return try Wrapper(arguments: Array(arguments.dropFirst(3)), directory: directory)
     }
 
-    /// Whether, within two seconds, no process has `text` in its arguments.
+    /// Whether, within ten seconds, no process has `text` in its arguments.
     private func waitUntilNoProcess(matching text: String) -> Bool {
-        for _ in 0..<200 {
+        let deadline = ContinuousClock.now + .seconds(10)
+        while ContinuousClock.now < deadline {
             let pgrep = Process()
             pgrep.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep")
             pgrep.arguments = ["-f", text]

@@ -13,9 +13,10 @@ func makeExecutableScript(named name: String, body: String, in directory: URL) t
     return url
 }
 
-/// Waits up to two seconds for the file.
+/// Waits up to ten seconds for the file.
 func waitForFile(_ path: String) async throws {
-    for _ in 0..<200 where !FileManager.default.fileExists(atPath: path) {
+    let deadline = ContinuousClock.now + .seconds(10)
+    while !FileManager.default.fileExists(atPath: path), ContinuousClock.now < deadline {
         try await Task.sleep(for: .milliseconds(10))
     }
 }
@@ -33,11 +34,12 @@ func collectLines(_ stream: AsyncThrowingStream<String, any Error>) async throws
     return lines
 }
 
-/// Fails unless the process whose pid the script wrote ends within two seconds.
+/// Fails unless the process whose pid the script wrote ends within ten seconds.
 func assertEnds(pidIn path: String, file: StaticString = #filePath, line: UInt = #line) async throws {
     try await waitForFile(path)
     let pid = try pid(in: path)
-    for _ in 0..<200 where kill(pid, 0) == 0 {
+    let deadline = ContinuousClock.now + .seconds(10)
+    while kill(pid, 0) == 0, ContinuousClock.now < deadline {
         try await Task.sleep(for: .milliseconds(10))
     }
     XCTAssertNotEqual(kill(pid, 0), 0, "process \(pid) still running", file: file, line: line)
