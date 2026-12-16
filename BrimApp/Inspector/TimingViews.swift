@@ -5,7 +5,6 @@ import Cocoa
 final class TimingChartView: NSView {
     let rise = BarRise()
     private let card = InspectorCardView()
-    private var shownBars: [String: Double?]?
 
     init() {
         super.init(frame: .zero)
@@ -33,19 +32,12 @@ final class TimingChartView: NSView {
                 rows.append(label)
             }
             card.setRows(rows)
-            let shown = Dictionary(bars.map { ($0.number, Double?.none) }) { first, _ in first }
-            if updating, let shownBars {
-                rise.rise(ShownElementsChange(from: shownBars, to: shown).appeared, on: view, with: motion)
-            } else {
-                rise.reset()
-            }
-            shownBars = shown
+            rise.show(Set(bars.map(\.number)), updating: updating, on: view, with: motion)
         case let .empty(text):
             let label = NSTextField.label(text, .body, color: .secondaryLabelColor)
             label.heightAnchor.constraint(equalToConstant: 120).isActive = true
             card.setRows([header, label])
-            rise.reset()
-            shownBars = [:]
+            rise.show([], updating: updating, on: label, with: motion)
         }
     }
 }

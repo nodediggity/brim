@@ -5,8 +5,6 @@ import Cocoa
 final class ContextChartView: NSView {
     let rise = BarRise()
     private let card = InspectorCardView()
-    /// The bars and failed requests shown, by number.
-    private var shownBars: [String: Double?]?
 
     init() {
         super.init(frame: .zero)
@@ -31,19 +29,12 @@ final class ContextChartView: NSView {
             card.setRows([header, view] + (plot.footnote.map { [Self.footnote($0)] } ?? []))
             // The plot's top inset holds what's drawn above it, so it replaces the gap under the header.
             card.stack.setCustomSpacing(0, after: header)
-            let bars = Dictionary(plot.slots.compactMap(\.arrivedNumber).map { ($0, Double?.none) }) { first, _ in first }
-            if updating, let shownBars {
-                rise.rise(ShownElementsChange(from: shownBars, to: bars).appeared, on: view, with: motion)
-            } else {
-                rise.reset()
-            }
-            shownBars = bars
+            rise.show(Set(plot.slots.compactMap(\.arrivedNumber)), updating: updating, on: view, with: motion)
         case let .empty(text):
             let label = NSTextField.label(text, .body, color: .secondaryLabelColor)
             label.heightAnchor.constraint(equalToConstant: 120).isActive = true
             card.setRows([header, label])
-            rise.reset()
-            shownBars = [:]
+            rise.show([], updating: updating, on: label, with: motion)
         }
     }
 
@@ -194,18 +185,26 @@ final class ContextPlotView: NSView {
         let top = bottom + (y(total) - bottom) * rising
         NSGraphicsContext.saveGraphicsState()
         NSBezierPath.topRounded(NSRect(x: column.minX, y: bottom, width: column.width, height: top - bottom), radius: 3).addClip()
-        var y = bottom
-        for layer in bar.layers {
-            let height = max(1, Self.plotHeight * CGFloat(min(layer.height, 1)) - 1) * rising
+        let frames = Self.layerFrames(heights: bar.layers.map(\.height), in: column, rising: rising)
+        for (layer, frame) in zip(bar.layers, frames) {
             NSColor.part(layer.part).setFill()
-            NSRect(x: column.minX, y: y, width: column.width, height: height).fill()
-            y += height + 1
+            frame.fill()
         }
         NSGraphicsContext.restoreGraphicsState()
         if let label = bar.totalLabel {
             let text = NSAttributedString(
                 string: label, attributes: [.font: NSFont.monospacedDigits(.callout, weight: .bold), .foregroundColor: NSColor.labelColor])
             text.draw(centeredAt: NSPoint(x: column.midX, y: min(top + 12, column.maxY - 10)))
+        }
+    }
+
+    /// A bar's layers up from the column's foot, 1 point apart, the whole scaled from the foot by `rising`.
+    static func layerFrames(heights: [Double], in column: NSRect, rising: CGFloat) -> [NSRect] {
+        var y = column.minY
+        return heights.map { share in
+            let height = max(1, column.height * CGFloat(min(share, 1)) - 1)
+            defer { y += height + 1 }
+            return NSRect(x: column.minX, y: column.minY + (y - column.minY) * rising, width: column.width, height: height * rising)
         }
     }
 

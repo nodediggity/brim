@@ -8,9 +8,11 @@ struct ChartRiseTests {
     @Test("A bar that arrives rises from the baseline with data timing, and the bars already shown stay") func rises() async {
         let sut = BarRise()
 
-        sut.rise(["5"], on: NSView(), with: MotionPlayer(reduceMotion: { false }))
+        sut.show(["4"], updating: false, on: NSView(), with: MotionPlayer(reduceMotion: { false }))
+        sut.show(["4", "5"], updating: true, on: NSView(), with: MotionPlayer(reduceMotion: { false }))
 
-        #expect(sut.drawn("5") == BarRise.Drawn(height: 0, opacity: 1))
+        #expect(sut.drawn("5").height < 0.05)
+        #expect(sut.drawn("5").opacity == 1)
         #expect(sut.drawn("4") == BarRise.Drawn(height: 1, opacity: 1))
         #expect(await eventually { sut.drawn("5") == BarRise.Drawn(height: 1, opacity: 1) })
     }
@@ -18,10 +20,42 @@ struct ChartRiseTests {
     @Test("With Reduce Motion a bar that arrives fades in at its height with live timing") func fades() async {
         let sut = BarRise()
 
-        sut.rise(["5"], on: NSView(), with: MotionPlayer(reduceMotion: { true }))
+        sut.show(["4"], updating: false, on: NSView(), with: MotionPlayer(reduceMotion: { true }))
+        sut.show(["4", "5"], updating: true, on: NSView(), with: MotionPlayer(reduceMotion: { true }))
 
-        #expect(sut.drawn("5") == BarRise.Drawn(height: 1, opacity: 0))
+        #expect(sut.drawn("5").height == 1)
+        #expect(sut.drawn("5").opacity < 0.05)
         #expect(await eventually { sut.drawn("5") == BarRise.Drawn(height: 1, opacity: 1) })
+    }
+
+    @Test("A display adding no bar leaves a rising one rising, and one arriving meanwhile rises behind it") func carriesOn() async throws {
+        let sut = BarRise()
+        let motion = MotionPlayer(reduceMotion: { false })
+        sut.show(["3"], updating: false, on: NSView(), with: motion)
+        sut.show(["3", "4"], updating: true, on: NSView(), with: motion)
+
+        sut.show(["3", "4"], updating: true, on: NSView(), with: motion)
+        #expect(sut.rising == ["4"])
+        try await Task.sleep(for: .milliseconds(100))
+        sut.show(["3", "4", "5"], updating: true, on: NSView(), with: motion)
+
+        #expect(sut.rising == ["4", "5"])
+        #expect(sut.drawn("4").height > sut.drawn("5").height)
+        #expect(sut.drawn("4").height < 1)
+    }
+
+    @Test("A rising bar's layers keep their proportions, scaled from the plot's foot with the gaps between them")
+    func layers() {
+        let column = NSRect(x: 0, y: 24, width: 20, height: 336)
+        let heights = [0.1, 0.2, 0.3]
+
+        let whole = ContextPlotView.layerFrames(heights: heights, in: column, rising: 1)
+        let half = ContextPlotView.layerFrames(heights: heights, in: column, rising: 0.5)
+
+        for (full, risen) in zip(whole, half) {
+            #expect(abs(risen.minY - (column.minY + (full.minY - column.minY) / 2)) < 0.001)
+            #expect(abs(risen.height - full.height / 2) < 0.001)
+        }
     }
 
     @Test("An update of the session shown raises the bars that arrived, a projected slot turning into one")
@@ -96,7 +130,8 @@ struct ChartRiseTests {
         #expect(whole[0] != nil)
         #expect(whole == [image(ContextPlotView(plot, title: "", rise: rise)), image(TimingBarsView(bars, title: "", rise: rise))])
 
-        rise.rise(["4"], on: NSView(), with: MotionPlayer(reduceMotion: { reduceMotion }))
+        rise.show(Set((1...3).map(String.init)), updating: false, on: NSView(), with: MotionPlayer(reduceMotion: { reduceMotion }))
+        rise.show(Set((1...4).map(String.init)), updating: true, on: NSView(), with: MotionPlayer(reduceMotion: { reduceMotion }))
         let arriving = [image(ContextPlotView(plot, title: "", rise: rise)), image(TimingBarsView(bars, title: "", rise: rise))]
 
         #expect(whole[0] != arriving[0])
