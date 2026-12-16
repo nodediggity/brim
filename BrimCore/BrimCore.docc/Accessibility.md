@@ -19,7 +19,7 @@ The popover redraws its screen when what it shows changes. Rows take the keyboar
 
 ### Announcements
 
-A failure that appears in place is announced: a relaunch that failed, a source that failed and a predicate the log tool rejected. Each view model says what's new since the last one shown, ``PopoverContentViewModel/announcements(since:)``, ``PopoverHeaderViewModel/announcements(since:)`` and ``SettingsViewModel/Predicate/announcements(since:)``, and nothing on a first showing. The popover announces only on an update of the same screen, as a failure seen again on coming back is read with the screen. Announcements are posted to the window, or to the app outside one, since VoiceOver doesn't speak one posted to a view. Thresholds crossed are told by notifications instead.
+A failure that appears in place is announced: a relaunch that failed, a source that failed and a predicate the log tool rejected. Each view model says what's new since the last one shown, ``PopoverContentViewModel/announcements(since:)``, ``PopoverHeaderViewModel/announcements(since:)`` and ``SettingsViewModel/Predicate/announcements(since:)``, and nothing on a first showing. The popover announces only on an update of the same screen, as a failure seen again on coming back is read with the screen. Announcements are posted to the window, or to the app outside one, since VoiceOver doesn't speak one posted to a view. Those made together are joined into one, as each would cut off the one before. Thresholds crossed are told by notifications instead.
 
 ### Contrast
 

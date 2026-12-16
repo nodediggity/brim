@@ -39,10 +39,11 @@ final class SpokenTextView: NSView {
 typealias AccessibilityPost = (Any, NSAccessibility.Notification, [NSAccessibility.NotificationUserInfoKey: Any]?) -> Void
 
 extension NSView {
-    /// Has VoiceOver read each text out, wherever its cursor is. It's posted to the window, or the app outside one:
-    /// VoiceOver doesn't speak an announcement posted to a view.
+    /// Has VoiceOver read the texts out, wherever its cursor is, as one announcement: each would cut off the one before.
+    /// It's posted to the window, or the app outside one, as VoiceOver doesn't speak an announcement posted to a view.
     func announce(_ texts: [String], with post: AccessibilityPost) {
+        guard !texts.isEmpty else { return }
         let element: Any = window ?? NSApp as Any
-        for text in texts { post(element, .announcementRequested, [.announcement: text, .priority: NSAccessibilityPriorityLevel.high.rawValue]) }
+        post(element, .announcementRequested, [.announcement: texts.joined(separator: "\n"), .priority: NSAccessibilityPriorityLevel.high.rawValue])
     }
 }

@@ -20,6 +20,23 @@ struct PopoverHeaderBarTests {
         #expect(announced == ["Counter failed: Another Brim is already listening on ~/Brim/probe.sock."])
     }
 
+    @Test("Sources failing together are one announcement, as each would cut off the one before")
+    func announcesTogether() {
+        let sut = PopoverHeaderBar()
+        var announced: [String] = []
+        sut.postAccessibility = { _, notification, info in
+            if notification == .announcementRequested, let text = info?[.announcement] as? String { announced.append(text) }
+        }
+
+        sut.display(header())
+        sut.display(header(sourceHealth: [
+            .log: .failed(.simulatorsNotListed(reason: "simctl failed")), .probe: .failed(.anotherBrimListening(path: "/Users/someone/Brim/probe.sock")),
+        ]))
+
+        #expect(announced.count == 1)
+        #expect(announced.first?.components(separatedBy: "\n").count == 2)
+    }
+
     @Test("An announcement is posted to the window, as VoiceOver doesn't speak one posted to a view; outside a window, to the app")
     func announcesThroughTheWindow() {
         let sut = PopoverHeaderBar()
