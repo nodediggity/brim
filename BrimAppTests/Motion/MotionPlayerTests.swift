@@ -85,6 +85,16 @@ struct MotionPlayerTests {
         #expect(fade.timingFunction == CAMediaTimingFunction(name: .easeOut))
     }
 
+    @Test("A change animates where its kind has a timing now and the view isn't in a hidden window") func animates() {
+        let view = NSView()
+        let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 10, height: 10), styleMask: [], backing: .buffered, defer: true)
+
+        #expect(MotionPlayer(reduceMotion: { false }).animates(view, as: .layout))
+        #expect(!MotionPlayer(reduceMotion: { true }).animates(view, as: .data))
+        window.contentView?.addSubview(view)
+        #expect(!MotionPlayer(reduceMotion: { false }).animates(view, as: .layout))
+    }
+
     @Test("A view in a hidden window takes its end state at once, as it's shown at rest") func hiddenWindow() {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 100, height: 100), styleMask: [], backing: .buffered, defer: true)
         window.isReleasedWhenClosed = false

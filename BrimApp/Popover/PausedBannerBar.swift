@@ -33,7 +33,8 @@ final class PausedBannerBar: RoundedBackgroundView, PausedBannerView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    /// Settles down as it's shown, and leaves moving up, its text kept until it's hidden.
+    /// Settles down as it's shown. It's hidden at once when there's none, so what's below is measured without it, and a
+    /// picture of it leaves moving up.
     func display(_ viewModel: PausedBannerViewModel?) {
         if let viewModel {
             text.stringValue = viewModel.text
@@ -46,10 +47,11 @@ final class PausedBannerBar: RoundedBackgroundView, PausedBannerView {
             isHidden = false
             motion.play(.appear(from: above), on: self, as: .layout)
         } else {
-            motion.play(.disappear(to: above), on: self, as: .layout) { [weak self] in
-                guard let self, !isShowing else { return }
-                isHidden = true
-            }
+            let picture = motion.animates(self, as: .layout) ? MotionPlayer.picture(of: self) : nil
+            isHidden = true
+            guard let picture, let superview else { return }
+            picture.frame = frame
+            motion.playExit(of: picture, over: superview, to: above, as: .layout)
         }
     }
 }

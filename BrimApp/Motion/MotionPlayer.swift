@@ -98,6 +98,11 @@ struct MotionPlayer {
 
     var reducesMotion: Bool { reduceMotion() }
 
+    /// Whether a change of `view` of this kind animates now, so a picture for it is worth drawing.
+    func animates(_ view: NSView, as motion: Motion) -> Bool {
+        timing(of: motion) != nil && !Self.isInAHiddenWindow(view)
+    }
+
     /// The change's timing now, none where it shouldn't animate.
     func timing(of motion: Motion) -> Motion.Timing? {
         motion.timing(reduceMotion: reduceMotion())

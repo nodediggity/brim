@@ -30,7 +30,7 @@ A spring is critically damped: its duration is its perceptual duration, as Swift
 
 The popover's views are rebuilt on each change, so the app plays each animation explicitly, as Core Animation animations under named keys, from what was shown to what is. A layer takes its end state at once, so a snapshot shows the view at rest. A view in a hidden window, such as the panel before it opens, isn't animated, so the popover opens at rest.
 
-Growing into the inspector or Compare, and going back, fades the pane or the popover's own content in over a picture of what was there, with `expand` timing, as the panel grows or shrinks; switching between the inspector and Compare fades the new pane in with `layout` timing. The paused banner settles down from 6 points above as it's shown, and leaves moving 6 points up. A row's hover cross-fades.
+Growing into the inspector or Compare, and going back, fades the pane or the popover's own content in over a picture of what was there, with `expand` timing, as the panel grows or shrinks; switching between the inspector and Compare fades the new pane in with `layout` timing. The paused banner settles down from 6 points above as it's shown. When it goes it's taken out of the layout at once, so the popover is measured without it, and a picture of it leaves moving 6 points up. A row's hover cross-fades.
 
 The panel's frame is moved a step each frame the display draws, along the timing's curve, rather than by AppKit's frame animation, which keeps its window until it ends and can't be stopped or redirected. A size a live change sets while it moves becomes its end, so updates arriving mid-way don't cut it short; closing stops it. With Reduce Motion the frame takes its size at once, and only what's in it cross-fades.
 
