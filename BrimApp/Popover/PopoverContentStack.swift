@@ -65,6 +65,8 @@ final class PopoverContentStack: NSStackView, PopoverContentView {
             for view in views { motion.play(.appear(from: nil), on: view, as: .live) }
         case .updated:
             guard let slide, let timing = motion.timing(of: .layout), clock() - slide.began < timing.length else {
+                // Laid out first, so what eases starts from where it now is.
+                layoutSubtreeIfNeeded()
                 return ShownElementsMotion.play(from: elements, in: self, motion: motion)
             }
             for view in views { motion.play(.appear(from: .init(x: slide.side, y: 0)), on: view, as: .layout, startedAt: slide.began) }

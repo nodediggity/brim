@@ -263,7 +263,7 @@ final class ContextBarView: NSView, ShownElement {
 
     override var intrinsicContentSize: NSSize { NSSize(width: NSView.noIntrinsicMetric, height: 6) }
 
-    func ease(_ value: EasedValue, with motion: MotionPlayer) {
+    func ease(_ value: EasedValue, from old: any ShownElement, with motion: MotionPlayer) {
         easing.ease(value, on: self, with: motion)
     }
 

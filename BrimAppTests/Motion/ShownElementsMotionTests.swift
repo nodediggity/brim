@@ -34,9 +34,10 @@ struct ShownElementsMotionTests {
         #expect(inner.layer?.animationKeys() ?? [] == [])
     }
 
-    @Test("A kept element whose value changed eases from its old value") func eases() {
+    @Test("A kept element whose value changed eases from its old value, given what stood for it before") func eases() {
         let root = NSView()
-        root.addSubview(Element("tokens", value: 400))
+        let old = Element("tokens", value: 400)
+        root.addSubview(old)
         let shown = ShownElementsMotion.read(in: root)
         let (unchanged, changed) = (Element("fill", value: 0.1), Element("tokens", value: 650))
         root.subviews = [unchanged, changed]
@@ -45,6 +46,7 @@ struct ShownElementsMotionTests {
         ShownElementsMotion.play(from: shown, in: root, motion: MotionPlayer(reduceMotion: { false }))
 
         #expect(changed.eased == [EasedValue(from: 400, to: 650)])
+        #expect(changed.easedFrom === old)
         #expect(unchanged.eased == [])
     }
 
@@ -78,6 +80,7 @@ struct ShownElementsMotionTests {
         let elementKey: String?
         let elementValue: Double?
         private(set) var eased: [EasedValue] = []
+        private(set) var easedFrom: NSView?
 
         init(_ key: String?, value: Double? = nil) {
             elementKey = key
@@ -88,8 +91,9 @@ struct ShownElementsMotionTests {
         @available(*, unavailable)
         required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-        func ease(_ value: EasedValue, with motion: MotionPlayer) {
+        func ease(_ value: EasedValue, from old: any ShownElement, with motion: MotionPlayer) {
             eased.append(value)
+            easedFrom = old
         }
     }
 }

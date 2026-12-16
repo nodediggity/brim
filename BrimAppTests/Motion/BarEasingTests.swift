@@ -8,7 +8,7 @@ struct BarEasingTests {
     @Test("A row's bar grows from its old fill to its new one with data timing") func rowBar() async {
         let sut = ContextBarView(fill: 0.6, color: .systemBlue, key: "bar")
 
-        sut.ease(EasedValue(from: 0.2, to: 0.6), with: MotionPlayer(reduceMotion: { false }))
+        sut.ease(EasedValue(from: 0.2, to: 0.6), from: sut, with: MotionPlayer(reduceMotion: { false }))
 
         #expect(sut.drawnFill == 0.2)
         #expect(sut.elementValue == 0.6)
@@ -18,7 +18,7 @@ struct BarEasingTests {
     @Test("With Reduce Motion a bar takes its new fill at once") func reduceMotion() {
         let sut = ContextBarView(fill: 0.6, color: .systemBlue, key: "bar")
 
-        sut.ease(EasedValue(from: 0.2, to: 0.6), with: MotionPlayer(reduceMotion: { true }))
+        sut.ease(EasedValue(from: 0.2, to: 0.6), from: sut, with: MotionPlayer(reduceMotion: { true }))
 
         #expect(sut.drawnFill == 0.6)
     }
@@ -27,7 +27,7 @@ struct BarEasingTests {
         let sut = SegmentedContextBarView(bar(.parts([part(.instructions, 0.1), part(.latestResponse, 0.3)])))
         #expect(sut.elementValue == 0.4)
 
-        sut.ease(EasedValue(from: 0.2, to: 0.4), with: MotionPlayer(reduceMotion: { false }))
+        sut.ease(EasedValue(from: 0.2, to: 0.4), from: sut, with: MotionPlayer(reduceMotion: { false }))
 
         #expect(sut.drawnScale == 0.5)
         #expect(await eventually { sut.drawnScale == 1 })

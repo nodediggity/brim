@@ -223,7 +223,7 @@ final class SegmentedContextBarView: NSView, ShownElement {
 
     override var intrinsicContentSize: NSSize { NSSize(width: NSView.noIntrinsicMetric, height: 3 + Self.barHeight + 2 + Self.labelHeight) }
 
-    func ease(_ value: EasedValue, with motion: MotionPlayer) {
+    func ease(_ value: EasedValue, from old: any ShownElement, with motion: MotionPlayer) {
         easing.ease(value, on: self, with: motion)
     }
 
