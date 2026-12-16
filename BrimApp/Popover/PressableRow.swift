@@ -22,6 +22,7 @@ class PressableRow: RoundedBackgroundView {
         }
     }
     var motion = MotionPlayer()
+    var fullKeyboardAccess: () -> Bool = { NSApp.isFullKeyboardAccessEnabled }
 
     init() {
         super.init(frame: .zero)
@@ -65,6 +66,21 @@ class PressableRow: RoundedBackgroundView {
     override func accessibilityPerformPress() -> Bool {
         press()
         return true
+    }
+
+    /// Without Full Keyboard Access the keyboard passes rows by, as it passes buttons.
+    override var acceptsFirstResponder: Bool { isEnabled && fullKeyboardAccess() }
+    override var canBecomeKeyView: Bool { acceptsFirstResponder }
+    override var focusRingMaskBounds: NSRect { bounds }
+
+    override func drawFocusRingMask() {
+        NSBezierPath(roundedRect: bounds, xRadius: cornerRadius, yRadius: cornerRadius).fill()
+    }
+
+    override func keyDown(with event: NSEvent) {
+        let presses: Set<UInt16> = [49, 36, 76]
+        guard presses.contains(event.keyCode) else { return super.keyDown(with: event) }
+        press()
     }
 
     func press() {

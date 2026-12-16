@@ -49,12 +49,74 @@ struct PressableRowTests {
         #expect(sut.fillColor == .red)
     }
 
+    @Test("Under Full Keyboard Access an enabled row is a key view; otherwise the keyboard passes it by") func keyView() {
+        let sut = PressableRow()
+
+        sut.fullKeyboardAccess = { true }
+        #expect(sut.canBecomeKeyView)
+        #expect(sut.acceptsFirstResponder)
+        sut.isEnabled = false
+        #expect(!sut.canBecomeKeyView)
+
+        sut.isEnabled = true
+        sut.fullKeyboardAccess = { false }
+        #expect(!sut.canBecomeKeyView)
+    }
+
+    @Test("Space, Return and Enter press a focused row; other keys pass on, and a disabled row ignores them") func keys() throws {
+        let (sut, _) = makeSUT()
+        var presses = 0
+        sut.onPress = { presses += 1 }
+
+        for code: UInt16 in [49, 36, 76, 0] { sut.keyDown(with: try key(code)) }
+        #expect(presses == 3)
+
+        sut.isEnabled = false
+        sut.keyDown(with: try key(49))
+        #expect(presses == 3)
+    }
+
+    @Test("Tab moves the panel's focus from row to row, however often its rows are rebuilt") func tab() {
+        let panel = MenuBarPanel()
+        let rows = (0..<3).map { _ in
+            let row = PressableRow()
+            row.fullKeyboardAccess = { true }
+            return row
+        }
+        let stack = NSStackView(views: Array(rows.prefix(2)))
+        stack.orientation = .vertical
+        panel.contentView = stack
+        panel.makeFirstResponder(rows[0])
+        panel.selectNextKeyView(nil)
+        #expect(panel.firstResponder === rows[1])
+
+        stack.removeView(rows[1])
+        stack.addView(rows[2], in: .bottom)
+        panel.makeFirstResponder(rows[0])
+        panel.selectNextKeyView(nil)
+        #expect(panel.firstResponder === rows[2])
+    }
+
+    @Test("Its focus ring follows its rounded corners") func focusRing() {
+        let sut = PressableRow()
+        sut.frame = NSRect(x: 0, y: 0, width: 100, height: 30)
+
+        #expect(sut.focusRingMaskBounds == sut.bounds)
+        #expect(sut.focusRingType != .none)
+    }
+
     private func makeSUT() -> (PressableRow, NSWindow) {
         let sut = PressableRow()
         sut.hoverColor = .red
         let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 100, height: 40), styleMask: [], backing: .buffered, defer: true)
         window.contentView?.addSubview(sut)
         return (sut, window)
+    }
+
+    private func key(_ code: UInt16) throws -> NSEvent {
+        try #require(NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil, characters: " ", charactersIgnoringModifiers: " ",
+            isARepeat: false, keyCode: code))
     }
 
     private func enterExit(_ type: NSEvent.EventType) throws -> NSEvent {

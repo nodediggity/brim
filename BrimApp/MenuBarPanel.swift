@@ -16,6 +16,7 @@ final class MenuBarPanel: NSPanel {
         backgroundColor = .clear
         isOpaque = false
         hasShadow = true
+        autorecalculatesKeyViewLoop = true
     }
 
     override var canBecomeKey: Bool { true }
