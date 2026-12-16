@@ -115,15 +115,18 @@ final class MenuBarPanelController: NSObject, NSWindowDelegate {
         }
         let frame = panel.frameRect(forContentRect: NSRect(origin: .zero, size: size))
         let placed = NSRect(origin: MenuBarPanelPlacement.origin(for: frame.size, under: placement.item, in: placement.visible), size: frame.size)
-        if let timing = motion.flatMap(self.motion.timing(of:)) {
+        // With Reduce Motion the frame doesn't move; what's in it cross-fades.
+        if let motion, !self.motion.reducesMotion, let timing = self.motion.timing(of: motion) {
             frameAnimator.animate(panel, to: placed, timing)
+        } else if frameAnimator.isRunning {
+            frameAnimator.retarget(to: placed)
         } else {
-            frameAnimator.stop()
             panel.setFrame(placed, display: true)
         }
     }
 
     func close() {
+        frameAnimator.stop()
         panel.orderOut(nil)
         button?.highlight(false)
         button = nil

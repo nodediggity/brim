@@ -124,7 +124,7 @@ struct MenuBarPanelTests {
         #expect(content.view.frame.minY == 0)
     }
 
-    @Test("Closed while it animates, the panel opens again at the content's size") func closedWhileAnimating() async throws {
+    @Test("Closed while it animates, the panel opens again at the content's size at once") func closedWhileAnimating() async throws {
         let content = SizedContent(height: 300)
         let (sut, button, cleanup) = makeSUT(content)
         defer { cleanup() }
@@ -136,11 +136,13 @@ struct MenuBarPanelTests {
         content.height = 200
         sut.toggle(under: button)
 
+        #expect(sut.panel.frame.height == 200)
         try await Task.sleep(for: .milliseconds(600))
         #expect(sut.panel.frame.height == 200)
     }
 
-    @Test("A size taken at once while the panel animates ends the animation") func atOnceWhileAnimating() async throws {
+    @Test("A size taken at once while the panel animates becomes the animation's end, as live updates come mid-way")
+    func atOnceWhileAnimating() async throws {
         let content = SizedContent(height: 300)
         let (sut, button, cleanup) = makeSUT(content)
         defer { cleanup() }
@@ -148,12 +150,43 @@ struct MenuBarPanelTests {
         content.height = 500
         sut.fitToContent(as: .layout)
 
-        content.height = 200
+        content.height = 400
         sut.fitToContent()
 
-        #expect(sut.panel.frame.height == 200)
+        #expect(sut.panel.frame.height == 300)
+        #expect(await eventually { sut.panel.frame.height == 400 })
         try await Task.sleep(for: .milliseconds(600))
-        #expect(sut.panel.frame.height == 200)
+        #expect(sut.panel.frame.height == 400)
+    }
+
+    @Test("With Reduce Motion the panel takes its new size at once") func reduceMotion() {
+        let content = SizedContent(height: 300)
+        let (sut, button, cleanup) = makeSUT(content)
+        defer { cleanup() }
+        sut.motion = MotionPlayer(reduceMotion: { true })
+        sut.toggle(under: button)
+        content.height = 500
+
+        sut.fitToContent(as: .expand)
+
+        #expect(sut.panel.frame.height == 500)
+    }
+
+    @Test("Closing stops the panel where it is") func closingStops() async throws {
+        let content = SizedContent(height: 300)
+        let (sut, button, cleanup) = makeSUT(content)
+        defer { cleanup() }
+        sut.toggle(under: button)
+        content.height = 500
+        sut.fitToContent(as: .layout)
+        try await Task.sleep(for: .milliseconds(50))
+
+        sut.close()
+        let closed = sut.panel.frame
+
+        try await Task.sleep(for: .milliseconds(600))
+        #expect(sut.panel.frame == closed)
+        #expect(closed.height < 500)
     }
 
     @Test("Once let go, the panel is released, though it was animating") func releasedWhileAnimating() {
@@ -199,6 +232,8 @@ struct MenuBarPanelTests {
     private func makeSUT(_ content: NSViewController? = nil) -> (MenuBarPanelController, NSStatusBarButton, () -> Void) {
         let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         let sut = MenuBarPanelController(content: content ?? .empty)
+        // On screen, where the display drives the panel's animations.
+        placeUnderTheMenuBar(statusItem)
         return (sut, statusItem.button!, {
             sut.close()
             NSStatusBar.system.removeStatusItem(statusItem)

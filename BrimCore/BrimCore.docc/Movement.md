@@ -32,7 +32,7 @@ The popover's views are rebuilt on each change, so the app plays each animation 
 
 Growing into the inspector or Compare, and going back, fades the pane or the popover's own content in over a picture of what was there, with `expand` timing, as the panel grows or shrinks; switching between the inspector and Compare fades the new pane in with `layout` timing. The paused banner settles down from 6 points above as it's shown, and leaves moving 6 points up. A row's hover cross-fades.
 
-The panel's frame is moved step by step along the timing's curve, rather than by AppKit's frame animation, which keeps its window until it ends and can't be stopped. A size set at once, as for a live change, stops it.
+The panel's frame is moved a step each frame the display draws, along the timing's curve, rather than by AppKit's frame animation, which keeps its window until it ends and can't be stopped or redirected. A size a live change sets while it moves becomes its end, so updates arriving mid-way don't cut it short; closing stops it. With Reduce Motion the frame takes its size at once, and only what's in it cross-fades.
 
 ### Idle animations
 

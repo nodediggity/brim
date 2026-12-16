@@ -92,6 +92,8 @@ struct MotionPlayer {
         play(.disappear(to: offset), on: picture, as: motion) { picture.removeFromSuperview() }
     }
 
+    var reducesMotion: Bool { reduceMotion() }
+
     /// The change's timing now, none where it shouldn't animate.
     func timing(of motion: Motion) -> Motion.Timing? {
         motion.timing(reduceMotion: reduceMotion())

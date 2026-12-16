@@ -1,33 +1,45 @@
 import BrimCore
 import Cocoa
 
-/// Moves a window's frame along a timing, a step at a time, until it ends or is stopped, holding the window weakly.
-/// AppKit's own frame animation keeps the window until it ends and can't be stopped, so a size set at once during one
-/// would be overridden.
+/// Moves a window's frame along a timing, a step each frame the display draws, until it ends or is stopped, holding
+/// the window weakly. AppKit's own frame animation keeps the window until it ends and can't be stopped or redirected.
 @MainActor
-final class WindowFrameAnimator {
-    private var timer: Timer?
+final class WindowFrameAnimator: NSObject {
+    private weak var window: NSWindow?
+    private var link: CADisplayLink?
+    private var start = NSRect.zero
+    private var end = NSRect.zero
+    private var began: CFTimeInterval = 0
+    private var timing = Motion.Timing(.spring, 0)
+
+    var isRunning: Bool { link != nil }
 
     func animate(_ window: NSWindow, to frame: NSRect, _ timing: Motion.Timing) {
         stop()
-        let start = window.frame
-        let began = CACurrentMediaTime()
-        let timer = Timer(timeInterval: 1.0 / 120, repeats: true) { [weak self, weak window] _ in
-            MainActor.assumeIsolated {
-                guard let self, let window else { return }
-                let elapsed = CACurrentMediaTime() - began
-                let progress = timing.progress(after: elapsed)
-                window.setFrame(Self.frame(from: start, to: frame, progress), display: true)
-                if elapsed >= timing.length { self.stop() }
-            }
+        guard let link = window.contentView?.displayLink(target: self, selector: #selector(step)) else {
+            window.setFrame(frame, display: true)
+            return
         }
-        RunLoop.main.add(timer, forMode: .common)
-        self.timer = timer
+        (self.window, start, end, began, self.timing) = (window, window.frame, frame, CACurrentMediaTime(), timing)
+        link.add(to: .main, forMode: .common)
+        self.link = link
+    }
+
+    /// Keeps the animation going, to a new end.
+    func retarget(to frame: NSRect) {
+        end = frame
     }
 
     func stop() {
-        timer?.invalidate()
-        timer = nil
+        link?.invalidate()
+        link = nil
+    }
+
+    @objc private func step() {
+        guard let window else { return stop() }
+        let elapsed = CACurrentMediaTime() - began
+        window.setFrame(Self.frame(from: start, to: end, timing.progress(after: elapsed)), display: true)
+        if elapsed >= timing.length { stop() }
     }
 
     /// Measured from the top, so a window hanging from the menu bar keeps its top edge to the point.
