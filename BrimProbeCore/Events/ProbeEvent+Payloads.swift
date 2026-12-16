@@ -40,9 +40,9 @@ extension ProbeEvent {
 
     /// A request's tokens.
     public struct Usage: Sendable, Equatable {
-        /// Whether the tokens are the request's own, or shared with requests before it.
+        /// Whether the tokens are the request's own, or shared with requests before it, or counted from the transcript.
         public enum Exactness: String, Sendable {
-            case exact, estimated
+            case exact, estimated, counted
         }
 
         public var input: Int

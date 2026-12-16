@@ -36,6 +36,8 @@ public final class Probe: @unchecked Sendable {
     private var setupMeter: SetupMeter?
     /// Off where the model can't count.
     private var transcriptMeter: TranscriptMeter?
+    /// Off where the model can't count.
+    private var toolLoopMeter: ToolLoopMeter?
     /// Known once a lookup gives more than 0, and kept for the process's life.
     private var contextSize: Int?
     private var lookingUpContextSize = false
@@ -75,7 +77,7 @@ public final class Probe: @unchecked Sendable {
         self.stopwatch = stopwatch
         self.log = log
         guard model.countsTokens else { return }
-        // Both meters count on the model the app is using, so one count runs at a time.
+        // The meters count on the model the app is using, so one count runs at a time.
         let chain = CountingChain()
         if environment["BRIM_PROBE_MEASURE_SETUP"] != "0" {
             setupMeter = SetupMeter(
@@ -85,6 +87,7 @@ public final class Probe: @unchecked Sendable {
         transcriptMeter = TranscriptMeter(
             queue: queue, transcriptQueue: transcriptQueue, chain: chain, model: model, clock: clock, log: log,
             report: { [weak self] in self?.send(.transcriptMeasured(session: $0, tokens: $1, entries: $2)) })
+        toolLoopMeter = ToolLoopMeter(queue: queue, chain: chain, model: model, log: log)
     }
 
     /// Connects to Brim and reports `loaded`, then `status`, which each later connection is told first.
@@ -240,9 +243,9 @@ public final class Probe: @unchecked Sendable {
                     if captureText { completed.text = TextCapture.text(of: request) }
                     tracked.transcriptIndex = request.next
                     // The system sums the usage of each time the model ran, though the session holds only what the last left.
-                    if request.callsATool, completed.usage != nil {
-                        log.notice("\(completed.request) tool loop: counting what's held")
-                        completed.usage = nil
+                    if request.callsATool, let summed = completed.usage {
+                        countToolLoop(of: completed, request: request, summed: summed, at: time)
+                        if toolLoopMeter == nil { completed.usage?.exactness = .estimated } else { completed.usage = nil }
                     }
                 }
                 let captured = clock()
@@ -250,6 +253,22 @@ public final class Probe: @unchecked Sendable {
                     completed, overflow: overflow, of: tracked, session: reading, measuringTranscript: measuringTranscript, at: time,
                     began: resumed, steps: [("text", captured)])
             }
+        }
+    }
+
+    /// Completes the request again once its usage is counted, at its end, so it's held as of then.
+    private func countToolLoop(of completed: ProbeEvent.RequestCompleted, request: TranscriptRequest, summed: ProbeEvent.Usage, at time: Date) {
+        guard let toolLoopMeter else {
+            log.notice("\(completed.request) tool loop: the model can't count, so the sum goes as estimated")
+            return
+        }
+        log.notice("\(completed.request) tool loop: counting what's held")
+        let counted = ProbeEvent.RequestCompleted(
+            session: completed.session, request: completed.request, durationMs: completed.durationMs, contextSize: completed.contextSize)
+        toolLoopMeter.count(completed.request, held: Array(request.held), finalResponses: request.finalResponses, summed: summed) { [self] usage in
+            var counted = counted
+            counted.usage = usage
+            send(.requestCompleted(counted), at: time)
         }
     }
 

@@ -60,6 +60,15 @@ final class ProbeEventEncoderTests: XCTestCase {
                 timing: .init(durationMs: 12), text: .init(prompt: "Hi"))))
     }
 
+    func test_encode_requestCompletedWithCountedUsage() throws {
+        try assertLine(
+            of: .requestCompleted(.init(
+                session: "4242-1", request: "4242-1-2", usage: .init(input: 300, cached: 0, output: 100, total: 400, exactness: .counted), durationMs: 12)),
+            is: .requestCompleted(.init(
+                session: "4242-1", request: "4242-1-2", usage: .init(input: 300, cached: 0, output: 100, total: 400, exactness: .counted),
+                timing: .init(durationMs: 12))))
+    }
+
     func test_encode_transcriptMeasured() throws {
         try assertLine(
             of: .transcriptMeasured(session: "4242-1", tokens: 1200, entries: 7),
