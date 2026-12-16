@@ -85,6 +85,16 @@ struct MotionPlayerTests {
         #expect(fade.timingFunction == CAMediaTimingFunction(name: .easeOut))
     }
 
+    @Test("Right to left, the trailing side is on the left") func rightToLeft() throws {
+        let view = NSView()
+        view.userInterfaceLayoutDirection = .rightToLeft
+
+        MotionPlayer(reduceMotion: { false }).play(.appear(from: .init(x: 14, y: 0)), on: view, as: .layout)
+
+        let move = try #require(view.layer?.animation(forKey: MotionPlayer.offsetKey) as? CABasicAnimation)
+        #expect(move.fromValue as? NSValue == NSValue(size: CGSize(width: -14, height: 0)))
+    }
+
     @Test("A change animates where its kind has a timing now and the view isn't in a hidden window") func animates() {
         let view = NSView()
         let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 10, height: 10), styleMask: [], backing: .buffered, defer: true)

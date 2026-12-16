@@ -47,7 +47,8 @@ struct MotionPlayer {
         layer.add(fade, forKey: Self.opacityKey)
         if let offset, !reduceMotion {
             let flipped = view.superview?.isFlipped ?? false
-            let moved = NSValue(size: CGSize(width: offset.x, height: flipped ? -offset.y : offset.y))
+            let trailing: CGFloat = view.userInterfaceLayoutDirection == .rightToLeft ? -1 : 1
+            let moved = NSValue(size: CGSize(width: trailing * offset.x, height: flipped ? -offset.y : offset.y))
             let resting = NSValue(size: .zero)
             let move = Self.animation("transform.translation", timing)
             move.fromValue = appearing ? moved : resting

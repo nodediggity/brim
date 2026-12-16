@@ -28,7 +28,7 @@ A spring is critically damped: its duration is its perceptual duration, as Swift
 - **Reformed**: the live screen went between its empty states and the overview. The old form goes at once and the new one fades in with `live` timing, so two layouts never overlap; the height changes at once.
 - **Updated**: the same screen shows something new, and nothing moves.
 
-The popover's views are rebuilt on each change, so the app plays each animation explicitly, as Core Animation animations under named keys, from what was shown to what is. A layer takes its end state at once, so a snapshot shows the view at rest. A view in a hidden window, such as the panel before it opens, isn't animated, so the popover opens at rest.
+The popover's views are rebuilt on each change, so the app plays each animation explicitly, as Core Animation animations under named keys, from what was shown to what is. A layer takes its end state at once, so a snapshot shows the view at rest. A view in a hidden window, such as the panel before it opens, isn't animated, so the popover opens at rest, and a picture of what was there is drawn only when it will be shown. Right to left, the trailing side is the left.
 
 Growing into the inspector or Compare, and going back, fades the pane or the popover's own content in over a picture of what was there, with `expand` timing, as the panel grows or shrinks; switching between the inspector and Compare fades the new pane in with `layout` timing. The paused banner settles down from 6 points above as it's shown. When it goes it's taken out of the layout at once, so the popover is measured without it, and a picture of it leaves moving 6 points up. A row's hover cross-fades.
 

@@ -130,7 +130,7 @@ extension PopoverViewController: PopoverPaneView {
         let entersCompare = isComparing && compareScroll.isHidden
         let isGrown = viewModel != nil
         let resized = isGrown != self.isGrown
-        let picture = resized ? MotionPlayer.picture(of: view) : nil
+        let picture = resized && motion.animates(view, as: .expand) ? MotionPlayer.picture(of: view) : nil
         let shownPane: [NSView] = isComparing ? [compareBar, compareScroll] : [inspectorBar, inspectorScroll]
         let paneSwitched = isGrown && self.isGrown && shownPane.contains(where: \.isHidden)
         for view in [inspectorBar, inspectorScroll] as [NSView] { view.isHidden = isComparing }
