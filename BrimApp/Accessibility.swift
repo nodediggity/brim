@@ -23,8 +23,10 @@ extension NSControl {
 typealias AccessibilityPost = (Any, NSAccessibility.Notification, [NSAccessibility.NotificationUserInfoKey: Any]?) -> Void
 
 extension NSView {
-    /// Has VoiceOver read each text out, wherever its cursor is.
+    /// Has VoiceOver read each text out, wherever its cursor is. It's posted to the window, or the app outside one:
+    /// VoiceOver doesn't speak an announcement posted to a view.
     func announce(_ texts: [String], with post: AccessibilityPost) {
-        for text in texts { post(self, .announcementRequested, [.announcement: text, .priority: NSAccessibilityPriorityLevel.high.rawValue]) }
+        let element: Any = window ?? NSApp as Any
+        for text in texts { post(element, .announcementRequested, [.announcement: text, .priority: NSAccessibilityPriorityLevel.high.rawValue]) }
     }
 }

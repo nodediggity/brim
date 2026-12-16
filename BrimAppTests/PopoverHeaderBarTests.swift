@@ -20,6 +20,26 @@ struct PopoverHeaderBarTests {
         #expect(announced == ["Counter failed: Another Brim is already listening on ~/Brim/probe.sock."])
     }
 
+    @Test("An announcement is posted to the window, as VoiceOver doesn't speak one posted to a view; outside a window, to the app")
+    func announcesThroughTheWindow() {
+        let sut = PopoverHeaderBar()
+        var elements: [AnyObject] = []
+        sut.postAccessibility = { element, _, _ in elements.append(element as AnyObject) }
+        let failed = header(sourceHealth: [.probe: .failed(.anotherBrimListening(path: "/Users/someone/Brim/probe.sock"))])
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 360, height: 60), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+
+        sut.display(header())
+        sut.display(failed)
+        window.contentView = sut
+        sut.display(header())
+        sut.display(failed)
+
+        #expect(elements.count == 2)
+        #expect(elements.first === NSApp)
+        #expect(elements.last === window)
+    }
+
     @Test("The header shows the host model, with its availability as a tooltip") func hostModel() {
         let sut = PopoverHeaderBar()
 
