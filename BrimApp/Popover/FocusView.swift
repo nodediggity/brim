@@ -59,9 +59,9 @@ private final class OverflowCardView: CardView {
         openInspector.controlSize = .regular
         var lines: [NSView] = [NSTextField.label(viewModel.title, .headline)]
         if let needed = viewModel.needed {
-            let line = PopoverLayout.wrapping(NSAttributedString(needed.text, font: .preferredFont(forTextStyle: .callout)))
+            let line = SpokenTextView(
+                PopoverLayout.wrapping(NSAttributedString(needed.text, font: .preferredFont(forTextStyle: .callout))), label: needed.accessibilityLabel)
             line.toolTip = needed.toolTip
-            line.setAccessibilityLabel(needed.accessibilityLabel)
             lines.append(line)
             if let over = needed.over {
                 let label = NSTextField.label(over, .callout, color: .brimRed)

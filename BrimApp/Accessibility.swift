@@ -19,6 +19,22 @@ extension NSControl {
     }
 }
 
+/// Shows a view that VoiceOver reads as one text by its label, without reading the view's own text again.
+final class SpokenTextView: NSView {
+    init(_ content: NSView, label: String) {
+        super.init(frame: .zero)
+        addPinned(content)
+        setAccessibilityElement(true)
+        setAccessibilityRole(.staticText)
+        setAccessibilityLabel(label)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func accessibilityChildren() -> [Any]? { [] }
+}
+
 /// Posts to assistive apps; a view keeps one so tests can read what it posts.
 typealias AccessibilityPost = (Any, NSAccessibility.Notification, [NSAccessibility.NotificationUserInfoKey: Any]?) -> Void
 

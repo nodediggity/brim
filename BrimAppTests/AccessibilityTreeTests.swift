@@ -103,6 +103,17 @@ struct AccessibilityTreeTests {
         #expect(session.first { $0.name == "Exactness: exact" }?.help == "Reported by the Foundation Models framework.")
     }
 
+    @Test("A line VoiceOver reads by its label doesn't read its own text again: the overflow card's need")
+    func textReadOnce() async {
+        let session = await spokenElements(in: content(.session(back: "All sessions", session: PopoverSamples.focus(.overflowed)))).flatMap(\.all)
+        let twice = session.filter { !$0.value.isEmpty && $0.value != $0.name }.map(\.name)
+
+        let need = session.first { $0.name.hasPrefix("It needed 4,308 tokens") }
+        #expect(need?.help == "Exact: reported by the Foundation Models framework.")
+        #expect(need?.children.isEmpty == true)
+        #expect(twice == [])
+    }
+
     // MARK: - Helpers
 
     private let locale = Locale(identifier: "en_US")
