@@ -99,7 +99,9 @@ enum ProbeGolden {
             var found = withPayload(.requestCompleted(comparable(a)), of: actual) == withPayload(.requestCompleted(comparable(g)), of: golden)
                 ? [] : mismatch
             if let au = a.usage, let gu = g.usage {
-                found += usageDifferences(au, golden: gu, first: g.request.hasSuffix("-r1"), tolerance).map { " (\(a.request)): \($0)" }
+                // A counted first input holds whatever the model wrote for its tool calls, too.
+                let first = g.request.hasSuffix("-r1") && gu.exactness != .counted
+                found += usageDifferences(au, golden: gu, first: first, tolerance).map { " (\(a.request)): \($0)" }
             }
             found += textDifferences(a.text, golden: g.text).map { " (\(a.request)): \($0)" }
             return found

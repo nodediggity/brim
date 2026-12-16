@@ -101,6 +101,14 @@ final class ProbeGoldenTests: XCTestCase {
         XCTAssertEqual(ProbeGolden.compare(later, golden: golden), [])
     }
 
+    func test_compare_toleratesACountedFirstInputAsItHoldsWhatTheModelWrote() {
+        let golden = normalized(completed("4242-1-1", input: 400, output: 30, exactness: .counted))
+
+        let drifted = normalized(completed("4242-1-1", input: 410, output: 30, exactness: .counted))
+
+        XCTAssertEqual(ProbeGolden.compare(drifted, golden: golden), [])
+    }
+
     func test_compare_needsTheSameExactness() {
         let golden = normalized(completed("4242-1-1", input: 79, output: 33))
 
