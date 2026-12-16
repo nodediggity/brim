@@ -2,14 +2,47 @@ import Cocoa
 
 /// The design's colours, each switching with the appearance it is drawn in. Amber and red are the glyph's.
 extension NSColor {
-    static let brimAmber = designColor(light: MenuBarGlyphPalette.Tones.light.amber, dark: MenuBarGlyphPalette.Tones.dark.amber)
-    static let brimRed = designColor(light: MenuBarGlyphPalette.Tones.light.red, dark: MenuBarGlyphPalette.Tones.dark.red)
-    static let brimBlue = designColor(
-        light: NSColor(srgbRed: 0.23, green: 0.36, blue: 0.86, alpha: 1), dark: NSColor(srgbRed: 0.48, green: 0.64, blue: 1.0, alpha: 1))
+    static let brimAmber = designColor(.amber)
+    static let brimRed = designColor(.red)
+    static let brimBlue = designColor(.blue)
 
     static func designColor(light: NSColor, dark: NSColor) -> NSColor {
-        NSColor(name: nil) { $0.isDark ? dark : light }
+        designColor(DesignTones(light: light, dark: dark))
     }
+
+    /// Increase Contrast is read as the colour is drawn: apps can't make the system's high-contrast appearances to match.
+    static func designColor(
+        _ tones: DesignTones, increasesContrast: @escaping @Sendable () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast }
+    ) -> NSColor {
+        NSColor(name: nil) { tones.color(isDark: $0.isDark, increasesContrast: increasesContrast()) }
+    }
+}
+
+/// A colour's tones for light and dark, and the deeper ones an accent takes under Increase Contrast.
+struct DesignTones {
+    let light: NSColor
+    let dark: NSColor
+    var highContrastLight: NSColor?
+    var highContrastDark: NSColor?
+
+    func color(isDark: Bool, increasesContrast: Bool) -> NSColor {
+        switch (isDark, increasesContrast) {
+        case (false, true): highContrastLight ?? light
+        case (true, true): highContrastDark ?? dark
+        case (false, false): light
+        case (true, false): dark
+        }
+    }
+
+    static let amber = DesignTones(
+        light: MenuBarGlyphPalette.Tones.light.amber, dark: MenuBarGlyphPalette.Tones.dark.amber,
+        highContrastLight: NSColor(srgbRed: 0.45, green: 0.23, blue: 0, alpha: 1), highContrastDark: NSColor(srgbRed: 1, green: 0.82, blue: 0.5, alpha: 1))
+    static let red = DesignTones(
+        light: MenuBarGlyphPalette.Tones.light.red, dark: MenuBarGlyphPalette.Tones.dark.red,
+        highContrastLight: NSColor(srgbRed: 0.58, green: 0.1, blue: 0.02, alpha: 1), highContrastDark: NSColor(srgbRed: 1, green: 0.68, blue: 0.6, alpha: 1))
+    static let blue = DesignTones(
+        light: NSColor(srgbRed: 0.23, green: 0.36, blue: 0.86, alpha: 1), dark: NSColor(srgbRed: 0.48, green: 0.64, blue: 1.0, alpha: 1),
+        highContrastLight: NSColor(srgbRed: 0.1, green: 0.2, blue: 0.62, alpha: 1), highContrastDark: NSColor(srgbRed: 0.7, green: 0.8, blue: 1, alpha: 1))
 }
 
 /// A rounded rectangle filled in `draw(_:)`, so snapshots, which draw views without their layers, show it.
