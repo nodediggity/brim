@@ -231,6 +231,7 @@ struct MenuBarPanelTests {
     private func makeSUT(_ content: NSViewController? = nil) -> (MenuBarPanelController, NSStatusBarButton, () -> Void) {
         let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         let sut = MenuBarPanelController(content: content ?? .empty)
+        sut.motion = MotionPlayer(reduceMotion: { false })
         // On screen, where the display drives the panel's animations.
         placeUnderTheMenuBar(statusItem)
         return (sut, statusItem.button!, {

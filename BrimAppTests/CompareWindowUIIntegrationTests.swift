@@ -145,7 +145,9 @@ struct CompareWindowUIIntegrationTests {
         defer { cleanup() }
         sut.showCompareWindow()
         let window = try #require(sut.compareWindow?.window)
-        let moved = NSRect(x: 120, y: 140, width: 900, height: 700)
+        // Smaller than its minimum, tested above, so the frame fits on a screen as small as 1024 × 768.
+        window.contentMinSize = NSSize(width: 400, height: 300)
+        let moved = try onScreen(NSRect(x: 120, y: 20, width: 700, height: 500))
         window.setFrame(moved, display: false)
 
         window.close()

@@ -14,7 +14,8 @@ final class ProbeGoldenScriptTests: XCTestCase {
         let result = try runScript(["--record", "--stall", "200", "--capture-text", "00000000-0000-0000-0000-000000000000", "multi-turn"])
 
         XCTAssertEqual(result.status, 1)
-        XCTAssertEqual(result.errors, "error: no iOS simulator 00000000-0000-0000-0000-000000000000\n")
+        // Before it, xcrun can warn about the simctl it finds, as on GitHub's machines.
+        XCTAssertEqual(result.errors.split(separator: "\n").last, "error: no iOS simulator 00000000-0000-0000-0000-000000000000")
     }
 
     // MARK: - Helpers

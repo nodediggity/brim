@@ -11,7 +11,7 @@ struct IdleAnimationTests {
         #expect(descendants(of: view).compactMap { ($0 as? IdleSymbolView)?.effect } == [.iterativeVariableColor])
     }
 
-    @Test("A symbol's effect runs while its window is on screen, and stops once the window is ordered out", .displayAwake)
+    @Test("A symbol's effect runs while its window is on screen, and stops once the window is ordered out", .displayAwake, .reduceMotionOff)
     func symbolOnScreen() async throws {
         let symbol = IdleSymbolView(image: NSImage(), effect: .pulse)
         let (_, window) = try await shown(symbol)
@@ -29,7 +29,7 @@ struct IdleAnimationTests {
         #expect(descendants(of: view).compactMap { ($0 as? IdleSymbolView)?.effect } == [.pulse])
     }
 
-    @Test("The Listening mark pings while on screen, a ring growing to 1.5 times and fading over 1.6 s after 1.2 s, again and again", .displayAwake)
+    @Test("The Listening mark pings while on screen, a ring growing to 1.5 times and fading over 1.6 s after 1.2 s, again and again", .displayAwake, .reduceMotionOff)
     func ping() async throws {
         let (view, window) = try await shown(EmptyStateCardViews.make(try #require(cards(simulators: [device("iPhone 17 Pro")]).first { if case .listening = $0 { true } else { false } }), actions: EmptyStateActions()))
 
@@ -47,7 +47,7 @@ struct IdleAnimationTests {
         window.close()
     }
 
-    @Test("The Listening mark's ring takes a new size or colour at once, so the ping never grows from elsewhere", .displayAwake)
+    @Test("The Listening mark's ring takes a new size or colour at once, so the ping never grows from elsewhere", .displayAwake, .reduceMotionOff)
     func pingResizesAtOnce() async throws {
         let mark = ListeningMark(frame: NSRect(x: 0, y: 0, width: 40, height: 40))
         mark.appearance = NSAppearance(named: .aqua)
@@ -69,7 +69,7 @@ struct IdleAnimationTests {
         #expect(keys.filter { $0 != "brim.motion.ping" } == [])
     }
 
-    @Test("A reconnecting source's ring turns about its centre, a turn a second, again and again", .displayAwake) func reconnecting() async throws {
+    @Test("A reconnecting source's ring turns about its centre, a turn a second, again and again", .displayAwake, .reduceMotionOff) func reconnecting() async throws {
         let header = PopoverHeaderBar()
         header.display(PopoverHeaderPresenter.map(
             host: HostModel(majorVersion: 27, minorVersion: 1, availability: .available), sourceHealth: [.log: .reconnecting(attempt: 2)],

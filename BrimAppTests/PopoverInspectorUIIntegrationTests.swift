@@ -141,6 +141,7 @@ struct PopoverInspectorUIIntegrationTests {
             menuBar: MenuBarGlyphViewDummy(), history: NullEventArchive(), names: NullSessionNamesStore(), settings: NullSettingsStore(),
             inspectorView: NullInspectorViewStore(), exportFiles: AtomicFileWriter(), storeFailed: { _ in })
         let sut = PopoverComposer.panel(tracking: tracking, dependencies: AppDependencies())
+        sut.motion = MotionPlayer(reduceMotion: { false })
         tracking.onChange = { [weak sut] in sut?.refresh() }
         let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         placeUnderTheMenuBar(statusItem)
