@@ -47,6 +47,18 @@ jobs:
         run: >-
           xcodebuild docbuild -project BrimApp.xcodeproj -scheme CI_macOS -destination 'platform=macOS'
           -derivedDataPath .build OTHER_DOCC_FLAGS=--warnings-as-errors
+  entitlements:
+    name: Entitlements
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build Brim for release
+        run: >-
+          xcodebuild build -project BrimApp.xcodeproj -scheme CI_macOS -configuration Release -destination 'platform=macOS'
+          -derivedDataPath .build -quiet
+      - name: Check its entitlements
+        run: scripts/check-entitlements.sh .build/Build/Products/Release/BrimApp.app
   scripts:
     name: Scripts
     runs-on: ubuntu-latest
