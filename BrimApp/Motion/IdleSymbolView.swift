@@ -1,6 +1,6 @@
 import Cocoa
 
-/// A symbol that repeats an effect while it's shown and Reduce Motion is off.
+/// A symbol that repeats an effect while it's on screen and Reduce Motion is off.
 final class IdleSymbolView: NSImageView {
     enum Effect {
         /// The symbol's layers light in turn, as dots that count.
@@ -9,6 +9,7 @@ final class IdleSymbolView: NSImageView {
     }
 
     let effect: Effect
+    var isAnimating: Bool { idle.isRunning }
     private lazy var idle = IdleMotion(
         start: { [weak self] in self?.startEffect() }, stop: { [weak self] in self?.removeAllSymbolEffects() })
 
@@ -23,7 +24,7 @@ final class IdleSymbolView: NSImageView {
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        idle.update(isShown: window != nil)
+        idle.follow(window)
     }
 
     private func startEffect() {

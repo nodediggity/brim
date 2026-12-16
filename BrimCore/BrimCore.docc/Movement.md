@@ -36,7 +36,7 @@ The panel's frame is moved a step each frame the display draws, along the timing
 
 ### Idle animations
 
-Only four animations run without a change, each while its view is in a window and Reduce Motion is off, starting and stopping as the setting changes:
+Only four animations run without a change, each while its view's window is on screen and Reduce Motion is off, starting and stopping as either changes. A closed popover's panel is only ordered out, so its views stay in their window; going by whether the window is on screen also stops them while the display sleeps or the screen is locked.
 
 - The Listening card's mark pings: a ring grows to 1.5 times its size while fading out over 1.6 seconds, after a 1.2-second pause, again and again.
 - A responding session's status pill lights its dots in turn.

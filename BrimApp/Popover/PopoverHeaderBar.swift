@@ -112,7 +112,7 @@ private final class SourceMarkView: NSView {
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        if state == .reconnecting { idle.update(isShown: window != nil) }
+        if state == .reconnecting { idle.follow(window) }
     }
 
     /// About the mark's centre, as a view's layer turns about its corner. Started as the mark joins a window, before

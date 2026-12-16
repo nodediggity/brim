@@ -135,7 +135,7 @@ private final class VersionBox: NSView {
 }
 
 /// A ring over the mark's pings while it's shown: it grows to 1.5 times while fading, after a pause, again and again.
-private final class ListeningMark: NSView {
+final class ListeningMark: NSView {
     private let ping = CAShapeLayer()
     private lazy var idle = IdleMotion(
         start: { [weak self] in self?.ping.add(Self.pinging(), forKey: "brim.motion.ping") },
@@ -157,19 +157,31 @@ private final class ListeningMark: NSView {
 
     override func layout() {
         super.layout()
-        ping.frame = bounds
-        ping.path = CGPath(ellipseIn: bounds.insetBy(dx: 6, dy: 6), transform: nil)
+        atOnce {
+            ping.frame = bounds
+            ping.path = CGPath(ellipseIn: bounds.insetBy(dx: 6, dy: 6), transform: nil)
+        }
     }
 
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
-        effectiveAppearance.performAsCurrentDrawingAppearance { ping.strokeColor = NSColor.brimBlue.withAlphaComponent(0.5).cgColor }
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            atOnce { ping.strokeColor = NSColor.brimBlue.withAlphaComponent(0.5).cgColor }
+        }
+    }
+
+    /// A layer of its own animates every change unless told not to.
+    private func atOnce(_ change: () -> Void) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        change()
+        CATransaction.commit()
     }
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         viewDidChangeEffectiveAppearance()
-        idle.update(isShown: window != nil)
+        idle.follow(window)
     }
 
     private static func pinging() -> CAAnimation {

@@ -49,6 +49,39 @@ struct IdleMotionTests {
         _ = sut
     }
 
+    @Test("Following a window, it runs while the window is on screen, as a closed panel keeps its views")
+    func followsTheWindow() {
+        let runs = Runs()
+        var onScreen = true
+        let window = NSWindow(contentRect: .zero, styleMask: [], backing: .buffered, defer: true)
+        let sut = IdleMotion(reduceMotion: { false }, isOnScreen: { _ in onScreen }, center: NotificationCenter(),
+            start: { runs.log.append("start") }, stop: { runs.log.append("stop") })
+
+        sut.follow(window)
+        onScreen = false
+        NotificationCenter.default.post(name: NSWindow.didChangeOcclusionStateNotification, object: window)
+        onScreen = true
+        NotificationCenter.default.post(name: NSWindow.didChangeOcclusionStateNotification, object: window)
+        sut.follow(nil)
+        NotificationCenter.default.post(name: NSWindow.didChangeOcclusionStateNotification, object: window)
+
+        #expect(runs.log == ["start", "stop", "start", "stop"])
+    }
+
+    @Test("Another window's changes don't move it") func otherWindow() {
+        let runs = Runs()
+        var onScreen = true
+        let window = NSWindow(contentRect: .zero, styleMask: [], backing: .buffered, defer: true)
+        let sut = IdleMotion(reduceMotion: { false }, isOnScreen: { _ in onScreen }, center: NotificationCenter(),
+            start: { runs.log.append("start") }, stop: { runs.log.append("stop") })
+        sut.follow(window)
+
+        onScreen = false
+        NotificationCenter.default.post(name: NSWindow.didChangeOcclusionStateNotification, object: NSWindow())
+
+        #expect(runs.log == ["start"])
+    }
+
     // MARK: - Helpers
 
     private final class Runs {
