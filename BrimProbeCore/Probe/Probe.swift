@@ -239,6 +239,11 @@ public final class Probe: @unchecked Sendable {
                 if let transcript, let request = TranscriptRequest.at(tracked.transcriptIndex, in: transcript) {
                     if captureText { completed.text = TextCapture.text(of: request) }
                     tracked.transcriptIndex = request.next
+                    // The system sums the usage of each time the model ran, though the session holds only what the last left.
+                    if request.callsATool, completed.usage != nil {
+                        log.notice("\(completed.request) tool loop: counting what's held")
+                        completed.usage = nil
+                    }
                 }
                 let captured = clock()
                 complete(
