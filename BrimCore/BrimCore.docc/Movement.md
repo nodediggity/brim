@@ -24,7 +24,7 @@ A spring is critically damped: its duration is its perceptual duration, as Swift
 
 ``PopoverContentChange`` says how the popover's content changed from one view model to the next:
 
-- **Navigated**, deeper (to Ended or a session) or back. The new screen fades in from 14 points to the trailing side when deeper, the leading side when back, while a picture of the old screen fades out the other way, both with `layout` timing. The popover's height follows with the same timing.
+- **Navigated**, deeper (to Ended or a session) or back. The new screen fades in from 14 points to the trailing side when deeper, the leading side when back, while a picture of the old screen fades out the other way, both with `layout` timing. The popover's height follows with the same timing. Views rebuilt by an update during the slide carry on through what's left of it.
 - **Reformed**: the live screen went between its empty states and the overview. The old form goes at once and the new one fades in with `live` timing, so two layouts never overlap; the height changes at once.
 - **Updated**: the same screen shows something new, and nothing moves.
 

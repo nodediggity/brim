@@ -16,6 +16,9 @@ final class PopoverContentStack: NSStackView, PopoverContentView {
     var emptyStateActions = EmptyStateActions()
     private(set) var shown: PopoverContentViewModel?
     var motion = MotionPlayer()
+    var clock: () -> CFTimeInterval = CACurrentMediaTime
+    /// The last navigation's slide, which views rebuilt during it carry on.
+    private var slide: (began: CFTimeInterval, side: CGFloat)?
     /// What's typed in the rename field, kept as the screen is redrawn while the session is renamed.
     private var renameDraft: (key: Session.Key, text: String, selection: NSRange)?
 
@@ -54,11 +57,15 @@ final class PopoverContentStack: NSStackView, PopoverContentView {
         switch change {
         case let .navigated(deeper):
             let side: CGFloat = deeper ? 14 : -14
+            slide = (clock(), side)
             for view in views { motion.play(.appear(from: .init(x: side, y: 0)), on: view, as: .layout) }
             if let picture { motion.playExit(of: picture, over: self, to: .init(x: -side, y: 0), as: .layout) }
         case .reformed:
             for view in views { motion.play(.appear(from: nil), on: view, as: .live) }
-        case .updated, nil:
+        case .updated:
+            guard let slide, let timing = motion.timing(of: .layout), clock() - slide.began < timing.length else { return }
+            for view in views { motion.play(.appear(from: .init(x: slide.side, y: 0)), on: view, as: .layout, startedAt: slide.began) }
+        case nil:
             break
         }
     }

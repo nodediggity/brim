@@ -50,6 +50,37 @@ struct PopoverContentMotionTests {
         #expect(await eventually { picture(in: sut) == nil })
     }
 
+    @Test("An update during a slide carries its views on through what's left of it") func updateDuringASlide() throws {
+        var now: CFTimeInterval = 100
+        let sut = makeSUT()
+        sut.clock = { now }
+        sut.display(overview)
+        sut.display(session)
+        now = 100.1
+
+        sut.display(.session(back: "All sessions", session: PopoverSamples.focus(.tripPlanner, name: "Trip planner chat")))
+
+        for view in sut.arrangedSubviews {
+            let move = try #require(view.layer?.animation(forKey: MotionPlayer.offsetKey))
+            #expect(offset(entering: view) == 14)
+            #expect(move.beginTime == view.layer?.convertTime(100, from: nil))
+            #expect(view.layer?.animation(forKey: MotionPlayer.opacityKey)?.beginTime == move.beginTime)
+        }
+    }
+
+    @Test("An update once the slide is over animates nothing") func updateAfterASlide() {
+        var now: CFTimeInterval = 100
+        let sut = makeSUT()
+        sut.clock = { now }
+        sut.display(overview)
+        sut.display(session)
+        now = 101
+
+        sut.display(.session(back: "All sessions", session: PopoverSamples.focus(.tripPlanner, name: "Trip planner chat")))
+
+        #expect(sut.arrangedSubviews.allSatisfy { $0.layer?.animationKeys() ?? [] == [] })
+    }
+
     @Test("With Reduce Motion the screens only cross-fade") func reduceMotion() throws {
         let sut = makeSUT(reduceMotion: true)
         sut.display(overview)

@@ -23,7 +23,8 @@ struct MotionPlayer {
 
     var reduceMotion: () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
 
-    func play(_ effect: Effect, on view: NSView, as motion: Motion, completion: (() -> Void)? = nil) {
+    /// `startedAt`, a media time, plays it from there, as views rebuilt during it carry on.
+    func play(_ effect: Effect, on view: NSView, as motion: Motion, startedAt: CFTimeInterval? = nil, completion: (() -> Void)? = nil) {
         view.wantsLayer = true
         guard let layer = view.layer else { return }
         let reduceMotion = reduceMotion()
@@ -41,6 +42,8 @@ struct MotionPlayer {
         let fade = Self.animation("opacity", timing)
         fade.fromValue = appearing ? 0.0 : 1.0
         fade.toValue = appearing ? 1.0 : 0.0
+        let begins = startedAt.map { layer.convertTime($0, from: nil) } ?? 0
+        fade.beginTime = begins
         layer.add(fade, forKey: Self.opacityKey)
         if let offset, !reduceMotion {
             let flipped = view.superview?.isFlipped ?? false
@@ -49,6 +52,7 @@ struct MotionPlayer {
             let move = Self.animation("transform.translation", timing)
             move.fromValue = appearing ? moved : resting
             move.toValue = appearing ? resting : moved
+            move.beginTime = begins
             layer.add(move, forKey: Self.offsetKey)
         }
         CATransaction.commit()
