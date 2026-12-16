@@ -60,6 +60,7 @@ final class BudgetSettingsView: NSView {
         notificationsTitle.stringValue = notifications.switchTitle
         notificationsDescription.stringValue = notifications.description
         notificationsSwitch.state = notifications.enabled ? .on : .off
+        notificationsSwitch.setAccessibilityLabel(notifications.switchTitle)
         deniedCaption.isHidden = notifications.deniedCaption == nil
         deniedText.stringValue = notifications.deniedCaption ?? ""
     }
@@ -102,6 +103,7 @@ final class ThresholdSlider: NSStackView {
         slider.maxValue = Double(threshold.range.upperBound)
         slider.numberOfTickMarks = (threshold.range.upperBound - threshold.range.lowerBound) / 5 + 1
         slider.integerValue = threshold.percent
+        slider.setAccessibilityLabel(threshold.title)
         value.stringValue = threshold.value
     }
 

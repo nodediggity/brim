@@ -78,11 +78,14 @@ final class SourcesSettingsView: NSView, NSTextViewDelegate {
         logTitle.stringValue = viewModel.logTitle
         logDescription.stringValue = viewModel.logDescription
         logSwitch.state = viewModel.logEnabled ? .on : .off
+        logSwitch.setAccessibilityLabel(viewModel.logTitle)
         probeTitle.stringValue = viewModel.probeTitle
         probeDescription.stringValue = viewModel.probeDescription
         probeSwitch.state = viewModel.probeEnabled ? .on : .off
+        probeSwitch.setAccessibilityLabel(viewModel.probeTitle)
         let predicate = viewModel.predicate
         self.predicate.header.stringValue = predicate.title
+        editor.setAccessibilityLabel(predicate.title)
         self.predicate.footer.stringValue = predicate.footer
         useDefault.title = predicate.useDefaultTitle
         apply.title = predicate.applyTitle

@@ -20,6 +20,15 @@ struct BudgetSettingsViewTests {
         #expect(sut.restoreDefaults.title == "Restore defaults (60% / 85%)")
     }
 
+    @Test("Each slider is named by its threshold's title for VoiceOver") func sliderNames() {
+        let sut = BudgetSettingsView()
+
+        sut.display(makeSettingsViewModel().budget)
+
+        #expect(accessibilityName(of: sut.warning.slider) == "Warning (amber) from")
+        #expect(accessibilityName(of: sut.critical.slider) == "Critical (red) from")
+    }
+
     @Test("Moving a slider and restoring the defaults ask for the change") func actions() {
         let sut = BudgetSettingsView()
         sut.display(makeSettingsViewModel().budget)
@@ -60,7 +69,7 @@ struct BudgetSettingsViewTests {
 
         sut.display(makeSettingsViewModel().budget)
 
-        #expect(accessibilityTitle(of: sut.notificationsSwitch) == "Notify when a session reaches critical or runs out of context")
+        #expect(accessibilityName(of: sut.notificationsSwitch) == "Notify when a session reaches critical or runs out of context")
     }
 
     @Test("Flipping the notifications switch asks for the change") func notificationsSwitch() {
@@ -98,8 +107,8 @@ struct SourcesSettingsViewTests {
 
         sut.display(makeSettingsViewModel().sources)
 
-        #expect(accessibilityTitle(of: sut.logSwitch) == "Unified log (tier A)")
-        #expect(accessibilityTitle(of: sut.probeSwitch) == "Probe (tier C)")
+        #expect(accessibilityName(of: sut.logSwitch) == "Unified log (tier A)")
+        #expect(accessibilityName(of: sut.probeSwitch) == "Probe (tier C)")
     }
 
     @Test("Apply is enabled once the draft differs, and asks to apply it") func apply() {
@@ -139,6 +148,14 @@ struct SourcesSettingsViewTests {
 
         #expect(sut.editor.string == LogStreamCommand.defaultPredicate)
         #expect(asked == 1)
+    }
+
+    @Test("The predicate's editor is named by its section's title for VoiceOver") func editorName() {
+        let sut = SourcesSettingsView()
+
+        sut.display(makeSettingsViewModel().sources)
+
+        #expect(sut.editor.accessibilityLabel() == "Log predicate (advanced)")
     }
 
     @Test("Shows what stopped a predicate") func problem() {
@@ -194,6 +211,15 @@ struct DataSettingsViewTests {
         #expect(sut.restoredRow.isHidden)
     }
 
+    @Test("The stepper is named by the retention's title for VoiceOver") func stepperName() {
+        let sut = DataSettingsView()
+
+        sut.display(makeSettingsViewModel().data)
+
+        #expect(!sut.retentionTitle.stringValue.isEmpty)
+        #expect(accessibilityName(of: sut.stepper) == sut.retentionTitle.stringValue)
+    }
+
     @Test("The capture switch shows its titles and the setting, in a Privacy section the footer closes") func capture() {
         let sut = DataSettingsView()
 
@@ -205,7 +231,7 @@ struct DataSettingsViewTests {
         #expect(sut.captureTitle.stringValue == "Capture prompt and response text")
         #expect(sut.captureDescription.stringValue.hasPrefix("Off by default."))
         #expect(sut.captureSwitch.state == .on)
-        #expect(accessibilityTitle(of: sut.captureSwitch) == "Capture prompt and response text")
+        #expect(accessibilityName(of: sut.captureSwitch) == "Capture prompt and response text")
 
         sut.display(makeSettingsViewModel().data)
         #expect(sut.captureSwitch.state == .off)
@@ -247,8 +273,8 @@ struct DataSettingsViewTests {
     }
 }
 
-/// What VoiceOver reads as the control's name: the text of the element that titles it.
+/// What VoiceOver reads as the control's name.
 @MainActor
-private func accessibilityTitle(of control: NSControl) -> String? {
-    (control.accessibilityTitleUIElement() as? NSTextField)?.stringValue
+private func accessibilityName(of control: NSControl) -> String? {
+    control.accessibilityLabel()
 }

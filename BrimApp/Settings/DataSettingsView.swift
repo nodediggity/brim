@@ -71,12 +71,14 @@ final class DataSettingsView: NSView {
         captureTitle.stringValue = viewModel.captureTitle
         captureDescription.stringValue = viewModel.captureDescription
         captureSwitch.state = viewModel.captureEnabled ? .on : .off
+        captureSwitch.setAccessibilityLabel(viewModel.captureTitle)
         section.header.stringValue = viewModel.title
         retentionTitle.stringValue = viewModel.retention.title
         retentionValue.stringValue = viewModel.retention.value
         stepper.minValue = Double(viewModel.retention.range.lowerBound)
         stepper.maxValue = Double(viewModel.retention.range.upperBound)
         stepper.integerValue = viewModel.retention.days
+        stepper.setAccessibilityLabel(viewModel.retention.title)
         storedAtTitle.stringValue = viewModel.storedAtTitle
         storedAt.stringValue = viewModel.storedAt
         storedAt.toolTip = viewModel.storedAtHelp
