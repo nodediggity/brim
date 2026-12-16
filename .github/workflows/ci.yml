@@ -70,7 +70,7 @@ jobs:
         id: list
         run: |
           versions=$(xcrun simctl list runtimes -j \
-            | jq -c '[.runtimes[] | select(.platform == "iOS" and .isAvailable and (.version | startswith("27."))) | .version]')
+            | jq -c '[.runtimes[] | select(.platform == "iOS" and .isAvailable and (.version | startswith("27."))) | .version] | unique')
           echo "$versions"
           echo "versions=$versions" >> "$GITHUB_OUTPUT"
   probe:
