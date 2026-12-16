@@ -3,6 +3,7 @@ extension Session {
     public struct ContextMeasurement: Sendable, Hashable {
         /// What reported the measurement.
         public enum Basis: Sendable, Hashable {
+            /// The request's id when it was measured; the request may since be stored under another, with this one as its alias.
             case request(RequestID)
             case transcript
             case overflow
@@ -20,7 +21,7 @@ extension Session {
             self.timestamp = timestamp
         }
 
-        public var isFromARequest: Bool {
+        var isRequestBased: Bool {
             if case .request = basis { true } else { false }
         }
     }

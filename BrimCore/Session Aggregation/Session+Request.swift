@@ -8,10 +8,10 @@ extension Session {
         public var timing: Event.RequestTiming?
         public var text: Event.RequestText?
         public var sources: Set<Event.SourceKind>
-        /// The completion that reported `usage`; defaults to the request's own when it has one source.
-        public var usageOrigin: Origin?
+        /// The completion that reported `usage`, so a later one from the same source can replace it.
+        var usageReport: UsageReport?
 
-        public init(id: RequestID, startedAt: Double, completedAt: Double? = nil, usage: Event.TokenUsage? = nil, timing: Event.RequestTiming? = nil, text: Event.RequestText? = nil, sources: Set<Event.SourceKind> = [], usageOrigin: Origin? = nil) {
+        public init(id: RequestID, startedAt: Double, completedAt: Double? = nil, usage: Event.TokenUsage? = nil, timing: Event.RequestTiming? = nil, text: Event.RequestText? = nil, sources: Set<Event.SourceKind> = []) {
             self.id = id
             self.startedAt = startedAt
             self.completedAt = completedAt
@@ -19,7 +19,7 @@ extension Session {
             self.timing = timing
             self.text = text
             self.sources = sources
-            self.usageOrigin = usageOrigin ?? Self.origin(of: usage, completedAt: completedAt, sources: sources)
+            self.usageReport = Self.report(of: usage, completedAt: completedAt, sources: sources)
         }
 
         public var isCompleted: Bool { completedAt != nil }
@@ -28,19 +28,14 @@ extension Session {
 
 extension Session.Request {
     /// A source's completion of the request.
-    public struct Origin: Sendable, Hashable {
-        public var source: Event.SourceKind
-        public var completedAt: Double
-
-        public init(source: Event.SourceKind, completedAt: Double) {
-            self.source = source
-            self.completedAt = completedAt
-        }
+    struct UsageReport: Sendable, Hashable {
+        var source: Event.SourceKind
+        var completedAt: Double
     }
 
-    private static func origin(of usage: Event.TokenUsage?, completedAt: Double?, sources: Set<Event.SourceKind>) -> Origin? {
+    private static func report(of usage: Event.TokenUsage?, completedAt: Double?, sources: Set<Event.SourceKind>) -> UsageReport? {
         guard usage != nil, let completedAt, sources.count == 1, let source = sources.first else { return nil }
-        return Origin(source: source, completedAt: completedAt)
+        return UsageReport(source: source, completedAt: completedAt)
     }
 }
 
@@ -64,15 +59,15 @@ extension Session.Request {
     mutating func merge(_ report: Session.Request) {
         startedAt = min(startedAt, report.startedAt)
         completedAt = [completedAt, report.completedAt].compactMap { $0 }.max()
-        if let origin = report.usageOrigin, isLaterCompletion(origin) {
+        if let offered = report.usageReport, isLater(offered) {
             // A source that completes a request again, as each inference of a tool loop does, reports the request as it now stands.
             usage = report.usage
-            usageOrigin = origin
-            timing = Event.RequestTiming(durationMs: origin.completedAt - startedAt, ttftMs: timing?.ttftMs ?? report.timing?.ttftMs)
+            usageReport = offered
+            timing = Event.RequestTiming(durationMs: offered.completedAt - startedAt, ttftMs: timing?.ttftMs ?? report.timing?.ttftMs)
         } else {
-            if let offered = report.usage, prefers(offered, from: report.usageOrigin) {
+            if let offered = report.usage, prefers(offered, from: report.usageReport) {
                 usage = offered
-                usageOrigin = report.usageOrigin
+                usageReport = report.usageReport
             }
             timing = Self.filling(timing, from: report.timing)
         }
@@ -81,17 +76,17 @@ extension Session.Request {
     }
 
     /// A more exact usage wins. On a tie one with a total wins, then the log's, since only it reports each inference of a tool loop rather than their sum.
-    private func prefers(_ offered: Event.TokenUsage, from origin: Origin?) -> Bool {
+    private func prefers(_ offered: Event.TokenUsage, from offeredReport: UsageReport?) -> Bool {
         guard let usage else { return true }
         guard offered.exactness == usage.exactness else { return offered.exactness > usage.exactness }
         let offersTotal = offered.effectiveTotal != nil, holdsTotal = usage.effectiveTotal != nil
         guard offersTotal == holdsTotal else { return offersTotal }
-        return origin?.source == .log && usageOrigin?.source != .log
+        return offeredReport?.source == .log && usageReport?.source != .log
     }
 
-    private func isLaterCompletion(_ origin: Origin) -> Bool {
-        guard let usageOrigin else { return false }
-        return origin.source == usageOrigin.source && origin.completedAt > usageOrigin.completedAt
+    private func isLater(_ offered: UsageReport) -> Bool {
+        guard let usageReport else { return false }
+        return offered.source == usageReport.source && offered.completedAt > usageReport.completedAt
     }
 
     private static func filling(_ timing: Event.RequestTiming?, from other: Event.RequestTiming?) -> Event.RequestTiming? {
