@@ -2,7 +2,8 @@ import BrimCore
 import Cocoa
 
 /// Steps a progress from 0 to 1 along a timing, a step each frame the display draws. With no display drawing, as when
-/// it sleeps, it lands on 1 once the timing's length has passed. Stopped, it goes to 1 at once.
+/// it sleeps, it lands on 1 once the timing's length has passed. Stopped, it goes to 1 at once; cancelled, or run
+/// again, it stays where it was.
 @MainActor
 final class ProgressAnimator: NSObject {
     private(set) var progress: Double = 1
@@ -15,7 +16,7 @@ final class ProgressAnimator: NSObject {
     private var step: (Double) -> Void = { _ in }
 
     func run(on view: NSView, _ timing: Motion.Timing, step: @escaping (Double) -> Void) {
-        stop()
+        cancel()
         (self.timing, self.step, began, progress) = (timing, step, CACurrentMediaTime(), 0)
         let link = makeLink(view, self, #selector(tick))
         link.add(to: .main, forMode: .common)
@@ -28,12 +29,16 @@ final class ProgressAnimator: NSObject {
         step(0)
     }
 
-    func stop() {
-        guard isRunning else { return }
+    func cancel() {
         link?.invalidate()
         link = nil
         landing?.cancel()
         landing = nil
+    }
+
+    func stop() {
+        guard isRunning else { return }
+        cancel()
         progress = 1
         step(1)
     }

@@ -36,6 +36,44 @@ struct ProgressAnimatorTests {
         #expect(!sut.isRunning)
     }
 
+    @Test("Cancelled, it stops where it is, with no last step") func cancel() async throws {
+        let sut = ProgressAnimator()
+        sut.makeLink = Self.pausedLink
+        var steps: [Double] = []
+        sut.run(on: NSView(), Motion.Timing(.easeOut, 0.1)) { steps.append($0) }
+
+        sut.cancel()
+
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(steps == [0])
+        #expect(!sut.isRunning)
+    }
+
+    @Test("Run again, it leaves the run before where it was") func runAgain() {
+        let sut = ProgressAnimator()
+        sut.makeLink = Self.pausedLink
+        var first: [Double] = []
+        sut.run(on: NSView(), Motion.Timing(.easeOut, 0.1)) { first.append($0) }
+
+        sut.run(on: NSView(), Motion.Timing(.easeOut, 0.1)) { _ in }
+
+        #expect(first == [0])
+        sut.cancel()
+    }
+
+    @Test("A run cancelled doesn't end the next one at its own length") func cancelledLanding() async throws {
+        let sut = ProgressAnimator()
+        sut.makeLink = Self.pausedLink
+        sut.run(on: NSView(), Motion.Timing(.easeOut, 0.1)) { _ in }
+        sut.cancel()
+
+        sut.run(on: NSView(), Motion.Timing(.easeOut, 1)) { _ in }
+
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(sut.isRunning)
+        sut.cancel()
+    }
+
     @Test("Before it runs, it's at its end") func atRest() {
         #expect(ProgressAnimator().progress == 1)
     }

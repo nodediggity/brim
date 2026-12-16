@@ -1,37 +1,29 @@
 import BrimCore
 import Cocoa
 
-/// Moves a window's frame along a timing, a step each frame the display draws, until it ends or is stopped, holding
-/// the window weakly. AppKit's own frame animation keeps the window until it ends and can't be stopped or redirected.
-/// With no display drawing, as when it sleeps, the window lands on its end once the timing's length has passed.
+/// Moves a window's frame along a timing, holding the window weakly, and can be redirected or stopped where it is.
+/// AppKit's own frame animation keeps the window until it ends and can't be stopped or redirected.
 @MainActor
-final class WindowFrameAnimator: NSObject {
+final class WindowFrameAnimator {
     private weak var window: NSWindow?
-    private var link: CADisplayLink?
+    private let progress = ProgressAnimator()
     private var start = NSRect.zero
     private var end = NSRect.zero
-    private var began: CFTimeInterval = 0
-    private var timing = Motion.Timing(.spring, 0)
-    private var landing: Task<Void, Never>?
 
-    var isRunning: Bool { link != nil }
-    var makeLink: (NSView, Any, Selector) -> CADisplayLink = { $0.displayLink(target: $1, selector: $2) }
+    var isRunning: Bool { progress.isRunning }
+    var makeLink: (NSView, Any, Selector) -> CADisplayLink {
+        get { progress.makeLink }
+        set { progress.makeLink = newValue }
+    }
 
     func animate(_ window: NSWindow, to frame: NSRect, _ timing: Motion.Timing) {
-        stop()
-        guard let link = window.contentView.map({ makeLink($0, self, #selector(step)) }) else {
+        progress.cancel()
+        guard let view = window.contentView else {
             window.setFrame(frame, display: true)
             return
         }
-        (self.window, start, end, began, self.timing) = (window, window.frame, frame, CACurrentMediaTime(), timing)
-        link.add(to: .main, forMode: .common)
-        self.link = link
-        landing = Task { [weak self, length = timing.length] in
-            try? await Task.sleep(for: .seconds(length + 0.05))
-            guard !Task.isCancelled, let self else { return }
-            self.window?.setFrame(self.end, display: true)
-            self.stop()
-        }
+        (self.window, start, end) = (window, window.frame, frame)
+        progress.run(on: view, timing) { [weak self] progress in self?.step(progress) }
     }
 
     /// Keeps the animation going, to a new end.
@@ -39,18 +31,14 @@ final class WindowFrameAnimator: NSObject {
         end = frame
     }
 
+    /// Leaves the window where it is.
     func stop() {
-        link?.invalidate()
-        link = nil
-        landing?.cancel()
-        landing = nil
+        progress.cancel()
     }
 
-    @objc private func step() {
+    private func step(_ progress: Double) {
         guard let window else { return stop() }
-        let elapsed = CACurrentMediaTime() - began
-        window.setFrame(Self.frame(from: start, to: end, timing.progress(after: elapsed)), display: true)
-        if elapsed >= timing.length { stop() }
+        window.setFrame(Self.frame(from: start, to: end, progress), display: true)
     }
 
     /// Measured from the top, so a window hanging from the menu bar keeps its top edge to the point.
