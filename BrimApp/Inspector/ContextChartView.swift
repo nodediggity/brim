@@ -3,7 +3,10 @@ import Cocoa
 
 /// The Tokens view's chart card: its title and legend, then the plot and its footnote, or what there is instead.
 final class ContextChartView: NSView {
+    let rise = BarRise()
     private let card = InspectorCardView()
+    /// The bars and failed requests shown, by number.
+    private var shownBars: [String: Double?]?
 
     init() {
         super.init(frame: .zero)
@@ -13,7 +16,8 @@ final class ContextChartView: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    func display(_ viewModel: ContextChartViewModel) {
+    /// Updating what's shown, the bars that arrived rise.
+    func display(_ viewModel: ContextChartViewModel, updating: Bool, motion: MotionPlayer) {
         let legend = NSStackView.inspectorLegend(viewModel.legend.map { entry in
             switch entry.key {
             case let .part(part): (LegendSwatchView(.fill(.part(part))), entry.title)
@@ -23,14 +27,23 @@ final class ContextChartView: NSView {
         let header = NSStackView.inspectorHeader(title: viewModel.title, trailing: legend)
         switch viewModel.content {
         case let .plot(plot):
-            let view = ContextPlotView(plot, title: viewModel.title)
+            let view = ContextPlotView(plot, title: viewModel.title, rise: rise)
             card.setRows([header, view] + (plot.footnote.map { [Self.footnote($0)] } ?? []))
             // The plot's top inset holds what's drawn above it, so it replaces the gap under the header.
             card.stack.setCustomSpacing(0, after: header)
+            let bars = Dictionary(plot.slots.compactMap(\.arrivedNumber).map { ($0, Double?.none) }) { first, _ in first }
+            if updating, let shownBars {
+                rise.rise(ShownElementsChange(from: shownBars, to: bars).appeared, on: view, with: motion)
+            } else {
+                rise.reset()
+            }
+            shownBars = bars
         case let .empty(text):
             let label = NSTextField.label(text, .body, color: .secondaryLabelColor)
             label.heightAnchor.constraint(equalToConstant: 120).isActive = true
             card.setRows([header, label])
+            rise.reset()
+            shownBars = [:]
         }
     }
 
@@ -55,6 +68,7 @@ final class ContextChartView: NSView {
 /// accessibility element.
 final class ContextPlotView: NSView {
     private let plot: ContextChartViewModel.Plot
+    private let rise: BarRise
     private static let axisWidth: CGFloat = 52
     /// Room above the plot for the failed slot's label.
     private static let topInset: CGFloat = 12
@@ -62,8 +76,9 @@ final class ContextPlotView: NSView {
     private static let plotHeight: CGFloat = 360 - numbersHeight
     private static let minimumSlots = 6
 
-    init(_ plot: ContextChartViewModel.Plot, title: String) {
+    init(_ plot: ContextChartViewModel.Plot, title: String, rise: BarRise? = nil) {
         self.plot = plot
+        self.rise = rise ?? BarRise()
         super.init(frame: .zero)
         setAccessibilityElement(true)
         setAccessibilityRole(.group)
@@ -143,14 +158,17 @@ final class ContextPlotView: NSView {
     private func draw(_ slot: ContextChartViewModel.Slot, in column: NSRect) {
         switch slot {
         case let .bar(bar):
-            draw(bar, in: column)
+            drawRising(bar.number) { draw(bar, in: column, rising: $0) }
             drawNumber(bar.number, in: column, bold: bar.totalLabel != nil, color: .labelColor)
         case let .failed(failed):
-            NSGraphicsContext.saveGraphicsState()
-            NSBezierPath(roundedRect: column, xRadius: 3, yRadius: 3).addClip()
-            Stripes.draw(in: column)
-            NSGraphicsContext.restoreGraphicsState()
-            drawLabel(failed.label, centeredAt: NSPoint(x: column.midX, y: column.maxY + 10))
+            drawRising(failed.number) { height in
+                let risen = NSRect(x: column.minX, y: column.minY, width: column.width, height: column.height * height)
+                NSGraphicsContext.saveGraphicsState()
+                NSBezierPath(roundedRect: risen, xRadius: 3, yRadius: 3).addClip()
+                Stripes.draw(in: column)
+                NSGraphicsContext.restoreGraphicsState()
+                drawLabel(failed.label, centeredAt: NSPoint(x: column.midX, y: risen.maxY + 10))
+            }
             drawNumber(failed.number, in: column, bold: false, color: .labelColor)
         case let .projected(projected):
             draw(projected, in: column)
@@ -158,14 +176,27 @@ final class ContextPlotView: NSView {
         }
     }
 
-    private func draw(_ bar: ContextChartViewModel.Bar, in column: NSRect) {
+    /// Draws what `draw` draws at the height it has risen to, and as opaque as it has faded in.
+    private func drawRising(_ key: String, _ draw: (CGFloat) -> Void) {
+        let drawn = rise.drawn(key)
+        guard drawn.opacity < 1, let context = NSGraphicsContext.current?.cgContext else { return draw(CGFloat(drawn.height)) }
+        context.saveGState()
+        context.setAlpha(drawn.opacity)
+        context.beginTransparencyLayer(auxiliaryInfo: nil)
+        draw(CGFloat(drawn.height))
+        context.endTransparencyLayer()
+        context.restoreGState()
+    }
+
+    /// `rising` scales the bar from the plot's foot.
+    private func draw(_ bar: ContextChartViewModel.Bar, in column: NSRect, rising: CGFloat) {
         let total = bar.layers.reduce(0) { $0 + $1.height }
-        let top = y(total)
+        let top = bottom + (y(total) - bottom) * rising
         NSGraphicsContext.saveGraphicsState()
         NSBezierPath.topRounded(NSRect(x: column.minX, y: bottom, width: column.width, height: top - bottom), radius: 3).addClip()
         var y = bottom
         for layer in bar.layers {
-            let height = max(1, Self.plotHeight * CGFloat(min(layer.height, 1)) - 1)
+            let height = max(1, Self.plotHeight * CGFloat(min(layer.height, 1)) - 1) * rising
             NSColor.part(layer.part).setFill()
             NSRect(x: column.minX, y: y, width: column.width, height: height).fill()
             y += height + 1
@@ -232,5 +263,16 @@ final class ContextPlotView: NSView {
 extension ContextPlotView: NSViewToolTipOwner {
     func view(_ view: NSView, stringForToolTip tag: NSView.ToolTipTag, point: NSPoint, userData data: UnsafeMutableRawPointer?) -> String {
         toolTip(at: point)
+    }
+}
+
+private extension ContextChartViewModel.Slot {
+    /// A request's number, once it has a bar or failed.
+    var arrivedNumber: String? {
+        switch self {
+        case let .bar(bar): bar.number
+        case let .failed(failed): failed.number
+        case .projected: nil
+        }
     }
 }

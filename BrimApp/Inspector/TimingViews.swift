@@ -3,7 +3,9 @@ import Cocoa
 
 /// The Timing view's chart card: each request's duration, its first token lighter at the foot.
 final class TimingChartView: NSView {
+    let rise = BarRise()
     private let card = InspectorCardView()
+    private var shownBars: [String: Double?]?
 
     init() {
         super.init(frame: .zero)
@@ -13,7 +15,8 @@ final class TimingChartView: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    func display(_ viewModel: TimingChartViewModel) {
+    /// Updating what's shown, the bars that arrived rise.
+    func display(_ viewModel: TimingChartViewModel, updating: Bool, motion: MotionPlayer) {
         let legend = NSStackView.inspectorLegend([
             (LegendSwatchView(.fill(TimingBarsView.firstTokenColor)), viewModel.firstTokenTitle),
             (LegendSwatchView(.fill(.brimBlue)), viewModel.restTitle),
@@ -21,7 +24,8 @@ final class TimingChartView: NSView {
         let header = NSStackView.inspectorHeader(title: viewModel.title, trailing: legend)
         switch viewModel.content {
         case let .bars(bars):
-            var rows: [NSView] = [header, TimingBarsView(bars, title: viewModel.title)]
+            let view = TimingBarsView(bars, title: viewModel.title, rise: rise)
+            var rows: [NSView] = [header, view]
             if let note = viewModel.note {
                 let label = NSTextField(wrappingLabelWithString: note)
                 label.font = .preferredFont(forTextStyle: .callout)
@@ -29,10 +33,19 @@ final class TimingChartView: NSView {
                 rows.append(label)
             }
             card.setRows(rows)
+            let shown = Dictionary(bars.map { ($0.number, Double?.none) }) { first, _ in first }
+            if updating, let shownBars {
+                rise.rise(ShownElementsChange(from: shownBars, to: shown).appeared, on: view, with: motion)
+            } else {
+                rise.reset()
+            }
+            shownBars = shown
         case let .empty(text):
             let label = NSTextField.label(text, .body, color: .secondaryLabelColor)
             label.heightAnchor.constraint(equalToConstant: 120).isActive = true
             card.setRows([header, label])
+            rise.reset()
+            shownBars = [:]
         }
     }
 }
@@ -42,14 +55,16 @@ final class TimingChartView: NSView {
 final class TimingBarsView: NSView {
     static let firstTokenColor = NSColor.scaled(.brimBlue, 0.45)
     private let bars: [TimingChartViewModel.Bar]
+    private let rise: BarRise
     private static let height: CGFloat = 320
     private static let durationsHeight: CGFloat = 20
     private static let numbersHeight: CGFloat = 22
     private static let maximumWidth: CGFloat = 110
     private static let spacing: CGFloat = 10
 
-    init(_ bars: [TimingChartViewModel.Bar], title: String) {
+    init(_ bars: [TimingChartViewModel.Bar], title: String, rise: BarRise? = nil) {
         self.bars = bars
+        self.rise = rise ?? BarRise()
         super.init(frame: .zero)
         setAccessibilityElement(true)
         setAccessibilityRole(.group)
@@ -74,9 +89,11 @@ final class TimingBarsView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         for (index, bar) in bars.enumerated() {
             let column = column(index)
-            let height = column.height * CGFloat(min(max(bar.height, 0), 1))
+            let drawn = rise.drawn(bar.number)
+            let height = column.height * CGFloat(min(max(bar.height, 0), 1)) * CGFloat(drawn.height)
             let rect = NSRect(x: column.minX, y: column.minY, width: column.width, height: max(1, height))
             NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current?.cgContext.setAlpha(drawn.opacity)
             NSBezierPath.topRounded(rect, radius: 3).addClip()
             let (foot, rest) = rect.divided(atDistance: rect.height * CGFloat(min(max(bar.firstTokenShare ?? 0, 0), 1)), from: .minYEdge)
             Self.firstTokenColor.setFill()

@@ -4,8 +4,11 @@ import Cocoa
 /// The inspector's content, 20 in from its edges: the chart of the chosen view, then the conversation card beside the
 /// timing card and the captured text, each column half the width.
 final class InspectorContentStack: NSView {
-    private let tokens = ContextChartView()
-    private let timingChart = TimingChartView()
+    let tokens = ContextChartView()
+    let timingChart = TimingChartView()
+    var motion = MotionPlayer()
+    /// The session and view shown, so what's displayed next is known as an update of them or not.
+    private var shown: (session: Session.Key, isTiming: Bool)?
     private let conversation = ConversationView()
     private let timing = TimingTableView()
     private let capturedText = CapturedTextView()
@@ -44,9 +47,11 @@ final class InspectorContentStack: NSView {
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     func display(_ viewModel: InspectorContentViewModel) {
+        let updating = shown.map { $0.session == viewModel.session && $0.isTiming == viewModel.chart.isTiming } ?? false
+        shown = (viewModel.session, viewModel.chart.isTiming)
         switch viewModel.chart {
-        case let .tokens(chart): tokens.display(chart)
-        case let .timing(chart): timingChart.display(chart)
+        case let .tokens(chart): tokens.display(chart, updating: updating, motion: motion)
+        case let .timing(chart): timingChart.display(chart, updating: updating, motion: motion)
         }
         tokens.isHidden = viewModel.chart.isTiming
         timingChart.isHidden = !viewModel.chart.isTiming

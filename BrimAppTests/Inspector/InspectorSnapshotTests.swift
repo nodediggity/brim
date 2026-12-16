@@ -93,7 +93,7 @@ final class InspectorSnapshotTests: XCTestCase {
 
     private func timingChart(of sample: PopoverSamples.Sample) -> NSView {
         let view = TimingChartView()
-        view.display(TimingPresenter.chart(session: session(sample), locale: locale))
+        view.display(TimingPresenter.chart(session: session(sample), locale: locale), updating: false, motion: MotionPlayer())
         return view
     }
 
@@ -130,7 +130,7 @@ final class InspectorSnapshotTests: XCTestCase {
         let viewModel = ContextChartPresenter.map(session: session(sample), budget: .default, locale: locale)
         assertSnapshots(of: {
             let view = ContextChartView()
-            view.display(viewModel)
+            view.display(viewModel, updating: false, motion: MotionPlayer())
             return view
         }, width: 1000, named: name, record: record, file: file, line: line)
     }
