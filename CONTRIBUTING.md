@@ -24,10 +24,11 @@ Every pull request, and every push to `main`, runs `.github/workflows/ci.yml` on
 
 | Job | What it checks |
 |---|---|
-| Build and test | `CI_macOS` builds and its tests pass, with warnings as errors. When a test fails, the result bundle is kept as the run's artifact. |
+| Versions | Lists the machine's macOS, Xcodes and iOS runtimes, for the jobs that run on each. |
+| Build and test | `CI_macOS` builds and its tests pass, with warnings as errors, with the machine's default Xcode. When a test fails, the result bundle is kept as the run's artifact. |
 | Docs | The DocC catalogues build with warnings as errors. |
 | Entitlements | Brim, built for release, is signed with exactly the entitlements it ships with (`scripts/check-entitlements.sh`). |
-| Probe on iOS … | On each iOS 27 runtime the machine has, the probe loads into `BrimDemo`, connects and hooks the runtime (`scripts/probe-smoke.sh`). |
+| Probe on iOS … | On each iOS runtime from 27 the machine has, the probe loads into `BrimDemo`, connects and hooks the runtime (`scripts/probe-smoke.sh`). On a major newer than its symbol table, the probe turning itself off and saying so passes. |
 | Scripts | ShellCheck passes on `scripts/`. |
 | test | Every job above passed. It's the check a pull request needs. |
 
@@ -38,6 +39,12 @@ GitHub's machines have no Apple Intelligence, Reduce Motion on and a 1024 × 768
 - **The idle animations,** which skip with Reduce Motion on.
 
 A run's log says, under Display, the screen and Reduce Motion it ran with.
+
+### Nightly
+
+`.github/workflows/nightly.yml` runs the same jobs on the newest image with every Xcode it has, not only the default, so a new Xcode, iOS runtime or macOS update on GitHub's machines shows here before a pull request meets it. It also checks GitHub's list of images (`scripts/check-xcode-images.sh`) and fails when there's an Xcode image newer than the one it runs on: add that image to its `image` list, where it runs beside the current one. It runs weekly while the repository is private and can be run by hand from the Actions tab.
+
+A new iOS can change Foundation Models' log lines or the model's behaviour, which nothing on GitHub's machines can see. Run the golden runs on a Mac with each new iOS and Xcode.
 
 ## Running an app with the probe
 
