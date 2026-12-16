@@ -1,0 +1,32 @@
+name: Nightly
+
+on:
+  # Weekly while the repository is private, as its macOS minutes are billed; daily once it's public.
+  schedule:
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
+  push:
+    branches: [047_ci]
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: CI on ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [xcode-27]
+    uses: ./.github/workflows/ci.yml
+    with:
+      image: ${{ matrix.image }}
+      every-xcode: true
+  newer-image:
+    name: Newer Xcode image
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check GitHub's images
+        run: scripts/check-xcode-images.sh xcode-27

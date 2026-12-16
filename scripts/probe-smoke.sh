@@ -5,11 +5,12 @@
 # usage: scripts/probe-smoke.sh <udid>
 #
 # Boots the simulator if it isn't, installs BrimDemo if it hasn't got it, listens on a private socket with nc, without
-# Brim, and waits up to 60 s for the probe's statuses. Prints them, and exits 1 unless the last is hooked.
+# Brim, and waits up to 60 s for the probe's statuses. Prints them, and exits 1 unless the last is hooked, or disabled
+# because the runtime's major is newer than the symbol table, as the probe refuses one it hasn't been tested on.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-[[ $# -eq 1 && "$1" != -* ]] || { sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 64; }
+[[ $# -eq 1 && "$1" != -* ]] || { sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 64; }
 udid=$1
 
 runtime=$(xcrun simctl list devices -j | jq -r --arg udid "$udid" \
@@ -50,8 +51,12 @@ for _ in $(seq 1 60); do
   sleep 1
 done
 statuses
+untested="is newer than the probe's symbol table"
 case "$(last)" in
   hooked) echo "✓ the probe hooked $runtime" ;;
+  disabled) [[ "$(statuses | tail -1 | jq -r '.detail // empty')" == *"$untested"* ]] \
+    || { echo "error: the probe turned itself off on $runtime" >&2; exit 1; }
+    echo "✓ the probe turned itself off on $runtime, untested: add it to the symbol table" ;;
   "") echo "error: no status from the probe within 60 s (see $work)" >&2; exit 1 ;;
   *) echo "error: the probe didn't hook $runtime" >&2; exit 1 ;;
 esac

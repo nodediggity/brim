@@ -5,21 +5,66 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      image:
+        description: The runner image, such as xcode-27.
+        type: string
+        default: xcode-27
+      every-xcode:
+        description: Build and test with every Xcode on the image, not only its default.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}-${{ inputs.image }}
   cancel-in-progress: true
 
 jobs:
+  versions:
+    name: Versions
+    runs-on: ${{ inputs.image || 'xcode-27' }}
+    timeout-minutes: 10
+    outputs:
+      xcodes: ${{ steps.list.outputs.xcodes }}
+      runtimes: ${{ steps.list.outputs.runtimes }}
+    steps:
+      - name: List the Xcodes and iOS runtimes
+        id: list
+        env:
+          EVERY_XCODE: ${{ inputs.every-xcode }}
+        run: |
+          sw_vers
+          if [[ "$EVERY_XCODE" == true ]]; then
+            xcodes=$(find /Applications -maxdepth 1 -name 'Xcode*.app' -type d | sort | jq -Rsc 'split("\n") | map(select(. != ""))')
+          else
+            xcodes='["default"]'
+          fi
+          runtimes=$(xcrun simctl list runtimes -j \
+            | jq -c '[.runtimes[] | select(.platform == "iOS" and .isAvailable and ((.version | split(".")[0] | tonumber) >= 27)) | .version] | unique')
+          echo "Xcodes: $xcodes"
+          echo "iOS runtimes: $runtimes"
+          echo "xcodes=$xcodes" >> "$GITHUB_OUTPUT"
+          echo "runtimes=$runtimes" >> "$GITHUB_OUTPUT"
   build-and-test:
-    name: Build and test
-    runs-on: xcode-27
+    name: Build and test (${{ matrix.xcode }})
+    needs: versions
+    runs-on: ${{ inputs.image || 'xcode-27' }}
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        xcode: ${{ fromJSON(needs.versions.outputs.xcodes) }}
     steps:
       - uses: actions/checkout@v7
+      - name: Select the Xcode
+        if: matrix.xcode != 'default'
+        env:
+          XCODE: ${{ matrix.xcode }}
+        run: sudo xcode-select -s "$XCODE"
       - name: Versions
         run: sw_vers && uname -m && xcodebuild -version
       - name: Display
@@ -35,11 +80,11 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: CI_macOS.xcresult
+          name: CI_macOS-${{ strategy.job-index }}.xcresult
           path: .build/CI_macOS.xcresult
   docs:
     name: Docs
-    runs-on: xcode-27
+    runs-on: ${{ inputs.image || 'xcode-27' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -49,7 +94,7 @@ jobs:
           -derivedDataPath .build OTHER_DOCC_FLAGS=--warnings-as-errors
   entitlements:
     name: Entitlements
-    runs-on: xcode-27
+    runs-on: ${{ inputs.image || 'xcode-27' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -59,29 +104,15 @@ jobs:
           -derivedDataPath .build -quiet
       - name: Check its entitlements
         run: scripts/check-entitlements.sh .build/Build/Products/Release/BrimApp.app
-  runtimes:
-    name: iOS runtimes
-    runs-on: xcode-27
-    timeout-minutes: 10
-    outputs:
-      versions: ${{ steps.list.outputs.versions }}
-    steps:
-      - name: List the iOS 27 runtimes
-        id: list
-        run: |
-          versions=$(xcrun simctl list runtimes -j \
-            | jq -c '[.runtimes[] | select(.platform == "iOS" and .isAvailable and (.version | startswith("27."))) | .version] | unique')
-          echo "$versions"
-          echo "versions=$versions" >> "$GITHUB_OUTPUT"
   probe:
     name: Probe on iOS ${{ matrix.runtime }}
-    needs: runtimes
-    runs-on: xcode-27
+    needs: versions
+    runs-on: ${{ inputs.image || 'xcode-27' }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        runtime: ${{ fromJSON(needs.runtimes.outputs.versions) }}
+        runtime: ${{ fromJSON(needs.versions.outputs.runtimes) }}
     steps:
       - uses: actions/checkout@v7
       - name: Pick an iPhone
@@ -105,7 +136,7 @@ jobs:
         run: shellcheck --version && shellcheck scripts/*.sh
   test:
     name: test
-    needs: [build-and-test, docs, entitlements, runtimes, probe, scripts]
+    needs: [versions, build-and-test, docs, entitlements, probe, scripts]
     if: always()
     runs-on: ubuntu-latest
     steps:
