@@ -5,7 +5,7 @@ import Cocoa
 @MainActor
 final class IdleMotion: NSObject {
     private let reduceMotion: () -> Bool
-    private let isOnScreen: (NSWindow) -> Bool
+    private let isOnScreen: @MainActor (NSWindow) -> Bool
     private weak var window: NSWindow?
     private let start: () -> Void
     private let stop: () -> Void
@@ -14,7 +14,7 @@ final class IdleMotion: NSObject {
 
     init(
         reduceMotion: @escaping () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion },
-        isOnScreen: @escaping (NSWindow) -> Bool = { $0.occlusionState.contains(.visible) },
+        isOnScreen: @escaping @MainActor (NSWindow) -> Bool = { $0.occlusionState.contains(.visible) },
         center: NotificationCenter = NSWorkspace.shared.notificationCenter, start: @escaping () -> Void, stop: @escaping () -> Void
     ) {
         self.reduceMotion = reduceMotion
