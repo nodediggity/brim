@@ -54,8 +54,10 @@ private final class SessionHeaderView: NSStackView {
 }
 
 /// The session's title, one line, secondary; a double-click starts renaming.
-final class SessionTitleLabel: NSTextField {
+final class SessionTitleLabel: NSTextField, ShownElement {
     var onDoubleClick: () -> Void = {}
+    let elementKey: String? = "session-title"
+    let entrance = ElementEntrance.fade(.layout)
 
     convenience init(_ title: String, toolTip: String) {
         self.init(labelWithString: title)
@@ -74,7 +76,9 @@ final class SessionTitleLabel: NSTextField {
 
 /// The title's place while renaming: Return commits the name, Escape cancels, and each edit is reported so it can be
 /// kept while the popover is redrawn.
-final class RenameField: NSTextField, NSTextFieldDelegate {
+final class RenameField: NSTextField, NSTextFieldDelegate, ShownElement {
+    let elementKey: String? = "session-rename"
+    let entrance = ElementEntrance.fade(.layout)
     var onCommit: (String) -> Void = { _ in }
     var onCancel: () -> Void = {}
     /// The text and the selection after each edit.

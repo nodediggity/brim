@@ -111,6 +111,24 @@ struct PopoverContentMotionTests {
         #expect(count.superview?.subviews.contains { ($0 as? NSTextField)?.stringValue == "2" && $0 !== count } == true)
     }
 
+    @Test("Starting to rename fades the field in with layout timing in the title's place, and ending it fades the title back")
+    func rename() throws {
+        let sut = makeSUT()
+        sut.display(session)
+
+        sut.display(.session(back: "All sessions", session: PopoverSamples.focus(.tripPlanner, renaming: true)))
+
+        let field = try #require(descendants(of: sut).first { $0 is RenameField })
+        let fade = try #require(field.layer?.animation(forKey: MotionPlayer.opacityKey) as? CASpringAnimation)
+        #expect((fade.perceptualDuration * 1_000).rounded() == 300)
+        #expect(field.layer?.animation(forKey: MotionPlayer.offsetKey) == nil)
+
+        sut.display(session)
+
+        let title = try #require(descendants(of: sut).first { ($0 as? any ShownElement)?.elementKey == "session-title" })
+        #expect((title.layer?.animation(forKey: MotionPlayer.opacityKey) as? CASpringAnimation) != nil)
+    }
+
     @Test("Navigating fades nothing in inside the arriving screen, which slides as a whole") func navigationFadesNothingInside() {
         let sut = makeSUT()
         sut.display(.ended(back: "All sessions", groups: [], emptyText: nil))
