@@ -194,7 +194,7 @@ final class SessionListRowView: PressableRow, ShownElement {
     let key: Session.Key
     var onAction: (SessionMenuItem.Action) -> Void = { _ in }
 
-    var elementKey: String { "session-row \(key)" }
+    var elementKey: String? { "session-row \(key)" }
 
     init(_ viewModel: SessionListRowViewModel) {
         key = viewModel.key
@@ -214,8 +214,8 @@ final class SessionListRowView: PressableRow, ShownElement {
         caption.toolTip = viewModel.captionToolTip
         let bottom = NSStackView(views: [caption, PopoverLayout.flexibleSpace(), Self.status(viewModel.status)])
         let bar: NSView = switch viewModel.bar {
-        case let .fill(fill): ContextBarView(fill: fill, color: .bar(viewModel.level))
-        case .stripes: StripedBarView(height: 6, cornerRadius: 3)
+        case let .fill(fill): ContextBarView(fill: fill, color: .bar(viewModel.level), key: "session-row-bar \(viewModel.key)")
+        case .stripes: StripedBarView(height: 6, cornerRadius: 3, key: "session-row-stripes \(viewModel.key)")
         }
         let column = PopoverLayout.column([top, bar, bottom], spacing: 6)
         addPinned(column, insets: NSEdgeInsets(top: 8, left: 10, bottom: 8, right: 10))
@@ -242,13 +242,18 @@ final class SessionListRowView: PressableRow, ShownElement {
     }
 }
 
-private final class ContextBarView: NSView {
+final class ContextBarView: NSView, ShownElement {
+    let elementKey: String?
     private let fill: Double
     private let color: NSColor
+    private let easing = FillEasing()
+    var elementValue: Double? { fill }
+    var drawnFill: Double { easing.drawn(fill) }
 
-    init(fill: Double, color: NSColor) {
+    init(fill: Double, color: NSColor, key: String) {
         self.fill = fill
         self.color = color
+        elementKey = key
         super.init(frame: .zero)
         setAccessibilityElement(false)
     }
@@ -258,11 +263,15 @@ private final class ContextBarView: NSView {
 
     override var intrinsicContentSize: NSSize { NSSize(width: NSView.noIntrinsicMetric, height: 6) }
 
+    func ease(_ value: EasedValue, with motion: MotionPlayer) {
+        easing.ease(value, on: self, with: motion)
+    }
+
     override func draw(_ dirtyRect: NSRect) {
         let radius = bounds.height / 2
         NSColor.quaternaryFill(1).setFill()
         NSBezierPath(roundedRect: bounds, xRadius: radius, yRadius: radius).fill()
-        let width = bounds.width * min(max(fill, 0), 1)
+        let width = bounds.width * min(max(drawnFill, 0), 1)
         guard width > 0 else { return }
         color.setFill()
         NSBezierPath(roundedRect: NSRect(x: 0, y: 0, width: max(width, bounds.height), height: bounds.height), xRadius: radius, yRadius: radius).fill()

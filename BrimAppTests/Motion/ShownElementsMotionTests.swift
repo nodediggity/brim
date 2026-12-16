@@ -48,6 +48,17 @@ struct ShownElementsMotionTests {
         #expect(unchanged.eased == [])
     }
 
+    @Test("A view without a key is only drawn, and never fades in") func keyless() {
+        let root = NSView()
+        let shown = ShownElementsMotion.read(in: root)
+        let view = Element(nil)
+        root.addSubview(view)
+
+        ShownElementsMotion.play(from: shown, in: root, motion: MotionPlayer(reduceMotion: { false }))
+
+        #expect(view.layer?.animationKeys() ?? [] == [])
+    }
+
     @Test("Of two elements with one key, the first counts") func duplicateKeys() {
         let root = NSView()
         root.subviews = [Element("n", value: 1), Element("n", value: 5)]
@@ -64,11 +75,11 @@ struct ShownElementsMotionTests {
     // MARK: - Helpers
 
     private final class Element: NSView, ShownElement {
-        let elementKey: String
+        let elementKey: String?
         let elementValue: Double?
         private(set) var eased: [EasedValue] = []
 
-        init(_ key: String, value: Double? = nil) {
+        init(_ key: String?, value: Double? = nil) {
             elementKey = key
             elementValue = value
             super.init(frame: NSRect(x: 0, y: 0, width: 10, height: 10))

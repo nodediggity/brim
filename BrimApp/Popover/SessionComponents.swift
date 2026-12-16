@@ -162,13 +162,15 @@ enum Stripes {
     }
 }
 
-final class StripedBarView: NSView {
+final class StripedBarView: NSView, ShownElement {
+    let elementKey: String?
     private let height: CGFloat
     private let cornerRadius: CGFloat
 
-    init(height: CGFloat, cornerRadius: CGFloat) {
+    init(height: CGFloat, cornerRadius: CGFloat, key: String? = nil) {
         self.height = height
         self.cornerRadius = cornerRadius
+        elementKey = key
         super.init(frame: .zero)
         setAccessibilityElement(false)
     }
@@ -186,8 +188,23 @@ final class StripedBarView: NSView {
     }
 }
 
-final class SegmentedContextBarView: NSView {
+final class SegmentedContextBarView: NSView, ShownElement {
     private let viewModel: SegmentedContextBarViewModel
+    private let easing = FillEasing()
+    /// A bar of stripes isn't the filled one, so it fades in in its place.
+    var elementKey: String? { if case .stripes = viewModel.fill { "focus-bar-stripes" } else { "focus-bar" } }
+    var elementValue: Double? {
+        switch viewModel.fill {
+        case let .parts(parts): parts.reduce(0) { $0 + $1.fraction }
+        case let .single(fill): fill
+        case .stripes: nil
+        }
+    }
+    /// How much of its fill the bar draws now, its parts in proportion.
+    var drawnScale: Double {
+        guard let fill = elementValue, fill > 0 else { return 1 }
+        return easing.drawn(fill) / fill
+    }
     private static let barHeight: CGFloat = 12
     private static let labelHeight: CGFloat = 12
 
@@ -206,6 +223,10 @@ final class SegmentedContextBarView: NSView {
 
     override var intrinsicContentSize: NSSize { NSSize(width: NSView.noIntrinsicMetric, height: 3 + Self.barHeight + 2 + Self.labelHeight) }
 
+    func ease(_ value: EasedValue, with motion: MotionPlayer) {
+        easing.ease(value, on: self, with: motion)
+    }
+
     override func draw(_ dirtyRect: NSRect) {
         let bar = NSRect(x: 0, y: 3, width: bounds.width, height: Self.barHeight)
         let shape = NSBezierPath(roundedRect: bar, xRadius: 3, yRadius: 3)
@@ -218,11 +239,11 @@ final class SegmentedContextBarView: NSView {
             Stripes.draw(in: bar)
         case let .single(fill):
             NSColor.bar(viewModel.level).setFill()
-            NSRect(x: bar.minX, y: bar.minY, width: bar.width * min(max(fill, 0), 1), height: bar.height).fill()
+            NSRect(x: bar.minX, y: bar.minY, width: bar.width * min(max(fill * drawnScale, 0), 1), height: bar.height).fill()
         case let .parts(parts):
             var x = bar.minX
             for part in parts {
-                let width = max(1, bar.width * part.fraction - 1)
+                let width = max(1, bar.width * part.fraction * drawnScale - 1)
                 NSColor.part(part.part).setFill()
                 NSRect(x: x, y: bar.minY, width: width, height: bar.height).fill()
                 x += width + 1
