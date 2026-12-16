@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 047_ci]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build and test
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Versions
+        run: sw_vers && uname -m && xcodebuild -version
+      - name: Build and test
+        run: >-
+          xcodebuild test -project BrimApp.xcodeproj -scheme CI_macOS -destination 'platform=macOS'
+          -derivedDataPath .build -resultBundlePath .build/CI_macOS.xcresult
+      - name: Keep the result bundle
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: CI_macOS.xcresult
+          path: .build/CI_macOS.xcresult
