@@ -74,6 +74,20 @@ struct MotionPlayerTests {
         #expect(view.layer?.animation(forKey: MotionPlayer.offsetKey) == nil)
     }
 
+    @Test("A view in a hidden window takes its end state at once, as it's shown at rest") func hiddenWindow() {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 100, height: 100), styleMask: [], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        let view = NSView()
+        window.contentView?.addSubview(view)
+        var completed = 0
+
+        MotionPlayer(reduceMotion: { false }).play(.disappear(to: nil), on: view, as: .layout) { completed += 1 }
+
+        #expect(view.layer?.animationKeys() ?? [] == [])
+        #expect(view.layer?.opacity == 0)
+        #expect(completed == 1)
+    }
+
     @Test("What shouldn't animate takes its end state at once, and its completion runs") func noTiming() {
         let view = NSView()
         var completed = 0

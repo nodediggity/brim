@@ -110,7 +110,7 @@ struct PopoverUIIntegrationTests {
     }
 
     @Test("The pause button pauses and resumes, and the banner's Resume resumes")
-    func pauseAndResume() throws {
+    func pauseAndResume() async throws {
         let (_, popover, tracking, open, cleanup) = makeSUT()
         defer { cleanup() }
         try open()
@@ -125,7 +125,7 @@ struct PopoverUIIntegrationTests {
 
         popover.banner.resume.performClick(nil)
         #expect(tracking.popoverState.pausedAt == nil)
-        #expect(popover.banner.isHidden)
+        #expect(await eventually { popover.banner.isHidden })
     }
 
     @Test("A session row selects its session, and the back button goes back")

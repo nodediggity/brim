@@ -9,6 +9,8 @@ final class PausedBannerBar: RoundedBackgroundView, PausedBannerView {
 
     let text = NSTextField(wrappingLabelWithString: "")
     let resume = ActionButton(title: "")
+    var motion = MotionPlayer()
+    private var isShowing = false
 
     init() {
         super.init(frame: .zero)
@@ -31,9 +33,23 @@ final class PausedBannerBar: RoundedBackgroundView, PausedBannerView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
+    /// Settles down as it's shown, and leaves moving up, its text kept until it's hidden.
     func display(_ viewModel: PausedBannerViewModel?) {
-        isHidden = viewModel == nil
-        text.stringValue = viewModel?.text ?? ""
-        resume.title = viewModel?.resumeTitle ?? ""
+        if let viewModel {
+            text.stringValue = viewModel.text
+            resume.title = viewModel.resumeTitle
+        }
+        guard (viewModel != nil) != isShowing else { return }
+        isShowing = viewModel != nil
+        let above = MotionPlayer.Offset(x: 0, y: 6)
+        if isShowing {
+            isHidden = false
+            motion.play(.appear(from: above), on: self, as: .layout)
+        } else {
+            motion.play(.disappear(to: above), on: self, as: .layout) { [weak self] in
+                guard let self, !isShowing else { return }
+                isHidden = true
+            }
+        }
     }
 }

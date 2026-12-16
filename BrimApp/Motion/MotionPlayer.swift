@@ -30,7 +30,9 @@ struct MotionPlayer {
         case let .disappear(to): (false, to)
         }
         layer.opacity = appearing ? 1 : 0
-        guard let timing = motion.timing(reduceMotion: reduceMotion) else {
+        // A hidden window, such as the panel before it opens, is shown at rest.
+        let isHidden = view.window.map { !$0.isVisible } ?? false
+        guard let timing = motion.timing(reduceMotion: reduceMotion), !isHidden else {
             completion?()
             return
         }
