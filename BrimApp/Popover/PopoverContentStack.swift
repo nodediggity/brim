@@ -36,7 +36,8 @@ final class PopoverContentStack: NSStackView, PopoverContentView {
         let change = shown.map { PopoverContentChange(from: $0, to: viewModel) }
         shown = viewModel
         let picture = if case .navigated = change, motion.animates(self, as: .layout) { MotionPlayer.picture(of: self) } else { NSView?.none }
-        let elements = ShownElementsMotion.read(in: self, motion: motion)
+        // Only an update of the same screen moves its elements.
+        let elements = change == .updated ? ShownElementsMotion.read(in: self, motion: motion) : nil
         let views: [NSView] = switch viewModel {
         case let .live(live, endedToday):
             liveViews(live) + (endedToday.map { [endedTodayRow($0)] } ?? [])
@@ -54,7 +55,7 @@ final class PopoverContentStack: NSStackView, PopoverContentView {
         animate(views, change: change, leaving: picture, elements: elements)
     }
 
-    private func animate(_ views: [NSView], change: PopoverContentChange?, leaving picture: NSView?, elements: ShownElementsMotion.Shown) {
+    private func animate(_ views: [NSView], change: PopoverContentChange?, leaving picture: NSView?, elements: ShownElementsMotion.Shown?) {
         switch change {
         case let .navigated(deeper):
             let side: CGFloat = deeper ? 14 : -14
@@ -66,6 +67,7 @@ final class PopoverContentStack: NSStackView, PopoverContentView {
         case .updated:
             guard let slide, let timing = motion.timing(of: .layout), clock() - slide.began < timing.length else {
                 // Laid out first, so what eases starts from where it now is.
+                guard let elements else { return }
                 layoutSubtreeIfNeeded()
                 return ShownElementsMotion.play(from: elements, in: self, motion: motion)
             }

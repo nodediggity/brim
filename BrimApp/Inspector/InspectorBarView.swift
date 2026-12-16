@@ -46,11 +46,11 @@ final class InspectorBarView: NSView {
         openInWindow.toolTip = header.openInWindowToolTip
         openInWindow.setAccessibilityLabel(header.openInWindowTitle)
         viewSwitch.display(header, view: view)
-        let elements = ShownElementsMotion.read(in: row, motion: motion)
+        let elements = shownSession == session ? ShownElementsMotion.read(in: row, motion: motion) : nil
         row.setViews(
             [back, AvatarView(header.avatar, size: 26), Self.titles(header), PopoverLayout.flexibleSpace(), InspectorFillView.make(header.fill), viewSwitch, compare, export, openInWindow],
             in: .leading)
-        if shownSession == session {
+        if let elements {
             row.layoutSubtreeIfNeeded()
             ShownElementsMotion.play(from: elements, in: row, motion: motion)
         }

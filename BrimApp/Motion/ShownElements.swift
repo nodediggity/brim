@@ -44,15 +44,15 @@ final class ElementSpinner: NSProgressIndicator, ShownElement {
 /// Moves what a rebuild changed: elements that weren't shown fade in, and kept ones ease to their new values.
 @MainActor
 enum ShownElementsMotion {
-    /// The elements as they were, kept until what replaces them has eased from them, and pictures of those that leave
-    /// moving, taken while they're drawn.
+    /// The elements as they were, kept until what replaces them has eased from them, and where those that leave moving
+    /// were.
     struct Shown {
         fileprivate let elements: [String: any ShownElement]
         fileprivate let leaving: [String: Leaving]
     }
 
     fileprivate struct Leaving {
-        let picture: NSView
+        let frame: NSRect
         let motion: Motion
         /// The keys of the elements it's inside, with which it goes at once.
         let within: [String]
@@ -61,10 +61,8 @@ enum ShownElementsMotion {
     static func read(in root: NSView, motion: MotionPlayer) -> Shown {
         let elements = elements(in: root)
         let leaving = elements.compactMapValues { element -> Leaving? in
-            guard case let .reveal(kind) = element.entrance, motion.animates(element, as: kind),
-                  let picture = MotionPlayer.picture(of: element) else { return nil }
-            picture.frame = element.convert(element.bounds, to: root)
-            return Leaving(picture: picture, motion: kind, within: keys(around: element, in: root))
+            guard case let .reveal(kind) = element.entrance, motion.animates(element, as: kind) else { return nil }
+            return Leaving(frame: element.convert(element.bounds, to: root), motion: kind, within: keys(around: element, in: root))
         }
         return Shown(elements: elements, leaving: leaving)
     }
@@ -85,9 +83,12 @@ enum ShownElementsMotion {
             }
             view.carryOn(from: old, with: motion)
         }
+        // A picture of what leaves moving, drawn only now it's known to leave, is laid where it was.
         for key in change.gone {
-            guard let leaving = shown.leaving[key], !leaving.within.contains(where: change.gone.contains) else { continue }
-            motion.playExit(of: leaving.picture, over: root, to: ElementEntrance.revealOffset, as: leaving.motion)
+            guard let leaving = shown.leaving[key], let element = shown.elements[key],
+                  !leaving.within.contains(where: change.gone.contains), let picture = MotionPlayer.picture(of: element) else { continue }
+            picture.frame = leaving.frame
+            motion.playExit(of: picture, over: root, to: ElementEntrance.revealOffset, as: leaving.motion)
         }
         for (key, value) in change.eased {
             guard let old = shown.elements[key] else { continue }

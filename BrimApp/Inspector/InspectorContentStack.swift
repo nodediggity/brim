@@ -52,7 +52,7 @@ final class InspectorContentStack: NSView {
         // Switching Tokens and Timing blends one into the other.
         if sameSession, !updating { motion.crossFade(self, as: .layout) }
         shown = (viewModel.session, viewModel.chart.isTiming)
-        let elements = ShownElementsMotion.read(in: self, motion: motion)
+        let elements = sameSession ? ShownElementsMotion.read(in: self, motion: motion) : nil
         switch viewModel.chart {
         case let .tokens(chart): tokens.display(chart, updating: updating, motion: motion)
         case let .timing(chart): timingChart.display(chart, updating: updating, motion: motion)
@@ -63,7 +63,7 @@ final class InspectorContentStack: NSView {
         timing.display(viewModel.timing)
         capturedText.display(viewModel.capturedText)
         // The cards move as the session shown updates, whichever view is shown.
-        if sameSession {
+        if let elements {
             layoutSubtreeIfNeeded()
             ShownElementsMotion.play(from: elements, in: self, motion: motion)
         }

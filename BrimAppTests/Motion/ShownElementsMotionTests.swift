@@ -140,15 +140,17 @@ struct ShownElementsMotionTests {
         let root = NSView(frame: NSRect(x: 0, y: 0, width: 100, height: 100))
         let revealed = Element("failure", entrance: .reveal(.layout))
         revealed.frame = NSRect(x: 10, y: 20, width: 30, height: 10)
-        root.subviews = [revealed, Element("row")]
+        let card = NSView(frame: NSRect(x: 5, y: 5, width: 60, height: 40))
+        card.addSubview(revealed)
+        root.subviews = [card, Element("row")]
         let shown = ShownElementsMotion.read(in: root, motion: MotionPlayer(reduceMotion: { false }))
         root.subviews = []
 
         ShownElementsMotion.play(from: shown, in: root, motion: MotionPlayer(reduceMotion: { false }))
 
-        let picture = try #require(root.subviews.first)
+        let picture = try #require(root.subviews.first as? NSImageView)
         #expect(root.subviews.count == 1)
-        #expect(picture.frame == revealed.frame)
+        #expect(picture.frame == NSRect(x: 15, y: 25, width: 30, height: 10))
         let move = try #require(picture.layer?.animation(forKey: MotionPlayer.offsetKey) as? CABasicAnimation)
         #expect((move.toValue as? NSValue)?.sizeValue.height == 6)
         #expect((picture.layer?.animation(forKey: MotionPlayer.opacityKey) as? CABasicAnimation)?.toValue as? Double == 0)

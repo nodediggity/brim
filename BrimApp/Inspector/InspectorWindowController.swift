@@ -43,9 +43,9 @@ final class InspectorWindowController: PaneWindowController, InspectorWindowView
             window?.title = inspector.header.title
             window?.subtitle = inspector.header.windowSubtitle
             // The fill's counts roll as the session shown updates.
-            let elements = ShownElementsMotion.read(in: fill, motion: motion)
+            let elements = shownSession == inspector.content.session ? ShownElementsMotion.read(in: fill, motion: motion) : nil
             fill.setViews([InspectorFillView.make(inspector.header.fill)], in: .leading)
-            if shownSession == inspector.content.session {
+            if let elements {
                 fill.layoutSubtreeIfNeeded()
                 ShownElementsMotion.play(from: elements, in: fill, motion: motion)
             }

@@ -56,9 +56,9 @@ final class PopoverHeaderBar: NSView, PopoverHeaderView {
     func display(_ viewModel: PopoverHeaderViewModel) {
         hostModel.stringValue = viewModel.hostModel
         hostModel.toolTip = viewModel.hostModelToolTip
-        let shown = ShownElementsMotion.read(in: sources, motion: motion)
+        let shown = hasShown ? ShownElementsMotion.read(in: sources, motion: motion) : nil
         sources.setViews(viewModel.sources.map { SourceStatusView($0) }, in: .leading)
-        if hasShown { ShownElementsMotion.play(from: shown, in: sources, motion: motion) }
+        if let shown { ShownElementsMotion.play(from: shown, in: sources, motion: motion) }
         hasShown = true
         let lines = viewModel.problems.map { problem in
             PopoverLayout.wrapping(problem.text, .caption1, color: problem.severity == .failed ? .brimRed : .brimAmber)
