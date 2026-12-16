@@ -322,6 +322,28 @@ final class SessionAggregatorTests: XCTestCase {
         }
     }
 
+    func test_apply_reportsFromBothSourcesKeepTheLogsUsageOnEqualExactness() {
+        let logs = makeEvent(completedWithTotal(481), source: .log, timestamp: 30)
+        let probes = makeEvent(completedWithTotal(1293), source: .probe, timestamp: 31)
+
+        for events in [[logs, probes], [probes, logs]] {
+            let sut = makeAggregator(applying: events)
+
+            XCTAssertEqual(sut.session(key)?.requests.first?.usage?.total, 481, "\(events.map(\.source))")
+        }
+    }
+
+    func test_apply_aStrictlyMoreExactReportFromEitherSourceReplacesTheUsage() {
+        for (held, offered) in [(Event.SourceKind.log, Event.SourceKind.probe), (.probe, .log)] {
+            let sut = makeAggregator(applying: [
+                makeEvent(completedWithTotal(100, exactness: .estimated), source: held, timestamp: 30),
+                makeEvent(completedWithTotal(200, exactness: .exact), source: offered, timestamp: 31),
+            ])
+
+            XCTAssertEqual(sut.session(key)?.requests.first?.usage?.total, 200, "held \(held)")
+        }
+    }
+
     func test_apply_moreReportsForARequestTakeEachTimingFieldAndTheTextFromTheFirstReportThatHasIt() {
         let sut = makeAggregator(applying: [
             makeEvent(requestCompleted(), timestamp: 30),

@@ -70,7 +70,7 @@ extension Session.Request {
             usageOrigin = origin
             timing = Event.RequestTiming(durationMs: completed - startedAt, ttftMs: timing?.ttftMs ?? report.timing?.ttftMs)
         } else {
-            if let offered = report.usage, usage.map({ offered.exactness > $0.exactness }) ?? true {
+            if let offered = report.usage, prefers(offered, from: report.usageOrigin) {
                 usage = offered
                 usageOrigin = report.usageOrigin
             }
@@ -78,6 +78,13 @@ extension Session.Request {
         }
         text = text ?? report.text
         sources.formUnion(report.sources)
+    }
+
+    /// A more exact usage wins; on a tie the log's does, since only it reports each inference of a tool loop rather than their sum.
+    private func prefers(_ offered: Event.TokenUsage, from origin: Origin?) -> Bool {
+        guard let usage else { return true }
+        guard offered.exactness == usage.exactness else { return offered.exactness > usage.exactness }
+        return origin?.source == .log && usageOrigin?.source != .log
     }
 
     private func isLaterCompletion(_ origin: Origin) -> Bool {
