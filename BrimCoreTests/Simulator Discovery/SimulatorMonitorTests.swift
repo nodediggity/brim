@@ -129,9 +129,10 @@ final class SimulatorMonitorTests: XCTestCase {
     func test_updates_keepsPollingUntilTheLastSubscriberStops() async throws {
         let list = ListStub([.success([booted("A")])])
         let monitor = SimulatorMonitor(list: list.list, wait: {})
-        let first = Task { for await _ in monitor.updates() {} }
-        let second = Task { for await _ in monitor.updates() {} }
-        _ = await eventually { list.isWaiting }
+        let subscribed = Mutex(0)
+        let first = Task { for await _ in monitor.updates() { subscribed.withLock { $0 += 1 } } }
+        let second = Task { for await _ in monitor.updates() { subscribed.withLock { $0 += 1 } } }
+        _ = await eventually { subscribed.withLock { $0 } == 2 && list.isWaiting }
 
         first.cancel()
         try await Task.sleep(for: .milliseconds(50))
