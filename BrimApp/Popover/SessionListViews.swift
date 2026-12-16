@@ -102,6 +102,7 @@ private final class SimulatorHeaderView: NSStackView, ShownElement {
         let titleRow = NSStackView(views: titleViews)
         titleRow.spacing = 6
         titleRow.toolTip = viewModel.toolTip
+        title.setAccessibilityHelp(viewModel.toolTip)
         let notes = viewModel.notes.map { note -> NSView in
             let triangle = NSImageView(image: .symbol("exclamationmark.triangle", pointSize: 9, weight: .regular) ?? NSImage())
             triangle.contentTintColor = .brimAmber

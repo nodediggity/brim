@@ -91,6 +91,18 @@ struct AccessibilityTreeTests {
         #expect(await holders(in: compare) == [])
     }
 
+    @Test("What a tooltip explains reaches VoiceOver as help: why a relaunch can't run, a simulator's UDID, the turns' formula, renaming, exactness")
+    func toolTipsAsHelp() async {
+        let ended = await spokenElements(in: content(.ended(back: "Active sessions", groups: PopoverSamples.ended(), emptyText: nil))).flatMap(\.all)
+        let session = await spokenElements(in: content(.session(back: "All sessions", session: PopoverSamples.focus(.tripPlanner)))).flatMap(\.all)
+
+        #expect(ended.filter { $0.name == "Relaunch with Probe" }.map(\.help) == ["The simulator isn't running.", "Only simulator apps can be relaunched with the probe."])
+        #expect(ended.first { $0.name.hasPrefix("IPHONE") }?.help == PopoverSamples.phone.udid)
+        #expect(session.first { $0.name.hasPrefix("Estimate:") }?.help == "Tokens left divided by the average growth per request after the first.")
+        #expect(session.first { $0.name.hasPrefix("Session 1 ·") && $0.role == NSAccessibility.Role.staticText.rawValue }?.help == "Double-click to rename")
+        #expect(session.first { $0.name == "Exactness: exact" }?.help == "Reported by the Foundation Models framework.")
+    }
+
     // MARK: - Helpers
 
     private let locale = Locale(identifier: "en_US")

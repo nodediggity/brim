@@ -6,6 +6,8 @@ struct SpokenElement: Sendable {
     let role: String
     /// What VoiceOver reads as its name: its description, else its title, else its text.
     let name: String
+    /// What VoiceOver reads after a pause, or on asking.
+    let help: String
     let children: [SpokenElement]
 
     /// This element and every one below it, in the order VoiceOver reaches them.
@@ -36,7 +38,9 @@ private func element(_ element: AXUIElement) -> SpokenElement {
     let name = [kAXDescriptionAttribute, kAXTitleAttribute, kAXValueAttribute]
         .compactMap { attribute($0, of: element) as? String }.first { !$0.isEmpty } ?? ""
     let children = attribute(kAXChildrenAttribute, of: element) as? [AXUIElement] ?? []
-    return SpokenElement(role: attribute(kAXRoleAttribute, of: element) as? String ?? "", name: name, children: children.map(BrimAppTests.element))
+    return SpokenElement(
+        role: attribute(kAXRoleAttribute, of: element) as? String ?? "", name: name, help: attribute(kAXHelpAttribute, of: element) as? String ?? "",
+        children: children.map(BrimAppTests.element))
 }
 
 private func attribute(_ name: String, of element: AXUIElement) -> CFTypeRef? {
