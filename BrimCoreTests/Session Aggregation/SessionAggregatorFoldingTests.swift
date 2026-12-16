@@ -43,6 +43,16 @@ final class SessionAggregatorFoldingTests: XCTestCase {
         XCTAssertEqual(session?.requests.map(\.startedAt), [1000, 5000])
     }
 
+    func test_apply_foldOffersTheCopysRequestMeasurementThroughTheKeptRequest() {
+        let sut = makeAggregator(applying: [
+            log(makeRequestStarted(logSession, "LOG-R1"), at: 1010),
+            log(makeRequestCompleted(logSession, "LOG-R1", usage: total(481)), at: 2000),
+            probe(makeRequestStarted(probeSession, "7-1-1"), at: 1000),
+        ])
+
+        XCTAssertEqual(sut.session(probeKey)?.contextMeasurement, Session.ContextMeasurement(tokens: 481, exactness: .exact, basis: .request("7-1-1"), timestamp: 2000))
+    }
+
     func test_apply_neverLinksSessionsOfAnotherProcess() {
         let otherProcess = Event.Origin(udid: "SIM-A", pid: 8, bundleID: "com.example.App")
         let otherLogKey = Session.Key(processID: otherProcess.processID, session: logSession)

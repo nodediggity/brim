@@ -15,14 +15,20 @@ extension Session {
         setupMeasured = setupMeasured || copy.setupMeasured
         endedAt = endedAt ?? copy.endedAt
         overflow = Overflow.folding(overflow, copy.overflow)
-        if let copyMeasurement = copy.contextMeasurement {
-            offer(copyMeasurement)
-        }
         for request in copy.requests {
             resolve(request, reportedUnderOwnKey: false)
         }
         for (alias, id) in copy.requestAliases {
             requestAliases[alias] = storedID(for: id)
         }
+        if let copyMeasurement = copy.contextMeasurement {
+            offerFolded(copyMeasurement)
+        }
+    }
+
+    /// A measurement from one of the copy's requests is offered through the request it merged into.
+    private mutating func offerFolded(_ measurement: ContextMeasurement) {
+        guard case let .request(id) = measurement.basis, let request = request(id) else { return offer(measurement) }
+        offerMeasurement(of: request)
     }
 }
