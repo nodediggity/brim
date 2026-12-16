@@ -60,12 +60,14 @@ final class ConversationView: NSView {
         value.setContentCompressionResistancePriority(.required, for: .horizontal)
         views += [PopoverLayout.flexibleSpace(), value]
         if let mark = row.mark { views.append(ExactnessMarkView(mark.exactness, toolTip: mark.toolTip)) }
-        return InspectorRowView(views, accessibilityLabel: row.accessibilityLabel)
+        let view = InspectorRowView(views, accessibilityLabel: row.accessibilityLabel)
+        view.elementKey = "conversation \(row.title)"
+        return view
     }
 
     private static func total(_ total: ConversationViewModel.Total) -> NSView {
         let title = NSTextField.label(total.title, .headline)
-        let value = NSTextField.label(total.value, .headline)
+        let value = RollingNumberLabel(total.value, style: .headline, value: total.tokens.map(Double.init), key: "conversation-total")
         value.font = .monospacedDigits(.headline, weight: .bold)
         value.setContentCompressionResistancePriority(.required, for: .horizontal)
         let mark = ExactnessMarkView(total.mark.exactness, toolTip: total.mark.toolTip)

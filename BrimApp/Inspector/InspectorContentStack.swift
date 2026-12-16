@@ -8,7 +8,7 @@ final class InspectorContentStack: NSView {
     let timingChart = TimingChartView()
     var motion = MotionPlayer()
     /// The session and view shown, so what's displayed next is known as an update of them or not.
-    private var shown: (session: Session.Key, isTiming: Bool)?
+    fileprivate var shown: (session: Session.Key, isTiming: Bool)?
     private let conversation = ConversationView()
     private let timing = TimingTableView()
     private let capturedText = CapturedTextView()
@@ -48,7 +48,9 @@ final class InspectorContentStack: NSView {
 
     func display(_ viewModel: InspectorContentViewModel) {
         let updating = shown.map { $0.session == viewModel.session && $0.isTiming == viewModel.chart.isTiming } ?? false
+        let sameSession = shown?.session == viewModel.session
         shown = (viewModel.session, viewModel.chart.isTiming)
+        let elements = ShownElementsMotion.read(in: self, motion: motion)
         switch viewModel.chart {
         case let .tokens(chart): tokens.display(chart, updating: updating, motion: motion)
         case let .timing(chart): timingChart.display(chart, updating: updating, motion: motion)
@@ -58,6 +60,18 @@ final class InspectorContentStack: NSView {
         conversation.display(viewModel.conversation)
         timing.display(viewModel.timing)
         capturedText.display(viewModel.capturedText)
+        // The cards move as the session shown updates, whichever view is shown.
+        if sameSession {
+            layoutSubtreeIfNeeded()
+            ShownElementsMotion.play(from: elements, in: self, motion: motion)
+        }
+    }
+}
+
+extension InspectorContentStack {
+    /// What's displayed next comes in without moving, as on a first showing.
+    func forget() {
+        shown = nil
     }
 }
 

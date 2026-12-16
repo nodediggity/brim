@@ -14,7 +14,9 @@ final class InspectorBarView: NSView {
     let compare = ActionButton(title: "")
     let export = ActionButton.share()
     let openInWindow = ActionButton.openInWindow()
+    var motion = MotionPlayer()
     private let row = NSStackView()
+    private var shownSession: Session.Key?
 
     init() {
         super.init(frame: .zero)
@@ -32,7 +34,8 @@ final class InspectorBarView: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    func display(_ header: InspectorHeaderViewModel, view: InspectorView, canCompare: Bool) {
+    /// The fill's counts roll as `session`, the one shown, updates.
+    func display(_ header: InspectorHeaderViewModel, view: InspectorView, canCompare: Bool, session: Session.Key) {
         back.toolTip = header.backToolTip
         back.setAccessibilityLabel(header.backTitle)
         compare.title = header.compareTitle
@@ -43,9 +46,20 @@ final class InspectorBarView: NSView {
         openInWindow.toolTip = header.openInWindowToolTip
         openInWindow.setAccessibilityLabel(header.openInWindowTitle)
         viewSwitch.display(header, view: view)
+        let elements = ShownElementsMotion.read(in: row, motion: motion)
         row.setViews(
             [back, AvatarView(header.avatar, size: 26), Self.titles(header), PopoverLayout.flexibleSpace(), InspectorFillView.make(header.fill), viewSwitch, compare, export, openInWindow],
             in: .leading)
+        if shownSession == session {
+            row.layoutSubtreeIfNeeded()
+            ShownElementsMotion.play(from: elements, in: row, motion: motion)
+        }
+        shownSession = session
+    }
+
+    /// What's displayed next comes in without moving, as on a first showing.
+    func forget() {
+        shownSession = nil
     }
 
     private static func titles(_ header: InspectorHeaderViewModel) -> NSView {

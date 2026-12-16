@@ -62,7 +62,35 @@ struct PopoverPaneMotionTests {
         #expect(picture(in: sut) == nil)
     }
 
+    @Test("The inspector, closed and shown again, comes in as it is rather than moving from what it showed before") func reopened() {
+        let sut = makeSUT()
+        sut.display(inspector(requests: 3))
+        sut.display(nil)
+
+        sut.display(inspector(requests: 4))
+
+        #expect(sut.inspectorContent.tokens.rise.rising.isEmpty)
+        #expect(descendants(of: sut.inspectorContent).allSatisfy { $0.layer?.animationKeys()?.isEmpty ?? true })
+        #expect(descendants(of: sut.inspectorBar).allSatisfy { $0.layer?.animationKeys()?.isEmpty ?? true })
+    }
+
     // MARK: - Helpers
+
+    private func inspector(requests: Int) -> PopoverPaneViewModel {
+        let planner = PopoverSamples.Sample.tripPlanner
+        let sample = PopoverSamples.Sample(
+            device: planner.device, pid: planner.pid, process: planner.process, id: planner.id, startMinutesAgo: planner.startMinutesAgo,
+            usage: Array(planner.usage.prefix(requests)))
+        let session = PopoverSamples.aggregator([sample]).sessionsByRecentActivity[0]
+        let inputs = PopoverSamples.inputs(numbers: [:])
+        return .inspector(InspectorPaneViewModel(
+            header: InspectorHeaderPresenter.map(
+                session: session, number: 1, name: nil, simulators: inputs.simulators, host: inputs.host, budget: .default,
+                locale: locale, calendar: inputs.calendar),
+            view: .tokens,
+            content: InspectorContentPresenter.map(session: session, view: .tokens, captureText: false, budget: .default, locale: locale),
+            canCompare: true))
+    }
 
     private let locale = Locale(identifier: "en_US")
 

@@ -58,7 +58,9 @@ final class ExactnessMarkView: NSView {
 }
 
 /// A horizontal row read as one accessibility element, by its own sentence.
-final class InspectorRowView: NSStackView {
+final class InspectorRowView: NSStackView, ShownElement {
+    var elementKey: String?
+
     init(_ views: [NSView], accessibilityLabel: String) {
         super.init(frame: .zero)
         setViews(views, in: .leading)
@@ -111,7 +113,8 @@ final class InspectorViewSwitch: NSSegmentedControl {
 enum InspectorFillView {
     static func make(_ fill: InspectorHeaderViewModel.Fill) -> NSView {
         let glyph = NSImageView(image: MenuBarGlyphImage.make(fill.glyph))
-        let counts = NSTextField.label(fill.counts, .headline, color: .bar(fill.level))
+        let counts = RollingNumberLabel(
+            fill.counts, style: .headline, color: .bar(fill.level), value: fill.tokens.map(Double.init), key: "inspector-fill")
         counts.font = .monospacedDigits(.headline, weight: .bold)
         counts.setContentCompressionResistancePriority(.required, for: .horizontal)
         let view = InspectorRowView([glyph, counts], accessibilityLabel: fill.accessibilityLabel)

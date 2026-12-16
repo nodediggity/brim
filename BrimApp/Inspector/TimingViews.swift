@@ -138,13 +138,17 @@ final class TimingTableView: NSView {
         let header = [viewModel.numberHeader, viewModel.durationHeader, viewModel.firstTokenHeader, viewModel.cachedHeader, ""]
             .map { NSTextField.label($0, .callout, color: .secondaryLabelColor) }
         let rows: [[NSView]] = viewModel.rows.map { row in
-            let number = NSTextField.label(row.number, .callout)
+            // A row is its cells, each an element of the row's request, so they fade in together.
+            func cell(_ text: String, _ column: Int, color: NSColor = .labelColor) -> NSTextField {
+                let label = RollingNumberLabel(text, style: .callout, color: color, value: nil, key: "timing-row \(row.number) \(column)")
+                label.font = .monospacedDigits(.callout)
+                return label
+            }
+            let number = cell(row.number, 0)
             number.font = .monospacedDigits(.callout, weight: .semibold)
-            let duration = NSTextField.label(row.duration, .callout)
-            let firstToken = NSTextField.label(row.firstToken, .callout)
-            let cached = NSTextField.label(row.cached, .callout, color: .secondaryLabelColor)
-            for label in [duration, firstToken, cached] { label.font = .monospacedDigits(.callout) }
-            return [number, duration, firstToken, CachedShareView(row.cachedShare), cached]
+            let share = CachedShareView(row.cachedShare)
+            share.elementKey = "timing-row \(row.number) 3"
+            return [number, cell(row.duration, 1), cell(row.firstToken, 2), share, cell(row.cached, 4, color: .secondaryLabelColor)]
         }
         let grid = NSGridView(views: [header] + rows)
         grid.rowSpacing = 8
@@ -200,7 +204,9 @@ final class GridRowsView: NSView {
 }
 
 /// The cached share of a request's input, as a filled track; an empty track when unknown.
-private final class CachedShareView: NSView {
+private final class CachedShareView: NSView, ShownElement {
+    var elementKey: String?
+
     private let share: Double?
 
     init(_ share: Double?) {

@@ -9,8 +9,10 @@ final class InspectorWindowController: PaneWindowController, InspectorWindowView
     let viewSwitch = InspectorViewSwitch()
     let compare = ActionButton(title: "")
     let export = ActionButton.share()
+    var motion = MotionPlayer()
     private lazy var scrollView = PaneScrollView(content)
-    private let fill = NSStackView()
+    let fill = NSStackView()
+    private var shownSession: Session.Key?
     private let toolbarItems = InspectorToolbarItems()
 
     init() {
@@ -40,7 +42,14 @@ final class InspectorWindowController: PaneWindowController, InspectorWindowView
         case let .session(inspector):
             window?.title = inspector.header.title
             window?.subtitle = inspector.header.windowSubtitle
+            // The fill's counts roll as the session shown updates.
+            let elements = ShownElementsMotion.read(in: fill, motion: motion)
             fill.setViews([InspectorFillView.make(inspector.header.fill)], in: .leading)
+            if shownSession == inspector.content.session {
+                fill.layoutSubtreeIfNeeded()
+                ShownElementsMotion.play(from: elements, in: fill, motion: motion)
+            }
+            shownSession = inspector.content.session
             viewSwitch.display(inspector.header, view: inspector.view)
             compare.title = inspector.header.compareTitle
             compare.toolTip = inspector.header.compareToolTip
@@ -53,6 +62,8 @@ final class InspectorWindowController: PaneWindowController, InspectorWindowView
             window?.title = empty.windowTitle
             window?.subtitle = ""
             placeholder.display(empty)
+            shownSession = nil
+            content.forget()
         }
         let isEmpty = if case .empty = viewModel { true } else { false }
         scrollView.isHidden = isEmpty

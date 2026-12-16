@@ -10,7 +10,7 @@ struct InspectorExportButtonTests {
         var exported = 0
         sut.onExport = { exported += 1 }
 
-        sut.display(header(), view: .tokens, canCompare: true)
+        sut.display(header(), view: .tokens, canCompare: true, session: session.key)
         sut.export.performClick(nil)
 
         #expect(exported == 1)
