@@ -333,6 +333,19 @@ final class SessionAggregatorTests: XCTestCase {
         }
     }
 
+    func test_apply_reportsFromBothSourcesKeepAUsageWithATotalOverOneWithoutOnEqualExactness() {
+        let logs = makeEvent(requestCompleted(usage: .init(input: 454, exactness: .exact)), source: .log, timestamp: 30)
+        let probes = makeEvent(completedWithTotal(481), source: .probe, timestamp: 31)
+
+        for events in [[logs, probes], [probes, logs]] {
+            let sut = makeAggregator(applying: events)
+
+            let session = sut.session(key)
+            XCTAssertEqual(session?.requests.first?.usage?.total, 481, "\(events.map(\.source))")
+            XCTAssertEqual(session?.contextTokens, 481, "\(events.map(\.source))")
+        }
+    }
+
     func test_apply_aStrictlyMoreExactReportFromEitherSourceReplacesTheUsage() {
         for (held, offered) in [(Event.SourceKind.log, Event.SourceKind.probe), (.probe, .log)] {
             let sut = makeAggregator(applying: [

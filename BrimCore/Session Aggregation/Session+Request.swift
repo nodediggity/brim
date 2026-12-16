@@ -64,11 +64,11 @@ extension Session.Request {
     mutating func merge(_ report: Session.Request) {
         startedAt = min(startedAt, report.startedAt)
         completedAt = [completedAt, report.completedAt].compactMap { $0 }.max()
-        if let origin = report.usageOrigin, isLaterCompletion(origin), let completed = report.completedAt {
+        if let origin = report.usageOrigin, isLaterCompletion(origin) {
             // A source that completes a request again, as each inference of a tool loop does, reports the request as it now stands.
             usage = report.usage
             usageOrigin = origin
-            timing = Event.RequestTiming(durationMs: completed - startedAt, ttftMs: timing?.ttftMs ?? report.timing?.ttftMs)
+            timing = Event.RequestTiming(durationMs: origin.completedAt - startedAt, ttftMs: timing?.ttftMs ?? report.timing?.ttftMs)
         } else {
             if let offered = report.usage, prefers(offered, from: report.usageOrigin) {
                 usage = offered
@@ -80,10 +80,12 @@ extension Session.Request {
         sources.formUnion(report.sources)
     }
 
-    /// A more exact usage wins; on a tie the log's does, since only it reports each inference of a tool loop rather than their sum.
+    /// A more exact usage wins. On a tie one with a total wins, then the log's, since only it reports each inference of a tool loop rather than their sum.
     private func prefers(_ offered: Event.TokenUsage, from origin: Origin?) -> Bool {
         guard let usage else { return true }
         guard offered.exactness == usage.exactness else { return offered.exactness > usage.exactness }
+        let offersTotal = offered.effectiveTotal != nil, holdsTotal = usage.effectiveTotal != nil
+        guard offersTotal == holdsTotal else { return offersTotal }
         return origin?.source == .log && usageOrigin?.source != .log
     }
 
