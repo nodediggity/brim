@@ -40,6 +40,7 @@ Run them all with the `CI_macOS` scheme, as `CONTRIBUTING.md` shows.
 - `scripts/sanitize-with-probe.sh` runs a scenario with the probe under Thread Sanitizer and the Main Thread Checker, by hand before a change to the probe is merged.
 - ``Tracking`` is tested with its ports doubled, so its rules (the restore before the sources, retention on the tick, the names cutoff) are checked together.
 - The app delegate is tested on stubbed stores and sources, and the popover through its composer, from a click to what the views show.
+- What VoiceOver reads is tested through the accessibility API, as an assistive app reads it: `spokenElements(in:)` hosts a view in a window off every screen and reads its tree from another thread. A view's own accessibility methods aren't enough, since AppKit serves a control through its cell and drops an element nothing keeps.
 
 ### Snapshots
 
