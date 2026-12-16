@@ -15,13 +15,13 @@ final class SessionListPresenterTests: XCTestCase {
 
         XCTAssertEqual(overview(sessions).tiles, [
             SummaryTileViewModel(
-                number: "4", caption: "active sessions", isAlert: false, accessibilityLabel: "4 active sessions", selects: nil, isChosen: false,
+                number: "4", count: 4, caption: "active sessions", isAlert: false, accessibilityLabel: "4 active sessions", selects: nil, isChosen: false,
                 isEnabled: false, accessibilityHint: nil),
             SummaryTileViewModel(
-                number: "1", caption: "critical", isAlert: true, accessibilityLabel: "1 critical", selects: .critical, isChosen: false,
+                number: "1", count: 1, caption: "critical", isAlert: true, accessibilityLabel: "1 critical", selects: .critical, isChosen: false,
                 isEnabled: true, accessibilityHint: "Lists only these sessions"),
             SummaryTileViewModel(
-                number: "2", caption: "ran out of context", isAlert: true, accessibilityLabel: "2 ran out of context", selects: .ranOutOfContext,
+                number: "2", count: 2, caption: "ran out of context", isAlert: true, accessibilityLabel: "2 ran out of context", selects: .ranOutOfContext,
                 isChosen: false, isEnabled: true, accessibilityHint: "Lists only these sessions"),
         ])
     }
@@ -196,7 +196,7 @@ final class SessionListPresenterTests: XCTestCase {
         XCTAssertEqual(row, SessionListRowViewModel(
             key: session.key, title: "Session 2 · 10:40",
             glyph: MenuBarPresenter.map(sessions: [session], budget: .default, isPaused: false, sourceProblem: false, locale: Locale(identifier: "en_GB")),
-            bar: .fill(2618.0 / 4096), level: .warning, caption: "2,618 / 4,096 · 5 requests",
+            bar: .fill(2618.0 / 4096), level: .warning, caption: "2,618 / 4,096 · 5 requests", captionCount: 2618,
             captionToolTip: "Exact: reported by the Foundation Models framework.", status: .text("3m ago"), isHighlighted: false,
             menu: [SessionMenuItem(action: .rename, title: "Rename Session…")],
             accessibilityLabel: "Session 2 · 10:40, Context 64%, warning, 2,618 of 4,096 tokens, exact, 5 requests, 3m ago",
@@ -212,6 +212,7 @@ final class SessionListPresenterTests: XCTestCase {
         XCTAssertEqual(row.menu.map(\.action), [.rename, .clearName])
         XCTAssertEqual(row.bar, .fill(0))
         XCTAssertEqual(row.caption, "— / 4,096 · 1 request")
+        XCTAssertNil(row.captionCount)
         XCTAssertNil(row.captionToolTip)
         XCTAssertEqual(row.accessibilityLabel, "Checkout, Context —, unknown, unknown of 4,096 tokens, 1 request, now")
     }
@@ -224,6 +225,7 @@ final class SessionListPresenterTests: XCTestCase {
         XCTAssertEqual(row.bar, .stripes)
         XCTAssertEqual(row.level, .exceeded)
         XCTAssertEqual(row.caption, "Request 3 needed 4,500 · 404 over")
+        XCTAssertEqual(row.captionCount, 4500)
         XCTAssertEqual(row.captionToolTip, "Exact: reported by the Foundation Models framework.")
         XCTAssertEqual(row.accessibilityLabel, "Session 1 · 10:40, Context 73%, context exceeded, Request 3 needed 4,500 tokens, exact, 404 over, now")
     }

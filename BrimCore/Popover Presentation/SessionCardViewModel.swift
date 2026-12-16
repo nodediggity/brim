@@ -100,20 +100,26 @@ public struct FillViewModel: Equatable, Sendable {
     }
 
     public let amount: Amount
+    /// The whole percentage, which rolls as it changes; none when full or unknown.
+    public let percent: Int?
     /// Colours the amount.
     public let level: ContextBudget.Level
     public let counts: String
     /// The token count within `counts`, shown in semibold.
     public let countsEmphasis: String
+    /// The token count's value, which rolls as it changes; none when unknown.
+    public let tokens: Int?
     public let badge: ExactnessBadgeViewModel
     public let tokensLeft: NumberViewModel?
     public let accessibilityLabel: String
 
     public init(
-        amount: Amount, level: ContextBudget.Level, counts: String, countsEmphasis: String, badge: ExactnessBadgeViewModel,
-        tokensLeft: NumberViewModel?, accessibilityLabel: String
+        amount: Amount, percent: Int?, level: ContextBudget.Level, counts: String, countsEmphasis: String, tokens: Int?,
+        badge: ExactnessBadgeViewModel, tokensLeft: NumberViewModel?, accessibilityLabel: String
     ) {
         self.amount = amount
+        self.percent = percent
+        self.tokens = tokens
         self.level = level
         self.counts = counts
         self.countsEmphasis = countsEmphasis
@@ -143,11 +149,14 @@ public struct ExactnessBadgeViewModel: Equatable, Sendable {
 /// A token number shown without a badge, whose exactness is in its tooltip and accessibility label.
 public struct NumberViewModel: Equatable, Sendable {
     public let text: String
+    /// The number's value, which rolls as it changes.
+    public let value: Int
     public let toolTip: String
     public let accessibilityLabel: String
 
-    public init(text: String, toolTip: String, accessibilityLabel: String) {
+    public init(text: String, value: Int, toolTip: String, accessibilityLabel: String) {
         self.text = text
+        self.value = value
         self.toolTip = toolTip
         self.accessibilityLabel = accessibilityLabel
     }

@@ -35,12 +35,15 @@ public struct StyledText: Equatable, Sendable {
 /// How many more requests fit at the session's pace, an estimate.
 public struct TurnsLeftCardViewModel: Equatable, Sendable {
     public let text: StyledText
+    /// The turns in the text, which roll as they change.
+    public let turns: Int
     public let badge: ExactnessBadgeViewModel
     public let toolTip: String
     public let accessibilityLabel: String
 
-    public init(text: StyledText, badge: ExactnessBadgeViewModel, toolTip: String, accessibilityLabel: String) {
+    public init(text: StyledText, turns: Int, badge: ExactnessBadgeViewModel, toolTip: String, accessibilityLabel: String) {
         self.text = text
+        self.turns = turns
         self.badge = badge
         self.toolTip = toolTip
         self.accessibilityLabel = accessibilityLabel

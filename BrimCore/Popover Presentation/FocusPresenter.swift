@@ -23,7 +23,7 @@ public enum FocusPresenter {
         let about = popoverLocalized("About", locale: locale)
         let count = popoverLocalized("\(turns) more turns", locale: locale)
         return TurnsLeftCardViewModel(
-            text: StyledText(text: popoverLocalized("\(about) \(count) at the current pace", locale: locale), bold: [count], italic: [about]),
+            text: StyledText(text: popoverLocalized("\(about) \(count) at the current pace", locale: locale), bold: [count], italic: [about]), turns: turns,
             badge: TokenWording.badge(for: .estimated, locale: locale),
             toolTip: popoverLocalized("Tokens left divided by the average growth per request after the first.", locale: locale),
             accessibilityLabel: popoverLocalized("Estimate: about \(turns) more turns at the current pace", locale: locale))

@@ -59,9 +59,9 @@ enum TokenWording {
     }
 
     /// A number shown without a badge: its exactness follows `description` when spoken, and is its tooltip.
-    static func number(_ text: String, describing description: String, exactness: Event.Exactness, locale: Locale) -> NumberViewModel {
+    static func number(_ text: String, value: Int, describing description: String, exactness: Event.Exactness, locale: Locale) -> NumberViewModel {
         NumberViewModel(
-            text: text, toolTip: toolTip(for: exactness, locale: locale),
+            text: text, value: value, toolTip: toolTip(for: exactness, locale: locale),
             accessibilityLabel: popoverLocalized("\(description), \(Self.text(for: exactness, locale: locale))", locale: locale))
     }
 

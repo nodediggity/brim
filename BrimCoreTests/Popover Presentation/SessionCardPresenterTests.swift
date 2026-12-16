@@ -91,14 +91,22 @@ final class SessionCardPresenterTests: XCTestCase {
         let fill = map(makeMeasuredSession()).fill
 
         XCTAssertEqual(fill.amount, .percent("64%"))
+        XCTAssertEqual(fill.percent, 64)
+        XCTAssertEqual(fill.tokens, 2618)
         XCTAssertEqual(fill.level, .warning)
         XCTAssertEqual(fill.counts, "2,618 / 4,096 tokens")
         XCTAssertEqual(fill.countsEmphasis, "2,618")
         XCTAssertEqual(fill.badge, ExactnessBadgeViewModel(
             exactness: .exact, text: "EXACT", toolTip: "Reported by the Foundation Models framework.", accessibilityLabel: "Exactness: exact"))
         XCTAssertEqual(fill.tokensLeft, NumberViewModel(
-            text: "1,478 tokens left", toolTip: "Exact: reported by the Foundation Models framework.", accessibilityLabel: "1,478 tokens left, exact"))
+            text: "1,478 tokens left", value: 1478, toolTip: "Exact: reported by the Foundation Models framework.", accessibilityLabel: "1,478 tokens left, exact"))
         XCTAssertEqual(fill.accessibilityLabel, "64% of context used, 2,618 of 4,096 tokens, exact, 1,478 tokens left")
+    }
+
+    func test_fill_fullOrUnknownHasNoPercentToRoll() {
+        XCTAssertNil(map(makeMeasuredSession(tokens: 4200)).fill.percent)
+        XCTAssertNil(map(makeSession()).fill.percent)
+        XCTAssertNil(map(makeSession()).fill.tokens)
     }
 
     func test_fill_writesThePercentAsTheLocaleDoes() {
@@ -197,14 +205,14 @@ final class SessionCardPresenterTests: XCTestCase {
 
         XCTAssertEqual(legend.entries, [
             .init(part: .instructions, label: "Instructions", tokens: NumberViewModel(
-                text: "400", toolTip: "Counted: measured with tokenCount(for:). May omit framework overhead.",
+                text: "400", value: 400, toolTip: "Counted: measured with tokenCount(for:). May omit framework overhead.",
                 accessibilityLabel: "Instructions, 400 tokens, counted")),
             .init(part: .earlierTurns, label: "Earlier turns", tokens: NumberViewModel(
-                text: "1,918", toolTip: "Exact: reported by the Foundation Models framework.", accessibilityLabel: "Earlier turns, 1,918 tokens, exact")),
+                text: "1,918", value: 1918, toolTip: "Exact: reported by the Foundation Models framework.", accessibilityLabel: "Earlier turns, 1,918 tokens, exact")),
             .init(part: .latestResponse, label: "Latest response", tokens: NumberViewModel(
-                text: "300", toolTip: "Exact: reported by the Foundation Models framework.", accessibilityLabel: "Latest response, 300 tokens, exact")),
+                text: "300", value: 300, toolTip: "Exact: reported by the Foundation Models framework.", accessibilityLabel: "Latest response, 300 tokens, exact")),
             .init(part: .free, label: "Free", tokens: NumberViewModel(
-                text: "1,478", toolTip: "Exact: reported by the Foundation Models framework.", accessibilityLabel: "Free, 1,478 tokens, exact")),
+                text: "1,478", value: 1478, toolTip: "Exact: reported by the Foundation Models framework.", accessibilityLabel: "Free, 1,478 tokens, exact")),
         ])
         XCTAssertEqual(legend.note, "Parts counted by Brim with Apple's token counter")
     }

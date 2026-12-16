@@ -12,6 +12,8 @@ public struct OverviewViewModel: Equatable, Sendable {
 /// A count of sessions over its caption, one accessibility element; a button that filters the list when enabled.
 public struct SummaryTileViewModel: Equatable, Sendable {
     public let number: String
+    /// The number's value, which rolls as it changes.
+    public let count: Int
     public let caption: String
     /// In red, on red.
     public let isAlert: Bool
@@ -25,10 +27,11 @@ public struct SummaryTileViewModel: Equatable, Sendable {
     public let accessibilityHint: String?
 
     public init(
-        number: String, caption: String, isAlert: Bool, accessibilityLabel: String, selects: SessionFilter?, isChosen: Bool, isEnabled: Bool,
-        accessibilityHint: String?
+        number: String, count: Int, caption: String, isAlert: Bool, accessibilityLabel: String, selects: SessionFilter?, isChosen: Bool,
+        isEnabled: Bool, accessibilityHint: String?
     ) {
         self.number = number
+        self.count = count
         self.caption = caption
         self.isAlert = isAlert
         self.accessibilityLabel = accessibilityLabel
@@ -139,6 +142,8 @@ public struct SessionListRowViewModel: Equatable, Sendable {
     public let level: ContextBudget.Level
     /// The counts and requests, or what an overflow needed.
     public let caption: String
+    /// The token count the caption leads with, which rolls as it changes; none when unknown.
+    public let captionCount: Int?
     /// The exactness of the caption's token numbers; none without one.
     public let captionToolTip: String?
     public let status: SessionStatus
@@ -149,8 +154,9 @@ public struct SessionListRowViewModel: Equatable, Sendable {
     public let accessibilityHint: String
 
     public init(
-        key: Session.Key, title: String, glyph: MenuBarGlyph, bar: Bar, level: ContextBudget.Level, caption: String, captionToolTip: String?,
-        status: SessionStatus, isHighlighted: Bool, menu: [SessionMenuItem], accessibilityLabel: String, accessibilityHint: String
+        key: Session.Key, title: String, glyph: MenuBarGlyph, bar: Bar, level: ContextBudget.Level, caption: String, captionCount: Int?,
+        captionToolTip: String?, status: SessionStatus, isHighlighted: Bool, menu: [SessionMenuItem], accessibilityLabel: String,
+        accessibilityHint: String
     ) {
         self.key = key
         self.title = title
@@ -158,6 +164,7 @@ public struct SessionListRowViewModel: Equatable, Sendable {
         self.bar = bar
         self.level = level
         self.caption = caption
+        self.captionCount = captionCount
         self.captionToolTip = captionToolTip
         self.status = status
         self.isHighlighted = isHighlighted

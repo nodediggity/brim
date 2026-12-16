@@ -50,7 +50,7 @@ public enum SessionCardPresenter {
         let exactness = session.contextMeasurement?.exactness
         let left = tokensLeft.map { left in
             let text = popoverLocalized("\(TokenWording.count(left.count, locale: locale)) tokens left", locale: locale)
-            return TokenWording.number(text, describing: text, exactness: left.exactness, locale: locale)
+            return TokenWording.number(text, value: left.count, describing: text, exactness: left.exactness, locale: locale)
         }
         let amount: FillViewModel.Amount = switch (level, fill) {
         case (.exceeded, _): .full(popoverLocalized("Full", locale: locale))
@@ -59,7 +59,7 @@ public enum SessionCardPresenter {
         }
         let spoken = [TokenWording.spokenFill(of: session, fill: fill, level: level, locale: locale)] + (left.map { [$0.text] } ?? [])
         return FillViewModel(
-            amount: amount, level: level, counts: popoverLocalized("\(tokens) / \(size) tokens", locale: locale), countsEmphasis: tokens,
+            amount: amount, percent: level == .exceeded ? nil : fill.map(TokenWording.wholePercent), level: level, counts: popoverLocalized("\(tokens) / \(size) tokens", locale: locale), countsEmphasis: tokens, tokens: session.contextTokens,
             badge: TokenWording.badge(for: exactness, locale: locale), tokensLeft: left, accessibilityLabel: spoken.joined(separator: ", "))
     }
 
@@ -105,7 +105,7 @@ public enum SessionCardPresenter {
             let label = PartWording.title(share.part, locale: locale)
             let count = TokenWording.count(share.tokens.count, locale: locale)
             return PartsLegendViewModel.Entry(part: share.part, label: label, tokens: TokenWording.number(
-                count, describing: popoverLocalized("\(label), \(count) tokens", locale: locale), exactness: share.tokens.exactness, locale: locale))
+                count, value: share.tokens.count, describing: popoverLocalized("\(label), \(count) tokens", locale: locale), exactness: share.tokens.exactness, locale: locale))
         }
         let hasSetup = shares.contains { [.instructions, .toolDefinitions, .outputFormat].contains($0.part) }
         return PartsLegendViewModel(

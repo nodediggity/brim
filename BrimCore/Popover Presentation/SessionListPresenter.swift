@@ -25,7 +25,7 @@ public enum SessionListPresenter {
             let isEnabled = filter == nil ? chosen != nil : count > 0 || isChosen
             let hint = selects == nil ? popoverLocalized("Lists every session", locale: locale) : popoverLocalized("Lists only these sessions", locale: locale)
             return SummaryTileViewModel(
-                number: number, caption: caption, isAlert: filter != nil && count > 0,
+                number: number, count: count, caption: caption, isAlert: filter != nil && count > 0,
                 accessibilityLabel: popoverLocalized("\(number) \(caption)", locale: locale), selects: selects, isChosen: isChosen,
                 isEnabled: isEnabled, accessibilityHint: isEnabled ? hint : nil)
         }
@@ -102,13 +102,15 @@ public enum SessionListPresenter {
             key: session.key, title: title,
             glyph: MenuBarPresenter.map(sessions: [session], budget: inputs.budget, isPaused: false, sourceProblem: false, locale: locale),
             bar: level == .exceeded ? .stripes : .fill(fill ?? 0), level: level,
-            caption: caption.shown, captionToolTip: caption.exactness.map { TokenWording.toolTip(for: $0, locale: locale) },
+            caption: caption.shown, captionCount: caption.count, captionToolTip: caption.exactness.map { TokenWording.toolTip(for: $0, locale: locale) },
             status: status, isHighlighted: isHighlighted, menu: SessionCardPresenter.menu(named: name != nil, locale: locale),
             accessibilityLabel: [title, barLabel, caption.spoken, statusText].joined(separator: ", "),
             accessibilityHint: popoverLocalized("Shows this session", locale: locale))
     }
 
-    private static func caption(for session: Session, locale: Locale) -> (shown: String, spoken: String, exactness: Event.Exactness?) {
+    private static func caption(
+        for session: Session, locale: Locale
+    ) -> (shown: String, spoken: String, count: Int?, exactness: Event.Exactness?) {
         if let needed = session.overflow?.tokenCount, session.overflowWindowSize != nil {
             let neededText = TokenWording.count(needed, locale: locale)
             let request = SessionInsights(session: session).overflowRequest
@@ -121,7 +123,7 @@ public enum SessionListPresenter {
             return (
                 ([neededPart] + (over.map { [$0] } ?? [])).joined(separator: " · "),
                 ([spokenNeeded, exact] + (over.map { [$0] } ?? [])).joined(separator: ", "),
-                .exact)
+                needed, .exact)
         }
         let tokens = TokenWording.count(session.contextTokens, locale: locale)
         let size = TokenWording.count(session.contextSize, locale: locale)
@@ -130,6 +132,6 @@ public enum SessionListPresenter {
         return (
             popoverLocalized("\(tokens) / \(size) · \(requests)", locale: locale),
             ([TokenWording.spokenCounts(of: session, locale: locale)] + (exactness.map { [TokenWording.text(for: $0, locale: locale)] } ?? []) + [requests]).joined(separator: ", "),
-            exactness)
+            session.contextTokens, exactness)
     }
 }

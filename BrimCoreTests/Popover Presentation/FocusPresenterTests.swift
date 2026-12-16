@@ -15,7 +15,7 @@ final class FocusPresenterTests: XCTestCase {
         let session = makeSession(contextTokens: 1950, requests: [completed(1, total: 450), completed(2, total: 1200), completed(3, total: 1950)])
 
         XCTAssertEqual(map(session).outlook, .turnsLeft(TurnsLeftCardViewModel(
-            text: StyledText(text: "About 2 more turns at the current pace", bold: ["2 more turns"], italic: ["About"]),
+            text: StyledText(text: "About 2 more turns at the current pace", bold: ["2 more turns"], italic: ["About"]), turns: 2,
             badge: ExactnessBadgeViewModel(exactness: .estimated, text: "~ EST.", toolTip: "Heuristic estimate.", accessibilityLabel: "Exactness: ~ est."),
             toolTip: "Tokens left divided by the average growth per request after the first.",
             accessibilityLabel: "Estimate: about 2 more turns at the current pace")))
