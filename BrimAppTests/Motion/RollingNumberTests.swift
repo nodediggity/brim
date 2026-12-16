@@ -20,6 +20,44 @@ struct RollingNumberTests {
         #expect((spring.perceptualDuration * 100).rounded() == 45)
     }
 
+    @Test("A number rebuilt mid-roll carries its roll on: the old value still leaves and the new one still rises, from when they began")
+    func carriesOn() throws {
+        let (old, rolling, _) = makeSUT(old: "400", new: "650")
+        rolling.ease(EasedValue(from: 400, to: 650), from: old, with: MotionPlayer(reduceMotion: { false }))
+        let container = FlippedView(frame: NSRect(x: 0, y: 0, width: 200, height: 40))
+        let sut = RollingNumberLabel("650", style: .body, value: 650, key: "n")
+        sut.frame = rolling.frame
+        container.addSubview(sut)
+
+        sut.carryOn(from: rolling, with: MotionPlayer(reduceMotion: { false }))
+
+        let leaving = try #require(container.subviews.compactMap { $0 as? NSTextField }.first { $0 !== sut })
+        #expect(leaving.stringValue == "400")
+        #expect(offset(leaving: leaving) == -8)
+        #expect(offset(entering: sut) == 8)
+        #expect((sut.layer?.animation(forKey: MotionPlayer.offsetKey)?.beginTime ?? 0) > 0)
+    }
+
+    @Test("A number whose roll has ended, or that never rolled, is shown at rest when rebuilt") func carriesNothingOn() async throws {
+        let (old, rolled, _) = makeSUT(old: "400", new: "650")
+        rolled.ease(EasedValue(from: 400, to: 650), from: old, with: MotionPlayer(reduceMotion: { false }))
+        try await Task.sleep(for: .milliseconds(800))
+        let afterRoll = FlippedView(frame: NSRect(x: 0, y: 0, width: 200, height: 40))
+        let rebuilt = RollingNumberLabel("650", style: .body, value: 650, key: "n")
+        afterRoll.addSubview(rebuilt)
+        rebuilt.carryOn(from: rolled, with: MotionPlayer(reduceMotion: { false }))
+        #expect(afterRoll.subviews == [rebuilt])
+
+        let container = FlippedView(frame: NSRect(x: 0, y: 0, width: 200, height: 40))
+        let sut = RollingNumberLabel("400", style: .body, value: 400, key: "n")
+        container.addSubview(sut)
+
+        sut.carryOn(from: old, with: MotionPlayer(reduceMotion: { false }))
+
+        #expect(container.subviews == [sut])
+        #expect(sut.layer?.animationKeys() ?? [] == [])
+    }
+
     @Test("A number that fell rolls down") func rollsDown() throws {
         let (old, new, container) = makeSUT(old: "650", new: "400")
 

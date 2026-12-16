@@ -7,6 +7,8 @@ final class RollingNumberLabel: NSTextField, ShownElement {
     let elementValue: Double?
 
     private let wraps: Bool
+    /// The roll under way: the old value as it was drawn, which way it goes and when it began, as a media time.
+    private var roll: (leaving: NSTextField, rise: CGFloat, began: CFTimeInterval)?
 
     convenience init(_ text: String, style: NSFont.TextStyle, color: NSColor = .labelColor, value: Double?, key: String?) {
         self.init(value: value, key: key, wraps: false)
@@ -50,19 +52,38 @@ final class RollingNumberLabel: NSTextField, ShownElement {
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     func ease(_ value: EasedValue, from old: any ShownElement, with motion: MotionPlayer) {
-        guard let old = old as? NSTextField, let superview, motion.animates(self, as: .data) else { return }
-        let rise: CGFloat = value.roll == .up ? 8 : -8
-        let leaving = NSTextField(labelWithAttributedString: old.attributedStringValue)
-        leaving.font = old.font
-        leaving.textColor = old.textColor
-        leaving.alignment = old.alignment
-        leaving.cell?.wraps = old.cell?.wraps ?? false
-        leaving.maximumNumberOfLines = old.maximumNumberOfLines
-        let x = alignment == .right ? frame.maxX - old.frame.width : frame.minX
-        leaving.frame = NSRect(x: x, y: frame.minY, width: old.frame.width, height: old.frame.height)
-        leaving.setAccessibilityElement(false)
+        guard let old = old as? NSTextField, motion.animates(self, as: .data) else { return }
+        play((Self.copy(of: old), value.roll == .up ? 8 : -8, CACurrentMediaTime()), startedAt: nil, with: motion)
+    }
+
+    func carryOn(from old: any ShownElement, with motion: MotionPlayer) {
+        guard let roll = (old as? RollingNumberLabel)?.roll, let timing = motion.timing(of: .data),
+              CACurrentMediaTime() - roll.began < timing.length, motion.animates(self, as: .data) else { return }
+        play((Self.copy(of: roll.leaving), roll.rise, roll.began), startedAt: roll.began, with: motion)
+    }
+
+    /// Lays the old value where it sits, its trailing edge kept when right-aligned, and rolls it out as this rolls in.
+    private func play(_ roll: (leaving: NSTextField, rise: CGFloat, began: CFTimeInterval), startedAt: CFTimeInterval?, with motion: MotionPlayer) {
+        guard let superview else { return }
+        let leaving = roll.leaving
+        let x = alignment == .right ? frame.maxX - leaving.frame.width : frame.minX
+        leaving.frame = NSRect(x: x, y: frame.minY, width: leaving.frame.width, height: leaving.frame.height)
         superview.addSubview(leaving)
-        motion.play(.disappear(to: .init(x: 0, y: rise)), on: leaving, as: .data) { leaving.removeFromSuperview() }
-        motion.play(.appear(from: .init(x: 0, y: -rise)), on: self, as: .data)
+        self.roll = roll
+        motion.play(.disappear(to: .init(x: 0, y: roll.rise)), on: leaving, as: .data, startedAt: startedAt) { leaving.removeFromSuperview() }
+        motion.play(.appear(from: .init(x: 0, y: -roll.rise)), on: self, as: .data, startedAt: startedAt)
+    }
+
+    /// The label as drawn, its size kept.
+    private static func copy(of label: NSTextField) -> NSTextField {
+        let copy = NSTextField(labelWithAttributedString: label.attributedStringValue)
+        copy.font = label.font
+        copy.textColor = label.textColor
+        copy.alignment = label.alignment
+        copy.cell?.wraps = label.cell?.wraps ?? false
+        copy.maximumNumberOfLines = label.maximumNumberOfLines
+        copy.frame.size = label.frame.size
+        copy.setAccessibilityElement(false)
+        return copy
     }
 }

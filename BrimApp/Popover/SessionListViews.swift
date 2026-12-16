@@ -291,7 +291,12 @@ final class ContextBarView: NSView, ShownElement {
     override var intrinsicContentSize: NSSize { NSSize(width: NSView.noIntrinsicMetric, height: 6) }
 
     func ease(_ value: EasedValue, from old: any ShownElement, with motion: MotionPlayer) {
-        easing.ease(value, on: self, with: motion)
+        easing.ease(from: (old as? ContextBarView)?.drawnFill ?? value.from, on: self, with: motion)
+    }
+
+    func carryOn(from old: any ShownElement, with motion: MotionPlayer) {
+        guard let old = old as? ContextBarView else { return }
+        easing.carryOn(old.easing, on: self)
     }
 
     override func draw(_ dirtyRect: NSRect) {

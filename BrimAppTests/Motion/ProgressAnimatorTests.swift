@@ -23,6 +23,20 @@ struct ProgressAnimatorTests {
         #expect(steps.count == landed)
     }
 
+    @Test("Carrying on a run that began earlier, it starts part-way and lands when that run would have") func carriesOn() async throws {
+        let sut = ProgressAnimator()
+        sut.makeLink = Self.pausedLink
+        var steps: [Double] = []
+        let timing = Motion.Timing(.easeOut, 0.4)
+
+        sut.run(on: NSView(), timing, startedAt: CACurrentMediaTime() - 0.2) { steps.append($0) }
+
+        #expect(sut.progress > 0.6 && sut.progress < 0.9)
+        #expect(steps == [sut.progress])
+        try await Task.sleep(for: .milliseconds(320))
+        #expect(sut.progress == 1)
+    }
+
     @Test("Stopped, it goes to its end at once") func stop() {
         let sut = ProgressAnimator()
         sut.makeLink = Self.pausedLink

@@ -11,22 +11,26 @@ final class ProgressAnimator: NSObject {
     var makeLink: (NSView, Any, Selector) -> CADisplayLink = { $0.displayLink(target: $1, selector: $2) }
     private var link: CADisplayLink?
     private var landing: Task<Void, Never>?
-    private var began: CFTimeInterval = 0
-    private var timing = Motion.Timing(.spring, 0)
+    /// When the run began, as a media time.
+    private(set) var began: CFTimeInterval = 0
+    private(set) var timing = Motion.Timing(.spring, 0)
     private var step: (Double) -> Void = { _ in }
 
-    func run(on view: NSView, _ timing: Motion.Timing, step: @escaping (Double) -> Void) {
+    /// `startedAt`, a media time, carries on a run that began then.
+    func run(on view: NSView, _ timing: Motion.Timing, startedAt: CFTimeInterval? = nil, step: @escaping (Double) -> Void) {
         cancel()
-        (self.timing, self.step, began, progress) = (timing, step, CACurrentMediaTime(), 0)
+        let now = CACurrentMediaTime()
+        let began = startedAt ?? now
+        (self.timing, self.step, self.began, progress) = (timing, step, began, startedAt.map { timing.progress(after: now - $0) } ?? 0)
         let link = makeLink(view, self, #selector(tick))
         link.add(to: .main, forMode: .common)
         self.link = link
-        landing = Task { [weak self, length = timing.length] in
-            try? await Task.sleep(for: .seconds(length + 0.05))
+        landing = Task { [weak self, left = timing.length - (now - began)] in
+            try? await Task.sleep(for: .seconds(max(0, left) + 0.05))
             guard !Task.isCancelled else { return }
             self?.stop()
         }
-        step(0)
+        step(progress)
     }
 
     func cancel() {

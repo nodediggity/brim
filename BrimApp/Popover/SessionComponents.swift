@@ -200,11 +200,10 @@ final class SegmentedContextBarView: NSView, ShownElement {
         case .stripes: nil
         }
     }
-    /// How much of its fill the bar draws now, its parts in proportion.
-    var drawnScale: Double {
-        guard let fill = elementValue, fill > 0 else { return 1 }
-        return easing.drawn(fill) / fill
-    }
+    /// How much fill the bar draws now.
+    var drawnFill: Double { elementValue.map(easing.drawn) ?? 0 }
+    /// Drawn while easing down to empty, as an empty bar has no parts of its own.
+    private var emptyingParts: [SegmentedContextBarViewModel.Part] = []
     private static let barHeight: CGFloat = 12
     private static let labelHeight: CGFloat = 12
 
@@ -224,7 +223,21 @@ final class SegmentedContextBarView: NSView, ShownElement {
     override var intrinsicContentSize: NSSize { NSSize(width: NSView.noIntrinsicMetric, height: 3 + Self.barHeight + 2 + Self.labelHeight) }
 
     func ease(_ value: EasedValue, from old: any ShownElement, with motion: MotionPlayer) {
-        easing.ease(value, on: self, with: motion)
+        let old = old as? SegmentedContextBarView
+        if value.to == 0 { emptyingParts = old?.drawnParts ?? [] }
+        easing.ease(from: old?.drawnFill ?? value.from, on: self, with: motion)
+    }
+
+    func carryOn(from old: any ShownElement, with motion: MotionPlayer) {
+        guard let old = old as? SegmentedContextBarView else { return }
+        emptyingParts = old.emptyingParts
+        easing.carryOn(old.easing, on: self)
+    }
+
+    /// The parts drawn, in proportion to the fill drawn.
+    private var drawnParts: [SegmentedContextBarViewModel.Part] {
+        guard case let .parts(own) = viewModel.fill else { return [] }
+        return own.isEmpty || elementValue == 0 ? emptyingParts : own
     }
 
     override func draw(_ dirtyRect: NSRect) {
@@ -237,13 +250,15 @@ final class SegmentedContextBarView: NSView, ShownElement {
         switch viewModel.fill {
         case .stripes:
             Stripes.draw(in: bar)
-        case let .single(fill):
+        case .single:
             NSColor.bar(viewModel.level).setFill()
-            NSRect(x: bar.minX, y: bar.minY, width: bar.width * min(max(fill * drawnScale, 0), 1), height: bar.height).fill()
-        case let .parts(parts):
+            NSRect(x: bar.minX, y: bar.minY, width: bar.width * min(max(drawnFill, 0), 1), height: bar.height).fill()
+        case .parts:
+            let parts = drawnParts
+            let whole = parts.reduce(0) { $0 + $1.fraction }
             var x = bar.minX
-            for part in parts {
-                let width = max(1, bar.width * part.fraction * drawnScale - 1)
+            for part in parts where whole > 0 && drawnFill > 0 {
+                let width = max(1, bar.width * part.fraction / whole * drawnFill - 1)
                 NSColor.part(part.part).setFill()
                 NSRect(x: x, y: bar.minY, width: width, height: bar.height).fill()
                 x += width + 1

@@ -21,6 +21,41 @@ struct ShownElementsMotionTests {
         #expect(kept.layer?.animationKeys() ?? [] == [])
     }
 
+    @Test("A kept element whose value didn't change is handed the one before, so it carries on what that was doing") func carriesOn() {
+        let root = NSView()
+        let old = Element("tokens", value: 400)
+        root.subviews = [old, Element("fill", value: 0.1)]
+        let shown = ShownElementsMotion.read(in: root, motion: MotionPlayer(reduceMotion: { false }))
+        let (kept, changed) = (Element("tokens", value: 400), Element("fill", value: 0.2))
+        root.subviews = [kept, changed]
+
+        ShownElementsMotion.play(from: shown, in: root, motion: MotionPlayer(reduceMotion: { false }))
+
+        #expect(kept.carriedOnFrom === old)
+        #expect(kept.eased == [])
+        #expect(changed.eased == [EasedValue(from: 0.1, to: 0.2)])
+        #expect(changed.carriedOnFrom == nil)
+    }
+
+    @Test("An element rebuilt while fading in carries on its fade from where it was; one that has arrived doesn't fade again")
+    func fadeCarriesOn() throws {
+        let motion = MotionPlayer(reduceMotion: { false })
+        let root = NSView()
+        let empty = ShownElementsMotion.read(in: root, motion: motion)
+        root.subviews = [Element("fading"), Element("arrived")]
+        ShownElementsMotion.play(from: empty, in: root, motion: motion)
+        root.subviews[1].layer?.setValue(CACurrentMediaTime() - 1, forKey: ShownElementsMotion.enteredKey)
+        let shown = ShownElementsMotion.read(in: root, motion: motion)
+        let (fading, arrived) = (Element("fading"), Element("arrived"))
+        root.subviews = [fading, arrived]
+
+        ShownElementsMotion.play(from: shown, in: root, motion: motion)
+
+        let fade = try #require(fading.layer?.animation(forKey: MotionPlayer.opacityKey))
+        #expect(fade.beginTime > 0)
+        #expect(arrived.layer?.animation(forKey: MotionPlayer.opacityKey) == nil)
+    }
+
     @Test("Inside an element that appears, a new element doesn't fade again") func nested() {
         let root = NSView()
         let shown = ShownElementsMotion.read(in: root, motion: MotionPlayer(reduceMotion: { false }))
@@ -156,6 +191,7 @@ struct ShownElementsMotionTests {
         let entrance: ElementEntrance
         private(set) var eased: [EasedValue] = []
         private(set) var easedFrom: NSView?
+        private(set) var carriedOnFrom: NSView?
 
         init(_ key: String?, value: Double? = nil, entrance: ElementEntrance = .fade(.live)) {
             elementKey = key
@@ -170,6 +206,10 @@ struct ShownElementsMotionTests {
         func ease(_ value: EasedValue, from old: any ShownElement, with motion: MotionPlayer) {
             eased.append(value)
             easedFrom = old
+        }
+
+        func carryOn(from old: any ShownElement, with motion: MotionPlayer) {
+            carriedOnFrom = old
         }
     }
 }

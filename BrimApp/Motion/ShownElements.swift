@@ -10,6 +10,8 @@ protocol ShownElement: NSView {
     var entrance: ElementEntrance { get }
     /// `old` is what stood for the element before.
     func ease(_ value: EasedValue, from old: any ShownElement, with motion: MotionPlayer)
+    /// Given what stood for the element before, its value unchanged, carries on what that was doing.
+    func carryOn(from old: any ShownElement, with motion: MotionPlayer)
 }
 
 /// How an element arrives, and how it leaves where that isn't at once.
@@ -26,6 +28,7 @@ extension ShownElement {
     var elementValue: Double? { nil }
     var entrance: ElementEntrance { .fade(.live) }
     func ease(_ value: EasedValue, from old: any ShownElement, with motion: MotionPlayer) {}
+    func carryOn(from old: any ShownElement, with motion: MotionPlayer) {}
 }
 
 /// A stack that's one element, as a status shown in one of two forms.
@@ -72,10 +75,15 @@ enum ShownElementsMotion {
         let appearing = change.appeared.compactMap { elements[$0] }
         // An element inside one that fades in already fades with it.
         for view in appearing where !appearing.contains(where: { $0 !== view && view.isDescendant(of: $0) }) {
-            switch view.entrance {
-            case let .fade(kind): motion.play(.appear(from: nil), on: view, as: kind)
-            case let .reveal(kind): motion.play(.appear(from: ElementEntrance.revealOffset), on: view, as: kind)
+            enter(view, startedAt: nil, motion: motion)
+        }
+        for (key, view) in elements where shown.elements[key] != nil && change.eased[key] == nil {
+            guard let old = shown.elements[key] else { continue }
+            // Rebuilt while it entered, it enters on from where it was.
+            if let began = old.layer?.value(forKey: enteredKey) as? CFTimeInterval {
+                enter(view, startedAt: began, motion: motion)
             }
+            view.carryOn(from: old, with: motion)
         }
         for key in change.gone {
             guard let leaving = shown.leaving[key], !leaving.within.contains(where: change.gone.contains) else { continue }
@@ -85,6 +93,22 @@ enum ShownElementsMotion {
             guard let old = shown.elements[key] else { continue }
             elements[key]?.ease(value, from: old, with: motion)
         }
+    }
+
+    /// When an element began to enter, as a media time, kept on its layer while it does.
+    static let enteredKey = "brim.motion.entered"
+
+    private static func enter(_ view: any ShownElement, startedAt: CFTimeInterval?, motion: MotionPlayer) {
+        let (offset, kind): (MotionPlayer.Offset?, Motion) = switch view.entrance {
+        case let .fade(kind): (nil, kind)
+        case let .reveal(kind): (ElementEntrance.revealOffset, kind)
+        }
+        let began = startedAt ?? CACurrentMediaTime()
+        guard let timing = motion.timing(of: kind), CACurrentMediaTime() - began < timing.length else { return }
+        motion.play(.appear(from: offset), on: view, as: kind, startedAt: startedAt) { [weak view] in
+            view?.layer?.setValue(nil, forKey: enteredKey)
+        }
+        view.layer?.setValue(began, forKey: enteredKey)
     }
 
     private static func keys(around view: NSView, in root: NSView) -> [String] {
@@ -103,7 +127,7 @@ enum ShownElementsMotion {
     }
 }
 
-/// A drawn fill easing from its old value to its new one with `data` timing.
+/// A drawn fill easing from what was drawn to its new value with `data` timing.
 @MainActor
 final class FillEasing {
     private let animator = ProgressAnimator()
@@ -115,9 +139,19 @@ final class FillEasing {
         return from + (target - from) * animator.progress
     }
 
-    func ease(_ value: EasedValue, on view: NSView, with motion: MotionPlayer) {
+    /// `shown` is what was drawn for the fill as it changed.
+    func ease(from shown: Double, on view: NSView, with motion: MotionPlayer) {
         guard motion.animates(view, as: .data), let timing = motion.timing(of: .data) else { return }
-        from = value.from
+        from = shown
         animator.run(on: view, timing) { [weak view] _ in view?.needsDisplay = true }
+    }
+
+    /// Carries on what `old` was easing to the same fill, now drawn by `view`.
+    func carryOn(_ old: FillEasing, on view: NSView) {
+        guard old.animator.isRunning, let from = old.from else { return }
+        let (timing, began) = (old.animator.timing, old.animator.began)
+        old.animator.cancel()
+        self.from = from
+        animator.run(on: view, timing, startedAt: began) { [weak view] _ in view?.needsDisplay = true }
     }
 }

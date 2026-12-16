@@ -24,10 +24,11 @@ struct PopoverHeaderBarTests {
         #expect(sut.sources.arrangedSubviews.allSatisfy { $0.isAccessibilityElement() })
     }
 
-    @Test("A source whose health changed fades in with live timing; one unchanged doesn't move") func sourceFades() throws {
+    @Test("A source whose health changed fades in with live timing; one unchanged doesn't move") func sourceFades() async throws {
         let sut = PopoverHeaderBar()
         sut.motion = MotionPlayer(reduceMotion: { false })
         sut.display(header(sourceHealth: [.log: .running, .probe: .running]))
+        try await Task.sleep(for: .milliseconds(300))
 
         sut.display(header(sourceHealth: [.log: .running, .probe: .reconnecting(attempt: 1)]))
 
