@@ -24,17 +24,34 @@ struct PopoverHeaderBarTests {
         #expect(sut.sources.arrangedSubviews.allSatisfy { $0.isAccessibilityElement() })
     }
 
-    @Test("A source whose health changed fades in with live timing; one unchanged doesn't move") func sourceFades() async throws {
+    @Test("A source whose health changed fades in with live timing; one unchanged doesn't move") func sourceFades() throws {
         let sut = PopoverHeaderBar()
         sut.motion = MotionPlayer(reduceMotion: { false })
         sut.display(header(sourceHealth: [.log: .running, .probe: .running]))
-        try await Task.sleep(for: .milliseconds(300))
 
         sut.display(header(sourceHealth: [.log: .running, .probe: .reconnecting(attempt: 1)]))
 
         let faded = sut.sources.arrangedSubviews.map { $0.layer?.animation(forKey: MotionPlayer.opacityKey) as? CABasicAnimation }
         #expect(faded[0] == nil)
         #expect(faded[1]?.duration == 0.2)
+    }
+
+    @Test("The sources come in without moving the first time the header shows") func firstShowing() {
+        let sut = PopoverHeaderBar()
+        sut.motion = MotionPlayer(reduceMotion: { false })
+
+        sut.display(header(sourceHealth: [.log: .running, .probe: .running]))
+
+        #expect(sut.sources.arrangedSubviews.allSatisfy { $0.layer?.animation(forKey: MotionPlayer.opacityKey) == nil })
+    }
+
+    @Test("A source is known by which it is, not its place") func sourceKeys() {
+        let sut = PopoverHeaderBar()
+        sut.display(header(sourceHealth: [.log: .running, .probe: .running]))
+
+        let keys = sut.sources.arrangedSubviews.compactMap { ($0 as? any ShownElement)?.elementKey }
+
+        #expect(keys == ["source log running", "source probe running"])
     }
 
     @Test("A new header replaces the sources shown before") func replacedSources() {

@@ -37,11 +37,14 @@ public struct SourceStatusViewModel: Equatable, Sendable {
         case off
     }
 
+    /// Which source it is.
+    public let source: Event.SourceKind
     public let state: State
     public let text: String
     public let accessibilityLabel: String
 
-    public init(state: State, text: String, accessibilityLabel: String) {
+    public init(source: Event.SourceKind, state: State, text: String, accessibilityLabel: String) {
+        self.source = source
         self.state = state
         self.text = text
         self.accessibilityLabel = accessibilityLabel

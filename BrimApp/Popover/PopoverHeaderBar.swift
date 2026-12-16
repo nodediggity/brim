@@ -12,6 +12,7 @@ final class PopoverHeaderBar: NSView, PopoverHeaderView {
     let pauseButton: ActionButton = PauseButton()
     let problems = NSStackView()
     var motion = MotionPlayer()
+    private var hasShown = false
 
     init() {
         super.init(frame: .zero)
@@ -56,8 +57,9 @@ final class PopoverHeaderBar: NSView, PopoverHeaderView {
         hostModel.stringValue = viewModel.hostModel
         hostModel.toolTip = viewModel.hostModelToolTip
         let shown = ShownElementsMotion.read(in: sources, motion: motion)
-        sources.setViews(viewModel.sources.enumerated().map { SourceStatusView($1, index: $0) }, in: .leading)
-        ShownElementsMotion.play(from: shown, in: sources, motion: motion)
+        sources.setViews(viewModel.sources.map { SourceStatusView($0) }, in: .leading)
+        if hasShown { ShownElementsMotion.play(from: shown, in: sources, motion: motion) }
+        hasShown = true
         let lines = viewModel.problems.map { problem in
             PopoverLayout.wrapping(problem.text, .caption1, color: problem.severity == .failed ? .brimRed : .brimAmber)
         }
@@ -79,7 +81,7 @@ final class PopoverHeaderBar: NSView, PopoverHeaderView {
 private final class SourceStatusView: NSStackView, ShownElement {
     private(set) var elementKey: String?
 
-    convenience init(_ viewModel: SourceStatusViewModel, index: Int) {
+    convenience init(_ viewModel: SourceStatusViewModel) {
         let (markColor, textColor): (NSColor, NSColor) = switch viewModel.state {
         case .running: (.brimBlue, .secondaryLabelColor)
         case .reconnecting: (.brimAmber, .brimAmber)
@@ -92,7 +94,7 @@ private final class SourceStatusView: NSStackView, ShownElement {
         self.init(views: [SourceMarkView(state: viewModel.state, color: markColor), text])
         orientation = .horizontal
         spacing = 3
-        elementKey = "source \(index) \(viewModel.state)"
+        elementKey = "source \(viewModel.source.rawValue) \(viewModel.state)"
         toolTip = viewModel.accessibilityLabel
         setAccessibilityElement(true)
         setAccessibilityRole(.staticText)

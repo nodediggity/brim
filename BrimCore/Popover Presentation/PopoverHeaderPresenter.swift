@@ -10,7 +10,7 @@ public enum PopoverHeaderPresenter {
         return PopoverHeaderViewModel(
             hostModel: popoverLocalized("macOS \(host.majorVersion).\(host.minorVersion) model", locale: locale),
             hostModelToolTip: popoverLocalized("Simulator requests run on this Mac's model. \(availability(host.availability, locale: locale))", locale: locale),
-            sources: shown.map { status(label: $0.label, name: $0.name, health: sourceHealth[$0.kind], locale: locale, home: home) },
+            sources: shown.map { status(of: $0.kind, label: $0.label, name: $0.name, health: sourceHealth[$0.kind], locale: locale, home: home) },
             problems: shown.compactMap { problem(label: $0.label, health: sourceHealth[$0.kind], locale: locale, home: home) },
             pauseButton: isPaused
                 ? PauseButtonViewModel(
@@ -52,7 +52,9 @@ public enum PopoverHeaderPresenter {
     }
 
     /// `label` is shown, and `name` is the full name the status gives. No health, or idle, shows the source as off.
-    private static func status(label: String, name: String, health: SourceHealth?, locale: Locale, home: URL) -> SourceStatusViewModel {
+    private static func status(
+        of source: Event.SourceKind, label: String, name: String, health: SourceHealth?, locale: Locale, home: URL
+    ) -> SourceStatusViewModel {
         let (state, text, word): (SourceStatusViewModel.State, String, String) = switch health {
         case .running:
             (.running, label, popoverLocalized("running", locale: locale))
@@ -68,6 +70,6 @@ public enum PopoverHeaderPresenter {
         case .idle, nil:
             (.off, label, popoverLocalized("off", locale: locale))
         }
-        return SourceStatusViewModel(state: state, text: text, accessibilityLabel: popoverLocalized("\(name): \(word)", locale: locale))
+        return SourceStatusViewModel(source: source, state: state, text: text, accessibilityLabel: popoverLocalized("\(name): \(word)", locale: locale))
     }
 }

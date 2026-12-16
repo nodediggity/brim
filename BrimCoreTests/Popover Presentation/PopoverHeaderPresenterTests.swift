@@ -31,6 +31,7 @@ final class PopoverHeaderPresenterTests: XCTestCase {
 
     func test_map_showsTheLogAndTheProbeOnly() {
         XCTAssertEqual(map().sources.map(\.text), ["Log", "Counter"])
+        XCTAssertEqual(map().sources.map(\.source), [.log, .probe])
         XCTAssertEqual(map(health: [.trace: .finished]).sources.map(\.text), ["Log", "Counter"])
     }
 
@@ -97,6 +98,6 @@ final class PopoverHeaderPresenterTests: XCTestCase {
     }
 
     private func status(_ state: SourceStatusViewModel.State, _ text: String, _ word: String) -> SourceStatusViewModel {
-        SourceStatusViewModel(state: state, text: text, accessibilityLabel: "Unified log (tier A): \(word)")
+        SourceStatusViewModel(source: .log, state: state, text: text, accessibilityLabel: "Unified log (tier A): \(word)")
     }
 }
