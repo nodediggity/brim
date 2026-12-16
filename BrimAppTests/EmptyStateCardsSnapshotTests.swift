@@ -5,6 +5,10 @@ import XCTest
 
 @MainActor
 final class EmptyStateCardsSnapshotTests: XCTestCase {
+    override func setUpWithError() throws {
+        try skipUnlessTheMainDisplayIs2x()
+    }
+
     func test_modelUnavailable() {
         assert(cards(host: .unavailable(.appleIntelligenceNotEnabled))[0], named: "empty-model-unavailable")
     }

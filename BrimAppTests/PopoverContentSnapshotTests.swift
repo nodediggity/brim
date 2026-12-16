@@ -5,6 +5,10 @@ import XCTest
 
 @MainActor
 final class PopoverContentSnapshotTests: XCTestCase {
+    override func setUpWithError() throws {
+        try skipUnlessTheMainDisplayIs2x()
+    }
+
     func test_emptyLiveWithTheEndedTodayRow() {
         assert(content(.live(.empty(cards()), endedToday: endedToday)), width: 340, named: "content-empty-live")
     }

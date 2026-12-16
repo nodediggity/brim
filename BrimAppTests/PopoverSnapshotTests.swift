@@ -7,6 +7,10 @@ import XCTest
 /// into the inspector, so its parts are seen together.
 @MainActor
 final class PopoverSnapshotTests: XCTestCase {
+    override func setUpWithError() throws {
+        try skipUnlessTheMainDisplayIs2x()
+    }
+
     func test_nothingToWatch() {
         assert(popover(cards: cards()), named: "popover-nothing-to-watch")
     }

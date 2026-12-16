@@ -5,6 +5,10 @@ import XCTest
 
 @MainActor
 final class SettingsSnapshotTests: XCTestCase {
+    override func setUpWithError() throws {
+        try skipUnlessTheMainDisplayIs2x()
+    }
+
     func test_budget() {
         assert({
             let view = BudgetSettingsView()

@@ -5,6 +5,10 @@ import XCTest
 
 @MainActor
 final class CompareSnapshotTests: XCTestCase {
+    override func setUpWithError() throws {
+        try skipUnlessTheMainDisplayIs2x()
+    }
+
     func test_pickers() {
         assert(pickers(PopoverSamples.compareContent().pickers), named: "compare-pickers")
     }

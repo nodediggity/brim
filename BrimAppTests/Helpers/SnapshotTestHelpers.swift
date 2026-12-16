@@ -44,6 +44,15 @@ extension XCTestCase {
 }
 
 extension XCTestCase {
+    /// A view drawn without a window takes the main display's scale, which no public API sets, so view snapshots, made
+    /// at 2×, match only on a 2× display.
+    func skipUnlessTheMainDisplayIs2x() throws {
+        let scale = NSScreen.screens.first?.backingScaleFactor ?? 0
+        try XCTSkipUnless(scale == 2, "View snapshots are made at 2×, and the main display is \(scale.formatted())×.")
+    }
+}
+
+extension XCTestCase {
     /// Compares the light and dark snapshots of `view`, made for each, with the stored `<name>-light` and
     /// `<name>-dark`, or records them when `record` is set.
     func assertSnapshots(

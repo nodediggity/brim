@@ -5,6 +5,10 @@ import XCTest
 
 @MainActor
 final class PopoverBarsSnapshotTests: XCTestCase {
+    override func setUpWithError() throws {
+        try skipUnlessTheMainDisplayIs2x()
+    }
+
     func test_header_trackingWithEverySourceState() {
         let header = PopoverHeaderBar()
         header.display(PopoverHeaderPresenter.map(

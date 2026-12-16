@@ -5,6 +5,10 @@ import XCTest
 
 @MainActor
 final class InspectorSnapshotTests: XCTestCase {
+    override func setUpWithError() throws {
+        try skipUnlessTheMainDisplayIs2x()
+    }
+
     func test_contextChart_projectingToTheOverflow() {
         assertChart(of: .tripPlanner, named: "inspector-context-chart")
     }

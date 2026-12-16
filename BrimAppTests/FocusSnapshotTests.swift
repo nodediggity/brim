@@ -6,6 +6,10 @@ import XCTest
 /// The focus layout: a named chat answering, renamed, and a session that ran out of context.
 @MainActor
 final class FocusSnapshotTests: XCTestCase {
+    override func setUpWithError() throws {
+        try skipUnlessTheMainDisplayIs2x()
+    }
+
     func test_respondingChatWithItsParts() {
         assert(PopoverSamples.focus(.tripPlanner, name: "Trip planner chat"), named: "focus-responding")
     }
