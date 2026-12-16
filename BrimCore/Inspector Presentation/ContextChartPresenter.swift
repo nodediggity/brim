@@ -17,7 +17,10 @@ public enum ContextChartPresenter {
             title: title, legend: legend(of: timeline, locale: locale),
             content: .plot(ContextChartViewModel.Plot(
                 axis: axis(size: size, budget: budget, locale: locale), slots: slots,
-                footnote: footnote(of: timeline, overflowRequest: SessionInsights(session: session).overflowRequest, budget: budget, locale: locale))))
+                footnote: footnote(of: timeline, overflowRequest: SessionInsights(session: session).overflowRequest, budget: budget, locale: locale),
+                accessibilityLabel: inspectorLocalized(
+                    "\(title); warning from \(TokenWording.percent(budget.warningThreshold, locale: locale)), critical from \(TokenWording.percent(budget.criticalThreshold, locale: locale))",
+                    locale: locale))))
     }
 
     /// A completed request without counts is no failure: on iOS 26 every request is one.

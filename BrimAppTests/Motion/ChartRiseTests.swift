@@ -126,13 +126,13 @@ struct ChartRiseTests {
             return
         }
         let rise = BarRise()
-        let whole = [image(ContextPlotView(plot, title: "", rise: rise)), image(TimingBarsView(bars, title: "", rise: rise))]
+        let whole = [image(ContextPlotView(plot, rise: rise)), image(TimingBarsView(bars, title: "", rise: rise))]
         #expect(whole[0] != nil)
-        #expect(whole == [image(ContextPlotView(plot, title: "", rise: rise)), image(TimingBarsView(bars, title: "", rise: rise))])
+        #expect(whole == [image(ContextPlotView(plot, rise: rise)), image(TimingBarsView(bars, title: "", rise: rise))])
 
         rise.show(Set((1...3).map(String.init)), updating: false, on: NSView(), with: MotionPlayer(reduceMotion: { reduceMotion }))
         rise.show(Set((1...4).map(String.init)), updating: true, on: NSView(), with: MotionPlayer(reduceMotion: { reduceMotion }))
-        let arriving = [image(ContextPlotView(plot, title: "", rise: rise)), image(TimingBarsView(bars, title: "", rise: rise))]
+        let arriving = [image(ContextPlotView(plot, rise: rise)), image(TimingBarsView(bars, title: "", rise: rise))]
 
         #expect(whole[0] != arriving[0])
         #expect(whole[1] != arriving[1])

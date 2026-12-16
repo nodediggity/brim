@@ -188,7 +188,7 @@ final class ComparisonPresenterTests: XCTestCase {
         XCTAssertEqual(rows[0], ComparisonViewModel.Row(
             number: "1", aFraction: 1121.0 / 2476, bFraction: 1121.0 / 2476, a: "1,121", b: "1,121", delta: "0", direction: nil,
             aToolTip: exactToolTip, bToolTip: exactToolTip, deltaToolTip: exactToolTip,
-            accessibilityLabel: "Request 1, run A 1,121, run B 1,121, difference 0, exact"))
+            accessibilityLabel: "Request 1, run A 1,121, run B 1,121, no difference, exact"))
         XCTAssertEqual(rows[1].delta, "-341")
         XCTAssertEqual(rows[1].direction, .less)
         XCTAssertEqual(rows[4].aFraction, 1)
@@ -218,7 +218,7 @@ final class ComparisonPresenterTests: XCTestCase {
         XCTAssertEqual(row.aToolTip, "Counted: measured with tokenCount(for:). May omit framework overhead.")
         XCTAssertEqual(row.bToolTip, exactToolTip)
         XCTAssertEqual(row.deltaToolTip, "Counted: measured with tokenCount(for:). May omit framework overhead.")
-        XCTAssertEqual(row.accessibilityLabel, "Request 1, run A 1,121, run B 1,121, difference 0, counted")
+        XCTAssertEqual(row.accessibilityLabel, "Request 1, run A 1,121, run B 1,121, no difference, counted")
     }
 
     func test_tableRows_withNoInputDrawNoBars() {

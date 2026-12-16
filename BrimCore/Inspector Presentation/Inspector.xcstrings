@@ -78,6 +78,17 @@
         }
       }
     },
+    "%@; warning from %@, critical from %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@; warning from %@, critical from %@"
+          }
+        }
+      }
+    },
     "%lld requests": {
       "extractionState": "manual",
       "localizations": {

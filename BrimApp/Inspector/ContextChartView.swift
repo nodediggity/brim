@@ -25,7 +25,7 @@ final class ContextChartView: NSView {
         let header = NSStackView.inspectorHeader(title: viewModel.title, trailing: legend)
         switch viewModel.content {
         case let .plot(plot):
-            let view = ContextPlotView(plot, title: viewModel.title, rise: rise)
+            let view = ContextPlotView(plot, rise: rise)
             card.setRows([header, view] + (plot.footnote.map { [Self.footnote($0)] } ?? []))
             // The plot's top inset holds what's drawn above it, so it replaces the gap under the header.
             card.stack.setCustomSpacing(0, after: header)
@@ -68,13 +68,13 @@ final class ContextPlotView: NSView {
     private static let plotHeight: CGFloat = 360 - numbersHeight
     private static let minimumSlots = 6
 
-    init(_ plot: ContextChartViewModel.Plot, title: String, rise: BarRise? = nil) {
+    init(_ plot: ContextChartViewModel.Plot, rise: BarRise? = nil) {
         self.plot = plot
         self.rise = rise ?? BarRise()
         super.init(frame: .zero)
         setAccessibilityElement(true)
         setAccessibilityRole(.group)
-        setAccessibilityLabel(title)
+        setAccessibilityLabel(plot.accessibilityLabel)
     }
 
     @available(*, unavailable)

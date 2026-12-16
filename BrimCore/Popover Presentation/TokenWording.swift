@@ -41,7 +41,7 @@ enum TokenWording {
         switch exactness {
         case .exact: popoverLocalized("exact", locale: locale)
         case .counted: popoverLocalized("counted", locale: locale)
-        case .estimated: popoverLocalized("~ est.", locale: locale)
+        case .estimated: popoverLocalized("estimated", locale: locale)
         case nil: popoverLocalized("no data", locale: locale)
         }
     }
@@ -54,8 +54,9 @@ enum TokenWording {
         case .estimated: popoverLocalized("Heuristic estimate.", locale: locale)
         case nil: popoverLocalized("No token count for this item.", locale: locale)
         }
+        let shown = exactness == .estimated ? popoverLocalized("~ est.", locale: locale) : text
         return ExactnessBadgeViewModel(
-            exactness: exactness, text: text.uppercased(with: locale), toolTip: toolTip, accessibilityLabel: popoverLocalized("Exactness: \(text)", locale: locale))
+            exactness: exactness, text: shown.uppercased(with: locale), toolTip: toolTip, accessibilityLabel: popoverLocalized("Exactness: \(text)", locale: locale))
     }
 
     /// A number shown without a badge: its exactness follows `description` when spoken, and is its tooltip.

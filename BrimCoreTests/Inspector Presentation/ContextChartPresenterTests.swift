@@ -31,6 +31,12 @@ final class ContextChartPresenterTests: XCTestCase {
         ])
     }
 
+    func test_plot_isSpokenWithTheThresholds() throws {
+        let plot = try plot(map(tripPlanner))
+
+        XCTAssertEqual(plot.accessibilityLabel, "Context after each request; warning from 60%, critical from 85%")
+    }
+
     func test_bars_stackEachRequestsLayersAndLabelOnlyTheLatestTotal() throws {
         let bars = try plot(map(tripPlanner, instructions: 412)).slots.compactMap(bar)
 

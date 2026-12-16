@@ -16,7 +16,7 @@ final class FocusPresenterTests: XCTestCase {
 
         XCTAssertEqual(map(session).outlook, .turnsLeft(TurnsLeftCardViewModel(
             text: StyledText(text: "About 2 more turns at the current pace", bold: ["2 more turns"], italic: ["About"]), turns: 2,
-            badge: ExactnessBadgeViewModel(exactness: .estimated, text: "~ EST.", toolTip: "Heuristic estimate.", accessibilityLabel: "Exactness: ~ est."),
+            badge: ExactnessBadgeViewModel(exactness: .estimated, text: "~ EST.", toolTip: "Heuristic estimate.", accessibilityLabel: "Exactness: estimated"),
             toolTip: "Tokens left divided by the average growth per request after the first.",
             accessibilityLabel: "Estimate: about 2 more turns at the current pace")))
     }

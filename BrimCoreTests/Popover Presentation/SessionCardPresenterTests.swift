@@ -129,9 +129,9 @@ final class SessionCardPresenterTests: XCTestCase {
             accessibilityLabel: "Exactness: counted"))
         XCTAssertEqual(counted.tokensLeft?.toolTip, "Counted: measured with tokenCount(for:). May omit framework overhead.")
         XCTAssertEqual(estimated.badge, ExactnessBadgeViewModel(
-            exactness: .estimated, text: "~ EST.", toolTip: "Heuristic estimate.", accessibilityLabel: "Exactness: ~ est."))
+            exactness: .estimated, text: "~ EST.", toolTip: "Heuristic estimate.", accessibilityLabel: "Exactness: estimated"))
         XCTAssertEqual(estimated.tokensLeft?.toolTip, "Estimated: a heuristic estimate.")
-        XCTAssertEqual(estimated.tokensLeft?.accessibilityLabel, "1,478 tokens left, ~ est.")
+        XCTAssertEqual(estimated.tokensLeft?.accessibilityLabel, "1,478 tokens left, estimated")
     }
 
     func test_fill_withoutAMeasurementIsUnknownWithNoData() {

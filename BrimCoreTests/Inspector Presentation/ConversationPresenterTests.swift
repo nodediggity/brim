@@ -127,7 +127,7 @@ final class ConversationPresenterTests: XCTestCase {
                 exactness: .counted, text: "COUNTED", toolTip: "Measured with tokenCount(for:). May omit framework overhead.",
                 accessibilityLabel: "Exactness: counted")
         case .estimated:
-            ExactnessBadgeViewModel(exactness: .estimated, text: "~ EST.", toolTip: "Heuristic estimate.", accessibilityLabel: "Exactness: ~ est.")
+            ExactnessBadgeViewModel(exactness: .estimated, text: "~ EST.", toolTip: "Heuristic estimate.", accessibilityLabel: "Exactness: estimated")
         case nil:
             ExactnessBadgeViewModel(exactness: nil, text: "NO DATA", toolTip: "No token count for this item.", accessibilityLabel: "Exactness: no data")
         }

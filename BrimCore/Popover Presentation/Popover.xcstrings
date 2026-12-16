@@ -23,6 +23,17 @@
         }
       }
     },
+    "estimated": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "estimated"
+          }
+        }
+      }
+    },
     "Export Session…": {
       "extractionState": "manual",
       "localizations": {

@@ -95,7 +95,7 @@ public enum ComparisonPresenter {
             compareLocalized("Request \(number)", locale: locale),
             compareLocalized("run A \(row.inputA == nil ? none : a)", locale: locale),
             compareLocalized("run B \(row.inputB == nil ? none : b)", locale: locale),
-            delta.map { compareLocalized("difference \($0)", locale: locale) },
+            row.delta.map { $0.count == 0 ? compareLocalized("no difference", locale: locale) : compareLocalized("difference \(signed($0.count, locale: locale))", locale: locale) },
             exactness.map { TokenWording.text(for: $0, locale: locale) },
         ]
         let direction = direction(of: row.delta?.count)

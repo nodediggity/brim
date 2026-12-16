@@ -320,6 +320,17 @@
         }
       }
     },
+    "no difference": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no difference"
+          }
+        }
+      }
+    },
     "Open Compare in its own window, which stays open while you use the Simulator": {
       "extractionState": "manual",
       "localizations": {

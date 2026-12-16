@@ -87,7 +87,7 @@ struct AccessibilityTreeTests {
         #expect(await holders(in: content(.live(.overview(PopoverSamples.overview()), endedToday: endedToday))) == [])
         #expect(await holders(in: content(.session(back: "All sessions", session: PopoverSamples.focus(.tripPlanner)))) == [])
         #expect(await holders(in: content(.live(.empty(cards(simulators: [device("iPhone 17 Pro", runtime: "iOS-26-5")])), endedToday: nil))) == [])
-        #expect(await holders(in: inspector) == ["Context after each request"])
+        #expect(await holders(in: inspector) == ["Context after each request; warning from 60%, critical from 85%"])
         #expect(await holders(in: compare) == [])
     }
 

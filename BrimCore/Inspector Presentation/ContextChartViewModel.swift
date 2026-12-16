@@ -113,11 +113,13 @@ public struct ContextChartViewModel: Equatable, Sendable {
         public let axis: [AxisMark]
         public let slots: [Slot]
         public let footnote: Footnote?
+        public let accessibilityLabel: String
 
-        public init(axis: [AxisMark], slots: [Slot], footnote: Footnote?) {
+        public init(axis: [AxisMark], slots: [Slot], footnote: Footnote?, accessibilityLabel: String) {
             self.axis = axis
             self.slots = slots
             self.footnote = footnote
+            self.accessibilityLabel = accessibilityLabel
         }
     }
 
