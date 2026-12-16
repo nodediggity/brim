@@ -15,14 +15,16 @@ final class SessionAggregatorRecordedToolCallTests: XCTestCase {
         for (label, events) in orders {
             let sut = makeAggregator(applying: events)
 
-            let session = try XCTUnwrap(sut.session(probeKey), label)
-            XCTAssertEqual(sut.session(logKey)?.key, probeKey, label)
-            XCTAssertEqual(session.requests.map(\.id), ["72069-1-1"], label)
-            XCTAssertEqual(session.requests.first?.usage, Event.TokenUsage(input: 454, cached: 0, output: 27, total: 481, exactness: .exact), label)
-            XCTAssertEqual(session.requests.first?.timing?.durationMs ?? 0, 8_400, accuracy: 50, label)
-            XCTAssertEqual(session.contextTokens, 481, label)
-            XCTAssertEqual(session.contextMeasurement?.exactness, .exact, label)
+            let session = try XCTUnwrap(sut.session(logKey), label)
+            XCTAssertEqual(session.requests.map(\.usage), [Event.TokenUsage(input: 454, cached: 0, output: 27, total: 481, exactness: .exact)], label)
+            XCTAssertEqual(session.contextMeasurement, Session.ContextMeasurement(tokens: 481, exactness: .exact, basis: .request("72069-1-1"), timestamp: probeCompletion), label)
         }
+    }
+
+    func test_recordedToolCall_timesTheRequestToItsLastInference() throws {
+        let session = try XCTUnwrap(makeAggregator(applying: recordedEvents()).session(probeKey))
+
+        XCTAssertEqual(session.requests.first?.timing?.durationMs ?? 0, 8_423, accuracy: 1)
     }
 
     func test_recordedToolCall_drawsABarAndRowsThatAddUpToTheContext() throws {
@@ -41,6 +43,7 @@ final class SessionAggregatorRecordedToolCallTests: XCTestCase {
 
     private let simulator = "B5F19BA5-DC5E-4D95-918D-93A6E0259A77"
     private var probeKey: Session.Key { Session.Key(udid: simulator, pid: 72069, session: "72069-1") }
+    private let probeCompletion = 1_797_406_987_666.788
     private var logKey: Session.Key { Session.Key(udid: simulator, pid: 72069, session: "CEF3616E-3399-4D22-A27D-3FAE8828E076") }
 
     private func recordedEvents(file: StaticString = #filePath, line: UInt = #line) throws -> [Event] {

@@ -268,20 +268,44 @@ final class SessionAggregatorTests: XCTestCase {
         XCTAssertEqual(requests?.first?.completedAt, 40)
     }
 
-    func test_apply_aLaterCompletionFromTheSameSourceIsTheRequestsState() {
-        let first = Event.TokenUsage(input: 358, output: 20, total: 378, exactness: .exact)
+    func test_apply_aLaterCompletionFromTheSameSourceReplacesTheUsageWhateverItsExactness() {
         let last = Event.TokenUsage(input: 454, output: 27, total: 481, exactness: .estimated)
 
         let sut = makeAggregator(applying: [
-            makeEvent(requestStarted(), source: .log, timestamp: 20),
-            makeEvent(requestCompleted(usage: first, timing: .init(durationMs: 10, ttftMs: 4)), source: .log, timestamp: 30),
-            makeEvent(requestCompleted(usage: last, timing: .init(durationMs: 5, ttftMs: 2)), source: .log, timestamp: 50),
+            makeEvent(completedWithTotal(378), source: .log, timestamp: 30),
+            makeEvent(requestCompleted(usage: last), source: .log, timestamp: 50),
         ])
 
-        let request = sut.session(key)?.requests.first
-        XCTAssertEqual(request?.usage, last)
-        XCTAssertEqual(request?.completedAt, 50)
-        XCTAssertEqual(request?.timing, Event.RequestTiming(durationMs: 30, ttftMs: 4))
+        XCTAssertEqual(sut.session(key)?.requests.first?.usage, last)
+    }
+
+    func test_apply_aLaterCompletionFromTheSameSourceRunsTheDurationToItKeepingTheFirstTimeToFirstToken() {
+        let sut = makeAggregator(applying: [
+            makeEvent(requestStarted(), source: .log, timestamp: 20),
+            makeEvent(requestCompleted(usage: .init(total: 378, exactness: .exact), timing: .init(durationMs: 10, ttftMs: 4)), source: .log, timestamp: 30),
+            makeEvent(requestCompleted(usage: .init(total: 481, exactness: .exact), timing: .init(durationMs: 5, ttftMs: 2)), source: .log, timestamp: 50),
+        ])
+
+        XCTAssertEqual(sut.session(key)?.requests.first?.timing, Event.RequestTiming(durationMs: 30, ttftMs: 4))
+    }
+
+    func test_apply_aCompletionFromTheSameSourceAtTheSameTimeLeavesTheUsage() {
+        let sut = makeAggregator(applying: [
+            makeEvent(completedWithTotal(378), source: .log, timestamp: 30),
+            makeEvent(completedWithTotal(481), source: .log, timestamp: 30),
+        ])
+
+        XCTAssertEqual(sut.session(key)?.requests.first?.usage?.total, 378)
+    }
+
+    func test_apply_aLaterCompletionFromAnotherSourceThanTheUsagesLeavesAMoreExactUsage() {
+        let sut = makeAggregator(applying: [
+            makeEvent(completedWithTotal(378, exactness: .counted), source: .log, timestamp: 30),
+            makeEvent(completedWithTotal(1293, exactness: .exact), source: .probe, timestamp: 31),
+            makeEvent(completedWithTotal(481, exactness: .counted), source: .log, timestamp: 40),
+        ])
+
+        XCTAssertEqual(sut.session(key)?.requests.first?.usage?.total, 1293)
     }
 
     func test_apply_anEarlierCompletionFromTheSameSourceArrivingLaterLeavesTheRequestsState() {
@@ -346,15 +370,13 @@ final class SessionAggregatorTests: XCTestCase {
         }
     }
 
-    func test_apply_aStrictlyMoreExactReportFromEitherSourceReplacesTheUsage() {
-        for (held, offered) in [(Event.SourceKind.log, Event.SourceKind.probe), (.probe, .log)] {
-            let sut = makeAggregator(applying: [
-                makeEvent(completedWithTotal(100, exactness: .estimated), source: held, timestamp: 30),
-                makeEvent(completedWithTotal(200, exactness: .exact), source: offered, timestamp: 31),
-            ])
+    func test_apply_aStrictlyMoreExactLogReportReplacesTheProbesUsage() {
+        let sut = makeAggregator(applying: [
+            makeEvent(completedWithTotal(100, exactness: .estimated), source: .probe, timestamp: 30),
+            makeEvent(completedWithTotal(200, exactness: .exact), source: .log, timestamp: 31),
+        ])
 
-            XCTAssertEqual(sut.session(key)?.requests.first?.usage?.total, 200, "held \(held)")
-        }
+        XCTAssertEqual(sut.session(key)?.requests.first?.usage?.total, 200)
     }
 
     func test_apply_moreReportsForARequestTakeEachTimingFieldAndTheTextFromTheFirstReportThatHasIt() {
