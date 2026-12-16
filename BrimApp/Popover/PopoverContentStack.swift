@@ -17,6 +17,7 @@ final class PopoverContentStack: NSStackView, PopoverContentView {
     private(set) var shown: PopoverContentViewModel?
     var motion = MotionPlayer()
     var clock: () -> CFTimeInterval = CACurrentMediaTime
+    var postAccessibility: (Any, NSAccessibility.Notification, [NSAccessibility.NotificationUserInfoKey: Any]?) -> Void = NSAccessibility.post
     /// The last navigation's slide, which views rebuilt during it carry on.
     private var slide: (began: CFTimeInterval, side: CGFloat)?
     /// What's typed in the rename field, kept as the screen is redrawn while the session is renamed.
@@ -38,6 +39,7 @@ final class PopoverContentStack: NSStackView, PopoverContentView {
         let picture = if case .navigated = change, motion.animates(self, as: .layout) { MotionPlayer.picture(of: self) } else { NSView?.none }
         // Only an update of the same screen moves its elements.
         let elements = change == .updated ? ShownElementsMotion.read(in: self, motion: motion) : nil
+        let focused = (window?.firstResponder as? PressableRow).flatMap { $0.isDescendant(of: self) ? $0.accessibilityIdentifier() : nil }
         let views: [NSView] = switch viewModel {
         case let .live(live, endedToday):
             liveViews(live) + (endedToday.map { [endedTodayRow($0)] } ?? [])
@@ -53,6 +55,14 @@ final class PopoverContentStack: NSStackView, PopoverContentView {
         }
         focusRenameField(in: views)
         animate(views, change: change, leaving: picture, elements: elements)
+        if change == .updated, let focused, let row = row(identified: focused, in: self) { window?.makeFirstResponder(row) }
+        if case .navigated = change, let first = views.first { postAccessibility(self, .layoutChanged, [.uiElements: [first]]) }
+    }
+
+    /// The row a redrawn screen shows in the focused one's place.
+    private func row(identified identifier: String, in view: NSView) -> PressableRow? {
+        if let row = view as? PressableRow, row.accessibilityIdentifier() == identifier { return row }
+        return view.subviews.lazy.compactMap { self.row(identified: identifier, in: $0) }.first
     }
 
     private func animate(_ views: [NSView], change: PopoverContentChange?, leaving picture: NSView?, elements: ShownElementsMotion.Shown?) {
@@ -155,6 +165,7 @@ final class PopoverContentStack: NSStackView, PopoverContentView {
         row.setAccessibilityLabel(viewModel.accessibilityLabel)
         row.setAccessibilityHelp(viewModel.accessibilityHint)
         row.onPress = { [weak self] in self?.onShowEnded() }
+        row.setAccessibilityIdentifier("ended today")
         return row
     }
 }

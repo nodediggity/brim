@@ -49,17 +49,18 @@ struct PressableRowTests {
         #expect(sut.fillColor == .red)
     }
 
-    @Test("Under Full Keyboard Access an enabled row is a key view; otherwise the keyboard passes it by") func keyView() {
+    @Test("Under Full Keyboard Access or VoiceOver an enabled row is a key view; otherwise the keyboard passes it by") func keyView() {
+        defer { PressableRow.keyboardReaches = PressableRow.systemKeyboardReach }
         let sut = PressableRow()
 
-        sut.fullKeyboardAccess = { true }
+        PressableRow.keyboardReaches = { true }
         #expect(sut.canBecomeKeyView)
         #expect(sut.acceptsFirstResponder)
         sut.isEnabled = false
         #expect(!sut.canBecomeKeyView)
 
         sut.isEnabled = true
-        sut.fullKeyboardAccess = { false }
+        PressableRow.keyboardReaches = { false }
         #expect(!sut.canBecomeKeyView)
     }
 
@@ -77,12 +78,10 @@ struct PressableRowTests {
     }
 
     @Test("Tab moves the panel's focus from row to row, however often its rows are rebuilt") func tab() {
+        PressableRow.keyboardReaches = { true }
+        defer { PressableRow.keyboardReaches = PressableRow.systemKeyboardReach }
         let panel = MenuBarPanel()
-        let rows = (0..<3).map { _ in
-            let row = PressableRow()
-            row.fullKeyboardAccess = { true }
-            return row
-        }
+        let rows = (0..<3).map { _ in PressableRow() }
         let stack = NSStackView(views: Array(rows.prefix(2)))
         stack.orientation = .vertical
         panel.contentView = stack

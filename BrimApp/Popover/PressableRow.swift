@@ -22,7 +22,6 @@ class PressableRow: RoundedBackgroundView {
         }
     }
     var motion = MotionPlayer()
-    var fullKeyboardAccess: () -> Bool = { NSApp.isFullKeyboardAccessEnabled }
 
     init() {
         super.init(frame: .zero)
@@ -68,8 +67,12 @@ class PressableRow: RoundedBackgroundView {
         return true
     }
 
-    /// Without Full Keyboard Access the keyboard passes rows by, as it passes buttons.
-    override var acceptsFirstResponder: Bool { isEnabled && fullKeyboardAccess() }
+    /// Under VoiceOver the focus follows its cursor, so a redrawn screen can give it back. Otherwise, without Full Keyboard
+    /// Access the keyboard passes rows by, as it passes buttons.
+    static let systemKeyboardReach = { NSApp.isFullKeyboardAccessEnabled || NSWorkspace.shared.isVoiceOverEnabled }
+    static var keyboardReaches: () -> Bool = systemKeyboardReach
+
+    override var acceptsFirstResponder: Bool { isEnabled && Self.keyboardReaches() }
     override var canBecomeKeyView: Bool { acceptsFirstResponder }
     override var focusRingMaskBounds: NSRect { bounds }
 

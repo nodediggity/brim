@@ -1,3 +1,4 @@
+@testable import BrimApp
 import AppKit
 import BrimCore
 import Foundation
@@ -66,4 +67,13 @@ extension NSMenuItem {
     func performAction() {
         _ = NSApp.sendAction(action!, to: target, from: self)
     }
+}
+
+/// The stack as a window's content, so it can take focus.
+@MainActor
+func inWindow(_ stack: PopoverContentStack) -> (PopoverContentStack, NSWindow) {
+    let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 360, height: 600), styleMask: [.titled], backing: .buffered, defer: false)
+    window.isReleasedWhenClosed = false
+    window.contentView = stack
+    return (stack, window)
 }

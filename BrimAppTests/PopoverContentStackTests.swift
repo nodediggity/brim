@@ -103,6 +103,45 @@ struct PopoverContentStackTests {
         #expect(sut.arrangedSubviews.last is FocusView)
     }
 
+    @Test("A row focused from the keyboard keeps the focus as the same screen is redrawn") func focusKept() throws {
+        PressableRow.keyboardReaches = { true }
+        defer { PressableRow.keyboardReaches = PressableRow.systemKeyboardReach }
+        let (sut, window) = inWindow(PopoverContentStack())
+        defer { window.close() }
+        let overview = PopoverContentViewModel.live(.overview(PopoverSamples.overview()), endedToday: endedToday)
+        sut.display(overview)
+
+        let row = try #require(descendants(of: sut).compactMap { $0 as? SessionListRowView }.last)
+        window.makeFirstResponder(row)
+        sut.display(overview)
+        let focusedRow = try #require(window.firstResponder as? SessionListRowView)
+        #expect(focusedRow !== row)
+        #expect(focusedRow.key == row.key)
+
+        window.makeFirstResponder(try #require(descendants(of: sut).compactMap { $0 as? SummaryTileView }.last))
+        sut.display(overview)
+        #expect((window.firstResponder as? SummaryTileView)?.accessibilityLabel() == "1 ran out of context")
+
+        window.makeFirstResponder(try #require(descendants(of: sut).last { $0.accessibilityLabel() == endedToday.accessibilityLabel }))
+        sut.display(overview)
+        #expect((window.firstResponder as? NSView)?.accessibilityLabel() == endedToday.accessibilityLabel)
+    }
+
+    @Test("A navigation tells VoiceOver the layout changed, naming the new screen's first element; an update tells nothing") func layoutChanged() {
+        let sut = PopoverContentStack()
+        var posted: [(NSAccessibility.Notification, [Any])] = []
+        sut.postAccessibility = { _, notification, info in posted.append((notification, info?[.uiElements] as? [Any] ?? [])) }
+        let overview = PopoverContentViewModel.live(.overview(PopoverSamples.overview()), endedToday: endedToday)
+        sut.display(overview)
+        sut.display(overview)
+        #expect(posted.isEmpty)
+
+        sut.display(.session(back: "All sessions", session: PopoverSamples.focus(.overflowed)))
+
+        #expect(posted.map(\.0) == [.layoutChanged])
+        #expect(posted.first?.1.first as? NSView === sut.arrangedSubviews.first)
+    }
+
     private let endedToday = EndedTodayRowViewModel(
         title: "Ended today", count: "3 sessions", accessibilityLabel: "Ended today, 3 sessions", accessibilityHint: "Lists today's ended sessions")
 }

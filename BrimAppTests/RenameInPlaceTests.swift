@@ -100,13 +100,6 @@ struct RenameInPlaceTests {
 
     // MARK: - Helpers
 
-    private func inWindow(_ stack: PopoverContentStack) -> (PopoverContentStack, NSWindow) {
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 360, height: 600), styleMask: [.titled], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
-        window.contentView = stack
-        return (stack, window)
-    }
-
     private func renameField(in stack: PopoverContentStack) -> RenameField? {
         stack.arrangedSubviews.lazy.compactMap { ($0 as? FocusView)?.renameField }.first
     }

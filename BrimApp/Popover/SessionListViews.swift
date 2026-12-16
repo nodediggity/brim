@@ -59,6 +59,7 @@ final class SummaryTileView: PressableRow {
             onPress = { [weak self] in self?.onFilter(selects) }
         }
         cornerRadius = 10
+        setAccessibilityIdentifier("tile \(index)")
         let number = RollingNumberLabel(
             viewModel.number, style: .title2, color: viewModel.isAlert ? .brimRed : .labelColor, value: Double(viewModel.count), key: "tile-number \(index)")
         number.font = .monospacedDigits(.title2, weight: .bold)
@@ -221,6 +222,7 @@ final class SessionListRowView: PressableRow, ShownElement {
     init(_ viewModel: SessionListRowViewModel) {
         key = viewModel.key
         super.init()
+        setAccessibilityIdentifier(elementKey)
         cornerRadius = 9
         restingColor = viewModel.isHighlighted ? .secondaryFill(0.18) : .clear
         hoverColor = .secondaryFill(viewModel.isHighlighted ? 0.24 : 0.12)
