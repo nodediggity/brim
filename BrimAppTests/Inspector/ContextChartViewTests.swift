@@ -5,16 +5,16 @@ import XCTest
 
 @MainActor
 final class ContextChartViewTests: XCTestCase {
-    func test_plot_givesEachSlotItsOwnAccessibilityElement() {
+    func test_plot_givesEachSlotItsOwnAccessibilityElement() async {
         let viewModel = chart(of: .overflowed)
         guard case let .plot(plot) = viewModel.content else { return XCTFail("Expected a plot") }
         let view = ContextPlotView(plot, title: viewModel.title)
 
-        let labels = (view.accessibilityChildren() ?? []).compactMap { ($0 as? NSAccessibilityElement)?.accessibilityLabel() }
+        let spoken = await spokenElements(in: view)
 
-        XCTAssertEqual(labels, plot.slots.map(\.accessibilityLabel))
-        XCTAssertEqual(labels.count, 4)
-        XCTAssertEqual(view.accessibilityLabel(), viewModel.title)
+        XCTAssertEqual(spoken.map(\.name), [viewModel.title])
+        XCTAssertEqual(spoken.first?.children.map(\.name), plot.slots.map(\.accessibilityLabel))
+        XCTAssertEqual(spoken.first?.children.map(\.role), Array(repeating: NSAccessibility.Role.staticText.rawValue, count: 4))
     }
 
     func test_plot_givesABarItsExactnessTooltip() {

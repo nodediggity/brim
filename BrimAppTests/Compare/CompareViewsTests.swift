@@ -103,14 +103,14 @@ final class CompareViewsTests: XCTestCase {
         XCTAssertEqual(toolTips(in: cards.difference), [comparison.difference.valueToolTip])
     }
 
-    func test_table_readsEachRowAsOneSentenceAndGivesEachNumbersExactness() throws {
+    func test_table_readsEachRowAsOneSentenceAndGivesEachNumbersExactness() async throws {
         let table = try XCTUnwrap(PopoverSamples.compareContent().comparison).table
         let sut = CompareTableView()
         sut.display(table)
 
-        let rows = try XCTUnwrap(descendants(of: sut).compactMap { $0 as? GridRowsView }.first)
+        let sentences = await spokenElements(in: sut).flatMap(\.all).filter { $0.role == NSAccessibility.Role.staticText.rawValue }.map(\.name)
 
-        XCTAssertEqual((rows.accessibilityChildren() ?? []).compactMap { ($0 as? NSAccessibilityElement)?.accessibilityLabel() }, table.rows.map(\.accessibilityLabel))
+        XCTAssertEqual(sentences.filter { $0.hasPrefix("Request") }, table.rows.map(\.accessibilityLabel))
         XCTAssertEqual(toolTips(in: sut), table.rows.flatMap { [$0.aToolTip, $0.bToolTip, $0.deltaToolTip].compactMap(\.self) })
     }
 

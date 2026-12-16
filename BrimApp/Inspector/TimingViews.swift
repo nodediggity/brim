@@ -102,15 +102,11 @@ final class TimingBarsView: NSView {
         }
     }
 
+    private lazy var barElements = bars.map { NSAccessibilityElement.text($0.accessibilityLabel, in: self) }
+
     override func accessibilityChildren() -> [Any]? {
-        bars.enumerated().map { index, bar in
-            let element = NSAccessibilityElement()
-            element.setAccessibilityRole(.staticText)
-            element.setAccessibilityLabel(bar.accessibilityLabel)
-            element.setAccessibilityParent(self)
-            element.setAccessibilityFrameInParentSpace(column(index))
-            return element
-        }
+        for (index, element) in barElements.enumerated() { element.setAccessibilityFrameInParentSpace(column(index)) }
+        return barElements
     }
 }
 
@@ -163,6 +159,7 @@ final class TimingTableView: NSView {
 final class GridRowsView: NSView {
     private let grid: NSGridView
     private let accessibilityLabels: [String]
+    private lazy var rowElements = accessibilityLabels.map { NSAccessibilityElement.text($0, in: self) }
 
     init(_ grid: NSGridView, accessibilityLabels: [String]) {
         self.grid = grid
@@ -183,15 +180,11 @@ final class GridRowsView: NSView {
 
     /// The header's row comes first in the grid, so a request's row is one below its index.
     override func accessibilityChildren() -> [Any]? {
-        accessibilityLabels.enumerated().map { index, label in
-            let element = NSAccessibilityElement()
-            element.setAccessibilityRole(.staticText)
-            element.setAccessibilityLabel(label)
-            element.setAccessibilityParent(self)
+        for (index, element) in rowElements.enumerated() {
             let frames = (0..<grid.numberOfColumns).compactMap { grid.cell(atColumnIndex: $0, rowIndex: index + 1).contentView?.frame }
             element.setAccessibilityFrameInParentSpace(convert(frames.reduce(NSRect.null) { $0.union($1) }, from: grid))
-            return element
         }
+        return rowElements
     }
 }
 

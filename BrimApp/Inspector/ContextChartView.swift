@@ -94,15 +94,11 @@ final class ContextPlotView: NSView {
         }
     }
 
+    private lazy var slotElements = plot.slots.map { NSAccessibilityElement.text(Self.accessibilityLabel(of: $0), in: self) }
+
     override func accessibilityChildren() -> [Any]? {
-        plot.slots.enumerated().map { index, slot in
-            let element = NSAccessibilityElement()
-            element.setAccessibilityRole(.staticText)
-            element.setAccessibilityLabel(Self.accessibilityLabel(of: slot))
-            element.setAccessibilityParent(self)
-            element.setAccessibilityFrameInParentSpace(frame(ofSlot: index))
-            return element
-        }
+        for (index, element) in slotElements.enumerated() { element.setAccessibilityFrameInParentSpace(frame(ofSlot: index)) }
+        return slotElements
     }
 
     // MARK: - Geometry, bottom up

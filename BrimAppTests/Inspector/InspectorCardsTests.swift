@@ -5,13 +5,15 @@ import XCTest
 
 @MainActor
 final class InspectorCardsTests: XCTestCase {
-    func test_timingBars_giveEachBarItsOwnAccessibilityElement() {
+    func test_timingBars_giveEachBarItsOwnAccessibilityElement() async {
         let viewModel = TimingPresenter.chart(session: session(.firstTokens), locale: locale)
         guard case let .bars(bars) = viewModel.content else { return XCTFail("Expected bars") }
         let view = TimingBarsView(bars, title: viewModel.title)
 
-        XCTAssertEqual(labels(of: view), bars.map(\.accessibilityLabel))
-        XCTAssertEqual(bars.count, 3)
+        let spoken = await spokenElements(in: view)
+
+        XCTAssertEqual(spoken.first?.children.map(\.name), bars.map(\.accessibilityLabel))
+        XCTAssertEqual(spoken.first?.children.map(\.role), Array(repeating: NSAccessibility.Role.staticText.rawValue, count: 3))
     }
 
     func test_timingBars_keepAWidthWithManyBars() {
@@ -27,14 +29,14 @@ final class InspectorCardsTests: XCTestCase {
         XCTAssertTrue(frames.allSatisfy { $0.width > 0 && $0.minX >= 0 && $0.maxX <= 820 }, "\(frames.prefix(3))")
     }
 
-    func test_timingTable_readsEachRowAsOneSentence() throws {
+    func test_timingTable_readsEachRowAsOneSentence() async {
         let viewModel = TimingPresenter.table(session: session(.firstTokens), locale: locale)
         let view = TimingTableView()
         view.display(viewModel)
 
-        let rows = try XCTUnwrap(descendants(of: view).first { $0 is GridRowsView })
+        let sentences = await spokenElements(in: view).flatMap(\.all).filter { $0.role == NSAccessibility.Role.staticText.rawValue }.map(\.name)
 
-        XCTAssertEqual(labels(of: rows), viewModel.rows.map(\.accessibilityLabel))
+        XCTAssertEqual(sentences.filter { $0.hasPrefix("Request") }, viewModel.rows.map(\.accessibilityLabel))
         XCTAssertFalse(viewModel.rows.isEmpty)
     }
 
@@ -84,10 +86,6 @@ final class InspectorCardsTests: XCTestCase {
 
     private func session(_ sample: PopoverSamples.Sample) -> Session {
         PopoverSamples.aggregator([sample]).sessionsByRecentActivity[0]
-    }
-
-    private func labels(of view: NSView) -> [String] {
-        (view.accessibilityChildren() ?? []).compactMap { ($0 as? NSAccessibilityElement)?.accessibilityLabel() }
     }
 
     private func rowViews(in view: NSView) -> [InspectorRowView] {
