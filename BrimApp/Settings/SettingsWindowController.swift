@@ -53,6 +53,7 @@ final class SettingsWindowController: NSWindowController, SettingsView {
         budget.display(viewModel.budget)
         sources.display(viewModel.sources)
         data.display(viewModel.data)
+        tabs.showTitle()
         tabs.fitWindow()
     }
 
@@ -79,7 +80,13 @@ final class SettingsTabViewController: NSTabViewController {
     override func tabView(_ tabView: NSTabView, didSelect tabViewItem: NSTabViewItem?) {
         super.tabView(tabView, didSelect: tabViewItem)
         onSelect()
+        showTitle()
         fitWindow()
+    }
+
+    /// Titled with the tab shown, as macOS titles a settings window and VoiceOver names it.
+    func showTitle() {
+        view.window?.title = tabView.selectedTabViewItem?.label ?? ""
     }
 
     func fitWindow() {

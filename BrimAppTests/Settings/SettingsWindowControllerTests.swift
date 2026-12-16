@@ -17,6 +17,17 @@ struct SettingsWindowControllerTests {
         #expect(sut.tabs.selectedTabViewItemIndex == 0)
     }
 
+    @Test("The window is titled with the tab shown, as VoiceOver names it") func title() throws {
+        let sut = SettingsWindowController()
+        sut.display(makeSettingsViewModel())
+        let window = try #require(sut.window)
+        #expect(window.title == "Context budget")
+
+        sut.showPrivacy()
+
+        #expect(window.title == "Privacy & data")
+    }
+
     @Test("The window is 520 points wide and fits the tab shown") func size() throws {
         let sut = SettingsWindowController()
         sut.display(makeSettingsViewModel())
