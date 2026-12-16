@@ -1,0 +1,87 @@
+@testable import BrimApp
+import BrimCore
+import Cocoa
+import Testing
+
+@MainActor
+struct MotionPlayerTests {
+    @Test("Appearing fades in and moves from its offset on the category's spring") func appearOnASpring() throws {
+        let view = NSView()
+
+        MotionPlayer(reduceMotion: { false }).play(.appear(from: MotionPlayer.Offset(x: 14, y: 0)), on: view, as: .layout)
+
+        let opacity = try #require(view.layer?.animation(forKey: MotionPlayer.opacityKey) as? CASpringAnimation)
+        #expect(opacity.keyPath == "opacity")
+        #expect(opacity.fromValue as? Double == 0)
+        #expect(opacity.toValue as? Double == 1)
+        #expect(opacity.perceptualDuration == 0.3)
+        #expect(opacity.bounce == 0)
+        #expect(opacity.duration == opacity.settlingDuration)
+        let offset = try #require(view.layer?.animation(forKey: MotionPlayer.offsetKey) as? CASpringAnimation)
+        #expect(offset.keyPath == "transform.translation")
+        #expect(offset.fromValue as? NSValue == NSValue(size: CGSize(width: 14, height: 0)))
+        #expect(offset.toValue as? NSValue == NSValue(size: .zero))
+        #expect(offset.perceptualDuration == 0.3)
+        #expect(view.layer?.opacity == 1)
+    }
+
+    @Test("Disappearing fades out and moves to its offset, an offset above moving up") func disappear() throws {
+        let view = NSView()
+
+        MotionPlayer(reduceMotion: { false }).play(.disappear(to: MotionPlayer.Offset(x: 0, y: 6)), on: view, as: .layout)
+
+        let opacity = try #require(view.layer?.animation(forKey: MotionPlayer.opacityKey) as? CABasicAnimation)
+        #expect(opacity.fromValue as? Double == 1)
+        #expect(opacity.toValue as? Double == 0)
+        let offset = try #require(view.layer?.animation(forKey: MotionPlayer.offsetKey) as? CABasicAnimation)
+        #expect(offset.fromValue as? NSValue == NSValue(size: .zero))
+        #expect(offset.toValue as? NSValue == NSValue(size: CGSize(width: 0, height: 6)))
+        #expect(view.layer?.opacity == 0)
+    }
+
+    @Test("In a flipped superview an offset above is a negative y") func flipped() throws {
+        let superview = FlippedView()
+        let view = NSView()
+        superview.addSubview(view)
+
+        MotionPlayer(reduceMotion: { false }).play(.appear(from: MotionPlayer.Offset(x: 0, y: 6)), on: view, as: .layout)
+
+        let offset = try #require(view.layer?.animation(forKey: MotionPlayer.offsetKey) as? CABasicAnimation)
+        #expect(offset.fromValue as? NSValue == NSValue(size: CGSize(width: 0, height: -6)))
+    }
+
+    @Test("An eased category fades on its curve for its duration") func eased() throws {
+        let view = NSView()
+
+        MotionPlayer(reduceMotion: { false }).play(.appear(from: nil), on: view, as: .live)
+
+        let opacity = try #require(view.layer?.animation(forKey: MotionPlayer.opacityKey) as? CABasicAnimation)
+        #expect(!(opacity is CASpringAnimation))
+        #expect(opacity.duration == 0.2)
+        #expect(opacity.timingFunction == CAMediaTimingFunction(name: .easeOut))
+        #expect(view.layer?.animation(forKey: MotionPlayer.offsetKey) == nil)
+    }
+
+    @Test("With Reduce Motion, movement drops to a fade on the shorter curve") func reduceMotion() throws {
+        let view = NSView()
+
+        MotionPlayer(reduceMotion: { true }).play(.appear(from: MotionPlayer.Offset(x: 14, y: 0)), on: view, as: .layout)
+
+        let opacity = try #require(view.layer?.animation(forKey: MotionPlayer.opacityKey) as? CABasicAnimation)
+        #expect(!(opacity is CASpringAnimation))
+        #expect(opacity.duration == 0.15)
+        #expect(opacity.timingFunction == CAMediaTimingFunction(name: .easeInEaseOut))
+        #expect(view.layer?.animation(forKey: MotionPlayer.offsetKey) == nil)
+    }
+
+    @Test("What shouldn't animate takes its end state at once, and its completion runs") func noTiming() {
+        let view = NSView()
+        var completed = 0
+
+        MotionPlayer(reduceMotion: { true }).play(.disappear(to: nil), on: view, as: .data) { completed += 1 }
+
+        #expect(view.layer?.animationKeys() ?? [] == [])
+        #expect(view.layer?.opacity == 0)
+        #expect(completed == 1)
+    }
+}
