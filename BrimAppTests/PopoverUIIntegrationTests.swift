@@ -50,6 +50,24 @@ struct PopoverUIIntegrationTests {
         #expect(sut.panel.frame.maxY == before.maxY)
     }
 
+    @Test("Navigating animates the panel to the new screen's height, its top edge staying under the status item")
+    func navigationAnimatesTheHeight() async throws {
+        let (sut, popover, tracking, open, cleanup) = makeSUT()
+        defer { cleanup() }
+        tracking.apply(makeSessionStarted("s1"))
+        tracking.apply(makeSessionStarted("s2"))
+        try open()
+        let before = sut.panel.frame
+
+        try #require(descendants(of: popover.content).compactMap { $0 as? SessionListRowView }.first).press()
+
+        let height = sut.panel.frameRect(forContentRect: NSRect(origin: .zero, size: popover.view.fittingSize)).height
+        #expect(height != before.height)
+        #expect(sut.panel.frame == before)
+        #expect(await eventually { sut.panel.frame.height == height })
+        #expect(sut.panel.frame.maxY == before.maxY)
+    }
+
     @Test("Escape closes the panel on the live screen")
     func escapeOnLiveCloses() throws {
         let (sut, _, _, open, cleanup) = makeSUT()

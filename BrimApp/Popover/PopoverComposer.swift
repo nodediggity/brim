@@ -84,7 +84,9 @@ enum PopoverComposer {
         panel.refresh = { [weak tracking, weak panel] in
             guard let tracking, let panel, panel.isShown, presenter.present(tracking.popoverState) else { return }
             popover.fitContent()
-            panel.fitToContent()
+            // Only a change of screen the user made moves; what live events change is sized at once.
+            let navigated = if case .navigated = popover.content.change { true } else { false }
+            panel.fitToContent(as: navigated ? .layout : nil)
         }
         return panel
     }

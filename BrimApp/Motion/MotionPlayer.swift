@@ -52,6 +52,11 @@ struct MotionPlayer {
         CATransaction.commit()
     }
 
+    /// The change's timing now, none where it shouldn't animate.
+    func timing(of motion: Motion) -> Motion.Timing? {
+        motion.timing(reduceMotion: reduceMotion())
+    }
+
     private static func animation(_ keyPath: String, _ timing: Motion.Timing) -> CABasicAnimation {
         switch timing.curve {
         case .spring:

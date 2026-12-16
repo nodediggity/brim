@@ -1,3 +1,4 @@
+import BrimCore
 import Cocoa
 
 /// The window hanging from the status item, which Brim places and dismisses itself. It takes key so its controls
@@ -51,6 +52,8 @@ final class MenuBarPanelController: NSObject, NSWindowDelegate {
     /// Where the panel was last shown: under the item, on the screen's visible frame.
     private var placement: (item: CGRect, visible: CGRect)?
     let content: NSViewController
+    var motion = MotionPlayer()
+    private let frameAnimator = WindowFrameAnimator()
 
     init(content: NSViewController) {
         self.content = content
@@ -64,9 +67,13 @@ final class MenuBarPanelController: NSObject, NSWindowDelegate {
         let container = NSViewController()
         container.view = background
         container.addChild(content)
-        content.view.frame = background.bounds
-        content.view.autoresizingMask = [.width, .height]
         background.addSubview(content.view)
+        // Its own constraints size it; held at the top left as the panel's frame animates to that size.
+        content.view.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            content.view.topAnchor.constraint(equalTo: background.topAnchor),
+            content.view.leadingAnchor.constraint(equalTo: background.leadingAnchor),
+        ])
         background.frame = CGRect(origin: .zero, size: content.view.fittingSize == .zero ? content.view.frame.size : content.view.fittingSize)
         panel.contentViewController = container
         panel.delegate = self
@@ -93,16 +100,27 @@ final class MenuBarPanelController: NSObject, NSWindowDelegate {
     }
 
     /// Takes the content's size, still under the item, sliding left as it grows past the screen's edge.
-    func fitToContent() {
+    /// With a kind of motion, the panel animates to the content's size; otherwise it takes it at once.
+    func fitToContent(as motion: Motion? = nil) {
         guard isShown else { return }
-        fit()
+        fit(as: motion)
     }
 
-    private func fit() {
-        content.view.layoutSubtreeIfNeeded()
-        panel.setContentSize(content.view.fittingSize)
-        guard let placement else { return }
-        panel.setFrameOrigin(MenuBarPanelPlacement.origin(for: panel.frame.size, under: placement.item, in: placement.visible))
+    private func fit(as motion: Motion? = nil) {
+        panel.contentView?.layoutSubtreeIfNeeded()
+        let size = content.view.fittingSize
+        guard let placement else {
+            panel.setContentSize(size)
+            return
+        }
+        let frame = panel.frameRect(forContentRect: NSRect(origin: .zero, size: size))
+        let placed = NSRect(origin: MenuBarPanelPlacement.origin(for: frame.size, under: placement.item, in: placement.visible), size: frame.size)
+        if let timing = motion.flatMap(self.motion.timing(of:)) {
+            frameAnimator.animate(panel, to: placed, timing)
+        } else {
+            frameAnimator.stop()
+            panel.setFrame(placed, display: true)
+        }
     }
 
     func close() {

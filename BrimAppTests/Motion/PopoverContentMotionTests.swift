@@ -1,0 +1,132 @@
+@testable import BrimApp
+import BrimCore
+import Cocoa
+import Testing
+
+@MainActor
+struct PopoverContentMotionTests {
+    @Test("Going deeper slides the new screen in from the trailing side and the old one, as a picture, out to the leading side")
+    func deeper() throws {
+        let sut = makeSUT()
+        sut.display(overview)
+
+        sut.display(session)
+
+        #expect(sut.arrangedSubviews.map { offset(entering: $0) } == [14, 14])
+        let picture = try #require(picture(in: sut))
+        #expect(offset(leaving: picture) == -14)
+        #expect(picture.frame == sut.bounds)
+        #expect(!picture.isAccessibilityElement())
+        #expect(timing(of: picture) == Motion.layout.timing(reduceMotion: false))
+    }
+
+    @Test("The old screen's picture stays at the top as the new screen sets the content's height") func pictureAtTheTop() throws {
+        let sut = makeSUT()
+        sut.display(overview)
+        sut.display(session)
+        let picture = try #require(picture(in: sut))
+
+        sut.setFrameSize(NSSize(width: 340, height: 600))
+
+        #expect(picture.frame.size == NSSize(width: 340, height: 400))
+        #expect(sut.isFlipped ? picture.frame.minY == 0 : picture.frame.maxY == 600)
+    }
+
+    @Test("Going back slides the new screen in from the leading side and the old one out to the trailing side") func back() throws {
+        let sut = makeSUT()
+        sut.display(session)
+
+        sut.display(overview)
+
+        #expect(sut.arrangedSubviews.map { offset(entering: $0) } == [-14])
+        #expect(offset(leaving: try #require(picture(in: sut))) == 14)
+    }
+
+    @Test("The old screen's picture goes once it has left") func pictureRemoved() async {
+        let sut = makeSUT()
+        sut.display(overview)
+        sut.display(session)
+
+        #expect(await eventually { picture(in: sut) == nil })
+    }
+
+    @Test("With Reduce Motion the screens only cross-fade") func reduceMotion() throws {
+        let sut = makeSUT(reduceMotion: true)
+        sut.display(overview)
+
+        sut.display(session)
+
+        for view in sut.arrangedSubviews {
+            #expect(view.layer?.animation(forKey: MotionPlayer.offsetKey) == nil)
+            #expect(timing(of: view) == Motion.layout.timing(reduceMotion: true))
+        }
+        let picture = try #require(picture(in: sut))
+        #expect(picture.layer?.animation(forKey: MotionPlayer.offsetKey) == nil)
+        #expect(picture.layer?.animation(forKey: MotionPlayer.opacityKey) != nil)
+    }
+
+    @Test("A change of the live screen's form swaps: the old goes at once and the new fades in") func reformed() {
+        let sut = makeSUT()
+        sut.display(.live(.empty(cards()), endedToday: nil))
+
+        sut.display(overview)
+
+        #expect(picture(in: sut) == nil)
+        #expect(sut.arrangedSubviews.map { timing(of: $0) } == [Motion.live.timing(reduceMotion: false)])
+        #expect(sut.arrangedSubviews.allSatisfy { $0.layer?.animation(forKey: MotionPlayer.offsetKey) == nil })
+    }
+
+    @Test("An update of the same screen, and the first screen shown, don't animate") func updated() {
+        let sut = makeSUT()
+        sut.display(overview)
+        #expect(sut.arrangedSubviews.allSatisfy { $0.layer?.animationKeys() ?? [] == [] })
+
+        sut.display(.live(.overview(PopoverSamples.overview(sessions: 2)), endedToday: nil))
+
+        #expect(picture(in: sut) == nil)
+        #expect(sut.arrangedSubviews.allSatisfy { $0.layer?.animationKeys() ?? [] == [] })
+    }
+
+    @Test("Each display says how the content changed") func change() {
+        let sut = makeSUT()
+        sut.display(overview)
+        #expect(sut.change == nil)
+
+        sut.display(session)
+
+        #expect(sut.change == .navigated(deeper: true))
+    }
+
+    // MARK: - Helpers
+
+    private let overview = PopoverContentViewModel.live(.overview(PopoverSamples.overview()), endedToday: nil)
+    private let session = PopoverContentViewModel.session(back: "All sessions", session: PopoverSamples.focus(.tripPlanner))
+
+    private func makeSUT(reduceMotion: Bool = false) -> PopoverContentStack {
+        let sut = PopoverContentStack()
+        sut.motion = MotionPlayer(reduceMotion: { reduceMotion })
+        sut.frame = NSRect(x: 0, y: 0, width: 340, height: 400)
+        return sut
+    }
+
+    private func picture(in sut: PopoverContentStack) -> NSView? {
+        sut.subviews.first { !sut.arrangedSubviews.contains($0) }
+    }
+
+    private func offset(entering view: NSView) -> CGFloat? {
+        ((view.layer?.animation(forKey: MotionPlayer.offsetKey) as? CABasicAnimation)?.fromValue as? NSValue)?.sizeValue.width
+    }
+
+    private func offset(leaving view: NSView) -> CGFloat? {
+        ((view.layer?.animation(forKey: MotionPlayer.offsetKey) as? CABasicAnimation)?.toValue as? NSValue)?.sizeValue.width
+    }
+
+    private func timing(of view: NSView) -> Motion.Timing? {
+        switch view.layer?.animation(forKey: MotionPlayer.opacityKey) {
+        case let spring as CASpringAnimation: Motion.Timing(.spring, spring.perceptualDuration)
+        case let eased as CABasicAnimation:
+            Motion.Timing(eased.timingFunction == CAMediaTimingFunction(name: .easeOut) ? .easeOut : .easeInOut, eased.duration)
+        default: nil
+        }
+    }
+}

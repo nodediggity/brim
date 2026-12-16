@@ -15,6 +15,9 @@ final class PopoverContentStack: NSStackView, PopoverContentView {
     var onOpenInspector: (Session.Key) -> Void = { _ in }
     var emptyStateActions = EmptyStateActions()
     private(set) var shown: PopoverContentViewModel?
+    /// How the last display changed what was shown; none for the first.
+    private(set) var change: PopoverContentChange?
+    var motion = MotionPlayer()
     /// What's typed in the rename field, kept as the screen is redrawn while the session is renamed.
     private var renameDraft: (key: Session.Key, text: String, selection: NSRange)?
 
@@ -29,7 +32,9 @@ final class PopoverContentStack: NSStackView, PopoverContentView {
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     func display(_ viewModel: PopoverContentViewModel) {
+        change = shown.map { PopoverContentChange(from: $0, to: viewModel) }
         shown = viewModel
+        let picture = if case .navigated = change { pictureOfTheScreen() } else { NSView?.none }
         let views: [NSView] = switch viewModel {
         case let .live(live, endedToday):
             liveViews(live) + (endedToday.map { [endedTodayRow($0)] } ?? [])
@@ -44,6 +49,33 @@ final class PopoverContentStack: NSStackView, PopoverContentView {
             view.widthAnchor.constraint(equalTo: widthAnchor).isActive = true
         }
         focusRenameField(in: views)
+        animate(views, leaving: picture)
+    }
+
+    /// The screen as it's drawn, so it can leave while the new one arrives.
+    private func pictureOfTheScreen() -> NSView? {
+        guard !bounds.isEmpty, let image = bitmapImageRepForCachingDisplay(in: bounds) else { return nil }
+        cacheDisplay(in: bounds, to: image)
+        let picture = NSImageView(frame: bounds)
+        picture.image = NSImage(size: bounds.size)
+        picture.image?.addRepresentation(image)
+        picture.autoresizingMask = isFlipped ? .maxYMargin : .minYMargin
+        return picture
+    }
+
+    private func animate(_ views: [NSView], leaving picture: NSView?) {
+        switch change {
+        case let .navigated(deeper):
+            let side: CGFloat = deeper ? 14 : -14
+            for view in views { motion.play(.appear(from: .init(x: side, y: 0)), on: view, as: .layout) }
+            guard let picture else { return }
+            addSubview(picture)
+            motion.play(.disappear(to: .init(x: -side, y: 0)), on: picture, as: .layout) { picture.removeFromSuperview() }
+        case .reformed:
+            for view in views { motion.play(.appear(from: nil), on: view, as: .live) }
+        case .updated, nil:
+            break
+        }
     }
 
     /// Edits in the rename field, its draft's selection restored; without one the draft is dropped.

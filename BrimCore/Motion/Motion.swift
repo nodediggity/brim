@@ -1,3 +1,5 @@
+import Foundation
+
 /// What an animated change is, which sets how it moves.
 public enum Motion: Sendable {
     /// Bars, numbers and level colours following new token counts.
@@ -27,6 +29,40 @@ public enum Motion: Sendable {
             self.curve = curve
             self.duration = duration
         }
+
+        /// How long the change runs: a spring's until it's within a thousandth of its end.
+        public var length: Double {
+            switch curve {
+            case .spring: Self.springSettles / angularFrequency
+            case .easeOut, .easeInOut: duration
+            }
+        }
+
+        /// How far the change has gone, from 0 to 1, `elapsed` seconds after it started.
+        public func progress(after elapsed: Double) -> Double {
+            guard elapsed < length else { return 1 }
+            let time = max(0, elapsed)
+            let linear = time / duration
+            return switch curve {
+            case .spring: 1 - (1 + angularFrequency * time) * exp(-angularFrequency * time)
+            case .easeOut: 1 - (1 - linear) * (1 - linear)
+            case .easeInOut: linear < 0.5 ? 2 * linear * linear : 1 - 2 * (1 - linear) * (1 - linear)
+            }
+        }
+
+        /// A critically damped spring of unit mass whose perceptual duration is the duration, as SwiftUI and Core
+        /// Animation make one.
+        private var angularFrequency: Double { 2 * .pi / duration }
+
+        /// The phase at which a critically damped spring is within a thousandth of its end.
+        private static let springSettles: Double = {
+            var (low, high) = (0.0, 20.0)
+            for _ in 0..<60 {
+                let phase = (low + high) / 2
+                if (1 + phase) * exp(-phase) > 0.001 { low = phase } else { high = phase }
+            }
+            return high
+        }()
     }
 
     /// None where the change shouldn't animate.
