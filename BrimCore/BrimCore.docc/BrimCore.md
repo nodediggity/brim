@@ -20,6 +20,7 @@ Brim watches apps that use Foundation Models in the iOS Simulator. It reads thei
 - <doc:Storage>
 - <doc:Relaunch>
 - <doc:Presentation>
+- <doc:Movement>
 - <doc:Testing>
 
 ### Tracking
@@ -218,6 +219,11 @@ Brim watches apps that use Foundation Models in the iOS Simulator. It reads thei
 - ``SummaryTileViewModel``
 - ``TurnsLeftCardViewModel``
 - ``VersionMismatchViewModel``
+
+### Motion
+
+- ``Motion``
+- ``PopoverContentChange``
 
 ### Inspector
 
