@@ -125,7 +125,7 @@ public final class Probe: @unchecked Sendable {
         timed(.register) {
             let tracked = TrackedSession(session)
             // A session can start from an earlier transcript, whose requests aren't its own. Read before the app can add a prompt.
-            if captureText { tracked.transcriptIndex = session.transcript.count }
+            tracked.transcriptIndex = session.transcript.count
             let (time, onMainThread) = (clock(), Thread.isMainThread)
             queue.async { [self] in
                 sessionCount += 1
@@ -220,7 +220,8 @@ public final class Probe: @unchecked Sendable {
         let read = clock()
         // Without usage from the system, the transcript gives the request a number.
         let measuringTranscript = snapshot == nil
-        guard captureText, let session else {
+        // Only the transcript shows a tool loop, whose usage the system reports summed.
+        guard captureText || snapshot != nil, let session else {
             complete(
                 completed, overflow: overflow, of: tracked, session: session, measuringTranscript: measuringTranscript, at: time,
                 began: began, steps: [("usage", read)])
@@ -235,10 +236,9 @@ public final class Probe: @unchecked Sendable {
             queue.async { [self] in
                 let resumed = clock()
                 var completed = completed
-                if let transcript {
-                    let captured = TextCapture.request(in: transcript, from: tracked.transcriptIndex)
-                    completed.text = captured.text
-                    tracked.transcriptIndex = captured.next
+                if let transcript, let request = TranscriptRequest.at(tracked.transcriptIndex, in: transcript) {
+                    if captureText { completed.text = TextCapture.text(of: request) }
+                    tracked.transcriptIndex = request.next
                 }
                 let captured = clock()
                 complete(

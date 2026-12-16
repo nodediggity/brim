@@ -554,14 +554,14 @@ final class ProbeTests: XCTestCase {
         session.usageSoFar = .init(input: 100, cached: 0, output: 20)
         session.transcript = Transcript(entries: [prompt("First"), response("One")])
         respond(session)
-        drainWithTranscripts()
+        drain()
         respond(session)
         session.transcript = Transcript(entries: [prompt("First"), response("One"), prompt("Third")])
-        drainWithTranscripts()
+        drain()
         session.usageSoFar = .init(input: 250, cached: 0, output: 50)
         session.transcript = Transcript(entries: [prompt("First"), response("One"), prompt("Third"), response("Three")])
         respond(session)
-        drainWithTranscripts()
+        drain()
 
         XCTAssertEqual(connections.requestEvents.compactMap(\.completedText), [
             ProbeEvent.Text(prompt: "First", response: "One", truncated: false),
@@ -580,11 +580,11 @@ final class ProbeTests: XCTestCase {
 
         transcriptQueue.suspend()
         respond(session)
-        drain()
+        drain(waitingForTranscripts: false)
         respond(session)
-        drain()
+        drain(waitingForTranscripts: false)
         transcriptQueue.resume()
-        drainWithTranscripts()
+        drain()
 
         let completed = connections.sent.compactMap { event -> String? in
             guard case let .requestCompleted(completed) = event.payload else { return nil }
@@ -604,15 +604,15 @@ final class ProbeTests: XCTestCase {
 
         transcriptQueue.suspend()
         respond(session)
-        drain()
+        drain(waitingForTranscripts: false)
         clock.advance(by: 1)
         session.isResponding = true
         sut.sawOverflow(.init(tokenCount: 4_097, contextSize: 4_096, at: time(1.5)))
         clock.advance(by: 1)
         session.isResponding = false
-        drain()
+        drain(waitingForTranscripts: false)
         transcriptQueue.resume()
-        drainWithTranscripts()
+        drain()
 
         let order = connections.sent.compactMap { event -> String? in
             switch event.payload {
@@ -631,7 +631,7 @@ final class ProbeTests: XCTestCase {
         session.transcript = Transcript(entries: [prompt("First"), response("One"), prompt("Second"), response("Two")])
 
         lateRead(of: session)
-        drainWithTranscripts()
+        drain()
 
         XCTAssertEqual(connections.requestEvents.compactMap(\.completedText), [
             ProbeEvent.Text(prompt: "First", response: "One", truncated: false),
@@ -863,6 +863,7 @@ final class ProbeTests: XCTestCase {
         let session = FakeSession()
         session.usageSoFar = .init(input: 100, cached: 0, output: 20)
         session.transcript = Transcript(entries: [.instructions(.init(segments: [.text(.init(content: "Be brief."))], toolDefinitions: [])), prompt("Hi")])
+        let registering = currentQueueLabel()
         sut.register(session, slot: 0)
 
         respond(session)
@@ -870,30 +871,32 @@ final class ProbeTests: XCTestCase {
 
         let measured = eventually { connections.setupMeasurements == [.init(session: "4242-1", instructions: 0)] }
         XCTAssertTrue(measured, "Got \(connections.setupMeasurements)")
-        XCTAssertEqual(session.transcriptReadQueues, ["ProbeTests.transcript"])
+        XCTAssertEqual(session.transcriptReadQueues, [registering, "ProbeTests.transcript", "ProbeTests.transcript"], "Expected the request's read, then the meter's")
     }
 
     func test_isResponding_withSetupMeasurementOffMeasuresNone() {
         let (sut, _, _) = makeSUT(environment: ["BRIM_SOCKET": "/tmp/probe.sock", "BRIM_PROBE_MEASURE_SETUP": "0"], model: FakeModel(), started: true)
         let session = FakeSession()
         session.usageSoFar = .init(input: 100, cached: 0, output: 20)
+        let registering = currentQueueLabel()
         sut.register(session, slot: 0)
 
         respond(session)
-        drainWithTranscripts()
+        drain()
 
-        XCTAssertEqual(session.transcriptReadQueues, [])
+        XCTAssertEqual(session.transcriptReadQueues, [registering, "ProbeTests.transcript"], "Expected only the request's read")
     }
 
     func test_isResponding_measuresNoSetupWhereTheModelCantCount() {
         let (sut, _, _) = makeSUT(model: FakeModel(countsTokens: false), started: true)
         let session = FakeSession()
+        let registering = currentQueueLabel()
         sut.register(session, slot: 0)
 
         respond(session)
-        drainWithTranscripts()
+        drain()
 
-        XCTAssertEqual(session.transcriptReadQueues, [])
+        XCTAssertEqual(session.transcriptReadQueues, [registering])
     }
 
     func test_isResponding_readsEachRequestsUsageInTheOrderTheRequestsEnded() {
@@ -921,7 +924,7 @@ final class ProbeTests: XCTestCase {
         sut.register(session, slot: 0)
 
         respond(session)
-        drainWithTranscripts()
+        drain()
 
         let measured = eventually { connections.sent.map(\.payload).contains(.transcriptMeasured(session: "4242-1", tokens: 0, entries: 1)) }
         XCTAssertTrue(measured)
@@ -936,10 +939,10 @@ final class ProbeTests: XCTestCase {
         respond(session)
         drain()
         respond(session)
-        drainWithTranscripts()
+        drain()
         Thread.sleep(forTimeInterval: 0.1)
 
-        XCTAssertEqual(session.transcriptReadQueues, [])
+        XCTAssertEqual(session.transcriptReadQueues.count, 2, "Expected only the registration's read and the first request's")
         XCTAssertFalse(connections.sent.contains { if case .transcriptMeasured = $0.payload { true } else { false } })
     }
 
@@ -951,7 +954,7 @@ final class ProbeTests: XCTestCase {
         sut.register(session, slot: 0)
 
         respond(session)
-        drainWithTranscripts()
+        drain()
 
         let measured = eventually { connections.setupMeasurements.count == 1 && counting.countsAsked.count == 2 }
         XCTAssertTrue(measured)
@@ -980,7 +983,7 @@ final class ProbeTests: XCTestCase {
         connections.whileSendingACompletion = { clock.advance(by: 0.3) }
 
         respond(session)
-        drainWithTranscripts()
+        drain()
 
         XCTAssertEqual(log.errors, ["4242-1-1 held the probe queue for 300 ms: text 0, events 300, transcript meter 0, setup meter 0"])
     }
@@ -1128,7 +1131,7 @@ final class ProbeTests: XCTestCase {
         session.isResponding = true
         session.transcript = Transcript(entries: [prompt("First"), response("One"), prompt("Second"), response("Two")])
         session.isResponding = false
-        drainWithTranscripts()
+        drain()
 
         XCTAssertEqual(connections.requestEvents.compactMap(\.completedText), [
             ProbeEvent.Text(prompt: "First", response: "One", truncated: false),
@@ -1145,7 +1148,7 @@ final class ProbeTests: XCTestCase {
         session.isResponding = true
         session.transcript = Transcript(entries: [prompt("Earlier"), response("Before"), prompt("Now"), response("After")])
         session.isResponding = false
-        drainWithTranscripts()
+        drain()
 
         XCTAssertEqual(connections.requestEvents.compactMap(\.completedText), [ProbeEvent.Text(prompt: "Now", response: "After", truncated: false)])
     }
@@ -1161,7 +1164,7 @@ final class ProbeTests: XCTestCase {
         clock.advance(by: 0.25)
         session.isResponding = false
         clock.advance(by: 5)
-        drainWithTranscripts()
+        drain()
 
         XCTAssertEqual(connections.requestEvents.last?.time, time(1.25))
     }
@@ -1174,23 +1177,81 @@ final class ProbeTests: XCTestCase {
         sut.register(session, slot: 0)
 
         respond(session)
-        drainWithTranscripts()
+        drain()
 
         XCTAssertEqual(session.transcriptReadQueues, [registering, "ProbeTests.transcript"])
         XCTAssertEqual(Set(connections.sendingQueues), ["ProbeTests"])
     }
 
-    func test_isResponding_withTextCaptureOffReadsNoTranscript() {
+    func test_isResponding_withTextCaptureOffReadsTheTranscriptOnlyAsItsRegisteredWhereTheSessionHasNoUsage() {
         let (sut, connections, _) = makeSUT(started: true)
         let session = FakeSession()
         session.transcript = Transcript(entries: [prompt("Hi")])
+        let registering = currentQueueLabel()
         sut.register(session, slot: 0)
 
         respond(session)
-        drainWithTranscripts()
+        drain()
 
-        XCTAssertEqual(session.transcriptReadQueues, [])
+        XCTAssertEqual(session.transcriptReadQueues, [registering])
         XCTAssertEqual(connections.requestEvents.last?.payload, .requestCompleted(.init(session: "4242-1", request: "4242-1-1", durationMs: 0)))
+    }
+
+    func test_isResponding_withTextCaptureOffReadsTheTranscriptOnItsQueueBeforeCompletingARequestWithUsage() {
+        let (sut, connections, _) = makeSUT(started: true)
+        let session = FakeSession()
+        let registering = currentQueueLabel()
+        sut.register(session, slot: 0)
+        session.usageSoFar = .init(input: 100, cached: 0, output: 20)
+        session.transcript = Transcript(entries: [prompt("Hi"), response("Hello")])
+        session.whileReadingTranscript = { [connections] in
+            XCTAssertEqual(connections.completedUsage, [], "Expected the transcript read before the request completed")
+        }
+
+        respond(session)
+        drain()
+
+        XCTAssertEqual(session.transcriptReadQueues, [registering, "ProbeTests.transcript"])
+        XCTAssertEqual(connections.requestEvents.compactMap(\.completedText), [])
+        XCTAssertEqual(connections.completedUsage, [.init(input: 100, cached: 0, output: 20, total: 120, exactness: .exact)])
+    }
+
+    func test_isResponding_withTextCaptureOffReadsNoTranscriptForAFailedRequest() {
+        let (sut, _, _) = makeSUT(started: true)
+        let session = FakeSession()
+        sut.register(session, slot: 0)
+        session.usageSoFar = .init(input: 100, cached: 0, output: 20)
+        session.transcript = Transcript(entries: [prompt("Hi"), response("Hello")])
+
+        respond(session)
+        drain()
+        respond(session)
+        drain()
+
+        XCTAssertEqual(session.transcriptReadQueues.count, 2, "Expected the transcript read as the session's registered and after the first request only")
+    }
+
+    func test_isResponding_withTextCaptureOffCompletesAFailedRequestAfterTheOneBeforeItWhereTheSessionHasUsage() {
+        let (sut, connections, _) = makeSUT(started: true)
+        let session = FakeSession()
+        sut.register(session, slot: 0)
+        session.usageSoFar = .init(input: 100, cached: 0, output: 20)
+        session.transcript = Transcript(entries: [prompt("First"), response("One")])
+        drain()
+
+        transcriptQueue.suspend()
+        respond(session)
+        drain(waitingForTranscripts: false)
+        respond(session)
+        drain(waitingForTranscripts: false)
+        transcriptQueue.resume()
+        drain()
+
+        let completed = connections.sent.compactMap { event -> String? in
+            guard case let .requestCompleted(completed) = event.payload else { return nil }
+            return completed.request
+        }
+        XCTAssertEqual(completed, ["4242-1-1", "4242-1-2"])
     }
 
     func test_isResponding_withTextCaptureEndsTheSessionAfterItsLastRequestWithItsText() {
@@ -1202,7 +1263,7 @@ final class ProbeTests: XCTestCase {
 
         respond(session!)
         session = nil
-        drainWithTranscripts()
+        drain()
         drain()
 
         XCTAssertEqual(connections.sessionEvents.map(\.payload), [
@@ -1219,12 +1280,6 @@ final class ProbeTests: XCTestCase {
     private let notMeasuringSetup = ["BRIM_SOCKET": "/tmp/probe.sock", "BRIM_PROBE_MEASURE_SETUP": "0"]
     private let transcriptQueue = DispatchQueue(label: "ProbeTests.transcript")
 
-    /// Lets each request's transcript read, and the send queued after it, finish.
-    private func drainWithTranscripts() {
-        drain()
-        transcriptQueue.sync {}
-        drain()
-    }
 
     private func prompt(_ text: String) -> Transcript.Entry {
         .prompt(Transcript.Prompt(segments: [.text(.init(content: text))]))
@@ -1260,7 +1315,7 @@ final class ProbeTests: XCTestCase {
     }
 
     /// Lets the probe's queue finish, with each context size lookup it starts, then each usage read and what follows it.
-    private func drain(waitingForContextSize: Bool = true) {
+    private func drain(waitingForContextSize: Bool = true, waitingForTranscripts: Bool = true) {
         let lookUps = waitingForContextSize ? { self.contextSizeQueue.sync {} } : {}
         queue.sync {}
         lookUps()
@@ -1268,6 +1323,9 @@ final class ProbeTests: XCTestCase {
         usageReads.run()
         queue.sync {}
         lookUps()
+        queue.sync {}
+        guard waitingForTranscripts else { return }
+        transcriptQueue.sync {}
         queue.sync {}
     }
 

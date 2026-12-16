@@ -9,6 +9,11 @@ public enum TextCapture {
     /// begins, or `start` again when there's no prompt yet.
     public static func request(in transcript: Transcript, from start: Int) -> (text: ProbeEvent.Text?, next: Int) {
         guard let request = TranscriptRequest.at(start, in: transcript) else { return (nil, start) }
+        return (text(of: request), request.next)
+    }
+
+    /// The request's prompt and responses.
+    public static func text(of request: TranscriptRequest) -> ProbeEvent.Text? {
         var prompt: String?
         var responses: [String] = []
         for entry in request.entries {
@@ -19,7 +24,7 @@ public enum TextCapture {
             default: break
             }
         }
-        return (capturing(prompt: prompt, response: responses.isEmpty ? nil : responses.joined(separator: "\n")), request.next)
+        return capturing(prompt: prompt, response: responses.isEmpty ? nil : responses.joined(separator: "\n"))
     }
 
     private static func text(_ segments: [Transcript.Segment]) -> String {
