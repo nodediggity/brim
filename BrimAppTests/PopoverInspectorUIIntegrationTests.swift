@@ -5,8 +5,8 @@ import Testing
 
 @MainActor
 struct PopoverInspectorUIIntegrationTests {
-    @Test("Open Inspector grows the popover to 900 on the session, and Back returns it to its own size")
-    func openInspectorAndBack() throws {
+    @Test("Open Inspector grows the popover to 900, as it animates, on the session, and Back returns it to its own size")
+    func openInspectorAndBack() async throws {
         let (sut, popover, tracking, open, cleanup) = makeSUT()
         defer { cleanup() }
         tracking.apply(makeSessionStarted("s1"))
@@ -15,13 +15,14 @@ struct PopoverInspectorUIIntegrationTests {
         popover.menuRows.rows[0].press()
 
         #expect(popover.isGrown)
-        #expect(sut.panel.frame.width == 900)
+        #expect(sut.panel.frame.width == 360)
+        #expect(await eventually { sut.panel.frame.width == 900 })
         #expect(labels(in: popover.inspectorBar).contains { $0.hasPrefix("Notes — ") })
 
         popover.inspectorBar.back.performClick(nil)
 
         #expect(!popover.isGrown)
-        #expect(sut.panel.frame.width == 360)
+        #expect(await eventually { sut.panel.frame.width == 360 })
     }
 
     @Test("Escape in the grown popover goes back and leaves the panel open")

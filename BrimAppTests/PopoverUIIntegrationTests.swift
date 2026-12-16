@@ -68,6 +68,23 @@ struct PopoverUIIntegrationTests {
         #expect(sut.panel.frame.maxY == before.maxY)
     }
 
+    @Test("After navigating, a change on the same screen sizes the panel at once")
+    func sameScreenAfterNavigating() async throws {
+        let (sut, popover, tracking, open, cleanup) = makeSUT()
+        defer { cleanup() }
+        tracking.apply(makeSessionStarted("s1"))
+        tracking.apply(makeSessionStarted("s2"))
+        try open()
+        try #require(descendants(of: popover.content).compactMap { $0 as? SessionListRowView }.first).press()
+        #expect(await eventually { sut.panel.frame.size == sut.panel.frameRect(forContentRect: NSRect(origin: .zero, size: popover.view.fittingSize)).size })
+        let before = sut.panel.frame
+
+        tracking.togglePause()
+
+        #expect(sut.panel.frame.height > before.height)
+        #expect(sut.panel.frame.height == sut.panel.frameRect(forContentRect: NSRect(origin: .zero, size: popover.view.fittingSize)).height)
+    }
+
     @Test("Escape closes the panel on the live screen")
     func escapeOnLiveCloses() throws {
         let (sut, _, _, open, cleanup) = makeSUT()

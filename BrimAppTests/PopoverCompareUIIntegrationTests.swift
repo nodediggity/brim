@@ -5,8 +5,8 @@ import Testing
 
 @MainActor
 struct PopoverCompareUIIntegrationTests {
-    @Test("Compare Runs… grows the popover to 900 on the most recently active run and the one started before it, and Back returns it to its own size")
-    func compareRunsAndBack() throws {
+    @Test("Compare Runs… grows the popover to 900, as it animates, on the most recently active run and the one started before it, and Back returns it to its own size")
+    func compareRunsAndBack() async throws {
         let (sut, popover, tracking, open, cleanup) = makeSUT()
         defer { cleanup() }
         startComparableRun("s1", at: 1_000, in: tracking)
@@ -16,7 +16,8 @@ struct PopoverCompareUIIntegrationTests {
         popover.menuRows.rows[1].press()
 
         #expect(popover.isGrown)
-        #expect(sut.panel.frame.width == 900)
+        #expect(sut.panel.frame.width == 360)
+        #expect(await eventually { sut.panel.frame.width == 900 })
         #expect(tracking.compare.b?.key.session == "s2")
         #expect(tracking.compare.a?.key.session == "s1")
         #expect(popover.showsCompare)
@@ -25,7 +26,7 @@ struct PopoverCompareUIIntegrationTests {
         popover.compareBar.back.performClick(nil)
 
         #expect(!popover.isGrown)
-        #expect(sut.panel.frame.width == 360)
+        #expect(await eventually { sut.panel.frame.width == 360 })
     }
 
     @Test("Without two runs to compare, Compare Runs… leaves the popover as it is")

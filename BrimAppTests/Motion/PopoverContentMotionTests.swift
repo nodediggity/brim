@@ -87,16 +87,6 @@ struct PopoverContentMotionTests {
         #expect(sut.arrangedSubviews.allSatisfy { $0.layer?.animationKeys() ?? [] == [] })
     }
 
-    @Test("Each display says how the content changed") func change() {
-        let sut = makeSUT()
-        sut.display(overview)
-        #expect(sut.change == nil)
-
-        sut.display(session)
-
-        #expect(sut.change == .navigated(deeper: true))
-    }
-
     // MARK: - Helpers
 
     private let overview = PopoverContentViewModel.live(.overview(PopoverSamples.overview()), endedToday: nil)

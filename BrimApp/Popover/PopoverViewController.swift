@@ -18,6 +18,7 @@ final class PopoverViewController: NSViewController {
         didSet { paneHeight.constant = Self.paneHeight(screenHeight: screenHeight) }
     }
     var isGrown: Bool { !pane.isHidden }
+    var motion = MotionPlayer()
 
     private static let width: CGFloat = 360
     private static let grownWidth: CGFloat = 900
@@ -127,12 +128,22 @@ extension PopoverViewController: PopoverPaneView {
         }
         let isComparing = if case .compare = viewModel { true } else { false }
         let entersCompare = isComparing && compareScroll.isHidden
+        let isGrown = viewModel != nil
+        let resized = isGrown != self.isGrown
+        let picture = resized ? MotionPlayer.picture(of: view) : nil
+        let shownPane: [NSView] = isComparing ? [compareBar, compareScroll] : [inspectorBar, inspectorScroll]
+        let paneSwitched = isGrown && self.isGrown && shownPane.contains(where: \.isHidden)
         for view in [inspectorBar, inspectorScroll] as [NSView] { view.isHidden = isComparing }
         for view in [compareBar, compareScroll] as [NSView] { view.isHidden = !isComparing }
-        let isGrown = viewModel != nil
         normalViews.forEach { $0.isHidden = isGrown }
         pane.isHidden = !isGrown
         widthConstraint.constant = isGrown ? Self.grownWidth : Self.width
+        if resized {
+            for arriving in isGrown ? [pane] : normalViews { motion.play(.appear(from: nil), on: arriving, as: .expand) }
+            if let picture { motion.playExit(of: picture, over: view, to: nil, as: .expand) }
+        } else if paneSwitched {
+            for arriving in shownPane { motion.play(.appear(from: nil), on: arriving, as: .layout) }
+        }
         // AppKit focuses the first picker as Compare shows; its focus ring should show only once the keyboard moves.
         if entersCompare { view.window?.makeFirstResponder(nil) }
     }

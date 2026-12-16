@@ -82,12 +82,20 @@ enum PopoverComposer {
             popover.releaseHeldHeight(within: room)
         }
         panel.refresh = { [weak tracking, weak panel] in
-            guard let tracking, let panel, panel.isShown, presenter.present(tracking.popoverState) else { return }
+            guard let tracking, let panel, panel.isShown else { return }
+            let (shown, wasGrown) = (popover.content.shown, popover.isGrown)
+            guard presenter.present(tracking.popoverState) else { return }
             popover.fitContent()
-            // Only a change of screen the user made moves; what live events change is sized at once.
-            let navigated = if case .navigated = popover.content.change { true } else { false }
-            panel.fitToContent(as: navigated ? .layout : nil)
+            panel.fitToContent(as: resizing(from: shown, wasGrown: wasGrown, to: popover))
         }
         return panel
+    }
+
+    /// Growing into a pane or back expands; a change of screen the user made moves; what live events change is sized
+    /// at once.
+    private static func resizing(from shown: PopoverContentViewModel?, wasGrown: Bool, to popover: PopoverViewController) -> Motion? {
+        if popover.isGrown != wasGrown { return .expand }
+        guard let shown, let new = popover.content.shown, case .navigated = PopoverContentChange(from: shown, to: new) else { return nil }
+        return .layout
     }
 }

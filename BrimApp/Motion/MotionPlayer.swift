@@ -52,6 +52,23 @@ struct MotionPlayer {
         CATransaction.commit()
     }
 
+    /// A picture of `view` as it's drawn, to leave while what replaces it arrives.
+    static func picture(of view: NSView) -> NSView? {
+        guard !view.bounds.isEmpty, let image = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return nil }
+        view.cacheDisplay(in: view.bounds, to: image)
+        let picture = NSImageView(frame: view.bounds)
+        picture.image = NSImage(size: view.bounds.size)
+        picture.image?.addRepresentation(image)
+        return picture
+    }
+
+    /// Lays `picture` over `view`, held at its top left as `view` changes size, and plays it out, removing it after.
+    func playExit(of picture: NSView, over view: NSView, to offset: Offset?, as motion: Motion) {
+        picture.autoresizingMask = view.isFlipped ? [.maxXMargin, .maxYMargin] : [.maxXMargin, .minYMargin]
+        view.addSubview(picture)
+        play(.disappear(to: offset), on: picture, as: motion) { picture.removeFromSuperview() }
+    }
+
     /// The change's timing now, none where it shouldn't animate.
     func timing(of motion: Motion) -> Motion.Timing? {
         motion.timing(reduceMotion: reduceMotion())
