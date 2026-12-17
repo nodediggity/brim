@@ -115,10 +115,11 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - name: Build the DocC catalogs, warnings as errors
-        run: >-
-          xcodebuild docbuild -project BrimApp.xcodeproj -scheme CI_macOS -destination 'platform=macOS'
-          -derivedDataPath .build OTHER_DOCC_FLAGS=--warnings-as-errors
+      - name: Build the DocC catalogs as one site, warnings as errors
+        run: scripts/docs-site.sh .build/site .build
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: .build/site
   entitlements:
     name: Entitlements
     runs-on: ${{ inputs.image || 'xcode-27' }}
@@ -174,3 +175,20 @@ jobs:
           echo "$RESULTS"
           [[ -n "$RESULTS" ]] || exit 1
           for result in $RESULTS; do [[ "$result" == success ]] || exit 1; done
+  pages:
+    name: Pages
+    # Publishes the docs site from main once everything passed. Pages on a private repository needs a paid plan, so
+    # this waits until the repository is public.
+    needs: [test]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.repository.private
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5
