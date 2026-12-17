@@ -32,7 +32,7 @@ derived="$folder/build"
 app="$derived/Build/Products/Release/Brim.app"
 dmg="$folder/Brim-$version.dmg"
 
-echo "Building Brim $version…"
+echo "Building Brim ${version}…"
 xcodebuild build -project BrimApp.xcodeproj -scheme CI_macOS -configuration Release -destination 'platform=macOS' \
   -derivedDataPath "$derived" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="$team" CODE_SIGN_IDENTITY="Developer ID Application" \
   CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO OTHER_CODE_SIGN_FLAGS=--timestamp -quiet

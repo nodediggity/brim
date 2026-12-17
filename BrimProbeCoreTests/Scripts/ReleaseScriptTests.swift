@@ -191,7 +191,7 @@ final class ReleaseScriptTests: XCTestCase {
         let path = "\(bin.path):\(ProcessInfo.processInfo.environment["PATH"] ?? "/usr/bin:/bin")"
         let result = try runRepositoryScript(
             "scripts/release.sh", arguments ?? [version ?? projectVersion, folder.path],
-            environment: ["PATH": path, "BRIM_TEAM": "TEAM123456"].merging(environment) { $1 }.merging(fakes) { $1 })
+            environment: ["PATH": path, "BRIM_TEAM": "TEAM123456", "LC_ALL": "en_US.UTF-8"].merging(environment) { $1 }.merging(fakes) { $1 })
         let recorded = (try? String(contentsOf: calls, encoding: .utf8)) ?? ""
         let split = recorded.components(separatedBy: "--end--\n").filter { !$0.isEmpty }.map { $0.split(separator: "\n").map(String.init) }
         return (result.status, result.errors, split, folder)
