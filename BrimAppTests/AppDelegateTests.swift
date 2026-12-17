@@ -27,9 +27,13 @@ struct AppDelegateTests {
                 (sut, sut.panel, sut.tracking, sut.settingsWindow, sut.inspectorWindow, sut.compareWindow)
         }()
 
-        #expect(await eventually {
-            weakDelegate == nil && weakPanel == nil && weakTracking == nil && weakSettings == nil && weakInspector == nil && weakCompare == nil
-        })
+        let alive = {
+            [
+                ("delegate", weakDelegate != nil), ("panel", weakPanel != nil), ("tracking", weakTracking != nil),
+                ("settings", weakSettings != nil), ("inspector", weakInspector != nil), ("compare", weakCompare != nil),
+            ].filter(\.1).map(\.0)
+        }
+        #expect(await eventually { alive().isEmpty }, "Still alive: \(alive().joined(separator: ", "))")
     }
 
     @Test("Configure status item wires the button action to the delegate")
