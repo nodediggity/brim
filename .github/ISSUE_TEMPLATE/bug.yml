@@ -1,0 +1,55 @@
+name: Bug report
+description: Brim shows something wrong, misses a session, or stops working.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what Brim did instead. A screenshot of the popover helps.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to reproduce it
+      description: The steps, and if you can, a BrimDemo scenario that shows it.
+      placeholder: |
+        1. Boot an iPhone 17 simulator on iOS 27.2
+        2. Run BrimDemo with -scenario multi-turn
+        3. …
+  - type: input
+    id: brim
+    attributes:
+      label: Brim version or commit
+      placeholder: 1.0.0, or the output of git rev-parse --short HEAD
+    validations:
+      required: true
+  - type: textarea
+    id: versions
+    attributes:
+      label: Mac and Xcode
+      description: The output of `sw_vers`, `uname -m` and `xcodebuild -version`.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: simulator
+    attributes:
+      label: Simulator
+      placeholder: iPhone 17 Pro, iOS 27.2
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: Was the app launched with the probe?
+      options:
+        - No, Brim read the simulator's log
+        - Yes, with Relaunch with Probe
+        - I'm not sure
+  - type: textarea
+    id: logs
+    attributes:
+      label: Anything else
+      description: Errors Brim showed, what Settings › Sources says, or the app's console output.
