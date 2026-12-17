@@ -23,6 +23,18 @@ Apps that use Apple's Foundation Models share a context window of 4,096 tokens b
 
 ## Getting Started
 
+Install Brim with [Homebrew](https://brew.sh):
+
+```sh
+brew install --cask nodediggity/tap/brim
+```
+
+Or download `Brim-<version>.dmg` from the [latest release](https://github.com/nodediggity/brim/releases/latest), open it, and drag Brim to Applications. Brim is signed with a Developer ID and notarised by Apple, so it opens without a warning, even on a Mac that's offline.
+
+Brim appears in the menu bar. It doesn't check for updates: `brew upgrade --cask brim` updates it, or download the new release. To remove it and everything it has stored, `brew uninstall --zap --cask brim`, or quit it, delete it from Applications and delete `~/Library/Containers/sh.brim.app`.
+
+### Building from source
+
 ```sh
 git clone https://github.com/nodediggity/brim.git
 cd brim
@@ -32,7 +44,7 @@ xcodebuild build -project BrimApp.xcodeproj -scheme CI_macOS -configuration Rele
 open .build/Build/Products/Release/Brim.app
 ```
 
-Brim appears in the menu bar. It's signed for your Mac only; to sign with your own team, set it in `Config/Local.xcconfig`, which `scripts/bootstrap.sh` creates.
+A build of your own is signed for your Mac only; to sign with your own team, set it in `Config/Local.xcconfig`, which `scripts/bootstrap.sh` creates.
 
 ## Requirements
 
