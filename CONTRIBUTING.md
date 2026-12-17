@@ -48,6 +48,8 @@ Every pull request, and every push to `main`, runs `.github/workflows/ci.yml` on
 | test | Every job above passed. It's the check a pull request needs. |
 | Pages | On `main`, once `test` passed and the repository is public, publishes the Docs job's site to GitHub Pages. Skipped otherwise; not part of `test`. |
 
+A pull request also runs `.github/workflows/pull-request.yml`, whose Title check holds its title to [the guide](#pull-requests-and-issues). It runs again when the title is edited.
+
 GitHub's machines are virtual Macs, which can't run the model, so on GitHub Model integration always says it was not run, and the golden runs are made on a Mac: run `scripts/model-integration.sh` before merging a change to the probe. A Mac with Apple Intelligence, added as a runner, would run the job as it is. The live runs, with Brim's window, stay by hand.
 
 Their screen is 1024 × 768 at 1×, with no 2× mode, which is why View snapshots makes its own display. `scripts/virtual-display.sh` uses `CGVirtualDisplay`, a private API, only in CI; Brim doesn't use it. Don't run it on your own Mac, where the virtual display would become your main display. A snapshot matches when each colour channel is within one level of the stored one, as the virtual display's GPU rounds a few pixels differently, and views are drawn with overlay scroll bars, whatever the Mac's setting.
