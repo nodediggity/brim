@@ -53,6 +53,8 @@ public struct SessionInsights: Sendable, Hashable {
     public let shares: [Share]
     /// The last request that started by the overflow, since the overflow doesn't say which.
     public let overflowRequest: Int?
+    /// The latest request, when it ended with an error other than running out of context.
+    public let failedRequest: Int?
 
     public init(session: Session) {
         var rows: [Row] = []
@@ -76,6 +78,7 @@ public struct SessionInsights: Sendable, Hashable {
         overflowRequest = session.overflow.flatMap { overflow in
             rows.last { $0.request.startedAt <= overflow.timestamp }?.number
         }
+        failedRequest = rows.last.flatMap { $0.request.failed ? $0.number : nil }
     }
 }
 

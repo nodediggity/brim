@@ -151,6 +151,14 @@ final class SessionSummaryTests: XCTestCase {
         XCTAssertEqual(try json(session)["requests"] as? [NSDictionary], [["number": 1, "sources": ["log"]]])
     }
 
+    func test_encoded_marksAFailedRequest() throws {
+        let session = Session(
+            key: key, isImplicit: false, startedAt: startMs, lastActivity: startMs,
+            requests: failing([Session.Request(id: "r1", startedAt: startMs, sources: [.log])], 1))
+
+        XCTAssertEqual(try json(session)["requests"] as? [NSDictionary], [["number": 1, "sources": ["log"], "failed": true]])
+    }
+
     // MARK: - Helpers
 
     /// 2027-01-15 08:00 UTC.

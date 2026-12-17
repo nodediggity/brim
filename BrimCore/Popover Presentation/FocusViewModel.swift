@@ -114,6 +114,8 @@ public struct RecentRequestsViewModel: Equatable, Sendable {
             case largest(String)
             case plain(String)
             case unknown(String)
+            /// The request ended with an error, so it grew nothing.
+            case failed(String)
         }
 
         public let number: String

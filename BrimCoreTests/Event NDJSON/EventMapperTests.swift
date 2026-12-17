@@ -115,6 +115,15 @@ final class EventMapperTests: XCTestCase {
             makeEvent(.requestCompleted(.init(session: "4242-1", request: "4242-1-3"))))
     }
 
+    func test_map_decodesRequestCompletedFailed_absentAsSucceeded() throws {
+        XCTAssertEqual(
+            try map(makeLine(type: "request.completed", data: #"{"session":"4242-1","request":"4242-1-3","failed":true}"#)),
+            makeEvent(.requestCompleted(.init(session: "4242-1", request: "4242-1-3", failed: true))))
+        XCTAssertEqual(
+            try map(makeLine(type: "request.completed", data: #"{"session":"4242-1","request":"4242-1-3","failed":false}"#)),
+            makeEvent(.requestCompleted(.init(session: "4242-1", request: "4242-1-3"))))
+    }
+
     func test_map_decodesRequestCompletedTextWithoutTruncatedAsNotTruncated() throws {
         let data = #"{"session":"4242-1","request":"4242-1-3","text":{"prompt":"Hi"}}"#
 

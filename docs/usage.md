@@ -43,7 +43,7 @@ The pause button freezes the numbers. Events that arrive while paused are droppe
 
 ### Sessions
 
-A session is one conversation with the model, a `LanguageModelSession`, with its own context window; each exchange is a request. The popover lists the active sessions, grouped by simulator, then by app, each with its fill, tokens used and requests so far. The tiles at the top count the active sessions, the critical ones and those that ran out of context; click **critical** or **ran out of context** to list only those. **Ended today** lists today's sessions that have ended.
+A session is one conversation with the model, a `LanguageModelSession`, with its own context window; each exchange is a request. The popover lists the active sessions, grouped by simulator, then by app, each with its fill, tokens used and requests so far. The tiles at the top count the active sessions, the critical ones and those that ran out of context; click **critical** or **ran out of context** to list only those. **Ended today** lists today's sessions that have ended. When a session's latest request failed with an error other than running out of context, its row says so, as **Request 1 failed · — / 4,096**; [Troubleshooting](troubleshooting.md#a-request-failed) says how to see why.
 
 Sessions are named **Session 1 · 7:56 AM** and so on. To name one, right-click it and choose **Rename Session…**, or double-click its title on its own screen.
 
@@ -73,7 +73,7 @@ Click a session to see it on its own. With the session's title, device and statu
 - **How full it is:** the percentage, the tokens used of the window's 4,096, and the tokens left. A badge says how the count was made: **EXACT**, **COUNTED** or **~ EST.** See [How exact each number is](how-it-works.md#how-exact-each-number-is).
 - **Where the tokens go:** the bar splits the context into **Instructions**, **Tool descriptions**, **Output format**, **Earlier turns** and the **Latest response**, with what's **Free**. The first three need the probe; without it the bar shows the total. Two ticks mark the warning and critical levels.
 - **Turns left:** "About 4 more turns at the current pace" is the tokens left divided by how much the context has grown per request, after the first. It's always an estimate: a long prompt can take several turns' worth at once.
-- **Recent requests:** the last eight, newest first, with each one's input, cached and output tokens, its time, and how much it grew the context. The first request's growth is the session's **setup**; the largest growth is marked ▲.
+- **Recent requests:** the last eight, newest first, with each one's input, cached and output tokens, its time, and how much it grew the context. The first request's growth is the session's **setup**; the largest growth is marked ▲, and a request that failed says **failed**.
 
 When a request runs out of context, the session shows how many tokens it needed, how far over the window it went, and how much of the window the earlier turns take, with what to try: start a new session carrying a summary forward, or trim the earlier turns.
 
@@ -88,14 +88,14 @@ When a request runs out of context, the session shows how many tokens it needed,
 
 - **Tokens:** the context after each request, stacked by part, with up to eight projected requests and where the session would cross a level or overflow.
 - **Timing:** each request's time to its first token and to the end of its response. Time to first token comes from the log; the probe doesn't measure it.
-- **Conversation, in order:** the instructions, tool descriptions, output format, and each prompt and response with their tokens.
+- **Conversation, in order:** the instructions, tool descriptions, output format, and each prompt and response with their tokens. A request that ran out of context or failed is in red.
 - **Captured text:** each request's prompt and response, when text capture is on in Settings and the app was relaunched with the probe. Each is cut to 4,096 characters.
 
 ## Comparing runs
 
 **Compare Runs…** (⌘K), or **Compare…** in the Inspector, puts two sessions side by side, typically the same flow before and after a change to a prompt. Run A is the baseline and run B the change; pick each from its menu, or swap them. Brim suggests the session you're on as B and that app's previous run as A.
 
-A sentence sums up the difference: how many tokens run B uses after the same number of requests, whether it runs out of context or crosses a level where A didn't, and how its instructions, tool descriptions and output format changed. Below are both runs' context, the difference, and each request's input tokens. **Open in Window** gives Compare its own window.
+A sentence sums up the difference: how many tokens run B uses after the same number of requests, whether it runs out of context or crosses a level where A didn't (a run's card also says when its latest request failed), and how its instructions, tool descriptions and output format changed. Below are both runs' context, the difference, and each request's input tokens. **Open in Window** gives Compare its own window.
 
 ## Exporting a session
 

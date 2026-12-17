@@ -20,8 +20,8 @@ func makeRequestStarted(_ session: SessionID, _ request: RequestID) -> Event.Pay
     .requestStarted(.init(session: session, request: request))
 }
 
-func makeRequestCompleted(_ session: SessionID, _ request: RequestID, usage: Event.TokenUsage? = nil, timing: Event.RequestTiming? = nil, contextSize: Int? = nil, text: Event.RequestText? = nil) -> Event.Payload {
-    .requestCompleted(.init(session: session, request: request, usage: usage, timing: timing, contextSize: contextSize, text: text))
+func makeRequestCompleted(_ session: SessionID, _ request: RequestID, usage: Event.TokenUsage? = nil, timing: Event.RequestTiming? = nil, contextSize: Int? = nil, text: Event.RequestText? = nil, failed: Bool = false) -> Event.Payload {
+    .requestCompleted(.init(session: session, request: request, usage: usage, timing: timing, contextSize: contextSize, text: text, failed: failed))
 }
 
 func makeTranscriptMeasured(_ session: SessionID, tokens: Int = 100, exactness: Event.Exactness = .counted) -> Event.Payload {

@@ -76,6 +76,15 @@ final class ComparisonPresenterTests: XCTestCase {
         XCTAssertEqual(card.barFraction, 1)
     }
 
+    func test_runCard_saysWhenTheRunsLatestRequestFailed() {
+        let failed = makeMeasuredSession(tokens: nil, requests: failing(makeCompletedRequests(tripPlanner + [nil]), 6))
+
+        let card = map(SessionComparison(a: failed, b: run(tripPlanner), budget: .default)).a
+
+        XCTAssertEqual(card.caption, "Request 6 failed")
+        XCTAssertFalse(card.ranOut)
+    }
+
     func test_runCard_countsOneTurnLeft() {
         let short = makeMeasuredSession(tokens: nil, contextSize: 350, requests: makeCompletedRequests([exact(100, 0), exact(200, 0)]))
 

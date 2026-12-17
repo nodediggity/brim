@@ -21,6 +21,8 @@ public struct SessionComparison: Sendable, Hashable {
         public let requests: Int
         /// Only when the side describes the whole run.
         public let overflowed: Bool
+        /// The run's latest request, when it failed and the side describes the whole run.
+        public let failedRequest: Int?
     }
 
     /// A setup part either run has; the delta counts a part not measured as 0.
@@ -173,6 +175,7 @@ extension SessionComparison.Side {
         contextSize = session.contextSize
         fill = ContextBudget.fill(tokens: context?.count, contextSize: contextSize)
         overflowed = session.hasOverflowed && described.count == measured.count
+        failedRequest = described.count == measured.count ? SessionInsights(session: session).failedRequest : nil
         level = budget.level(tokens: context?.count, contextSize: contextSize, overflowed: overflowed)
         if let context, let contextSize, !overflowed {
             turnsLeft = SessionInsights.turnsLeft(in: max(0, contextSize - context.count), averageGrowth: SessionInsights.averageTurnGrowth(of: described))

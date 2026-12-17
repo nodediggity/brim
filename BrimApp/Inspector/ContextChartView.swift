@@ -41,7 +41,7 @@ final class ContextChartView: NSView {
     private static func footnote(_ footnote: ContextChartViewModel.Footnote) -> NSView {
         let (symbol, text, color): (String, String, NSColor) = switch footnote {
         case let .projection(text): ("circle.dotted", text, .secondaryLabelColor)
-        case let .overflow(text): ("exclamationmark.triangle", text, .brimRed)
+        case let .failure(text): ("exclamationmark.triangle", text, .brimRed)
         }
         let icon = NSImageView(image: .symbol(symbol, pointSize: NSFont.preferredFont(forTextStyle: .callout).pointSize, weight: .regular) ?? NSImage())
         icon.contentTintColor = color

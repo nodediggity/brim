@@ -156,6 +156,16 @@ final class FocusPresenterTests: XCTestCase {
         XCTAssertNil(card.footer)
     }
 
+    func test_requests_aFailedRequestSaysSoInPlaceOfItsGrowth() throws {
+        var failed = Session.Request(id: "r1", startedAt: nowMs - 5000, completedAt: nowMs - 4000)
+        failed.failed = true
+
+        let card = try XCTUnwrap(map(makeSession(requests: [failed])).requests)
+
+        XCTAssertEqual(card.rows[0].growth, .failed("failed"))
+        XCTAssertEqual(card.rows[0].accessibilityLabel, "Request 1: failed")
+    }
+
     func test_requests_requestStillOpenInAnIdleSessionShowsNoSpinner() throws {
         let session = makeSession(lastActivity: nowMs - 600_000, requests: [started(1)])
 

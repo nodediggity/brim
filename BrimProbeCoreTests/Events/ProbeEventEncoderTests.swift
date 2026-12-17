@@ -60,6 +60,15 @@ final class ProbeEventEncoderTests: XCTestCase {
                 timing: .init(durationMs: 12), text: .init(prompt: "Hi"))))
     }
 
+    func test_encode_requestCompletedFailed_writingFailedOnlyWhenTrue() throws {
+        try assertLine(
+            of: .requestCompleted(.init(session: "4242-1", request: "4242-1-2", durationMs: 12, failed: true)),
+            is: .requestCompleted(.init(session: "4242-1", request: "4242-1-2", timing: .init(durationMs: 12), failed: true)))
+        let succeeded = try ProbeEventEncoder.encode(
+            ProbeEvent(time: time, origin: origin, payload: .requestCompleted(.init(session: "4242-1", request: "4242-1-2", durationMs: 12))))
+        XCTAssertFalse(String(decoding: succeeded, as: UTF8.self).contains("failed"))
+    }
+
     func test_encode_requestCompletedWithCountedUsage() throws {
         try assertLine(
             of: .requestCompleted(.init(

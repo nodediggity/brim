@@ -97,6 +97,7 @@ public enum FocusPresenter {
             output: TokenWording.count(usage?.output, locale: locale))
         let duration = DurationWording.duration(request.timing?.durationMs, locale: locale)
         let growth: RecentRequestsViewModel.Row.Growth = switch (row.growth, row.isSetup, isLargest) {
+        case (nil, _, _) where request.failed: .failed(popoverLocalized("failed", locale: locale))
         case (nil, _, _): .unknown(TokenWording.missing)
         case let (growth?, true, _): .setup(signed(growth, locale: locale), caption: popoverLocalized("setup", locale: locale))
         case let (growth?, false, true): .largest(popoverLocalized("▲ \(signed(growth, locale: locale))", locale: locale))
@@ -114,6 +115,7 @@ public enum FocusPresenter {
         _ row: SessionInsights.Row, counts: (input: String, cached: String, output: String), duration: String, isLargest: Bool, locale: Locale
     ) -> String {
         guard let usage = row.request.usage else {
+            if row.request.failed { return popoverLocalized("Request \(row.number): failed", locale: locale) }
             return row.request.isCompleted
                 ? popoverLocalized("Request \(row.number): no token counts", locale: locale)
                 : popoverLocalized("Request \(row.number): responding", locale: locale)

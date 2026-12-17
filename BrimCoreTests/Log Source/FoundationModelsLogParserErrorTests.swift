@@ -25,11 +25,11 @@ final class FoundationModelsLogParserErrorTests: XCTestCase {
         }
     }
 
-    func test_responseError_otherwise_givesOnlyTheCompletedRequestWithoutUsage() {
+    func test_responseError_otherwise_givesOnlyTheCompletedRequest_failed_withoutUsage() {
         var sut = makeLogParser()
 
         for data: [String: Any]? in [["errorMessage": "Model Catalog error: no underlying assets"], ["errorMessage": 4096], ["deltasCount": "0"], nil] {
-            XCTAssertEqual(sut.parse(line: instrumentLine("response_error", data: data, session: "S", request: "R")).map(\.payload), [makeRequestCompleted("S", "R")])
+            XCTAssertEqual(sut.parse(line: instrumentLine("response_error", data: data, session: "S", request: "R")).map(\.payload), [makeRequestCompleted("S", "R", failed: true)])
         }
     }
 

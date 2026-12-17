@@ -89,7 +89,7 @@ final class ContextChartPresenterTests: XCTestCase {
         XCTAssertEqual(plot.slots.compactMap(bar).map(\.number), ["1", "2", "3"])
         XCTAssertEqual(plot.slots.last, .failed(ContextChartViewModel.Failed(
             number: "4", label: "needed 4,308", accessibilityLabel: "Request 4 ran out of context, needed 4,308 tokens")))
-        XCTAssertEqual(plot.footnote, .overflow("Request 4 ran out of context."))
+        XCTAssertEqual(plot.footnote, .failure("Request 4 ran out of context."))
     }
 
     func test_failedSlot_withoutACountSaysOverflow() throws {
@@ -104,6 +104,15 @@ final class ContextChartPresenterTests: XCTestCase {
     func test_content_withoutACountOrASizeSaysSo() {
         XCTAssertEqual(map([]).content, .empty("No completed request with token counts yet."))
         XCTAssertEqual(map(tripPlanner, contextSize: nil).content, .empty("The context window's size isn't known yet."))
+    }
+
+    func test_content_ofFailedRequestsOnly_doesNotBlameTheRuntime() {
+        XCTAssertEqual(map([nil], failed: [1]).content, .empty("No completed request with token counts yet."))
+    }
+
+    func test_footnote_withoutAProjection_saysTheLatestRequestFailed() throws {
+        XCTAssertEqual(try plot(map([exact(100, 20), nil], failed: [2])).footnote, .failure("Request 2 failed."))
+        XCTAssertNil(try plot(map([exact(100, 20), nil], failed: [1])).footnote, "a failure is history once a later request ends")
     }
 
     func test_content_ofARuntimeWithoutCountsPerRequestSaysSo() {
@@ -121,10 +130,15 @@ final class ContextChartPresenterTests: XCTestCase {
 
     private func map(
         _ usages: [Event.TokenUsage?], instructions: Int? = nil, toolDefinitions: Int? = nil, outputFormat: Int? = nil,
-        contextSize: Int? = 4096, overflow: Session.Overflow? = nil, locale: Locale = Locale(identifier: "en_GB")
+        contextSize: Int? = 4096, overflow: Session.Overflow? = nil, failed: [Int] = [], locale: Locale = Locale(identifier: "en_GB")
     ) -> ContextChartViewModel {
+        let requests = makeCompletedRequests(usages).enumerated().map { index, request in
+            var request = request
+            request.failed = failed.contains(index + 1)
+            return request
+        }
         let session = makeMeasuredSession(
-            tokens: nil, contextSize: contextSize, overflow: overflow, requests: makeCompletedRequests(usages),
+            tokens: nil, contextSize: contextSize, overflow: overflow, requests: requests,
             instructions: instructions, toolDefinitions: toolDefinitions, outputFormat: outputFormat, setupMeasured: instructions != nil)
         return ContextChartPresenter.map(session: session, budget: .default, locale: locale)
     }

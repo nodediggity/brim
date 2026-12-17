@@ -129,6 +129,13 @@ public enum SessionListPresenter {
         let size = TokenWording.count(session.contextSize, locale: locale)
         let requests = popoverLocalized("\(session.requests.count) requests", locale: locale)
         let exactness = session.contextMeasurement?.exactness
+        if let failed = SessionInsights(session: session).failedRequest {
+            let failure = popoverLocalized("Request \(failed) failed", locale: locale)
+            return (
+                popoverLocalized("\(failure) · \(tokens) / \(size)", locale: locale),
+                ([failure, TokenWording.spokenCounts(of: session, locale: locale)] + (exactness.map { [TokenWording.text(for: $0, locale: locale)] } ?? [])).joined(separator: ", "),
+                session.contextTokens, exactness)
+        }
         return (
             popoverLocalized("\(tokens) / \(size) · \(requests)", locale: locale),
             ([TokenWording.spokenCounts(of: session, locale: locale)] + (exactness.map { [TokenWording.text(for: $0, locale: locale)] } ?? []) + [requests]).joined(separator: ", "),

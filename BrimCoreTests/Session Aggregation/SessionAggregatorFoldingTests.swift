@@ -14,6 +14,21 @@ final class SessionAggregatorFoldingTests: XCTestCase {
         XCTAssertEqual(sut.session(logKey)?.key, probeKey)
     }
 
+    func test_apply_marksARequestFailedWhenEitherSourceSaysSo() {
+        for (first, second) in [(false, true), (true, false)] {
+            let sut = makeAggregator(applying: [
+                probe(makeRequestStarted(probeSession, "7-1-1"), at: 1000),
+                log(makeRequestStarted(logSession, "LOG-R1"), at: 1010),
+                probe(makeRequestCompleted(probeSession, "7-1-1", failed: first), at: 2000),
+                log(makeRequestCompleted(logSession, "LOG-R1", failed: second), at: 2001),
+            ])
+
+            XCTAssertEqual(sut.session(probeKey)?.requests.map(\.failed), [true])
+        }
+        let succeeded = makeAggregator(applying: [probe(makeRequestCompleted(probeSession, "7-1-1", usage: total(100)), at: 2000)])
+        XCTAssertEqual(succeeded.session(probeKey)?.requests.map(\.failed), [false])
+    }
+
     func test_apply_keepsTheProbeSessionWhenTheLogSessionArrivedFirst() {
         var sut = makeAggregator(applying: [
             log(makeRequestStarted(logSession, "LOG-R1"), at: 1010),

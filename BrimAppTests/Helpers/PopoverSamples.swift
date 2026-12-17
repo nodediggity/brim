@@ -18,6 +18,8 @@ enum PopoverSamples {
         var setup: Event.SetupMeasured?
         var responding = false
         var overflow: Int?
+        /// The request after `usage` ended with another error.
+        var fails = false
         var endedMinutesAgo: Double?
         /// Each request's time to its first token, in order.
         var firstTokens: [Double] = []
@@ -123,6 +125,10 @@ enum PopoverSamples {
             send(.contextExceeded(.init(session: id, tokenCount: overflow, contextSize: 4096)))
             send(.requestCompleted(.init(session: id, request: next)))
         }
+        if sample.fails {
+            send(.requestStarted(.init(session: id, request: next)))
+            send(.requestCompleted(.init(session: id, request: next, timing: .init(durationMs: 900), failed: true)))
+        }
         if sample.responding { send(.requestStarted(.init(session: id, request: next))) }
         if let ended = sample.endedMinutesAgo {
             time = now - ended * 60_000
@@ -148,6 +154,10 @@ extension PopoverSamples.Sample {
     static let overflowed = Self(
         device: PopoverSamples.pad, pid: 6161, process: "SignalSample", id: "s1", startMinutesAgo: 1,
         usage: [(738, 0, 400), (1817, 1138, 400), (2896, 2217, 400)], overflow: 4308)
+    /// A chat on the phone whose third request failed.
+    static let failed = Self(
+        device: PopoverSamples.phone, pid: 8181, process: "SignalSample", id: "s1", startMinutesAgo: 1,
+        usage: [(600, 0, 90), (850, 600, 110)], fails: true)
     /// Compare's baseline: the trip planner, its output format sent with every request.
     static let compareA = Self(
         device: PopoverSamples.phone, pid: 4242, process: "SignalSample", id: "4242-1", startMinutesAgo: 30,

@@ -221,6 +221,7 @@ public final class Probe: @unchecked Sendable {
         let failed = usageReading == .unchanged
         let overflow = overflows.take(requestStartedAt: start, endedAt: time, hadUsage: usageReading != nil && !failed)
         if overflow != nil { log.notice("\(request) ended with a context overflow") }
+        completed.failed = failed && overflow == nil
         let read = clock()
         // Without usage from the system, the transcript gives the request a number.
         let measuringTranscript = snapshot == nil

@@ -35,6 +35,15 @@ func makeMeasuredSession(
 }
 
 /// One completed request per usage, `r1`, `r2` and so on, starting ten milliseconds apart and taking five.
+/// `requests` with those numbered in `numbers`, from 1, marked failed.
+func failing(_ requests: [Session.Request], _ numbers: Int...) -> [Session.Request] {
+    requests.enumerated().map { index, request in
+        var request = request
+        request.failed = numbers.contains(index + 1)
+        return request
+    }
+}
+
 func makeCompletedRequests(_ usages: [Event.TokenUsage?]) -> [Session.Request] {
     usages.enumerated().map { index, usage in
         let start = Double(10 * (index + 1))

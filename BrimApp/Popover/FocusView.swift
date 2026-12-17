@@ -192,6 +192,8 @@ private final class RequestRowView: NSView, ShownElement {
             return cell(text, .labelColor, .regular)
         case let .unknown(text):
             return cell(text, .secondaryLabelColor, .regular)
+        case let .failed(text):
+            return cell(text, .brimRed, .semibold)
         }
     }
 }

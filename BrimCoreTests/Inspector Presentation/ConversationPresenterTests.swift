@@ -51,8 +51,15 @@ final class ConversationPresenterTests: XCTestCase {
 
         XCTAssertEqual(card.rows.map(\.title).suffix(2), ["Prompt 3 · Response 3", "Request 4 ran out of context"])
         XCTAssertEqual(card.rows.last, ConversationViewModel.Row(
-            swatch: .warning, title: "Request 4 ran out of context", value: "needed 4,308", ranOutOfContext: true, mark: nil,
+            swatch: .warning, title: "Request 4 ran out of context", value: "needed 4,308", isFailure: true, mark: nil,
             accessibilityLabel: "Request 4 ran out of context, needed 4,308 tokens"))
+    }
+
+    func test_requestThatFailed_isRedAndSaysSo() {
+        let card = map([exact(1121, 156), nil], failed: [2])
+
+        XCTAssertEqual(card.rows.last, ConversationViewModel.Row(
+            swatch: .warning, title: "Request 2 failed", value: "—", isFailure: true, mark: nil, accessibilityLabel: "Request 2 failed"))
     }
 
     func test_requestThatRanOutOfContext_withoutACountHasNoValue() {
@@ -109,10 +116,15 @@ final class ConversationPresenterTests: XCTestCase {
     private func map(
         _ usages: [Event.TokenUsage?], tokens: Int? = nil, exactness: Event.Exactness = .exact, instructions: Int? = nil,
         toolDefinitions: Int? = nil, outputFormat: Int? = nil, toolCount: Int? = nil, setupMeasured: Bool = false,
-        overflow: Session.Overflow? = nil, locale: Locale = Locale(identifier: "en_GB")
+        overflow: Session.Overflow? = nil, failed: [Int] = [], locale: Locale = Locale(identifier: "en_GB")
     ) -> ConversationViewModel {
+        let requests = makeCompletedRequests(usages).enumerated().map { index, request in
+            var request = request
+            request.failed = failed.contains(index + 1)
+            return request
+        }
         let session = makeMeasuredSession(
-            tokens: tokens, exactness: exactness, overflow: overflow, requests: makeCompletedRequests(usages), instructions: instructions,
+            tokens: tokens, exactness: exactness, overflow: overflow, requests: requests, instructions: instructions,
             toolDefinitions: toolDefinitions, outputFormat: outputFormat, toolCount: toolCount, setupMeasured: setupMeasured)
         return ConversationPresenter.map(session: session, budget: .default, locale: locale)
     }

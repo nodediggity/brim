@@ -12,21 +12,21 @@ public struct ConversationViewModel: Equatable, Sendable {
         public let value: String
         /// Tagged, and its value emphasised in amber.
         public let isLong: Bool
-        /// Drawn in red.
-        public let ranOutOfContext: Bool
-        /// None for the request that ran out of context.
+        /// A request that ran out of context or failed otherwise, drawn in red.
+        public let isFailure: Bool
+        /// None for a request that failed.
         public let mark: ExactnessBadgeViewModel?
         public let accessibilityLabel: String
 
         public init(
-            swatch: Swatch, title: String, value: String, isLong: Bool = false, ranOutOfContext: Bool = false, mark: ExactnessBadgeViewModel?,
+            swatch: Swatch, title: String, value: String, isLong: Bool = false, isFailure: Bool = false, mark: ExactnessBadgeViewModel?,
             accessibilityLabel: String
         ) {
             self.swatch = swatch
             self.title = title
             self.value = value
             self.isLong = isLong
-            self.ranOutOfContext = ranOutOfContext
+            self.isFailure = isFailure
             self.mark = mark
             self.accessibilityLabel = accessibilityLabel
         }

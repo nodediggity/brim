@@ -8,6 +8,8 @@ extension Session {
         public var timing: Event.RequestTiming?
         public var text: Event.RequestText?
         public var sources: Set<Event.SourceKind>
+        /// Ended with an error other than running out of context, by any source's report.
+        public var failed: Bool = false
         /// The completion that reported `usage`, so a later one from the same source can replace it.
         var usageReport: UsageReport?
 
@@ -54,6 +56,7 @@ extension Session.Request {
             timing: payload.timing,
             text: payload.text,
             sources: [source])
+        failed = payload.failed
     }
 
     mutating func merge(_ report: Session.Request) {
@@ -72,6 +75,7 @@ extension Session.Request {
             timing = Self.filling(timing, from: report.timing)
         }
         text = text ?? report.text
+        failed = failed || report.failed
         sources.formUnion(report.sources)
     }
 

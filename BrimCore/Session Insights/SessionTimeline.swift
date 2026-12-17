@@ -21,6 +21,8 @@ public struct SessionTimeline: Sendable, Hashable {
         public let exactness: Event.Exactness?
         /// A request without counts that didn't run out of context is still a turn, as every request is on iOS 26.
         public let ranOutOfContext: Bool
+        /// Ended with an error other than running out of context.
+        public let failed: Bool
     }
 
     /// A request that hasn't happened, at the session's average growth.
@@ -144,5 +146,6 @@ extension SessionTimeline.Turn {
         includesSetup = row.isSetup && !session.setupMeasured
         exactness = usage?.exactness
         ranOutOfContext = row.number == overflowRequest && prompt == nil && response == nil
+        failed = row.request.failed
     }
 }

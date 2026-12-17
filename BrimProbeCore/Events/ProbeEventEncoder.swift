@@ -130,6 +130,8 @@ private struct WireRequestCompleted: Encodable {
     let timing: Timing
     let contextSize: Int?
     let text: Text?
+    /// Written only when `true`, as Brim writes it.
+    let failed: Bool?
 
     init(_ completed: ProbeEvent.RequestCompleted) {
         session = completed.session
@@ -140,6 +142,7 @@ private struct WireRequestCompleted: Encodable {
         timing = Timing(durationMs: completed.durationMs)
         contextSize = completed.contextSize
         text = completed.text.map { Text(prompt: $0.prompt, response: $0.response, truncated: $0.truncated ? true : nil) }
+        failed = completed.failed ? true : nil
     }
 }
 

@@ -119,6 +119,14 @@ final class SessionComparisonTests: XCTestCase {
         XCTAssertNil(sut.relativeDifference)
     }
 
+    func test_sides_giveTheLatestFailedRequestOnlyWhenTheWholeRunIsCompared() {
+        let failed = makeMeasuredSession(tokens: nil, requests: failing(makeCompletedRequests(tripPlanner + [nil]), 6))
+
+        XCTAssertEqual(makeSUT(a: failed, b: run(runB)).a.failedRequest, 6)
+        XCTAssertNil(makeSUT(a: failed, b: run(Array(runB.prefix(3)))).a.failedRequest)
+        XCTAssertNil(makeSUT(a: run(tripPlanner), b: run(runB)).a.failedRequest)
+    }
+
     func test_sides_overflowOnlyWhenTheWholeRunIsCompared() {
         let whole = makeSUT(a: overflowed(tripPlanner), b: run(runB))
         let part = makeSUT(a: overflowed(tripPlanner), b: run(Array(runB.prefix(3))))

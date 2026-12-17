@@ -105,8 +105,8 @@ public struct ContextChartViewModel: Equatable, Sendable {
     public enum Footnote: Equatable, Sendable {
         /// With a dotted circle.
         case projection(String)
-        /// In red, with a warning triangle.
-        case overflow(String)
+        /// A request that ran out of context or failed otherwise, in red, with a warning triangle.
+        case failure(String)
     }
 
     public struct Plot: Equatable, Sendable {

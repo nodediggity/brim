@@ -105,6 +105,13 @@ final class SessionTimelineTests: XCTestCase {
         XCTAssertEqual(sut.turns.map(\.ranOutOfContext), [false, false, false, true])
     }
 
+    func test_turns_markOnlyTheRequestsThatFailed() {
+        let sut = makeSUT(requests: failing(makeCompletedRequests([exact(100, 20), nil, nil]), 2))
+
+        XCTAssertEqual(sut.turns.map(\.failed), [false, true, false])
+        XCTAssertEqual(sut.turns.map(\.ranOutOfContext), [false, false, false])
+    }
+
     func test_turns_withoutCountsAndWithoutAnOverflow_haveNotRunOutOfContext() {
         let sut = makeSUT([nil, nil])
 

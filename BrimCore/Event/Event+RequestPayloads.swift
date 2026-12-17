@@ -22,14 +22,20 @@ extension Event {
         public var timing: RequestTiming?
         public var contextSize: Int?
         public var text: RequestText?
+        /// Ended with an error other than running out of context, which `context.exceeded` reports.
+        public var failed: Bool
 
-        public init(session: SessionID, request: RequestID, usage: TokenUsage? = nil, timing: RequestTiming? = nil, contextSize: Int? = nil, text: RequestText? = nil) {
+        public init(
+            session: SessionID, request: RequestID, usage: TokenUsage? = nil, timing: RequestTiming? = nil, contextSize: Int? = nil,
+            text: RequestText? = nil, failed: Bool = false
+        ) {
             self.session = session
             self.request = request
             self.usage = usage
             self.timing = timing
             self.contextSize = contextSize
             self.text = text
+            self.failed = failed
         }
     }
 

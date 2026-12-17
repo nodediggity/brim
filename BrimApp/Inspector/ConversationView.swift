@@ -47,7 +47,7 @@ final class ConversationView: NSView {
     }
 
     private static func row(_ row: ConversationViewModel.Row, longTag: String) -> NSView {
-        let color: NSColor = row.ranOutOfContext ? .brimRed : .labelColor
+        let color: NSColor = row.isFailure ? .brimRed : .labelColor
         let swatch: NSView = switch row.swatch {
         case let .part(part): LegendSwatchView(.fill(.part(part)))
         case .warning: Self.warningIcon()

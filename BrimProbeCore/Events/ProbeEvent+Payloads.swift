@@ -27,14 +27,20 @@ extension ProbeEvent {
         public var durationMs: Double
         public var contextSize: Int?
         public var text: Text?
+        /// Ended with an error other than running out of context.
+        public var failed: Bool
 
-        public init(session: String, request: String, usage: Usage? = nil, durationMs: Double, contextSize: Int? = nil, text: Text? = nil) {
+        public init(
+            session: String, request: String, usage: Usage? = nil, durationMs: Double, contextSize: Int? = nil, text: Text? = nil,
+            failed: Bool = false
+        ) {
             self.session = session
             self.request = request
             self.usage = usage
             self.durationMs = durationMs
             self.contextSize = contextSize
             self.text = text
+            self.failed = failed
         }
     }
 

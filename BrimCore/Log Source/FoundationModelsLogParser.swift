@@ -108,8 +108,11 @@ public struct FoundationModelsLogParser: Sendable {
             usage.total = usage.effectiveTotal
             return [.requestCompleted(complete(key, session: session, usage: usage, at: timestamp))]
         case "response_error":
-            let completed = complete(key, session: session, at: timestamp)
-            guard let error = data["errorMessage"]?.string, Self.reportsOverflow(error) else { return [.requestCompleted(completed)] }
+            var completed = complete(key, session: session, at: timestamp)
+            guard let error = data["errorMessage"]?.string, Self.reportsOverflow(error) else {
+                completed.failed = true
+                return [.requestCompleted(completed)]
+            }
             return [.contextExceeded(Event.ContextExceeded(session: session, contextSize: completed.contextSize)), .requestCompleted(completed)]
         default:
             return []

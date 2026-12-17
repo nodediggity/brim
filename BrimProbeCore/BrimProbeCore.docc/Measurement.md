@@ -27,7 +27,7 @@ A session reports its usage only as a running total, which grows when a request 
 - Nothing added means the request failed, as an overflow or a tool's error leaves usage as it was.
 - A snapshot read after the next request has already ended holds both requests' usage. The ledger leaves the earlier request without numbers, and gives the combined usage to the next request whose snapshot is read in time, marked estimated. The session's total stays right, and later requests are exact again. The probe logs the late read as an error.
 
-A request whose usage is unchanged failed, so it captures no text: it added nothing to the transcript, and the next prompt there is the next request's.
+A request whose usage is unchanged failed, and unless it ran out of context its `request.completed` says `failed`. It captures no text: it added nothing to the transcript, and the next prompt there is the next request's.
 
 ### A tool loop
 

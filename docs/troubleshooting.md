@@ -16,6 +16,16 @@ The simulator's major iOS version differs from your Mac's macOS version. The Sim
 
 Apple Intelligence is off, or its model is still downloading. Check **System Settings › Apple Intelligence & Siri**: the Simulator uses your Mac's model. Brim's popover says which, and hovering over the model in its header says whether Apple Intelligence is on.
 
+## A request failed
+
+Brim says **Request 2 failed** when the framework ended a request with an error other than running out of context: a guardrail, an unsupported language, the model being unavailable, or an error your tool threw. Brim keeps only that it failed. The Simulator's log says why:
+
+```sh
+xcrun simctl spawn booted log show --last 5m --predicate 'subsystem == "com.apple.FoundationModels"' | grep -i error
+```
+
+Through the probe alone, Brim can tell a request failed only on runtimes that report usage.
+
 ## Requests are slow
 
 The Simulator runs the model on your Mac, alongside everything else. On a Mac with 8 GB of memory, a request can take tens of seconds.

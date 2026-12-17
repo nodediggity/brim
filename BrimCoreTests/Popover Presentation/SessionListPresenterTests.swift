@@ -230,6 +230,16 @@ final class SessionListPresenterTests: XCTestCase {
         XCTAssertEqual(row.accessibilityLabel, "Session 1 · 10:40, Context 73%, context exceeded, Request 3 needed 4,500 tokens, exact, 404 over, now")
     }
 
+    func test_row_ofASessionWhoseLatestRequestFailedSaysSo() {
+        let unmeasured = ended([makeSession("a", requests: 1, latestFailed: true)])[0].apps[0].sessions[0]
+        let measured = ended([makeSession("b", tokens: 297, requests: 6, latestFailed: true)])[0].apps[0].sessions[0]
+
+        XCTAssertEqual(unmeasured.caption, "Request 1 failed · — / 4,096")
+        XCTAssertEqual(unmeasured.accessibilityLabel, "Session 1 · 10:40, Context —, unknown, Request 1 failed, unknown of 4,096 tokens, now")
+        XCTAssertEqual(measured.caption, "Request 6 failed · 297 / 4,096")
+        XCTAssertEqual(measured.captionCount, 297)
+    }
+
     func test_row_ofAnOverflowedSessionWithoutRequestsOrOverTheWindow() {
         let within = makeSession("a", overflow: Session.Overflow(tokenCount: 4000, timestamp: nowMs))
         let unknown = makeSession("b", tokens: 3000, requests: 2, overflow: Session.Overflow(timestamp: nowMs))
@@ -336,12 +346,16 @@ final class SessionListPresenterTests: XCTestCase {
 
     private func makeSession(
         _ id: SessionID, udid: String? = nil, pid: Int = 100, bundleID: String? = nil, process: String? = "RecipeRemix", tokens: Int? = nil, requests: Int = 0, responding: Bool = false,
-        lastActivity: Double? = nil, endedAt: Double? = nil, overflow: Session.Overflow? = nil
+        lastActivity: Double? = nil, endedAt: Double? = nil, overflow: Session.Overflow? = nil, latestFailed: Bool = false
     ) -> Session {
         Session(
             key: Session.Key(udid: udid, pid: pid, session: id), bundleID: bundleID, process: process, contextSize: 4096, isImplicit: false,
             startedAt: tenFortyMs, lastActivity: lastActivity ?? nowMs, endedAt: endedAt,
-            requests: (0..<requests).map { Session.Request(id: RequestID(rawValue: "r\($0)"), startedAt: nowMs - 5000 + Double($0), completedAt: responding ? nil : nowMs - 4000) },
+            requests: (0..<requests).map { index in
+                var request = Session.Request(id: RequestID(rawValue: "r\(index)"), startedAt: nowMs - 5000 + Double(index), completedAt: responding ? nil : nowMs - 4000)
+                request.failed = latestFailed && index == requests - 1
+                return request
+            },
             contextMeasurement: tokens.map { Session.ContextMeasurement(tokens: $0, exactness: .exact, basis: .request("r1"), timestamp: nowMs) }, overflow: overflow)
     }
 }

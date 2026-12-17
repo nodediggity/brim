@@ -227,7 +227,22 @@ final class SessionInsightsTests: XCTestCase {
         XCTAssertNil(makeSUT(tripPlanner, overflow: overflow(at: 5)).overflowRequest)
     }
 
+    func test_failedRequest_isTheLatestRequest_whenItFailed() {
+        var requests = makeCompletedRequests([total(100), nil])
+        requests[1].failed = true
+        XCTAssertEqual(insights(of: requests).failedRequest, 2)
+
+        requests[0].failed = true
+        requests[1].failed = false
+        XCTAssertNil(insights(of: requests).failedRequest, "an earlier failure is history once a later request succeeds")
+        XCTAssertNil(insights(of: []).failedRequest)
+    }
+
     // MARK: - Helpers
+
+    private func insights(of requests: [Session.Request]) -> SessionInsights {
+        SessionInsights(session: makeMeasuredSession(tokens: nil, requests: requests))
+    }
 
     private func makeSUT(
         _ usages: [Event.TokenUsage?],

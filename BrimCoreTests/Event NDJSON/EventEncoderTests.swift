@@ -41,6 +41,18 @@ final class EventEncoderTests: XCTestCase {
         XCTAssertEqual(try encoded(event), #"{"origin":{"pid":4242},"source":"probe","ts":1760178000123,"type":"session.paused","v":1}"#)
     }
 
+    func test_encode_writesFailedOnlyWhenTrue() throws {
+        let failed = makeSampleEvent(.requestCompleted(.init(session: "4242-1", request: "4242-1-3", failed: true)))
+        let succeeded = makeSampleEvent(.requestCompleted(.init(session: "4242-1", request: "4242-1-3")))
+
+        XCTAssertEqual(
+            try encoded(failed),
+            #"{"data":{"failed":true,"request":"4242-1-3","session":"4242-1"},\#(origin),"source":"probe","ts":1760178000123,"type":"request.completed","v":1}"#)
+        XCTAssertEqual(
+            try encoded(succeeded),
+            #"{"data":{"request":"4242-1-3","session":"4242-1"},\#(origin),"source":"probe","ts":1760178000123,"type":"request.completed","v":1}"#)
+    }
+
     func test_encode_leavesOutTruncatedWhenFalse() throws {
         let event = makeSampleEvent(.requestCompleted(.init(session: "4242-1", request: "4242-1-3", text: .init(prompt: "Hi", truncated: false))))
 

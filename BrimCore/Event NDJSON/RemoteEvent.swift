@@ -166,6 +166,8 @@ private struct RemoteRequestCompleted: Codable {
     let timing: RemoteRequestTiming?
     let contextSize: Count?
     let text: RemoteRequestText?
+    /// Written only when true.
+    let failed: Bool?
 
     init(_ payload: Event.RequestCompleted) {
         session = payload.session.rawValue
@@ -174,6 +176,7 @@ private struct RemoteRequestCompleted: Codable {
         timing = payload.timing.map(RemoteRequestTiming.init)
         contextSize = payload.contextSize.map(Count.init)
         text = payload.text.flatMap(RemoteRequestText.init)
+        failed = payload.failed ? true : nil
     }
 
     var mapped: Event.RequestCompleted {
@@ -183,7 +186,8 @@ private struct RemoteRequestCompleted: Codable {
             usage: usage?.mapped,
             timing: timing?.mapped,
             contextSize: contextSize?.value,
-            text: text?.mapped)
+            text: text?.mapped,
+            failed: failed ?? false)
     }
 }
 

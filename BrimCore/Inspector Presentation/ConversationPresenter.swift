@@ -52,9 +52,14 @@ public enum ConversationPresenter {
             let count = needed.map { TokenWording.count($0, locale: locale) }
             return [ConversationViewModel.Row(
                 swatch: .warning, title: title, value: count.map { inspectorLocalized("needed \($0)", locale: locale) } ?? TokenWording.missing,
-                ranOutOfContext: true, mark: nil,
+                isFailure: true, mark: nil,
                 accessibilityLabel: count.map { inspectorLocalized("Request \(turn.number) ran out of context, needed \($0) tokens", locale: locale) }
                     ?? title)]
+        }
+        if turn.failed {
+            let title = inspectorLocalized("Request \(turn.number) failed", locale: locale)
+            return [ConversationViewModel.Row(
+                swatch: .warning, title: title, value: TokenWording.missing, isFailure: true, mark: nil, accessibilityLabel: title)]
         }
         if turn.prompt == nil, turn.response == nil {
             return [ConversationViewModel.Row(

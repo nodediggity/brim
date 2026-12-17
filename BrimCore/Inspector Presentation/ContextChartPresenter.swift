@@ -17,7 +17,7 @@ public enum ContextChartPresenter {
             title: title, legend: legend(of: timeline, locale: locale),
             content: .plot(ContextChartViewModel.Plot(
                 axis: axis(size: size, budget: budget, locale: locale), slots: slots,
-                footnote: footnote(of: timeline, overflowRequest: SessionInsights(session: session).overflowRequest, budget: budget, locale: locale),
+                footnote: footnote(of: timeline, insights: SessionInsights(session: session), budget: budget, locale: locale),
                 accessibilityLabel: inspectorLocalized(
                     "\(title); warning from \(TokenWording.percent(budget.warningThreshold, locale: locale)), critical from \(TokenWording.percent(budget.criticalThreshold, locale: locale))",
                     locale: locale))))
@@ -28,7 +28,7 @@ public enum ContextChartPresenter {
         if !timeline.bars.isEmpty || timeline.failedSlot != nil {
             return inspectorLocalized("The context window's size isn't known yet.", locale: locale)
         }
-        let withoutCounts = !timeline.turns.isEmpty && timeline.turns.allSatisfy { $0.prompt == nil && $0.response == nil && !$0.ranOutOfContext }
+        let withoutCounts = !timeline.turns.isEmpty && timeline.turns.allSatisfy { $0.prompt == nil && $0.response == nil && !$0.ranOutOfContext && !$0.failed }
         return withoutCounts
             ? inspectorLocalized("This session's runtime logs no token counts per request.", locale: locale)
             : inspectorLocalized("No completed request with token counts yet.", locale: locale)
@@ -99,7 +99,7 @@ public enum ContextChartPresenter {
     }
 
     private static func footnote(
-        of timeline: SessionTimeline, overflowRequest: Int?, budget: ContextBudget, locale: Locale
+        of timeline: SessionTimeline, insights: SessionInsights, budget: ContextBudget, locale: Locale
     ) -> ContextChartViewModel.Footnote? {
         if let step = timeline.projectionStep {
             var tail: [String] = []
@@ -118,6 +118,9 @@ public enum ContextChartPresenter {
             let signed = step.formatted(.number.sign(strategy: .always()).locale(locale))
             return .projection(inspectorLocalized("Projection at \(signed) tokens per request (estimate): \(says).", locale: locale))
         }
-        return overflowRequest.map { .overflow(inspectorLocalized("Request \($0) ran out of context.", locale: locale)) }
+        if let request = insights.overflowRequest {
+            return .failure(inspectorLocalized("Request \(request) ran out of context.", locale: locale))
+        }
+        return insights.failedRequest.map { .failure(inspectorLocalized("Request \($0) failed.", locale: locale)) }
     }
 }

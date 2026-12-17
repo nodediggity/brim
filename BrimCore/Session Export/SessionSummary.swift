@@ -56,6 +56,8 @@ private struct Summary: Encodable {
         var sources: [String]
         var prompt: String?
         var response: String?
+        /// Written only when true.
+        var failed: Bool?
     }
 
     var format = "brim-session-summary"
@@ -111,7 +113,7 @@ private struct Summary: Encodable {
                 number: row.number, input: request.usage?.input, cached: request.usage?.cached, output: request.usage?.output,
                 total: request.usage?.effectiveTotal, growth: row.growth, exactness: request.usage.map { RemoteExactness($0.exactness) },
                 durationMs: request.timing?.durationMs, ttftMs: request.timing?.ttftMs, sources: Self.names(request.sources),
-                prompt: request.text?.prompt, response: request.text?.response)
+                prompt: request.text?.prompt, response: request.text?.response, failed: request.failed ? true : nil)
         }
         capturedText = session.hasCapturedText
     }

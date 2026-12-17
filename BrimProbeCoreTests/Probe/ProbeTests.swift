@@ -532,7 +532,7 @@ final class ProbeTests: XCTestCase {
         ])
     }
 
-    func test_isResponding_sendsAFailedRequestWithoutUsageNotZeros() {
+    func test_isResponding_sendsAFailedRequestWithoutUsageNotZeros_markedFailed() {
         let (sut, connections, _) = makeSUT(started: true)
         let session = FakeSession()
         sut.register(session, slot: 0)
@@ -544,6 +544,7 @@ final class ProbeTests: XCTestCase {
         drain()
 
         XCTAssertEqual(connections.completedUsage, [.init(input: 100, cached: 0, output: 20, total: 120, exactness: .exact), nil])
+        XCTAssertEqual(connections.completedFailed, [false, true])
     }
 
     func test_isResponding_withTextCaptureCapturesNothingForAFailedRequestAndLeavesItsPlace() {
@@ -1596,6 +1597,11 @@ final class ProbeTests: XCTestCase {
         }
         var overflows: [ProbeEvent.Payload] {
             sent.map(\.payload).filter { if case .contextExceeded = $0 { true } else { false } }
+        }
+        var completedFailed: [Bool] {
+            sent.compactMap { event in
+                if case let .requestCompleted(completed) = event.payload { completed.failed } else { nil }
+            }
         }
         var completedUsage: [ProbeEvent.Usage?] {
             sent.compactMap { event -> ProbeEvent.Usage?? in

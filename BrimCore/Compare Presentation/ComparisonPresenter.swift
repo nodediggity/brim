@@ -31,6 +31,8 @@ public enum ComparisonPresenter {
         let fill = side.fill.map { TokenWording.percent($0, locale: locale) } ?? TokenWording.missing
         let caption: String? = if side.overflowed {
             compareLocalized("Ran out of context", locale: locale)
+        } else if let failed = side.failedRequest {
+            compareLocalized("Request \(failed) failed", locale: locale)
         } else {
             side.turnsLeft.map { compareLocalized("About \($0) turns left", locale: locale) }
         }
