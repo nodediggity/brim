@@ -36,6 +36,15 @@ final class DocsSiteScriptTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: "\(result.folder.path)/site/index.html"))
     }
 
+    func test_script_sendsTheSitesAddressToItsLandingPage() throws {
+        let result = try runScript(["site", "derived"])
+
+        XCTAssertEqual(result.status, 0, result.errors)
+        let index = try String(contentsOf: result.folder.appendingPathComponent("site/index.html"), encoding: .utf8)
+        XCTAssertTrue(index.contains(#"<meta http-equiv="refresh" content="0; url=documentation/">"#), index)
+        XCTAssertTrue(index.contains(#"<a href="documentation/">"#), index)
+    }
+
     func test_script_writesNoSiteWhenTheBuildFails() throws {
         let result = try runScript(["site", "derived"], buildStatus: 65)
 

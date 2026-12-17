@@ -24,3 +24,12 @@ xcrun docc merge "$products/BrimCore.doccarchive" "$products/BrimProbeCore.docca
   --synthesized-landing-page-name Brim --synthesized-landing-page-kind Documentation -o "$work/Brim.doccarchive"
 xcrun docc process-archive transform-for-static-hosting "$work/Brim.doccarchive" --output-path "$site" \
   --hosting-base-path brim
+
+# DocC's own page at the root is an empty shell; each page has its own, so the root can send visitors to the landing page.
+cat > "$site/index.html" <<'HTML'
+<!doctype html>
+<meta charset="utf-8">
+<title>Brim</title>
+<meta http-equiv="refresh" content="0; url=documentation/">
+<a href="documentation/">Brim's documentation</a>
+HTML
