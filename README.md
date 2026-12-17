@@ -6,6 +6,13 @@
 
 Apps that use Apple's Foundation Models share a context window of 4,096 tokens between instructions, tools, output formats and every turn so far. Brim watches the apps you run in the iOS Simulator and shows, request by request, how full each session is, what is using it, and how many turns are left. It needs nothing added to your app, and it makes no network connections.
 
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/popover-dark.png">
+  <img src="docs/images/popover-light.png" alt="Brim's popover watching three sessions of BrimDemo, one of them out of context" width="360">
+</picture>
+</p>
+
 ## Documentation
 
 - [Usage](docs/usage.md): the menu bar, sessions, where tokens go, comparing runs, the Inspector and Settings
