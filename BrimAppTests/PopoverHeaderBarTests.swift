@@ -163,6 +163,23 @@ struct PopoverHeaderBarTests {
         }
     }
 
+    @Test("In a window, the host model comes back once the sources take less room") func hostModelReturnsInAWindow() {
+        let sut = PopoverHeaderBar()
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 360, height: 60), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        let content = NSView()
+        content.addPinned(sut)
+        window.contentView = content
+        sut.display(header(sourceHealth: [.log: .reconnecting(attempt: 1), .probe: .reconnecting(attempt: 1)]))
+        window.layoutIfNeeded()
+        #expect(!isShown(sut.hostModel), "Expected it hidden beside two reconnecting sources")
+
+        sut.display(header())
+        window.layoutIfNeeded()
+
+        #expect(isShown(sut.hostModel))
+    }
+
     private func laidOut(_ viewModel: PopoverHeaderViewModel, width: CGFloat) -> PopoverHeaderBar {
         let sut = PopoverHeaderBar()
         sut.display(viewModel)

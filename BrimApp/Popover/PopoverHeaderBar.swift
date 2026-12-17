@@ -7,7 +7,7 @@ final class PopoverHeaderBar: NSView, PopoverHeaderView {
         set { pauseButton.onPress = newValue }
     }
 
-    let hostModel = NSTextField.label("", .callout, color: .secondaryLabelColor)
+    let hostModel: NSTextField = GivingWayLabel(labelWithString: "")
     let sources = NSStackView()
     let pauseButton: ActionButton = PauseButton()
     let problems = NSStackView()
@@ -22,6 +22,7 @@ final class PopoverHeaderBar: NSView, PopoverHeaderView {
         icon.hideFromAccessibility()
         let name = NSTextField(labelWithString: String(localized: "Brim", comment: "The app's name in the popover's header."))
         name.font = .preferredFont(forTextStyle: .headline)
+        hostModel.styleAsLabel(.callout, color: .secondaryLabelColor)
         sources.orientation = .horizontal
         sources.spacing = 8
         for view in [icon, name] {
@@ -47,12 +48,6 @@ final class PopoverHeaderBar: NSView, PopoverHeaderView {
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     private static let sideInset: CGFloat = 14
-
-    /// The host model gives way first, and is hidden rather than clipped to a letter or two.
-    override func layout() {
-        super.layout()
-        hostModel.isHidden = hostModel.frame.width < 40
-    }
 
     func display(_ viewModel: PopoverHeaderViewModel) {
         hostModel.stringValue = viewModel.hostModel
@@ -195,5 +190,13 @@ private final class PauseButton: ActionButton {
         NSColor.quaternaryFill(1).setFill()
         NSBezierPath(roundedRect: bounds, xRadius: 6, yRadius: 6).fill()
         super.draw(dirtyRect)
+    }
+}
+
+/// The host model gives way first, and is hidden rather than clipped to a letter or two. It decides on each resize, as
+/// the row moves it without the header being laid out.
+private final class GivingWayLabel: NSTextField {
+    override var frame: NSRect {
+        didSet { isHidden = frame.width < 40 }
     }
 }
