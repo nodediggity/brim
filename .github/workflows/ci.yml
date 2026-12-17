@@ -177,12 +177,12 @@ jobs:
           for result in $RESULTS; do [[ "$result" == success ]] || exit 1; done
   pages:
     name: Pages
-    # Publishes the docs site from main, pushed or run by hand, once everything passed. Pages on a private repository
-    # needs a paid plan, so this waits until the repository is public.
+    # Publishes the docs site from main, pushed or run by hand, once everything passed; not when the nightly calls CI.
+    # Pages on a private repository needs a paid plan, so this waits until the repository is public.
     needs: [test]
     if: >-
-      contains(fromJSON('["push", "workflow_dispatch"]'), github.event_name) && github.ref == 'refs/heads/main'
-      && !github.event.repository.private
+      github.workflow == 'CI' && contains(fromJSON('["push", "workflow_dispatch"]'), github.event_name)
+      && github.ref == 'refs/heads/main' && !github.event.repository.private
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
