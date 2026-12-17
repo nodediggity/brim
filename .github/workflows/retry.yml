@@ -1,0 +1,27 @@
+name: Retry
+
+on:
+  # Runs main's copy of this workflow and script, whichever branch the finished run was on.
+  workflow_run:
+    workflows: [CI, Nightly]
+    types: [completed]
+
+permissions:
+  contents: read
+  actions: write
+  checks: read
+
+jobs:
+  retry:
+    name: Rerun jobs no machine took
+    if: github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Rerun the failed jobs if GitHub found no machine for them, and nothing else failed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN: ${{ github.event.workflow_run.id }}
+        run: scripts/retry-cancelled.sh "$RUN"
