@@ -32,13 +32,12 @@ Every pull request, and every push to `main`, runs `.github/workflows/ci.yml` on
 | Scripts | ShellCheck passes on `scripts/`. |
 | test | Every job above passed. It's the check a pull request needs. |
 
-GitHub's machines have no Apple Intelligence, Reduce Motion on and a 1024 × 768 screen at 1×, so some things are checked only on a Mac:
+GitHub's machines have no Apple Intelligence and a 1024 × 768 screen at 1×, which offers no 2× mode, so some things are checked only on a Mac:
 
-- **The golden runs and live runs,** which need the model. Run the golden runs before merging a change to the probe.
+- **The golden runs and live runs,** which need the model, which no virtual Mac can run. Run the golden runs before merging a change to the probe.
 - **The view snapshots,** which skip on a display that isn't 2×. Run the tests on a 2× display before merging a change to a view.
-- **The idle animations,** which skip with Reduce Motion on.
 
-A run's log says, under Display, the screen and Reduce Motion it ran with.
+The machines also start with Reduce Motion on, so Build and test turns it off first, for the idle animations, which skip with it on. A run's log says, under Display, the screen and Reduce Motion it ran with.
 
 ### Nightly
 
