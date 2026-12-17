@@ -19,7 +19,7 @@ class InspectorCardView: RoundedBackgroundView {
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     func setRows(_ rows: [NSView]) {
-        stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        for view in stack.arrangedSubviews { view.removeFromSuperview() }
         for row in rows {
             stack.addArrangedSubview(row)
             row.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true

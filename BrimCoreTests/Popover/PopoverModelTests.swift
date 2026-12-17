@@ -31,7 +31,7 @@ final class PopoverModelTests: XCTestCase {
     func test_open_aFoldedCopyShowsTheSessionItWasFoldedInto() {
         let (sut, tracker, _, _) = makeSUT()
         let linked = makeLinkedSessions(in: Event.Origin(pid: 100))
-        linked.events.forEach { tracker.apply($0) }
+        for event in linked.events { tracker.apply(event) }
 
         sut.open(linked.log)
 
@@ -99,7 +99,7 @@ final class PopoverModelTests: XCTestCase {
         let linked = makeLinkedSessions(in: Event.Origin(pid: 100))
         let (sut, tracker, _, _) = makeSUT(names: names("Checkout", for: linked.log))
 
-        linked.events.forEach { tracker.apply($0) }
+        for event in linked.events { tracker.apply(event) }
 
         XCTAssertEqual(sut.name(for: linked.probe), "Checkout")
         XCTAssertEqual(sut.name(for: linked.log), "Checkout")
@@ -108,7 +108,7 @@ final class PopoverModelTests: XCTestCase {
     func test_rename_ofASessionReplacesTheNameGivenToACopyFoldedIntoIt() {
         let linked = makeLinkedSessions(in: Event.Origin(pid: 100))
         let (sut, tracker, store, _) = makeSUT(names: names("Checkout", for: linked.log))
-        linked.events.forEach { tracker.apply($0) }
+        for event in linked.events { tracker.apply(event) }
 
         sut.rename(linked.probe, to: "Payments")
         XCTAssertEqual(sut.name(for: linked.probe), "Payments")
@@ -121,7 +121,7 @@ final class PopoverModelTests: XCTestCase {
     func test_rename_underTheKeyOfACopyFoldedIntoASessionRenamesThatSession() {
         let linked = makeLinkedSessions(in: Event.Origin(pid: 100))
         let (sut, tracker, _, _) = makeSUT(names: names("Checkout", for: linked.probe))
-        linked.events.forEach { tracker.apply($0) }
+        for event in linked.events { tracker.apply(event) }
 
         sut.rename(linked.log, to: "Payments")
 
@@ -131,7 +131,7 @@ final class PopoverModelTests: XCTestCase {
     func test_startRenaming_aFoldedCopyEditsTheSessionItWasFoldedInto() {
         let (sut, tracker, _, _) = makeSUT()
         let linked = makeLinkedSessions(in: Event.Origin(pid: 100))
-        linked.events.forEach { tracker.apply($0) }
+        for event in linked.events { tracker.apply(event) }
 
         sut.startRenaming(linked.log)
 

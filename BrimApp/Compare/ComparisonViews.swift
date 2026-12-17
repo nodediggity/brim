@@ -47,7 +47,7 @@ final class CompareBannerView: RoundedBackgroundView {
         let figure = NSStackView(views: [arrow, percent, word])
         figure.spacing = 4
         figure.alignment = .firstBaseline
-        figure.views.forEach { $0.setContentCompressionResistancePriority(.required, for: .horizontal) }
+        for view in figure.views { view.setContentCompressionResistancePriority(.required, for: .horizontal) }
         figure.setContentHuggingPriority(.required, for: .horizontal)
         return figure
     }

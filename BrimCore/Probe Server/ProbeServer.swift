@@ -64,7 +64,7 @@ public actor ProbeServer: EventSource {
             if acceptingPaused { listener.resume() }
             unlink(path)
         }
-        connections.forEach { $0.source.cancel() }
+        for connection in connections { connection.source.cancel() }
         eventContinuation.finish()
         healthContinuation.finish()
     }

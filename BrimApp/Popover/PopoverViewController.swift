@@ -140,7 +140,7 @@ extension PopoverViewController: PopoverPaneView {
         let paneSwitched = isGrown && self.isGrown && shownPane.contains(where: \.isHidden)
         for view in [inspectorBar, inspectorScroll] as [NSView] { view.isHidden = isComparing }
         for view in [compareBar, compareScroll] as [NSView] { view.isHidden = !isComparing }
-        normalViews.forEach { $0.isHidden = isGrown }
+        for view in normalViews { view.isHidden = isGrown }
         pane.isHidden = !isGrown
         widthConstraint.constant = isGrown ? Self.grownWidth : Self.width
         if resized {

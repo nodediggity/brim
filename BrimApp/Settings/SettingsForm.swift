@@ -11,7 +11,7 @@ final class SettingsFormPage: NSView {
         stack.alignment = .leading
         stack.spacing = 20
         stack.edgeInsets = NSEdgeInsets(top: 20, left: 20, bottom: 20, right: 20)
-        sections.forEach { $0.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -40).isActive = true }
+        for section in sections { section.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -40).isActive = true }
         addPinned(stack)
         widthAnchor.constraint(equalToConstant: Self.width).isActive = true
     }
@@ -39,7 +39,7 @@ final class SettingsFormSection: NSView {
         let list = NSStackView(views: rows)
         list.orientation = .vertical
         list.spacing = 0
-        rows.forEach { $0.widthAnchor.constraint(equalTo: list.widthAnchor).isActive = true }
+        for row in rows { row.widthAnchor.constraint(equalTo: list.widthAnchor).isActive = true }
         let panel = RoundedBackgroundView()
         panel.fillColor = .settingsPanel
         panel.cornerRadius = 10

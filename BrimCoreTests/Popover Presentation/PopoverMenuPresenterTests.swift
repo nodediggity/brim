@@ -36,7 +36,7 @@ final class PopoverMenuPresenterTests: XCTestCase {
 
     func test_map_givesTheLatencysPercentilesInWholeMilliseconds() {
         var latency = LatencyStatistics()
-        ((1...10).map(Double.init) + [12.7]).forEach { latency.add($0) }
+        for value in (1...10).map(Double.init) + [12.7] { latency.add(value) }
 
         XCTAssertEqual(map(latency: latency).latency, "Event latency p50 6 ms · p95 12 ms (n=11)")
     }

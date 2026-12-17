@@ -91,7 +91,7 @@ class PressableRow: RoundedBackgroundView {
         let row = NSStackView(views: leading + [PopoverLayout.flexibleSpace()] + trailing)
         row.spacing = 6
         row.edgeInsets = NSEdgeInsets(top: padding.height, left: padding.width, bottom: padding.height, right: padding.width)
-        subviews.forEach { $0.removeFromSuperview() }
+        for view in subviews { view.removeFromSuperview() }
         addPinned(row)
     }
 

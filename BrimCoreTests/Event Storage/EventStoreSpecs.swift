@@ -1,3 +1,5 @@
+// swift-format-ignore-file: AlwaysUseLowerCamelCase
+
 /// What every `EventStore` must do, run against each implementation.
 @MainActor
 protocol EventStoreSpecs {

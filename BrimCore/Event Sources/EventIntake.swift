@@ -41,7 +41,7 @@ public final class EventIntake {
     }
 
     isolated deinit {
-        consumed.flatMap(\.tasks).forEach { $0.cancel() }
+        for task in consumed.flatMap(\.tasks) { task.cancel() }
         control?.cancel()
     }
 

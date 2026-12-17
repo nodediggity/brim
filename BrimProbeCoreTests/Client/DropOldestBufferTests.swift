@@ -15,7 +15,7 @@ final class DropOldestBufferTests: XCTestCase {
     func test_append_whenFullDropsTheOldestAndCountsIt() {
         var sut = DropOldestBuffer<Int>(capacity: 3)
 
-        (1...5).forEach { sut.append($0) }
+        for value in 1...5 { sut.append(value) }
 
         XCTAssertEqual(sut.count, 3)
         XCTAssertEqual(sut.dropped, 2)
@@ -31,7 +31,7 @@ final class DropOldestBufferTests: XCTestCase {
 
     func test_acknowledgeDropped_keepsTheDropsMadeSinceTheReport() {
         var sut = DropOldestBuffer<Int>(capacity: 1)
-        (1...4).forEach { sut.append($0) }
+        for value in 1...4 { sut.append(value) }
         let reported = sut.dropped
         sut.append(5)
 

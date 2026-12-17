@@ -48,7 +48,7 @@ final class OverheadStatisticsTests: XCTestCase {
         XCTAssertEqual(sut.percentile(0), 1)
         XCTAssertEqual(sut.percentile(100), 3)
 
-        [4, 5, 6, 7].forEach { sut.add($0) }
+        for value: Double in [4, 5, 6, 7] { sut.add(value) }
 
         XCTAssertEqual(sut.count, 3)
         XCTAssertEqual(sut.percentile(0), 5)
@@ -80,7 +80,7 @@ final class OverheadStatisticsTests: XCTestCase {
 
     private func makeStatistics(_ samples: [Double], capacity: Int? = nil) -> OverheadStatistics {
         var statistics = capacity.map(OverheadStatistics.init) ?? OverheadStatistics()
-        samples.forEach { statistics.add($0) }
+        for sample in samples { statistics.add(sample) }
         return statistics
     }
 }
