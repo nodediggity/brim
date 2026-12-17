@@ -458,16 +458,16 @@ struct AppDelegateTests {
 
     @Test("The probe's socket is Brim/probe.sock in the home directory, the app's container in the sandbox, or BRIM_SOCKET when set")
     func probeSocketLocation() {
-        let home = URL(fileURLWithPath: "/Users/someone/Library/Containers/sh.brim.macos/Data", isDirectory: true)
+        let home = URL(fileURLWithPath: "/Users/someone/Library/Containers/sh.brim.app/Data", isDirectory: true)
 
-        #expect(AppComposer.probeSocketPath(environment: [:], home: home) == "/Users/someone/Library/Containers/sh.brim.macos/Data/Brim/probe.sock")
+        #expect(AppComposer.probeSocketPath(environment: [:], home: home) == "/Users/someone/Library/Containers/sh.brim.app/Data/Brim/probe.sock")
         #expect(AppComposer.probeSocketPath(environment: ["BRIM_SOCKET": "/tmp/p.sock"], home: home) == "/tmp/p.sock")
         #expect(
             AppComposer.probeSocketPath(environment: ["BRIM_SOCKET": "tmp/p.sock"], home: home)
-                == "/Users/someone/Library/Containers/sh.brim.macos/Data/tmp/p.sock")
+                == "/Users/someone/Library/Containers/sh.brim.app/Data/tmp/p.sock")
         #expect(
             AppComposer.probeSocketPath(environment: ["SIGNAL_SOCKET": "/tmp/p.sock"], home: home)
-                == "/Users/someone/Library/Containers/sh.brim.macos/Data/Brim/probe.sock")
+                == "/Users/someone/Library/Containers/sh.brim.app/Data/Brim/probe.sock")
     }
 
     @Test("Relaunching needs the probe server, which BRIM_PROBE_SERVER=0 leaves out, and the probe in Brim's bundle")
