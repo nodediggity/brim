@@ -12,7 +12,7 @@
 		F8743C0230B1DF69003533B1 /* BrimCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = F8743B0030B1DF68003533B1 /* BrimCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		F8743E0A30B1DF6B003533B1 /* BrimProbeCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F8743E0030B1DF6B003533B1 /* BrimProbeCore.framework */; };
 		F8743E0B30B1DF6B003533B1 /* BrimCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F8743B0030B1DF68003533B1 /* BrimCore.framework */; };
-		F8743F0830B1DF6C003533B1 /* libBrimProbe.dylib in Embed Probe */ = {isa = PBXBuildFile; fileRef = F8743F0030B1DF6C003533B1 /* libBrimProbe.dylib */; };
+		F8743F0830B1DF6C003533B1 /* libBrimProbe.dylib in Embed Probe */ = {isa = PBXBuildFile; fileRef = F8743F0030B1DF6C003533B1 /* libBrimProbe.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		F8743F1030B1DF6C003533B1 /* SymbolTableData.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8743F0F30B1DF6C003533B1 /* SymbolTableData.swift */; };
 		F874400A30B1DF6D003533B1 /* BrimProbeHooks.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F874400030B1DF6D003533B1 /* BrimProbeHooks.framework */; };
 		F874401030B1DF6D003533B1 /* BrimProbeCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F8743E0030B1DF6B003533B1 /* BrimProbeCore.framework */; };
