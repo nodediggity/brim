@@ -1,0 +1,21 @@
+name: Pull request
+
+on:
+  # Edited too, so fixing a title reruns the check.
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  title:
+    name: Title
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check the title against CONTRIBUTING's guide
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: scripts/check-title.sh "$TITLE"
