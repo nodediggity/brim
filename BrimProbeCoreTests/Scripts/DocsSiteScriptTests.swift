@@ -1,0 +1,97 @@
+import XCTest
+
+final class DocsSiteScriptTests: XCTestCase {
+    func test_script_showsItsUsageForArgumentsItCantRun() throws {
+        for arguments in [[], ["site", "derived", "extra"]] {
+            let result = try runScript(arguments)
+
+            XCTAssertEqual(result.status, 64, "\(arguments)")
+            XCTAssertTrue(result.errors.hasPrefix("Builds Brim's DocC catalogs as one site"), "\(arguments): \(result.errors)")
+            XCTAssertEqual(result.calls, [], "\(arguments)")
+        }
+    }
+
+    func test_script_buildsTheCatalogsWithWarningsAsErrors() throws {
+        let result = try runScript(["site", "derived"])
+
+        XCTAssertEqual(result.status, 0, result.errors)
+        let build = try XCTUnwrap(result.calls.first)
+        XCTAssertTrue(build.hasPrefix("xcodebuild docbuild -project BrimApp.xcodeproj -scheme CI_macOS"), build)
+        XCTAssertTrue(build.contains("-derivedDataPath \(result.folder.path)/derived"), build)
+        XCTAssertTrue(build.contains("OTHER_DOCC_FLAGS=--warnings-as-errors"), build)
+    }
+
+    func test_script_mergesBothCatalogsUnderALandingPage_forPagesUnderBrim() throws {
+        let result = try runScript(["site", "derived"])
+
+        XCTAssertEqual(result.status, 0, result.errors)
+        let products = "\(result.folder.path)/derived/Build/Products/Debug"
+        let merge = try XCTUnwrap(result.calls.first { $0.hasPrefix("xcrun docc merge") })
+        XCTAssertTrue(merge.hasPrefix("xcrun docc merge \(products)/BrimCore.doccarchive \(products)/BrimProbeCore.doccarchive "), merge)
+        XCTAssertTrue(merge.contains("--synthesized-landing-page-name Brim"), merge)
+        let transform = try XCTUnwrap(result.calls.last)
+        XCTAssertTrue(transform.hasPrefix("xcrun docc process-archive transform-for-static-hosting"), transform)
+        XCTAssertTrue(transform.contains("--output-path \(result.folder.path)/site"), transform)
+        XCTAssertTrue(transform.contains("--hosting-base-path brim"), transform)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: "\(result.folder.path)/site/index.html"))
+    }
+
+    func test_script_writesNoSiteWhenTheBuildFails() throws {
+        let result = try runScript(["site", "derived"], buildStatus: 65)
+
+        XCTAssertNotEqual(result.status, 0)
+        XCTAssertEqual(result.calls.filter { $0.hasPrefix("xcrun") }, [])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: "\(result.folder.path)/site"))
+    }
+
+    func test_script_refusesASiteFolderThatExists_ratherThanReplaceIt() throws {
+        let result = try runScript(["site", "derived"], siteExists: true)
+
+        XCTAssertNotEqual(result.status, 0)
+        XCTAssertTrue(result.errors.contains("already exists"), result.errors)
+        XCTAssertEqual(result.calls, [])
+    }
+
+    // MARK: - Helpers
+
+    /// Runs the script in a temporary folder, the given paths inside it, with an `xcodebuild` and an `xcrun` that record
+    /// their arguments, one call a line. The build makes empty archives; `docc` makes the folders it's asked for.
+    private func runScript(
+        _ arguments: [String], buildStatus: Int32 = 0, siteExists: Bool = false
+    ) throws -> (status: Int32, errors: String, calls: [String], folder: URL) {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("docs-site-\(UUID().uuidString)")
+        let tools = folder.appendingPathComponent("tools")
+        try FileManager.default.createDirectory(at: tools, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
+        if siteExists { try FileManager.default.createDirectory(at: folder.appendingPathComponent("site"), withIntermediateDirectories: true) }
+        let calls = folder.appendingPathComponent("calls")
+        try writeTool("xcodebuild", in: tools, """
+        echo "xcodebuild $*" >> "\(calls.path)"
+        while [[ $# -gt 0 ]]; do [[ "$1" == -derivedDataPath ]] && derived=$2; shift; done
+        for name in BrimApp BrimCore BrimProbeCore; do mkdir -p "$derived/Build/Products/Debug/$name.doccarchive"; done
+        exit \(buildStatus)
+        """)
+        try writeTool("xcrun", in: tools, """
+        echo "xcrun $*" >> "\(calls.path)"
+        while [[ $# -gt 0 ]]; do
+          case "$1" in
+            -o) mkdir -p "$2" ;;
+            --output-path) mkdir -p "$2" && touch "$2/index.html" ;;
+          esac
+          shift
+        done
+        """)
+
+        let path = "\(tools.path):\(ProcessInfo.processInfo.environment["PATH"] ?? "/usr/bin:/bin")"
+        let paths = arguments.map { folder.appendingPathComponent($0).path }
+        let result = try runRepositoryScript("scripts/docs-site.sh", paths, environment: ["PATH": path])
+        let recorded = (try? String(contentsOf: calls, encoding: .utf8)) ?? ""
+        return (result.status, result.errors, recorded.split(separator: "\n").map(String.init), folder)
+    }
+
+    private func writeTool(_ name: String, in folder: URL, _ body: String) throws {
+        let tool = folder.appendingPathComponent(name)
+        try "#!/bin/bash\n\(body)\n".write(to: tool, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: tool.path)
+    }
+}
