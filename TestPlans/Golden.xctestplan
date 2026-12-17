@@ -1,0 +1,26 @@
+{
+  "configurations": [
+    {
+      "id": "FF450F8C-DCF3-5F0E-9CAD-4BD799C8BBDD",
+      "name": "Default",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {
+    "testExecutionOrdering": "random"
+  },
+  "testTargets": [
+    {
+      "parallelizable": false,
+      "selectedTests": [
+        "ProbeGoldenRunTests"
+      ],
+      "target": {
+        "containerPath": "container:BrimApp.xcodeproj",
+        "identifier": "F8743E1330B1DF6B003533B1",
+        "name": "BrimProbeCoreTests"
+      }
+    }
+  ],
+  "version": 1
+}

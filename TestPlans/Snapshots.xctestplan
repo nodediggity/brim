@@ -1,0 +1,33 @@
+{
+  "configurations": [
+    {
+      "id": "FC19C92E-46E0-5F3E-917F-AEEEF147B87E",
+      "name": "Default",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {
+    "testExecutionOrdering": "random"
+  },
+  "testTargets": [
+    {
+      "parallelizable": false,
+      "selectedTests": [
+        "CompareSnapshotTests",
+        "EmptyStateCardsSnapshotTests",
+        "FocusSnapshotTests",
+        "InspectorSnapshotTests",
+        "PopoverBarsSnapshotTests",
+        "PopoverContentSnapshotTests",
+        "PopoverSnapshotTests",
+        "SettingsSnapshotTests"
+      ],
+      "target": {
+        "containerPath": "container:BrimApp.xcodeproj",
+        "identifier": "F874375F30B1DF66003533B1",
+        "name": "BrimAppTests"
+      }
+    }
+  ],
+  "version": 1
+}

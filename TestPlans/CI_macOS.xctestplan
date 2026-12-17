@@ -1,0 +1,52 @@
+{
+  "configurations": [
+    {
+      "id": "4ACCB51B-BCC9-531A-B931-1286E89E76BE",
+      "name": "Default",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {
+    "testExecutionOrdering": "random"
+  },
+  "testTargets": [
+    {
+      "parallelizable": false,
+      "target": {
+        "containerPath": "container:BrimApp.xcodeproj",
+        "identifier": "F8743B1330B1DF68003533B1",
+        "name": "BrimCoreTests"
+      }
+    },
+    {
+      "parallelizable": false,
+      "skippedTests": [
+        "ProbeGoldenRunTests"
+      ],
+      "target": {
+        "containerPath": "container:BrimApp.xcodeproj",
+        "identifier": "F8743E1330B1DF6B003533B1",
+        "name": "BrimProbeCoreTests"
+      }
+    },
+    {
+      "parallelizable": false,
+      "skippedTests": [
+        "CompareSnapshotTests",
+        "EmptyStateCardsSnapshotTests",
+        "FocusSnapshotTests",
+        "InspectorSnapshotTests",
+        "PopoverBarsSnapshotTests",
+        "PopoverContentSnapshotTests",
+        "PopoverSnapshotTests",
+        "SettingsSnapshotTests"
+      ],
+      "target": {
+        "containerPath": "container:BrimApp.xcodeproj",
+        "identifier": "F874375F30B1DF66003533B1",
+        "name": "BrimAppTests"
+      }
+    }
+  ],
+  "version": 1
+}
