@@ -1,0 +1,55 @@
+name: Experiment
+
+on:
+  push:
+    branches: [047_ci]
+
+permissions:
+  contents: read
+
+jobs:
+  display:
+    runs-on: xcode-27
+    timeout-minutes: 15
+    steps:
+      - name: Report
+        run: >-
+          swift -e 'import AppKit; for s in NSScreen.screens { print("screen \(s.frame.size) at \(s.backingScaleFactor)×") };
+          print("Reduce Motion \(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? "on" : "off")")'
+      - name: Reduce Motion, as the user
+        continue-on-error: true
+        run: |
+          defaults read com.apple.universalaccess reduceMotion || true
+          defaults write com.apple.universalaccess reduceMotion -bool false
+          defaults read com.apple.universalaccess reduceMotion
+      - name: Report after the user's write
+        run: >-
+          swift -e 'import AppKit; for s in NSScreen.screens { print("screen \(s.frame.size) at \(s.backingScaleFactor)×") };
+          print("Reduce Motion \(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? "on" : "off")")'
+      - name: Reduce Motion, by host and with sudo
+        continue-on-error: true
+        run: |
+          defaults -currentHost write com.apple.universalaccess reduceMotion -bool false || true
+          sudo defaults write /Library/Preferences/com.apple.universalaccess reduceMotion -bool false || true
+          killall cfprefsd || true
+          sleep 2
+      - name: Report after the other writes
+        run: >-
+          swift -e 'import AppKit; for s in NSScreen.screens { print("screen \(s.frame.size) at \(s.backingScaleFactor)×") };
+          print("Reduce Motion \(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? "on" : "off")")'
+      - name: Displays
+        continue-on-error: true
+        run: |
+          system_profiler SPDisplaysDataType
+          brew install displayplacer > /dev/null 2>&1
+          displayplacer list
+      - name: Try a HiDPI mode
+        continue-on-error: true
+        run: |
+          id=$(displayplacer list | awk '/^Persistent screen id:/ {print $4; exit}')
+          for mode in "res:1024x768 hz:60 color_depth:8 scaling:on" "res:960x540 scaling:on" "res:800x600 scaling:on" "res:1280x720 scaling:on"; do
+            echo "== $mode"
+            displayplacer "id:$id $mode" || true
+            sleep 2
+            swift -e 'import AppKit; for s in NSScreen.screens { print("screen \(s.frame.size) at \(s.backingScaleFactor)×") }'
+          done
