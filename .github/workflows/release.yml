@@ -1,0 +1,85 @@
+name: Release
+
+on:
+  # Only admins can create v* tags (a ruleset), and the release environment waits for the owner's approval.
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Release
+    runs-on: xcode-27
+    environment: release
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Where the keychain, the notary's key and the release go
+        run: |
+          {
+            echo "KEYCHAIN=$RUNNER_TEMP/release.keychain-db"
+            echo "NOTARY_KEY_PATH=$RUNNER_TEMP/AuthKey.p8"
+            echo "OUT=$RUNNER_TEMP/release"
+          } >> "$GITHUB_ENV"
+      - name: The tag is on main
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$GITHUB_REF_NAME isn't on main"; exit 1; }
+      - name: Put the Developer ID in a keychain of its own
+        env:
+          P12: ${{ secrets.DEVELOPER_ID_P12 }}
+          P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+        run: |
+          password=$(openssl rand -base64 24)
+          security create-keychain -p "$password" "$KEYCHAIN"
+          security set-keychain-settings -lut 3600 "$KEYCHAIN"
+          security unlock-keychain -p "$password" "$KEYCHAIN"
+          base64 --decode <<< "$P12" > "$RUNNER_TEMP/identity.p12"
+          security import "$RUNNER_TEMP/identity.p12" -k "$KEYCHAIN" -f pkcs12 -P "$P12_PASSWORD" -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/identity.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$KEYCHAIN" > /dev/null
+          read -ra keychains < <(security list-keychains -d user | tr -d '"')
+          security list-keychains -d user -s "$KEYCHAIN" "${keychains[@]}"
+      - name: Build, sign, notarise and staple
+        env:
+          BRIM_TEAM: ${{ vars.APPLE_TEAM_ID }}
+          NOTARY_KEY: ${{ secrets.NOTARY_KEY }}
+          BRIM_NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          BRIM_NOTARY_ISSUER: ${{ secrets.NOTARY_ISSUER }}
+        run: |
+          (umask 077; printf '%s\n' "$NOTARY_KEY" > "$NOTARY_KEY_PATH")
+          BRIM_NOTARY_KEY="$NOTARY_KEY_PATH" scripts/release.sh "${GITHUB_REF_NAME#v}" "$OUT"
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          gh release create "$GITHUB_REF_NAME" "$OUT/Brim-$version.dmg" "$OUT/Brim-$version.dmg.sha256" \
+            --title "Brim $version" --generate-notes --verify-tag
+      - name: Update the cask in nodediggity/homebrew-tap
+        env:
+          TAP_DEPLOY_KEY: ${{ secrets.TAP_DEPLOY_KEY }}
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          eval "$(ssh-agent -s)" > /dev/null
+          ssh-add - <<< "$TAP_DEPLOY_KEY" 2> /dev/null
+          git clone --depth 1 git@github.com:nodediggity/homebrew-tap.git "$RUNNER_TEMP/tap"
+          scripts/cask.sh "$version" "$(cut -d' ' -f1 "$OUT/Brim-$version.dmg.sha256")" > "$RUNNER_TEMP/tap/Casks/brim.rb"
+          cd "$RUNNER_TEMP/tap"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Casks/brim.rb
+          git commit -m "feat: update brim to $version"
+          git push origin main
+          ssh-agent -k > /dev/null
+      - name: Delete the keychain and the key
+        if: always()
+        run: |
+          security delete-keychain "$KEYCHAIN" 2> /dev/null || true
+          rm -f "$NOTARY_KEY_PATH"
