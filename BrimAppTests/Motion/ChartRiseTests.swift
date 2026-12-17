@@ -1,7 +1,8 @@
-@testable import BrimApp
 import BrimCore
 import Cocoa
 import Testing
+
+@testable import BrimApp
 
 @MainActor
 struct ChartRiseTests {
@@ -92,9 +93,10 @@ struct ChartRiseTests {
         let sut = makeSUT()
         sut.display(content(requests: 2, view: .tokens))
 
-        sut.display(InspectorContentPresenter.map(
-            session: PopoverSamples.aggregator([.recipeRemix]).sessionsByRecentActivity[0], view: .tokens, captureText: false, budget: .default,
-            locale: Locale(identifier: "en_GB")))
+        sut.display(
+            InspectorContentPresenter.map(
+                session: PopoverSamples.aggregator([.recipeRemix]).sessionsByRecentActivity[0], view: .tokens, captureText: false, budget: .default,
+                locale: Locale(identifier: "en_GB")))
 
         #expect(sut.tokens.rise.rising.isEmpty)
     }
@@ -120,8 +122,9 @@ struct ChartRiseTests {
     func draws(reduceMotion: Bool) throws {
         let tokens = content(requests: 4, view: .tokens)
         let timing = content(requests: 4, view: .timing)
-        guard case let .tokens(chart) = tokens.chart, case let .plot(plot) = chart.content,
-              case let .timing(timingChart) = timing.chart, case let .bars(bars) = timingChart.content else {
+        guard case .tokens(let chart) = tokens.chart, case .plot(let plot) = chart.content,
+            case .timing(let timingChart) = timing.chart, case .bars(let bars) = timingChart.content
+        else {
             Issue.record("Expected a plot and bars")
             return
         }

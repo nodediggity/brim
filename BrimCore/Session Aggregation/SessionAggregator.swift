@@ -155,7 +155,8 @@ public struct SessionAggregator: Sendable {
     /// Whether `session`, rather than `other`, is kept when the two are folded into one: the one the probe reported,
     /// else the one a `session.started` announced, else the one that started first, else the one whose key sorts first.
     private static func isKept(_ session: Session, over other: Session) -> Bool {
-        let probe = session.sources.contains(.probe), otherProbe = other.sources.contains(.probe)
+        let probe = session.sources.contains(.probe)
+        let otherProbe = other.sources.contains(.probe)
         if probe != otherProbe { return probe }
         if session.isImplicit != other.isImplicit { return !session.isImplicit }
         if session.startedAt != other.startedAt { return session.startedAt < other.startedAt }

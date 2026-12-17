@@ -1,7 +1,8 @@
-@testable import BrimApp
 import BrimCore
 import Cocoa
 import XCTest
+
+@testable import BrimApp
 
 @MainActor
 final class CompareSnapshotTests: XCTestCase {
@@ -49,9 +50,11 @@ final class CompareSnapshotTests: XCTestCase {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC")!
         let content = CompareContentView()
-        content.display(CompareContentPresenter.map(
-            ComparedRuns(runs: [], a: nil, b: nil, names: [:]), numbers: [:], simulators: [], budget: .default, locale: Locale(identifier: "en_US"),
-            calendar: calendar))
+        content.display(
+            CompareContentPresenter.map(
+                ComparedRuns(runs: [], a: nil, b: nil, names: [:]), numbers: [:], simulators: [], budget: .default,
+                locale: Locale(identifier: "en_US"),
+                calendar: calendar))
         assert(content, width: 1040, named: "compare-content-note")
     }
 

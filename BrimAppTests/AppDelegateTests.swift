@@ -2,6 +2,7 @@ import AppKit
 import BrimCore
 import Synchronization
 import Testing
+
 @testable import BrimApp
 
 @MainActor
@@ -172,8 +173,10 @@ struct AppDelegateTests {
     @Test("A notification the user hasn't allowed is handed on to be logged")
     func dropsANotification() async {
         let dropped = DroppedSpy()
-        let (sut, _, cleanup) = makeSUT(dependencies: AppDependencies(
-            notifications: NotificationDeliverySpy(authorization: .denied), notificationDropped: { [dropped] in dropped.received.append(($0.identifier, $1)) }))
+        let (sut, _, cleanup) = makeSUT(
+            dependencies: AppDependencies(
+                notifications: NotificationDeliverySpy(authorization: .denied),
+                notificationDropped: { [dropped] in dropped.received.append(($0.identifier, $1)) }))
         defer { cleanup() }
 
         sut.tracking?.apply(makeCritical("s1"))
@@ -222,7 +225,8 @@ struct AppDelegateTests {
     func clickDuringTheRestore() async throws {
         let clicks = ClickListener()
         let archive = EventArchiveStub(restored: [makeSessionStarted("s1"), makeSessionStarted("s2")], holdsRestore: true)
-        let (sut, _, cleanup) = makeSUT(dependencies: AppDependencies(history: archive, listenForNotificationClicks: { [clicks] in clicks.open = $0 }))
+        let (sut, _, cleanup) = makeSUT(
+            dependencies: AppDependencies(history: archive, listenForNotificationClicks: { [clicks] in clicks.open = $0 }))
         defer { cleanup() }
         let key = Session.Key(pid: 4242, session: "s1")
         sut.start()
@@ -338,7 +342,10 @@ struct AppDelegateTests {
     func startWatchesTheSimulators() async {
         let (updates, monitor) = AsyncStream<[SimulatorDevice]>.makeStream()
         let watched = Mutex(0)
-        let dependencies = AppDependencies(simulatorUpdates: { watched.withLock { $0 += 1 }; return updates })
+        let dependencies = AppDependencies(simulatorUpdates: {
+            watched.withLock { $0 += 1 }
+            return updates
+        })
         let (sut, _, cleanup) = makeSUT(dependencies: dependencies)
         defer { cleanup() }
         let devices = [device("iPhone")]
@@ -373,19 +380,24 @@ struct AppDelegateTests {
         let recorder = Recorder()
         let makeSources = AppComposer.sourcesFactory(
             environment: ["BRIM_SOCKET": relative], runner: ProcessRunner(), monitor: SimulatorMonitor(list: { [] }),
-            readHostContextSize: { recorder.record("read host context size"); return 4096 })
+            readHostContextSize: {
+                recorder.record("read host context size")
+                return 4096
+            })
         let sources = makeSources()
         let probe = try #require(sources.last as? ProbeServer)
         await probe.start()
         let connection = try #require(ProbeConnection(path: path))
         var events = probe.events.makeAsyncIterator()
 
-        let completed = Event(timestamp: 1_760_178_000_123, source: .probe, origin: Event.Origin(pid: 4242), payload: .requestCompleted(.init(session: "1-1", request: "1-1-1")))
+        let completed = Event(
+            timestamp: 1_760_178_000_123, source: .probe, origin: Event.Origin(pid: 4242),
+            payload: .requestCompleted(.init(session: "1-1", request: "1-1-1")))
         var contextSize: Int?
         // The size arrives without holding up the start, so a request sent first may go without it.
         for _ in 0..<100 where contextSize == nil {
             try connection.send([completed])
-            guard case let .requestCompleted(received)? = await events.next()?.payload else { break }
+            guard case .requestCompleted(let received)? = await events.next()?.payload else { break }
             contextSize = received.contextSize
         }
 
@@ -400,7 +412,10 @@ struct AppDelegateTests {
         let recorder = Recorder()
         let makeSources = AppComposer.sourcesFactory(
             environment: ["BRIM_LOG_SOURCE": "0", "BRIM_PROBE_SERVER": "0"], runner: ProcessRunner(), monitor: SimulatorMonitor(list: { [] }),
-            readHostContextSize: { recorder.record("read host context size"); return 4096 })
+            readHostContextSize: {
+                recorder.record("read host context size")
+                return 4096
+            })
 
         let sources = makeSources()
 
@@ -447,8 +462,12 @@ struct AppDelegateTests {
 
         #expect(AppComposer.probeSocketPath(environment: [:], home: home) == "/Users/someone/Library/Containers/sh.brim.macos/Data/Brim/probe.sock")
         #expect(AppComposer.probeSocketPath(environment: ["BRIM_SOCKET": "/tmp/p.sock"], home: home) == "/tmp/p.sock")
-        #expect(AppComposer.probeSocketPath(environment: ["BRIM_SOCKET": "tmp/p.sock"], home: home) == "/Users/someone/Library/Containers/sh.brim.macos/Data/tmp/p.sock")
-        #expect(AppComposer.probeSocketPath(environment: ["SIGNAL_SOCKET": "/tmp/p.sock"], home: home) == "/Users/someone/Library/Containers/sh.brim.macos/Data/Brim/probe.sock")
+        #expect(
+            AppComposer.probeSocketPath(environment: ["BRIM_SOCKET": "tmp/p.sock"], home: home)
+                == "/Users/someone/Library/Containers/sh.brim.macos/Data/tmp/p.sock")
+        #expect(
+            AppComposer.probeSocketPath(environment: ["SIGNAL_SOCKET": "/tmp/p.sock"], home: home)
+                == "/Users/someone/Library/Containers/sh.brim.macos/Data/Brim/probe.sock")
     }
 
     @Test("Relaunching needs the probe server, which BRIM_PROBE_SERVER=0 leaves out, and the probe in Brim's bundle")
@@ -472,7 +491,8 @@ struct AppDelegateTests {
     func relaunchingLaunchesWithTheLauncher() async {
         let socket = "/tmp/" + String(repeating: "s", count: 100) + ".sock"
         let relaunching = AppComposer.relaunching(
-            environment: ["BRIM_SOCKET": socket], runner: ProcessRunner(), probePath: AppComposer.bundledProbePath()) { _, _ in }
+            environment: ["BRIM_SOCKET": socket], runner: ProcessRunner(), probePath: AppComposer.bundledProbePath()
+        ) { _, _ in }
         let missing = AppComposer.relaunching(environment: [:], runner: ProcessRunner(), probePath: "/nowhere/libBrimProbe.dylib") { _, _ in }
 
         await #expect(throws: ProbeLauncher.Failure.socketPathTooLong(bytes: socket.utf8.count)) {
@@ -521,7 +541,10 @@ struct AppDelegateTests {
     func sigtermStopsTheSources() async {
         let recorder = Recorder()
         let (sut, _, cleanup) = makeSUT(dependencies: AppDependencies(stopSourcesNow: { recorder.record("stop sources now") }))
-        defer { cleanup(); signal(SIGTERM, SIG_DFL) }
+        defer {
+            cleanup()
+            signal(SIGTERM, SIG_DFL)
+        }
         sut.listenForSIGTERM(exit: { recorder.record("exit") })
 
         kill(getpid(), SIGTERM)
@@ -534,9 +557,10 @@ struct AppDelegateTests {
         let relative = "brim-\(UUID().uuidString.prefix(8))/probe.sock"
         let path = AppComposer.probeSocketPath(environment: ["BRIM_SOCKET": relative])
         defer { try? FileManager.default.removeItem(atPath: (path as NSString).deletingLastPathComponent) }
-        let (makeSources, stopNow) = AppComposer.quittable(AppComposer.sourcesFactory(
-            environment: ["BRIM_SOCKET": relative], runner: ProcessRunner(), monitor: SimulatorMonitor(list: { [] }),
-            readHostContextSize: { nil }))
+        let (makeSources, stopNow) = AppComposer.quittable(
+            AppComposer.sourcesFactory(
+                environment: ["BRIM_SOCKET": relative], runner: ProcessRunner(), monitor: SimulatorMonitor(list: { [] }),
+                readHostContextSize: { nil }))
         let probe = try #require(makeSources().last)
         await probe.start()
 
@@ -551,7 +575,10 @@ struct AppDelegateTests {
         let sut = AppDelegate(runner: runner)
         let exits = Mutex(0)
         let child = runner.lines("/bin/sleep", ["30"])
-        defer { withExtendedLifetime(child) {}; signal(SIGTERM, SIG_DFL) }
+        defer {
+            withExtendedLifetime(child) {}
+            signal(SIGTERM, SIG_DFL)
+        }
         sut.listenForSIGTERM(exit: { exits.withLock { $0 += 1 } })
 
         kill(getpid(), SIGTERM)
@@ -564,67 +591,77 @@ struct AppDelegateTests {
     func eventStoreLocation() {
         let applicationSupport = URL(fileURLWithPath: "/Users/someone/Library/Application Support")
 
-        #expect(AppComposer.eventStoreURL(environment: [:], applicationSupport: applicationSupport).path
-            == "/Users/someone/Library/Application Support/Brim/events/events.sqlite")
-        #expect(AppComposer.eventStoreURL(environment: ["BRIM_EVENTS_DIR": "/tmp/run"], applicationSupport: applicationSupport).path
-            == "/tmp/run/events.sqlite")
-        #expect(AppComposer.eventStoreURL(environment: ["SIGNAL_EVENTS_DIR": "/tmp/run"], applicationSupport: applicationSupport).path
-            == "/Users/someone/Library/Application Support/Brim/events/events.sqlite")
+        #expect(
+            AppComposer.eventStoreURL(environment: [:], applicationSupport: applicationSupport).path
+                == "/Users/someone/Library/Application Support/Brim/events/events.sqlite")
+        #expect(
+            AppComposer.eventStoreURL(environment: ["BRIM_EVENTS_DIR": "/tmp/run"], applicationSupport: applicationSupport).path
+                == "/tmp/run/events.sqlite")
+        #expect(
+            AppComposer.eventStoreURL(environment: ["SIGNAL_EVENTS_DIR": "/tmp/run"], applicationSupport: applicationSupport).path
+                == "/Users/someone/Library/Application Support/Brim/events/events.sqlite")
     }
 
     @Test("A relative BRIM_EVENTS_DIR is taken from the home directory, the app's container in the sandbox")
     func relativeEventsDirectory() {
         let home = URL(fileURLWithPath: "/Users/someone/Library/Containers/brim/Data", isDirectory: true)
 
-        #expect(AppComposer.eventStoreURL(environment: ["BRIM_EVENTS_DIR": "tmp/run"], home: home).path
-            == "/Users/someone/Library/Containers/brim/Data/tmp/run/events.sqlite")
+        #expect(
+            AppComposer.eventStoreURL(environment: ["BRIM_EVENTS_DIR": "tmp/run"], home: home).path
+                == "/Users/someone/Library/Containers/brim/Data/tmp/run/events.sqlite")
     }
 }
 
 // MARK: - Helpers
 
-private extension AppDelegateTests {
-    typealias Cleanup = () -> Void
+extension AppDelegateTests {
+    fileprivate typealias Cleanup = () -> Void
 
-    func makeSUT(dependencies: AppDependencies = AppDependencies()) -> (AppDelegate, NSStatusItem, Cleanup) {
+    fileprivate func makeSUT(dependencies: AppDependencies = AppDependencies()) -> (AppDelegate, NSStatusItem, Cleanup) {
         let sut = AppDelegate()
         let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         placeUnderTheMenuBar(statusItem)
         sut.configure(statusItem: statusItem, dependencies: dependencies)
-        return (sut, statusItem, {
-            sut.settingsWindow?.close()
-            sut.inspectorWindow?.close()
-            sut.compareWindow?.close()
-            sut.panel?.close()
-            NSStatusBar.system.removeStatusItem(statusItem)
-        })
+        return (
+            sut, statusItem,
+            {
+                sut.settingsWindow?.close()
+                sut.inspectorWindow?.close()
+                sut.compareWindow?.close()
+                sut.panel?.close()
+                NSStatusBar.system.removeStatusItem(statusItem)
+            }
+        )
     }
 
-    func makeSUT(recorder: Recorder) -> (AppDelegate, NSStatusItem, Cleanup) {
+    fileprivate func makeSUT(recorder: Recorder) -> (AppDelegate, NSStatusItem, Cleanup) {
         let dependencies = AppDependencies(
             history: EventHistory(store: EventStoreStub(recorder: recorder)),
-            makeSources: { recorder.record("make sources"); return [LogSourceSpy(recorder: recorder)] })
+            makeSources: {
+                recorder.record("make sources")
+                return [LogSourceSpy(recorder: recorder)]
+            })
         return makeSUT(dependencies: dependencies)
     }
 
     /// A request that leaves Notes' session at 88% of a 4,096-token context.
-    func makeCritical(_ session: SessionID) -> Event {
+    fileprivate func makeCritical(_ session: SessionID) -> Event {
         let usage = Event.TokenUsage(input: 3_600, output: 0, total: 3_600, exactness: .exact)
         return Event(
             timestamp: Date().timeIntervalSince1970 * 1000, source: .probe, origin: Event.Origin(pid: 4242, process: "Notes"),
             payload: .requestCompleted(.init(session: session, request: "r1", usage: usage, contextSize: 4_096)))
     }
 
-    final class DroppedSpy {
+    fileprivate final class DroppedSpy {
         var received: [(identifier: String, drop: AlertNotifier.Drop)] = []
     }
 
-    final class ClickListener {
+    fileprivate final class ClickListener {
         var open: (@MainActor (Session.Key) -> Void)?
     }
 
     /// What the store and the log source were asked to do, in order.
-    final class Recorder: Sendable {
+    fileprivate final class Recorder: Sendable {
         private let recorded = Mutex<[String]>([])
 
         var calls: [String] { recorded.withLock { $0 } }
@@ -635,7 +672,7 @@ private extension AppDelegateTests {
     }
 
     /// An empty store that records its retrievals.
-    final class EventStoreStub: EventStore {
+    fileprivate final class EventStoreStub: EventStore {
         private let recorder: Recorder
 
         init(recorder: Recorder) {
@@ -653,7 +690,7 @@ private extension AppDelegateTests {
     }
 
     /// Keeps the names it is given, in memory.
-    final class SessionNamesStoreStub: SessionNamesStore {
+    fileprivate final class SessionNamesStoreStub: SessionNamesStore {
         var names = SessionNames()
 
         func load() -> SessionNames { names }
@@ -661,7 +698,7 @@ private extension AppDelegateTests {
     }
 
     /// A log source that sends nothing and records the context sizes it's given.
-    final class LogSourceSpy: HostContextSizeReceiving {
+    fileprivate final class LogSourceSpy: HostContextSizeReceiving {
         let kind = Event.SourceKind.log
         let events = AsyncStream<Event> { _ in }
         let healthUpdates = AsyncStream<SourceHealth> { _ in }

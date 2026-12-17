@@ -20,12 +20,12 @@ public enum RelaunchWording {
         switch error {
         case let failure as ProbeLauncher.Failure:
             switch failure {
-            case let .invalidBundleID(bundleID): popoverLocalized("\"\(bundleID)\" isn't a valid bundle identifier", locale: locale)
-            case let .invalidUDID(udid): popoverLocalized("\"\(udid)\" isn't a simulator UDID", locale: locale)
+            case .invalidBundleID(let bundleID): popoverLocalized("\"\(bundleID)\" isn't a valid bundle identifier", locale: locale)
+            case .invalidUDID(let udid): popoverLocalized("\"\(udid)\" isn't a simulator UDID", locale: locale)
             case .probeMissing: popoverLocalized("libBrimProbe.dylib isn't in Brim's bundle", locale: locale)
-            case let .socketPathTooLong(bytes):
+            case .socketPathTooLong(let bytes):
                 popoverLocalized("the probe socket path is \(bytes) bytes; Unix sockets allow fewer than 104", locale: locale)
-            case let .unexpectedOutput(output): popoverLocalized("unexpected simctl output: \(output)", locale: locale)
+            case .unexpectedOutput(let output): popoverLocalized("unexpected simctl output: \(output)", locale: locale)
             }
         case let exit as ProcessRunner.NonZeroExit:
             exit.endedBySignal

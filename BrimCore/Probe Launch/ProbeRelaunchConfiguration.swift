@@ -18,6 +18,7 @@ public struct ProbeRelaunchConfiguration {
 
     /// Without the probe server or the probe, so no app can be relaunched.
     public static var unavailable: ProbeRelaunchConfiguration {
-        ProbeRelaunchConfiguration(probeServerIsOn: false, probeIsBundled: false, launch: { _, _, _ in throw CancellationError() }, relaunched: { _, _ in })
+        ProbeRelaunchConfiguration(
+            probeServerIsOn: false, probeIsBundled: false, launch: { _, _, _ in throw CancellationError() }, relaunched: { _, _ in })
     }
 }

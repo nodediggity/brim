@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 final class ContextBudgetTests: XCTestCase {
     func test_fill_isTheTokensOverTheContextSizeAndIsNotCapped() {

@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 final class FoundationModelsLogParserDiagnosticsTests: XCTestCase {
     func test_instrumentMessagesOutsideTheFormat_areCountedAsUnrecognised() {
@@ -114,7 +114,8 @@ final class FoundationModelsLogParserDiagnosticsTests: XCTestCase {
         _ = sut.parse(line: logLine(pid: nil))
         _ = sut.parse(line: logLine(timestamp: "2026-10-11T17:44:44Z"))
         _ = sut.parse(line: contextSizeLine("Fetched context size: 4096"))
-        _ = sut.parse(line: "Filtering the log data using \"subsystem == \"com.apple.FoundationModels\" AND category IN {\"Instrument\", \"session\"}\"")
+        _ = sut.parse(
+            line: "Filtering the log data using \"subsystem == \"com.apple.FoundationModels\" AND category IN {\"Instrument\", \"session\"}\"")
 
         XCTAssertEqual(sut.diagnostics.modelLinesDecoded, 3)
         XCTAssertEqual(sut.diagnostics.modelLinesRead, 6)

@@ -1,6 +1,6 @@
-import XCTest
 import BrimCore
 import Synchronization
+import XCTest
 
 final class SimulatorMonitorTests: XCTestCase {
     func test_updates_emitsTheFirstResultAtOnce() async {
@@ -171,7 +171,10 @@ final class SimulatorMonitorTests: XCTestCase {
     func test_automatic_readsTheDeviceSetWithoutRunningSimctl() async throws {
         let root = try makeTemporaryDirectory()
         try writeDevicePlist(udid: "4AB3B4F5-1F00-42D4-A17D-480D089EDA41", name: "iPhone Duo", state: 3, in: root)
-        let list = SimulatorMonitor.automatic(deviceSet: root) { _, _ in XCTFail("ran simctl"); return Data() }
+        let list = SimulatorMonitor.automatic(deviceSet: root) { _, _ in
+            XCTFail("ran simctl")
+            return Data()
+        }
 
         let devices = try await list()
 
@@ -224,7 +227,6 @@ final class SimulatorMonitorTests: XCTestCase {
     private func booted(_ udid: String) -> SimulatorDevice { makeDevice(udid: udid, state: "Booted") }
 
     private func shutdown(_ udid: String) -> SimulatorDevice { makeDevice(udid: udid, state: "Shutdown") }
-
 
     private func missingDirectory() throws -> URL {
         try makeTemporaryDirectory().appendingPathComponent("missing")
@@ -291,7 +293,10 @@ private final class GatedList: Sendable {
     }
 
     func list() async throws -> [SimulatorDevice] {
-        let call = state.withLock { $0.calls += 1; return $0.calls }
+        let call = state.withLock {
+            $0.calls += 1
+            return $0.calls
+        }
         switch call {
         case 1:
             return first
@@ -316,7 +321,7 @@ private final class GatedList: Sendable {
 
 private func describe(_ result: Result<[SimulatorDevice], any Error>) -> String {
     switch result {
-    case let .success(devices): devices.map { "\($0.udid)|\($0.state)" }.joined(separator: " ")
+    case .success(let devices): devices.map { "\($0.udid)|\($0.state)" }.joined(separator: " ")
     case .failure: "failure"
     }
 }

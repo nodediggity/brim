@@ -28,10 +28,11 @@ struct MotionPlayer {
         view.wantsLayer = true
         guard let layer = view.layer else { return }
         let reduceMotion = reduceMotion()
-        let (appearing, offset) = switch effect {
-        case let .appear(from): (true, from)
-        case let .disappear(to): (false, to)
-        }
+        let (appearing, offset) =
+            switch effect {
+            case .appear(let from): (true, from)
+            case .disappear(let to): (false, to)
+            }
         layer.opacity = appearing ? 1 : 0
         guard let timing = motion.timing(reduceMotion: reduceMotion), !Self.isInAHiddenWindow(view) else {
             completion?()
@@ -66,11 +67,12 @@ struct MotionPlayer {
         let fade = CATransition()
         fade.type = .fade
         fade.duration = timing.duration
-        let curve: CAMediaTimingFunctionName = switch timing.curve {
-        case .spring: .default
-        case .easeOut: .easeOut
-        case .easeInOut: .easeInEaseOut
-        }
+        let curve: CAMediaTimingFunctionName =
+            switch timing.curve {
+            case .spring: .default
+            case .easeOut: .easeOut
+            case .easeInOut: .easeInEaseOut
+            }
         fade.timingFunction = CAMediaTimingFunction(name: curve)
         layer.add(fade, forKey: Self.crossFadeKey)
     }

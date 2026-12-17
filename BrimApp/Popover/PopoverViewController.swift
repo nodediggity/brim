@@ -118,16 +118,17 @@ final class PopoverViewController: NSViewController {
 extension PopoverViewController: PopoverPaneView {
     func display(_ viewModel: PopoverPaneViewModel?) {
         switch viewModel {
-        case let .inspector(inspector):
+        case .inspector(let inspector):
             inspectorBar.display(inspector.header, view: inspector.view, canCompare: inspector.canCompare, session: inspector.content.session)
             inspectorContent.display(inspector.content)
-        case let .compare(compare):
+        case .compare(let compare):
             compareBar.display(compare.bar)
             compareContent.display(compare.content)
         case nil: break
         }
         // The inspector, shown again, comes in as it is rather than moving from what it showed before.
-        if case .inspector = viewModel {} else {
+        if case .inspector = viewModel {
+        } else {
             inspectorBar.forget()
             inspectorContent.forget()
         }

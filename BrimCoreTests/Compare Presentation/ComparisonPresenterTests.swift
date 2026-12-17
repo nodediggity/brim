@@ -54,10 +54,12 @@ final class ComparisonPresenterTests: XCTestCase {
     func test_runCards_giveTheContextAtTheComparedRequest() {
         let content = map(designComparison())
 
-        XCTAssertEqual(content.a, ComparisonViewModel.RunCard(
-            title: "Run A · context used", context: "2,618", contextToolTip: "Exact: reported by the Foundation Models framework.",
-            fill: "64%", level: .warning, barFraction: 2618 / 4096, warningFraction: 0.6, caption: "About 4 turns left", ranOut: false,
-            accessibilityLabel: "Run A · context used, 2,618 tokens, exact, 64%, About 4 turns left"))
+        XCTAssertEqual(
+            content.a,
+            ComparisonViewModel.RunCard(
+                title: "Run A · context used", context: "2,618", contextToolTip: "Exact: reported by the Foundation Models framework.",
+                fill: "64%", level: .warning, barFraction: 2618 / 4096, warningFraction: 0.6, caption: "About 4 turns left", ranOut: false,
+                accessibilityLabel: "Run A · context used, 2,618 tokens, exact, 64%, About 4 turns left"))
         XCTAssertEqual(content.b.title, "Run B · context used")
         XCTAssertEqual(content.b.context, "2,277")
         XCTAssertEqual(content.b.fill, "56%")
@@ -66,7 +68,8 @@ final class ComparisonPresenterTests: XCTestCase {
     }
 
     func test_runCard_saysWhenTheRunRanOutOfContext() {
-        let overflowed = makeMeasuredSession(tokens: nil, contextSize: 2000, overflow: overflow(at: 100), requests: makeCompletedRequests(tripPlanner))
+        let overflowed = makeMeasuredSession(
+            tokens: nil, contextSize: 2000, overflow: overflow(at: 100), requests: makeCompletedRequests(tripPlanner))
 
         let card = map(SessionComparison(a: overflowed, b: run(tripPlanner), budget: .default)).a
 
@@ -106,11 +109,14 @@ final class ComparisonPresenterTests: XCTestCase {
     func test_differenceCard_givesTheDifferenceAndWhatChanged() {
         let card = map(designComparison()).difference
 
-        XCTAssertEqual(card, ComparisonViewModel.DifferenceCard(
-            title: "Difference", value: "-341", valueToolTip: "Exact: reported by the Foundation Models framework.", percent: "-13%",
-            direction: .less,
-            lines: ["Output format: 341 \u{2192} 0 (-341)", "-341 input tokens per request from request 2 on"],
-            accessibilityLabel: "Difference, -341 tokens, exact, -13%, Output format: 341 \u{2192} 0 (-341), -341 input tokens per request from request 2 on"))
+        XCTAssertEqual(
+            card,
+            ComparisonViewModel.DifferenceCard(
+                title: "Difference", value: "-341", valueToolTip: "Exact: reported by the Foundation Models framework.", percent: "-13%",
+                direction: .less,
+                lines: ["Output format: 341 \u{2192} 0 (-341)", "-341 input tokens per request from request 2 on"],
+                accessibilityLabel:
+                    "Difference, -341 tokens, exact, -13%, Output format: 341 \u{2192} 0 (-341), -341 input tokens per request from request 2 on"))
     }
 
     func test_differenceCard_signsAnIncrease() {
@@ -194,10 +200,12 @@ final class ComparisonPresenterTests: XCTestCase {
         let rows = map(designComparison()).table.rows
 
         XCTAssertEqual(rows.count, 5)
-        XCTAssertEqual(rows[0], ComparisonViewModel.Row(
-            number: "1", aFraction: 1121.0 / 2476, bFraction: 1121.0 / 2476, a: "1,121", b: "1,121", delta: "0", direction: nil,
-            aToolTip: exactToolTip, bToolTip: exactToolTip, deltaToolTip: exactToolTip,
-            accessibilityLabel: "Request 1, run A 1,121, run B 1,121, no difference, exact"))
+        XCTAssertEqual(
+            rows[0],
+            ComparisonViewModel.Row(
+                number: "1", aFraction: 1121.0 / 2476, bFraction: 1121.0 / 2476, a: "1,121", b: "1,121", delta: "0", direction: nil,
+                aToolTip: exactToolTip, bToolTip: exactToolTip, deltaToolTip: exactToolTip,
+                accessibilityLabel: "Request 1, run A 1,121, run B 1,121, no difference, exact"))
         XCTAssertEqual(rows[1].delta, "-341")
         XCTAssertEqual(rows[1].direction, .less)
         XCTAssertEqual(rows[4].aFraction, 1)
@@ -215,9 +223,11 @@ final class ComparisonPresenterTests: XCTestCase {
     func test_tableRows_beyondTheShorterRunHaveNoInputOrDifference() {
         let row = map(SessionComparison(a: run(tripPlanner), b: run(Array(tripPlanner.prefix(3))), budget: .default)).table.rows[3]
 
-        XCTAssertEqual(row, ComparisonViewModel.Row(
-            number: "4", aFraction: 1872.0 / 2476, bFraction: 0, a: "1,872", b: "—", delta: "—", direction: nil,
-            aToolTip: exactToolTip, bToolTip: nil, deltaToolTip: nil, accessibilityLabel: "Request 4, run A 1,872, run B none, exact"))
+        XCTAssertEqual(
+            row,
+            ComparisonViewModel.Row(
+                number: "4", aFraction: 1872.0 / 2476, bFraction: 0, a: "1,872", b: "—", delta: "—", direction: nil,
+                aToolTip: exactToolTip, bToolTip: nil, deltaToolTip: nil, accessibilityLabel: "Request 4, run A 1,872, run B none, exact"))
     }
 
     func test_tableRows_giveTheLessExactInputsExactness() {

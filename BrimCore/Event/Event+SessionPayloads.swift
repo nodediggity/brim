@@ -57,7 +57,10 @@ extension Event {
         public var outputFormat: Int?
         public var exactness: Exactness
 
-        public init(session: SessionID, instructions: Int? = nil, toolDefinitions: Int? = nil, toolCount: Int? = nil, outputFormat: Int? = nil, exactness: Exactness) {
+        public init(
+            session: SessionID, instructions: Int? = nil, toolDefinitions: Int? = nil, toolCount: Int? = nil, outputFormat: Int? = nil,
+            exactness: Exactness
+        ) {
             self.session = session
             self.instructions = instructions
             self.toolDefinitions = toolDefinitions

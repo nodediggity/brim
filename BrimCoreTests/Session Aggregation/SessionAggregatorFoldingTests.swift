@@ -1,10 +1,10 @@
-import XCTest
 import BrimCore
+import XCTest
 
 final class SessionAggregatorFoldingTests: XCTestCase {
     func test_apply_linksTheLogSessionToTheProbeSessionHoldingTheSameRequestAndKeepsTheProbes() {
         var sut = makeAggregator(applying: [
-            probe(makeRequestStarted(probeSession, "7-1-1"), at: 1000),
+            probe(makeRequestStarted(probeSession, "7-1-1"), at: 1000)
         ])
 
         let changed = sut.apply(log(makeRequestStarted(logSession, "LOG-R1"), at: 1010))
@@ -31,7 +31,7 @@ final class SessionAggregatorFoldingTests: XCTestCase {
 
     func test_apply_keepsTheProbeSessionWhenTheLogSessionArrivedFirst() {
         var sut = makeAggregator(applying: [
-            log(makeRequestStarted(logSession, "LOG-R1"), at: 1010),
+            log(makeRequestStarted(logSession, "LOG-R1"), at: 1010)
         ])
 
         let changed = sut.apply(probe(makeRequestStarted(probeSession, "7-1-1"), at: 1000))
@@ -65,7 +65,9 @@ final class SessionAggregatorFoldingTests: XCTestCase {
             probe(makeRequestStarted(probeSession, "7-1-1"), at: 1000),
         ])
 
-        XCTAssertEqual(sut.session(probeKey)?.contextMeasurement, Session.ContextMeasurement(tokens: 481, exactness: .exact, basis: .request("7-1-1"), timestamp: 2000))
+        XCTAssertEqual(
+            sut.session(probeKey)?.contextMeasurement,
+            Session.ContextMeasurement(tokens: 481, exactness: .exact, basis: .request("7-1-1"), timestamp: 2000))
     }
 
     func test_apply_foldOffersTheCopysRequestMeasurementAsOfTheKeptRequestsLatestCompletion() {
@@ -75,7 +77,9 @@ final class SessionAggregatorFoldingTests: XCTestCase {
             probe(makeRequestCompleted(probeSession, "7-1-1", timing: .init(durationMs: 1005)), at: 2005),
         ])
 
-        XCTAssertEqual(sut.session(probeKey)?.contextMeasurement, Session.ContextMeasurement(tokens: 481, exactness: .exact, basis: .request("7-1-1"), timestamp: 2005))
+        XCTAssertEqual(
+            sut.session(probeKey)?.contextMeasurement,
+            Session.ContextMeasurement(tokens: 481, exactness: .exact, basis: .request("7-1-1"), timestamp: 2005))
     }
 
     func test_apply_neverLinksSessionsOfAnotherProcess() {
@@ -138,11 +142,12 @@ final class SessionAggregatorFoldingTests: XCTestCase {
     }
 
     func test_apply_addsALinkedSourcesRequestOnItsOwnWhenItMatchesTwoRequestsOfTheSession() {
-        let sut = makeAggregator(applying: linkingRequests + [
-            probe(makeRequestStarted(probeSession, "7-1-2"), at: 5000),
-            probe(makeRequestStarted(probeSession, "7-1-3"), at: 5200),
-            log(makeRequestStarted(logSession, "LOG-R2"), at: 5010),
-        ])
+        let sut = makeAggregator(
+            applying: linkingRequests + [
+                probe(makeRequestStarted(probeSession, "7-1-2"), at: 5000),
+                probe(makeRequestStarted(probeSession, "7-1-3"), at: 5200),
+                log(makeRequestStarted(logSession, "LOG-R2"), at: 5010),
+            ])
 
         XCTAssertEqual(sut.session(probeKey)?.requests.map(\.id), ["7-1-1", "7-1-2", "LOG-R2", "7-1-3"])
     }
@@ -193,8 +198,12 @@ final class SessionAggregatorFoldingTests: XCTestCase {
         let logProcess = Event.Origin(udid: "SIM-A", pid: 7, bundleID: "com.example.App", process: "LogApp")
         let sut = makeAggregator(applying: [
             makeEvent(makeRequestStarted(probeSession, "7-1-1"), origin: probeProcess, source: .probe, timestamp: 1000),
-            makeEvent(.sessionStarted(.init(session: logSession, model: "system", contextSize: 4096, toolCount: 3, instructionsTokens: 67)), origin: logProcess, source: .log, timestamp: 800),
-            makeEvent(.setupMeasured(.init(session: logSession, toolDefinitions: 286, outputFormat: 50, exactness: .counted)), origin: logProcess, source: .log, timestamp: 810),
+            makeEvent(
+                .sessionStarted(.init(session: logSession, model: "system", contextSize: 4096, toolCount: 3, instructionsTokens: 67)),
+                origin: logProcess, source: .log, timestamp: 800),
+            makeEvent(
+                .setupMeasured(.init(session: logSession, toolDefinitions: 286, outputFormat: 50, exactness: .counted)), origin: logProcess,
+                source: .log, timestamp: 810),
             makeEvent(.sessionEnded(.init(session: logSession)), origin: logProcess, source: .log, timestamp: 1005),
             makeEvent(makeRequestStarted(logSession, "LOG-R1"), origin: logProcess, source: .log, timestamp: 1010),
         ])
@@ -244,27 +253,31 @@ final class SessionAggregatorFoldingTests: XCTestCase {
     }
 
     func test_apply_foldTakesTheCopysOverflowOnlyForItsTokenCountAndFillsTheContextSize() {
-        let withoutCount = makeAggregator(applying: [
-            probe(.contextExceeded(.init(session: probeSession, contextSize: 4096)), at: 1001),
-            log(.contextExceeded(.init(session: logSession, tokenCount: 4102)), at: 990),
-        ] + linkingRequests)
+        let withoutCount = makeAggregator(
+            applying: [
+                probe(.contextExceeded(.init(session: probeSession, contextSize: 4096)), at: 1001),
+                log(.contextExceeded(.init(session: logSession, tokenCount: 4102)), at: 990),
+            ] + linkingRequests)
         XCTAssertEqual(withoutCount.session(probeKey)?.overflow, Session.Overflow(tokenCount: 4102, contextSize: 4096, timestamp: 990))
 
-        let withCount = makeAggregator(applying: [
-            probe(.contextExceeded(.init(session: probeSession, tokenCount: 4099)), at: 990),
-            log(.contextExceeded(.init(session: logSession, tokenCount: 4102, contextSize: 4096)), at: 1001),
-        ] + linkingRequests)
+        let withCount = makeAggregator(
+            applying: [
+                probe(.contextExceeded(.init(session: probeSession, tokenCount: 4099)), at: 990),
+                log(.contextExceeded(.init(session: logSession, tokenCount: 4102, contextSize: 4096)), at: 1001),
+            ] + linkingRequests)
         XCTAssertEqual(withCount.session(probeKey)?.overflow, Session.Overflow(tokenCount: 4099, contextSize: 4096, timestamp: 990))
 
-        let neitherCount = makeAggregator(applying: [
-            probe(.contextExceeded(.init(session: probeSession, contextSize: 4096)), at: 1001),
-            log(.contextExceeded(.init(session: logSession)), at: 990),
-        ] + linkingRequests)
+        let neitherCount = makeAggregator(
+            applying: [
+                probe(.contextExceeded(.init(session: probeSession, contextSize: 4096)), at: 1001),
+                log(.contextExceeded(.init(session: logSession)), at: 990),
+            ] + linkingRequests)
         XCTAssertEqual(neitherCount.session(probeKey)?.overflow, Session.Overflow(contextSize: 4096, timestamp: 1001))
 
-        let onlyMerged = makeAggregator(applying: [
-            log(.contextExceeded(.init(session: logSession, contextSize: 4096)), at: 990),
-        ] + linkingRequests)
+        let onlyMerged = makeAggregator(
+            applying: [
+                log(.contextExceeded(.init(session: logSession, contextSize: 4096)), at: 990)
+            ] + linkingRequests)
         XCTAssertEqual(onlyMerged.session(probeKey)?.overflow, Session.Overflow(contextSize: 4096, timestamp: 990))
     }
 
@@ -276,10 +289,11 @@ final class SessionAggregatorFoldingTests: XCTestCase {
         ]
 
         for (probeAt, logAt, expected) in cases {
-            let sut = makeAggregator(applying: [
-                probe(makeTranscriptMeasured(probeSession, tokens: 500), at: probeAt),
-                log(makeTranscriptMeasured(logSession, tokens: 600), at: logAt),
-            ] + linkingRequests)
+            let sut = makeAggregator(
+                applying: [
+                    probe(makeTranscriptMeasured(probeSession, tokens: 500), at: probeAt),
+                    log(makeTranscriptMeasured(logSession, tokens: 600), at: logAt),
+                ] + linkingRequests)
 
             XCTAssertEqual(sut.session(probeKey)?.contextTokens, expected, "probe at \(probeAt), log at \(logAt)")
         }

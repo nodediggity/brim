@@ -9,7 +9,7 @@ public enum PopoverContentChange: Equatable, Sendable {
 
     public init(from shown: PopoverContentViewModel, to new: PopoverContentViewModel) {
         switch (shown, new) {
-        case let (.live(shown, _), .live(new, _)):
+        case (.live(let shown, _), .live(let new, _)):
             self = shown.isEmpty == new.isEmpty ? .updated : .reformed
         case (.ended, .ended), (.session, .session):
             self = .updated
@@ -19,9 +19,9 @@ public enum PopoverContentChange: Equatable, Sendable {
     }
 }
 
-private extension PopoverContentViewModel {
+extension PopoverContentViewModel {
     /// How far the screen is from the live one: Ended, then a session, lie deeper.
-    var depth: Int {
+    fileprivate var depth: Int {
         switch self {
         case .live: 0
         case .ended: 1
@@ -30,8 +30,8 @@ private extension PopoverContentViewModel {
     }
 }
 
-private extension PopoverContentViewModel.Live {
-    var isEmpty: Bool {
+extension PopoverContentViewModel.Live {
+    fileprivate var isEmpty: Bool {
         if case .empty = self { true } else { false }
     }
 }

@@ -10,8 +10,10 @@ final class ComparePresenterTests: XCTestCase {
 
         let content = CompareContentPresenter.map(compared, numbers: numbers, simulators: [], budget: .default, locale: locale, calendar: calendar)
 
-        XCTAssertEqual(content.pickers, ComparePickersPresenter.map(
-            runs: [b, a], a: a, b: b, numbers: numbers, names: [a.key: "Trip planner"], simulators: [], locale: locale, calendar: calendar))
+        XCTAssertEqual(
+            content.pickers,
+            ComparePickersPresenter.map(
+                runs: [b, a], a: a, b: b, numbers: numbers, names: [a.key: "Trip planner"], simulators: [], locale: locale, calendar: calendar))
         XCTAssertEqual(content.comparison, ComparisonPresenter.map(SessionComparison(a: a, b: b, budget: .default), budget: .default, locale: locale))
     }
 

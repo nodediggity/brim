@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 extension EventStoreSpecs where Self: XCTestCase {
     func assertThatRetrieveDeliversNothingOnEmptyStore(on sut: EventStore, file: StaticString = #filePath, line: UInt = #line) throws {
@@ -12,7 +12,9 @@ extension EventStoreSpecs where Self: XCTestCase {
         XCTAssertEqual(try sut.retrieve(since: 0), StoredEvents(events: []), file: file, line: line)
     }
 
-    func assertThatRetrieveDeliversInsertedEventsIdenticallyInArrivalOrder(on sut: EventStore, file: StaticString = #filePath, line: UInt = #line) throws {
+    func assertThatRetrieveDeliversInsertedEventsIdenticallyInArrivalOrder(on sut: EventStore, file: StaticString = #filePath, line: UInt = #line)
+        throws
+    {
         let events = storedEventsOfEveryKind()
 
         try sut.insert(Array(events.prefix(4)))
@@ -58,7 +60,9 @@ extension EventStoreSpecs where Self: XCTestCase {
         XCTAssertEqual(try sut.retrieve(since: 0), StoredEvents(events: []), file: file, line: line)
     }
 
-    func assertThatDeleteEventsBeforeDeletesOnlyEventsBeforeTheGivenTime(on sut: EventStore, file: StaticString = #filePath, line: UInt = #line) throws {
+    func assertThatDeleteEventsBeforeDeletesOnlyEventsBeforeTheGivenTime(on sut: EventStore, file: StaticString = #filePath, line: UInt = #line)
+        throws
+    {
         let late = makeEvent(makeSessionStarted("4242-1"), timestamp: 1_000.5)
         let early = makeEvent(makeRequestCompleted("4242-1", "4242-1-1", text: .init(prompt: "Hi")), timestamp: 999.5)
         let atTime = makeEvent(makeRequestCompleted("4242-1", "4242-1-2", text: .init(prompt: "Hello")), timestamp: 1_000)
@@ -94,13 +98,16 @@ extension EventStoreSpecs where Self: XCTestCase {
         XCTAssertEqual(try sut.retrieve(since: 0), StoredEvents(events: []), file: file, line: line)
     }
 
-    func assertThatRemoveCapturedTextRemovesOnlyTheTextAndCountsTheEventsThatHadIt(on sut: EventStore, file: StaticString = #filePath, line: UInt = #line) throws {
+    func assertThatRemoveCapturedTextRemovesOnlyTheTextAndCountsTheEventsThatHadIt(
+        on sut: EventStore, file: StaticString = #filePath, line: UInt = #line
+    ) throws {
         let events = storedEventsOfEveryKind()
         try sut.insert(events)
 
         XCTAssertEqual(try sut.removeCapturedText(), 2, file: file, line: line)
 
-        XCTAssertEqual(try sut.retrieve(since: 0), StoredEvents(events: events.compactMap(StoragePolicy(captureText: false).storable)), file: file, line: line)
+        XCTAssertEqual(
+            try sut.retrieve(since: 0), StoredEvents(events: events.compactMap(StoragePolicy(captureText: false).storable)), file: file, line: line)
     }
 
     func assertThatRemoveCapturedTextChangesNothingTheSecondTime(on sut: EventStore, file: StaticString = #filePath, line: UInt = #line) throws {
@@ -110,7 +117,8 @@ extension EventStoreSpecs where Self: XCTestCase {
 
         XCTAssertEqual(try sut.removeCapturedText(), 0, file: file, line: line)
 
-        XCTAssertEqual(try sut.retrieve(since: 0), StoredEvents(events: events.compactMap(StoragePolicy(captureText: false).storable)), file: file, line: line)
+        XCTAssertEqual(
+            try sut.retrieve(since: 0), StoredEvents(events: events.compactMap(StoragePolicy(captureText: false).storable)), file: file, line: line)
     }
 }
 
@@ -121,7 +129,9 @@ func storedEventsOfEveryKind() -> [Event] {
         makeEvent(.sessionStarted(.init(session: "4242-1", model: "system", contextSize: 4096)), origin: simulator, timestamp: 1_760_178_000_123.5),
         makeEvent(.setupMeasured(.init(session: "4242-1", instructions: 412, exactness: .counted)), origin: simulator, timestamp: 1_760_178_000_100),
         makeEvent(makeRequestStarted("4242-1", "4242-1-1"), origin: simulator, timestamp: 1_760_178_000_200),
-        makeEvent(makeRequestCompleted("4242-1", "4242-1-1", usage: exact(812, 140), text: .init(prompt: "Hi", response: "Hello", truncated: true)), origin: simulator, timestamp: 1_760_178_000_300),
+        makeEvent(
+            makeRequestCompleted("4242-1", "4242-1-1", usage: exact(812, 140), text: .init(prompt: "Hi", response: "Hello", truncated: true)),
+            origin: simulator, timestamp: 1_760_178_000_300),
         makeEvent(makeRequestCompleted("4242-1", "4242-1-2", text: .init(truncated: true)), source: .log, timestamp: 1_760_178_000_300),
         makeEvent(makeRequestCompleted("4242-1", "4242-1-3", usage: total(90)), source: .log, timestamp: 1_760_178_000_250),
         makeEvent(makeTranscriptMeasured("4242-1", tokens: 1234), origin: simulator, timestamp: 1_760_178_000_400),

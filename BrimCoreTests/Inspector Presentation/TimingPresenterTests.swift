@@ -12,9 +12,10 @@ final class TimingPresenterTests: XCTestCase {
     }
 
     func test_chart_barsEachRequestWithADurationAgainstTheLongest() throws {
-        let bars = try bars(chart([
-            request(1, duration: 1400, firstToken: 350), request(2), request(3, duration: 2800, completed: false),
-        ]))
+        let bars = try bars(
+            chart([
+                request(1, duration: 1400, firstToken: 350), request(2), request(3, duration: 2800, completed: false),
+            ]))
 
         XCTAssertEqual(bars.map(\.number), ["1", "3"])
         XCTAssertEqual(bars.map(\.duration), ["1.4 s", "2.8 s"])
@@ -57,14 +58,16 @@ final class TimingPresenterTests: XCTestCase {
             request(3, duration: 900, completed: false),
         ])
 
-        XCTAssertEqual(table.rows, [
-            TimingTableViewModel.Row(
-                number: "2", duration: "650 ms", firstToken: "520 ms", cachedShare: 0.84, cached: "84%",
-                accessibilityLabel: "Request 2, 650 ms, first token after 520 ms, 84% of the input cached"),
-            TimingTableViewModel.Row(
-                number: "1", duration: "1.4 s", firstToken: "—", cachedShare: 0, cached: "0%",
-                accessibilityLabel: "Request 1, 1.4 s, 0% of the input cached"),
-        ])
+        XCTAssertEqual(
+            table.rows,
+            [
+                TimingTableViewModel.Row(
+                    number: "2", duration: "650 ms", firstToken: "520 ms", cachedShare: 0.84, cached: "84%",
+                    accessibilityLabel: "Request 2, 650 ms, first token after 520 ms, 84% of the input cached"),
+                TimingTableViewModel.Row(
+                    number: "1", duration: "1.4 s", firstToken: "—", cachedShare: 0, cached: "0%",
+                    accessibilityLabel: "Request 1, 1.4 s, 0% of the input cached"),
+            ])
     }
 
     func test_table_speaksARowWithoutItsTimingOrCountsAsUnknown() {
@@ -114,7 +117,7 @@ final class TimingPresenterTests: XCTestCase {
     }
 
     private func bars(_ chart: TimingChartViewModel, file: StaticString = #filePath, line: UInt = #line) throws -> [TimingChartViewModel.Bar] {
-        guard case let .bars(bars) = chart.content else {
+        guard case .bars(let bars) = chart.content else {
             XCTFail("No bars: \(chart.content)", file: file, line: line)
             throw CancellationError()
         }

@@ -36,18 +36,18 @@ public final class EventRecorder {
             for await job in queued {
                 do {
                     switch job {
-                    case let .save(event):
+                    case .save(let event):
                         try await history?.save(event)
-                    case let .setRetention(retention):
+                    case .setRetention(let retention):
                         await history?.setRetention(retention)
                         try await history?.applyRetention()
-                    case let .setCaptureText(captureText):
+                    case .setCaptureText(let captureText):
                         try await history?.setCaptureText(captureText)
                     case .applyRetention:
                         try await history?.applyRetention()
                     case .deleteAll:
                         try await history?.deleteAll()
-                    case let .read(timestamp, reply):
+                    case .read(let timestamp, let reply):
                         do {
                             reply.resume(returning: try await history?.stored(since: timestamp) ?? [])
                         } catch {

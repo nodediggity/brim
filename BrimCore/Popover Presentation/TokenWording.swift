@@ -18,11 +18,12 @@ enum TokenWording {
 
     /// How full the context is, its counts and their exactness, as spoken.
     static func spokenFill(of session: Session, fill: Double?, level: ContextBudget.Level, locale: Locale) -> String {
-        let amount = switch (level, fill) {
-        case (.exceeded, _): popoverLocalized("Context full", locale: locale)
-        case let (_, fill?): popoverLocalized("\(wholePercent(fill))% of context used", locale: locale)
-        case (_, nil): popoverLocalized("Context use unknown", locale: locale)
-        }
+        let amount =
+            switch (level, fill) {
+            case (.exceeded, _): popoverLocalized("Context full", locale: locale)
+            case (_, let fill?): popoverLocalized("\(wholePercent(fill))% of context used", locale: locale)
+            case (_, nil): popoverLocalized("Context use unknown", locale: locale)
+            }
         let exactness = text(for: session.contextMeasurement?.exactness, locale: locale)
         return [amount, spokenCounts(of: session, locale: locale), exactness].joined(separator: ", ")
     }
@@ -48,15 +49,17 @@ enum TokenWording {
 
     static func badge(for exactness: Event.Exactness?, locale: Locale) -> ExactnessBadgeViewModel {
         let text = text(for: exactness, locale: locale)
-        let toolTip = switch exactness {
-        case .exact: popoverLocalized("Reported by the Foundation Models framework.", locale: locale)
-        case .counted: popoverLocalized("Measured with tokenCount(for:). May omit framework overhead.", locale: locale)
-        case .estimated: popoverLocalized("Heuristic estimate.", locale: locale)
-        case nil: popoverLocalized("No token count for this item.", locale: locale)
-        }
+        let toolTip =
+            switch exactness {
+            case .exact: popoverLocalized("Reported by the Foundation Models framework.", locale: locale)
+            case .counted: popoverLocalized("Measured with tokenCount(for:). May omit framework overhead.", locale: locale)
+            case .estimated: popoverLocalized("Heuristic estimate.", locale: locale)
+            case nil: popoverLocalized("No token count for this item.", locale: locale)
+            }
         let shown = exactness == .estimated ? popoverLocalized("~ est.", locale: locale) : text
         return ExactnessBadgeViewModel(
-            exactness: exactness, text: shown.uppercased(with: locale), toolTip: toolTip, accessibilityLabel: popoverLocalized("Exactness: \(text)", locale: locale))
+            exactness: exactness, text: shown.uppercased(with: locale), toolTip: toolTip,
+            accessibilityLabel: popoverLocalized("Exactness: \(text)", locale: locale))
     }
 
     /// A number shown without a badge: its exactness follows `description` when spoken, and is its tooltip.

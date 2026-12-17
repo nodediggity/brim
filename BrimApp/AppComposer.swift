@@ -12,8 +12,9 @@ enum AppComposer {
         let listSimulators = SimulatorMonitor.automatic { try await runner.output($0, $1, timeout: .seconds(10)) }
         let monitor = SimulatorMonitor(list: listSimulators)
         let storeURL = eventStoreURL(environment: environment)
-        let sources = quittable(sourcesFactory(
-            environment: environment, runner: runner, monitor: monitor, readHostContextSize: { await readHostContextSize() }))
+        let sources = quittable(
+            sourcesFactory(
+                environment: environment, runner: runner, monitor: monitor, readHostContextSize: { await readHostContextSize() }))
         let checker = predicateChecker(runner: runner, listSimulators: listSimulators)
         let notifications = UserNotificationDelivery()
         let notificationLogger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "Brim", category: "notifications")
@@ -39,7 +40,8 @@ enum AppComposer {
             },
             notifications: notifications,
             notificationDropped: { notification, drop in
-                notificationLogger.notice("Notification \(notification.identifier, privacy: .public) not shown: \(String(describing: drop), privacy: .public)")
+                notificationLogger.notice(
+                    "Notification \(notification.identifier, privacy: .public) not shown: \(String(describing: drop), privacy: .public)")
             },
             listenForNotificationClicks: { notifications.onOpen = $0 })
     }
@@ -63,8 +65,11 @@ enum AppComposer {
 
     /// `BRIM_EVENTS_DIR` moves the store for development and test runs. A relative path is taken from the home
     /// directory, which in the sandbox is the app's container, the only place the store can be written.
-    nonisolated static func eventStoreURL(environment: [String: String], applicationSupport: URL = .applicationSupportDirectory, home: URL = .homeDirectory) -> URL {
-        let directory = environment["BRIM_EVENTS_DIR"].map { URL(fileURLWithPath: $0, isDirectory: true, relativeTo: home).absoluteURL }
+    nonisolated static func eventStoreURL(
+        environment: [String: String], applicationSupport: URL = .applicationSupportDirectory, home: URL = .homeDirectory
+    ) -> URL {
+        let directory =
+            environment["BRIM_EVENTS_DIR"].map { URL(fileURLWithPath: $0, isDirectory: true, relativeTo: home).absoluteURL }
             ?? applicationSupport.appending(path: "Brim/events", directoryHint: .isDirectory)
         return directory.appending(path: "events.sqlite")
     }
@@ -91,7 +96,9 @@ enum AppComposer {
             let read: @Sendable () async -> Int? = { await size.value }
             var sources: [any EventSource] = []
             if withLog { sources.append(withHostContextSize(makeLogSource(runner: runner, monitor: monitor), read: read)) }
-            if let socketPath { sources.append(withHostContextSize(ProbeServer(path: socketPath, ownsDirectory: environment["BRIM_SOCKET"] == nil), read: read)) }
+            if let socketPath {
+                sources.append(withHostContextSize(ProbeServer(path: socketPath, ownsDirectory: environment["BRIM_SOCKET"] == nil), read: read))
+            }
             return sources
         }
     }
@@ -128,7 +135,7 @@ enum AppComposer {
         AsyncStream { continuation in
             let task = Task {
                 for await update in updates {
-                    if case let .success(devices) = update { continuation.yield(devices) }
+                    if case .success(let devices) = update { continuation.yield(devices) }
                 }
                 continuation.finish()
             }

@@ -1,6 +1,7 @@
-@testable import BrimApp
 import AppKit
 import Testing
+
+@testable import BrimApp
 
 @MainActor
 struct PopoverStyleTests {

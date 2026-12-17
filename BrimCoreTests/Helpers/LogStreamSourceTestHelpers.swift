@@ -121,7 +121,10 @@ extension XCTestCase {
 
 /// Starts the source, boots the simulators and waits until each one's stream is open.
 @MainActor
-func startStreaming(_ source: LogStreamSource, _ updates: DeviceUpdatesStub, _ lines: LogLinesStub, udids: [String], file: StaticString = #filePath, line: UInt = #line) async {
+func startStreaming(
+    _ source: LogStreamSource, _ updates: DeviceUpdatesStub, _ lines: LogLinesStub, udids: [String], file: StaticString = #filePath,
+    line: UInt = #line
+) async {
     await source.start()
     updates.send(udids.map { makeDevice(udid: $0, state: "Booted") })
     await assertEventually({ lines.opened.count == udids.count }, file: file, line: line)

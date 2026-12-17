@@ -1,7 +1,8 @@
-@testable import BrimApp
 import BrimCore
 import Cocoa
 import Testing
+
+@testable import BrimApp
 
 /// What in the popover is an element across a rebuild, and what value it eases.
 @MainActor
@@ -69,7 +70,7 @@ struct PopoverElementsTests {
             }
         }
         switch focus.outlook {
-        case let .turnsLeft(card):
+        case .turnsLeft(let card):
             #expect(elements.keys.contains("focus-turns-left"))
             #expect(elements["focus-turns"] == Double(card.turns))
         case .overflow: #expect(elements.keys.contains("focus-overflow"))
@@ -99,7 +100,9 @@ struct PopoverElementsTests {
         let app = try #require(PopoverSamples.ended().first?.apps.first)
         func elements(_ relaunches: AppRelaunches) -> [String: any ShownElement] {
             let view = SessionListView(tiles: [], groups: PopoverSamples.ended(relaunches: relaunches))
-            return Dictionary(descendants(of: view).compactMap { $0 as? any ShownElement }.compactMap { e in e.elementKey.map { ($0, e) } }) { a, _ in a }
+            return Dictionary(descendants(of: view).compactMap { $0 as? any ShownElement }.compactMap { e in e.elementKey.map { ($0, e) } }) { a, _ in
+                a
+            }
         }
         let ready = elements(PopoverSamples.probeReady)
         let running = elements(PopoverSamples.relaunchRunning)
@@ -123,11 +126,12 @@ struct PopoverElementsTests {
 extension SessionListRowViewModel {
     func with(status: SessionStatus) -> SessionListRowViewModel {
         SessionListRowViewModel(
-            key: key, title: title, glyph: glyph, bar: bar, level: level, caption: caption, captionCount: captionCount, captionToolTip: captionToolTip,
+            key: key, title: title, glyph: glyph, bar: bar, level: level, caption: caption, captionCount: captionCount,
+            captionToolTip: captionToolTip,
             status: status, isHighlighted: isHighlighted, menu: menu, accessibilityLabel: accessibilityLabel, accessibilityHint: accessibilityHint)
     }
 }
 
-private extension EmptyStateCard {
-    var kind: String { "\(self)".prefix { $0 != "(" }.description }
+extension EmptyStateCard {
+    fileprivate var kind: String { "\(self)".prefix { $0 != "(" }.description }
 }

@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 @MainActor
 final class LogStreamSourceRestartTests: XCTestCase {
@@ -127,4 +127,4 @@ final class LogStreamSourceRestartTests: XCTestCase {
         XCTAssertEqual(health, .idle)
     }
 
-    }
+}

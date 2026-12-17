@@ -15,12 +15,13 @@ public enum ContextChartPresenter {
         slots += timeline.projections.map { .projected(projected($0, size: size, budget: budget, locale: locale)) }
         return ContextChartViewModel(
             title: title, legend: legend(of: timeline, locale: locale),
-            content: .plot(ContextChartViewModel.Plot(
-                axis: axis(size: size, budget: budget, locale: locale), slots: slots,
-                footnote: footnote(of: timeline, insights: SessionInsights(session: session), budget: budget, locale: locale),
-                accessibilityLabel: inspectorLocalized(
-                    "\(title); warning from \(TokenWording.percent(budget.warningThreshold, locale: locale)), critical from \(TokenWording.percent(budget.criticalThreshold, locale: locale))",
-                    locale: locale))))
+            content: .plot(
+                ContextChartViewModel.Plot(
+                    axis: axis(size: size, budget: budget, locale: locale), slots: slots,
+                    footnote: footnote(of: timeline, insights: SessionInsights(session: session), budget: budget, locale: locale),
+                    accessibilityLabel: inspectorLocalized(
+                        "\(title); warning from \(TokenWording.percent(budget.warningThreshold, locale: locale)), critical from \(TokenWording.percent(budget.criticalThreshold, locale: locale))",
+                        locale: locale))))
     }
 
     /// A completed request without counts is no failure: on iOS 26 every request is one.
@@ -28,7 +29,8 @@ public enum ContextChartPresenter {
         if !timeline.bars.isEmpty || timeline.failedSlot != nil {
             return inspectorLocalized("The context window's size isn't known yet.", locale: locale)
         }
-        let withoutCounts = !timeline.turns.isEmpty && timeline.turns.allSatisfy { $0.prompt == nil && $0.response == nil && !$0.ranOutOfContext && !$0.failed }
+        let withoutCounts =
+            !timeline.turns.isEmpty && timeline.turns.allSatisfy { $0.prompt == nil && $0.response == nil && !$0.ranOutOfContext && !$0.failed }
         return withoutCounts
             ? inspectorLocalized("This session's runtime logs no token counts per request.", locale: locale)
             : inspectorLocalized("No completed request with token counts yet.", locale: locale)
@@ -60,7 +62,9 @@ public enum ContextChartPresenter {
         let layers = bar.shares.filter { $0.tokens.count > 0 }
         let exactness = bar.shares.last?.tokens.exactness ?? .exact
         let total = TokenWording.count(bar.total, locale: locale)
-        let spokenLayers = layers.map { "\(PartWording.title($0.part, brief: true, locale: locale)) \(TokenWording.count($0.tokens.count, locale: locale))" }
+        let spokenLayers = layers.map {
+            "\(PartWording.title($0.part, brief: true, locale: locale)) \(TokenWording.count($0.tokens.count, locale: locale))"
+        }
         return ContextChartViewModel.Bar(
             number: RequestWording.number(bar.number, locale: locale),
             layers: layers.map { .init(part: $0.part, height: Double($0.tokens.count) / Double(size)) },
@@ -87,7 +91,8 @@ public enum ContextChartPresenter {
         _ projection: SessionTimeline.Projection, size: Int, budget: ContextBudget, locale: Locale
     ) -> ContextChartViewModel.Projected {
         let level = budget.level(tokens: projection.total, contextSize: size)
-        let spoken = projection.overflows
+        let spoken =
+            projection.overflows
             ? inspectorLocalized("Request \(projection.number), projected to run out of context", locale: locale)
             : inspectorLocalized(
                 "Request \(projection.number), projected, \(TokenWording.count(projection.total, locale: locale)) tokens, estimated", locale: locale)
@@ -104,15 +109,18 @@ public enum ContextChartPresenter {
         if let step = timeline.projectionStep {
             var tail: [String] = []
             if let at = timeline.crossesWarningAt {
-                tail.append(inspectorLocalized("crosses \(TokenWording.percent(budget.warningThreshold, locale: locale)) on request \(at)", locale: locale))
+                tail.append(
+                    inspectorLocalized("crosses \(TokenWording.percent(budget.warningThreshold, locale: locale)) on request \(at)", locale: locale))
             }
             if let at = timeline.crossesCriticalAt {
-                tail.append(inspectorLocalized("crosses \(TokenWording.percent(budget.criticalThreshold, locale: locale)) on request \(at)", locale: locale))
+                tail.append(
+                    inspectorLocalized("crosses \(TokenWording.percent(budget.criticalThreshold, locale: locale)) on request \(at)", locale: locale))
             }
             if let at = timeline.overflowsAt {
                 tail.append(inspectorLocalized("overflows on request \(at)", locale: locale))
             }
-            let says = tail.isEmpty
+            let says =
+                tail.isEmpty
                 ? inspectorLocalized("no overflow within \(SessionTimeline.maxProjections) more requests", locale: locale)
                 : tail.joined(separator: ", ")
             let signed = step.formatted(.number.sign(strategy: .always()).locale(locale))

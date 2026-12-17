@@ -39,7 +39,7 @@ final class InspectorWindowController: PaneWindowController, InspectorWindowView
 
     func display(_ viewModel: InspectorWindowViewModel) {
         switch viewModel {
-        case let .session(inspector):
+        case .session(let inspector):
             window?.title = inspector.header.title
             window?.subtitle = inspector.header.windowSubtitle
             // The fill's counts roll as the session shown updates.
@@ -58,7 +58,7 @@ final class InspectorWindowController: PaneWindowController, InspectorWindowView
             export.setAccessibilityLabel(inspector.header.exportTitle)
             toolbarItems.name(window?.toolbar?.items ?? [], header: inspector.header)
             content.display(inspector.content)
-        case let .empty(empty):
+        case .empty(let empty):
             window?.title = empty.windowTitle
             window?.subtitle = ""
             placeholder.display(empty)
@@ -104,15 +104,18 @@ private final class InspectorToolbarItems: NSObject, NSToolbarDelegate {
         }
     }
 
-    func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier identifier: NSToolbarItem.Identifier, willBeInsertedIntoToolbar flag: Bool) -> NSToolbarItem? {
+    func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier identifier: NSToolbarItem.Identifier, willBeInsertedIntoToolbar flag: Bool)
+        -> NSToolbarItem?
+    {
         let item = NSToolbarItem(itemIdentifier: identifier)
-        item.view = switch identifier {
-        case Self.fillItem: fill
-        case Self.viewItem: viewSwitch
-        case Self.compareItem: compare
-        case Self.exportItem: export
-        default: nil
-        }
+        item.view =
+            switch identifier {
+            case Self.fillItem: fill
+            case Self.viewItem: viewSwitch
+            case Self.compareItem: compare
+            case Self.exportItem: export
+            default: nil
+            }
         return item
     }
 }

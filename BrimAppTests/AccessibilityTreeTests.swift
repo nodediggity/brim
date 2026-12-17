@@ -1,16 +1,19 @@
-@testable import BrimApp
 import BrimCore
 import Cocoa
 import Testing
+
+@testable import BrimApp
 
 /// What VoiceOver reaches on each surface, read through the accessibility API.
 @MainActor
 struct AccessibilityTreeTests {
     @Test("The header's icon and the paused banner's icon are hidden") func headerAndBanner() async {
         let header = PopoverHeaderBar()
-        header.display(PopoverHeaderPresenter.map(
-            host: HostModel(majorVersion: 27, minorVersion: 1, availability: .available), sourceHealth: [.log: .running], isPaused: true, locale: locale,
-            home: URL(fileURLWithPath: "/Users/someone", isDirectory: true)))
+        header.display(
+            PopoverHeaderPresenter.map(
+                host: HostModel(majorVersion: 27, minorVersion: 1, availability: .available), sourceHealth: [.log: .running], isPaused: true,
+                locale: locale,
+                home: URL(fileURLWithPath: "/Users/someone", isDirectory: true)))
         let banner = PausedBannerBar()
         banner.display(PausedBannerViewModel(text: "Paused since 4:32", resumeTitle: "Resume"))
 
@@ -20,7 +23,10 @@ struct AccessibilityTreeTests {
 
     @Test("The device icons, the simulator notes' triangles and a failed relaunch's icon are hidden") func sessionLists() async {
         #expect(await images(in: content(.live(.overview(PopoverSamples.overview()), endedToday: nil))) == [])
-        #expect(await images(in: content(.ended(back: "Active sessions", groups: PopoverSamples.ended(relaunches: PopoverSamples.relaunchFailed), emptyText: nil))) == [])
+        #expect(
+            await images(
+                in: content(.ended(back: "Active sessions", groups: PopoverSamples.ended(relaunches: PopoverSamples.relaunchFailed), emptyText: nil)))
+                == [])
     }
 
     @Test("The session screen's responding dots and the parts' footnote dot are hidden") func session() async {
@@ -64,9 +70,15 @@ struct AccessibilityTreeTests {
 
     @Test("A captured text row reads as its disclosure, its number and preview not again") func capturedText() async {
         let view = CapturedTextView()
-        view.display(.on(.init(session: Session.Key(pid: 7, session: "7-1"), title: "Captured text", emptyText: nil, rows: [
-            .init(number: "#2", preview: "Plan a trip", accessibilityLabel: "Request 2: Plan a trip", passages: [.init(title: "Prompt", text: "Plan a trip")], truncation: nil),
-        ])))
+        view.display(
+            .on(
+                .init(
+                    session: Session.Key(pid: 7, session: "7-1"), title: "Captured text", emptyText: nil,
+                    rows: [
+                        .init(
+                            number: "#2", preview: "Plan a trip", accessibilityLabel: "Request 2: Plan a trip",
+                            passages: [.init(title: "Prompt", text: "Plan a trip")], truncation: nil)
+                    ])))
 
         #expect(await spokenElements(in: view).map(\.name) == ["Captured text", "Request 2: Plan a trip"])
     }
@@ -84,14 +96,18 @@ struct AccessibilityTreeTests {
         #expect(await spokenElements(in: container).map(\.name) == ["650"])
     }
 
-    @Test("What reads as one element holds nothing VoiceOver can step into; only the inspector's charts hold their bars") func oneElementIsOne() async {
+    @Test("What reads as one element holds nothing VoiceOver can step into; only the inspector's charts hold their bars") func oneElementIsOne() async
+    {
         let header = PopoverHeaderBar()
-        header.display(PopoverHeaderPresenter.map(
-            host: HostModel(majorVersion: 27, minorVersion: 1, availability: .available), sourceHealth: [.log: .running, .probe: .reconnecting(attempt: 2)],
-            isPaused: false, locale: locale, home: URL(fileURLWithPath: "/Users/someone", isDirectory: true)))
+        header.display(
+            PopoverHeaderPresenter.map(
+                host: HostModel(majorVersion: 27, minorVersion: 1, availability: .available),
+                sourceHealth: [.log: .running, .probe: .reconnecting(attempt: 2)],
+                isPaused: false, locale: locale, home: URL(fileURLWithPath: "/Users/someone", isDirectory: true)))
         let menu = PopoverMenuRows()
         menu.display(PopoverMenuPresenter.map(latency: LatencyStatistics(), canOpenInspector: true, canCompare: true, locale: locale))
-        let endedToday = EndedTodayRowViewModel(title: "Ended today", count: "3 sessions", accessibilityLabel: "Ended today, 3 sessions", accessibilityHint: "Lists them")
+        let endedToday = EndedTodayRowViewModel(
+            title: "Ended today", count: "3 sessions", accessibilityLabel: "Ended today, 3 sessions", accessibilityHint: "Lists them")
         let session = PopoverSamples.aggregator([.tripPlanner]).sessionsByRecentActivity[0]
         let inspector = InspectorContentStack()
         inspector.display(InspectorContentPresenter.map(session: session, view: .tokens, captureText: false, budget: .default, locale: locale))
@@ -112,10 +128,17 @@ struct AccessibilityTreeTests {
         let ended = await spokenElements(in: content(.ended(back: "Active sessions", groups: PopoverSamples.ended(), emptyText: nil))).flatMap(\.all)
         let session = await spokenElements(in: content(.session(back: "All sessions", session: PopoverSamples.focus(.tripPlanner)))).flatMap(\.all)
 
-        #expect(ended.filter { $0.name == "Relaunch with Probe" }.map(\.help) == ["The simulator isn't running.", "Only simulator apps can be relaunched with the probe."])
+        #expect(
+            ended.filter { $0.name == "Relaunch with Probe" }.map(\.help) == [
+                "The simulator isn't running.", "Only simulator apps can be relaunched with the probe.",
+            ])
         #expect(ended.first { $0.name.hasPrefix("IPHONE") }?.help == PopoverSamples.phone.udid)
-        #expect(session.first { $0.name.hasPrefix("Estimate:") }?.help == "Tokens left divided by the average growth per request after the first. Heuristic estimate.")
-        #expect(session.first { $0.name.hasPrefix("Session 1 ·") && $0.role == NSAccessibility.Role.staticText.rawValue }?.help == "Double-click to rename")
+        #expect(
+            session.first { $0.name.hasPrefix("Estimate:") }?.help
+                == "Tokens left divided by the average growth per request after the first. Heuristic estimate.")
+        #expect(
+            session.first { $0.name.hasPrefix("Session 1 ·") && $0.role == NSAccessibility.Role.staticText.rawValue }?.help
+                == "Double-click to rename")
         #expect(session.first { $0.name == "Exactness: exact" }?.help == "Reported by the Foundation Models framework.")
     }
 
@@ -135,10 +158,13 @@ struct AccessibilityTreeTests {
         let compare = CompareContentView()
         compare.display(PopoverSamples.compareContent())
         let inspector = InspectorContentStack()
-        inspector.display(InspectorContentPresenter.map(
-            session: PopoverSamples.aggregator([.tripPlanner]).sessionsByRecentActivity[0], view: .tokens, captureText: false, budget: .default, locale: locale))
+        inspector.display(
+            InspectorContentPresenter.map(
+                session: PopoverSamples.aggregator([.tripPlanner]).sessionsByRecentActivity[0], view: .tokens, captureText: false, budget: .default,
+                locale: locale))
         let surfaces = [
-            content(.live(.overview(PopoverSamples.overview()), endedToday: nil)), content(.session(back: "All sessions", session: PopoverSamples.focus(.tripPlanner))),
+            content(.live(.overview(PopoverSamples.overview()), endedToday: nil)),
+            content(.session(back: "All sessions", session: PopoverSamples.focus(.tripPlanner))),
             compare, inspector,
         ]
 
@@ -169,14 +195,17 @@ struct AccessibilityTreeTests {
     /// The tooltips inside what reads as one element that the element's help leaves out.
     private func toolTipsLostInside(_ view: NSView, readAsOne: NSView? = nil) -> [String] {
         let readAsOne = readAsOne ?? (view.isAccessibilityElement() && view.accessibilityChildren()?.isEmpty == true ? view : nil)
-        let lost = readAsOne.flatMap { one in view.toolTip.flatMap { one !== view && !(one.accessibilityHelp() ?? "").contains($0) ? [$0] : nil } } ?? []
+        let lost =
+            readAsOne.flatMap { one in view.toolTip.flatMap { one !== view && !(one.accessibilityHelp() ?? "").contains($0) ? [$0] : nil } } ?? []
         return lost + view.subviews.flatMap { toolTipsLostInside($0, readAsOne: readAsOne) }
     }
 
     /// The roles of the controls VoiceOver reaches without a name to read, leaving out a stepper's arrows, which it
     /// reads by their kind.
     private func unnamedControls(in view: NSView) async -> [String] {
-        let controls: Set<NSAccessibility.Role> = [.button, .checkBox, .radioButton, .slider, .popUpButton, .textField, .textArea, .comboBox, .incrementor]
+        let controls: Set<NSAccessibility.Role> = [
+            .button, .checkBox, .radioButton, .slider, .popUpButton, .textField, .textArea, .comboBox, .incrementor,
+        ]
         func reached(_ element: SpokenElement) -> [SpokenElement] {
             [element] + (element.role == NSAccessibility.Role.incrementor.rawValue ? [] : element.children.flatMap(reached))
         }

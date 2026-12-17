@@ -1,6 +1,7 @@
-@testable import BrimApp
 import Cocoa
 import Testing
+
+@testable import BrimApp
 
 @MainActor
 struct PressableRowTests {
@@ -138,12 +139,17 @@ struct PressableRowTests {
     }
 
     private func key(_ code: UInt16, isARepeat: Bool = false, modifiers: NSEvent.ModifierFlags = []) throws -> NSEvent {
-        try #require(NSEvent.keyEvent(
-            with: .keyDown, location: .zero, modifierFlags: modifiers, timestamp: 0, windowNumber: 0, context: nil, characters: " ", charactersIgnoringModifiers: " ",
-            isARepeat: isARepeat, keyCode: code))
+        try #require(
+            NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: modifiers, timestamp: 0, windowNumber: 0, context: nil, characters: " ",
+                charactersIgnoringModifiers: " ",
+                isARepeat: isARepeat, keyCode: code))
     }
 
     private func enterExit(_ type: NSEvent.EventType) throws -> NSEvent {
-        try #require(NSEvent.enterExitEvent(with: type, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil, eventNumber: 0, trackingNumber: 0, userData: nil))
+        try #require(
+            NSEvent.enterExitEvent(
+                with: type, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil, eventNumber: 0, trackingNumber: 0,
+                userData: nil))
     }
 }

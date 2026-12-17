@@ -12,10 +12,12 @@ final class ProbeClientRetryingTests: XCTestCase {
 
     func test_send_withNobodyListeningRetriesCountingTheAttemptsUp() throws {
         let attempts = Mutex<[Int]>([])
-        let sut = makeSUT(path: try makeSocketPath(), backoff: { attempt in
-            attempts.withLock { $0.append(attempt) }
-            return .milliseconds(10)
-        })
+        let sut = makeSUT(
+            path: try makeSocketPath(),
+            backoff: { attempt in
+                attempts.withLock { $0.append(attempt) }
+                return .milliseconds(10)
+            })
 
         sut.send(makeEvent(1))
 
@@ -51,16 +53,19 @@ final class ProbeClientRetryingTests: XCTestCase {
     func test_connecting_afterDropsSendsAReportOfThemFirst() throws {
         let path = try makeSocketPath()
         let reported = Mutex<[Int]>([])
-        let sut = makeSUT(path: path, capacity: 2, statusReport: { dropped in
-            reported.withLock { $0.append(dropped) }
-            return makeReport(dropped: dropped)
-        })
+        let sut = makeSUT(
+            path: path, capacity: 2,
+            statusReport: { dropped in
+                reported.withLock { $0.append(dropped) }
+                return makeReport(dropped: dropped)
+            })
         (1...5).map(makeEvent).forEach(sut.send)
         XCTAssertEqual(sut.statistics().droppedSinceReport, 3)
 
         let listener = try TestListener(path: path)
 
-        XCTAssertEqual(try XCTUnwrap(listener.accept()).readLines(3), [line(of: makeReport(dropped: 3)), line(of: makeEvent(4)), line(of: makeEvent(5))])
+        XCTAssertEqual(
+            try XCTUnwrap(listener.accept()).readLines(3), [line(of: makeReport(dropped: 3)), line(of: makeEvent(4)), line(of: makeEvent(5))])
         XCTAssertEqual(reported.withLock { $0 }, [3])
         XCTAssertEqual(sut.statistics(), .init(isConnected: true, queued: 0, sent: 2, droppedSinceReport: 0))
     }

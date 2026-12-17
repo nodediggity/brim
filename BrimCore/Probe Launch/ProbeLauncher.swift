@@ -10,9 +10,10 @@ public struct ProbeLauncher: Sendable {
         case unexpectedOutput(String)
     }
 
-    public typealias Run = @Sendable (
-        _ executable: String, _ arguments: [String], _ environment: [String: String], _ timeout: Duration
-    ) async throws -> Data
+    public typealias Run =
+        @Sendable (
+            _ executable: String, _ arguments: [String], _ environment: [String: String], _ timeout: Duration
+        ) async throws -> Data
 
     private let probePath: String?
     private let socketPath: String

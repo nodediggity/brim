@@ -1,13 +1,14 @@
-@testable import BrimApp
 import BrimCore
 import Cocoa
 import XCTest
+
+@testable import BrimApp
 
 @MainActor
 final class InspectorCardsTests: XCTestCase {
     func test_timingBars_giveEachBarItsOwnAccessibilityElement() async {
         let viewModel = TimingPresenter.chart(session: session(.firstTokens), locale: locale)
-        guard case let .bars(bars) = viewModel.content else { return XCTFail("Expected bars") }
+        guard case .bars(let bars) = viewModel.content else { return XCTFail("Expected bars") }
         let view = TimingBarsView(bars, title: viewModel.title)
 
         let spoken = await spokenElements(in: view)

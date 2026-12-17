@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 final class ExportFileNamesTests: XCTestCase {
     func test_suggestedName_joinsTheAppAndTheTitle() {
@@ -40,7 +40,9 @@ final class ExportFileNamesTests: XCTestCase {
 
     func test_suggestedName_trimsSpacesAroundTheCutName() {
         XCTAssertEqual(ExportFileNames.suggestedName(app: " App", title: "Run "), "App - Run")
-        XCTAssertEqual(ExportFileNames.suggestedName(app: "App", title: String(repeating: "x", count: 113) + " y"), "App - " + String(repeating: "x", count: 113))
+        XCTAssertEqual(
+            ExportFileNames.suggestedName(app: "App", title: String(repeating: "x", count: 113) + " y"), "App - " + String(repeating: "x", count: 113)
+        )
     }
 
     func test_eventsURL_namesTheEventsFileInsideTheFolderAfterIt() {

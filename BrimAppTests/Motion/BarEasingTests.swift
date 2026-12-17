@@ -1,14 +1,17 @@
-@testable import BrimApp
 import BrimCore
 import Cocoa
 import Testing
+
+@testable import BrimApp
 
 @MainActor
 struct BarEasingTests {
     @Test("A row's bar grows from its old fill to its new one with data timing") func rowBar() async {
         let sut = ContextBarView(fill: 0.6, color: .systemBlue, key: "bar")
 
-        sut.ease(EasedValue(from: 0.2, to: 0.6), from: ContextBarView(fill: 0.2, color: .systemBlue, key: "bar"), with: MotionPlayer(reduceMotion: { false }))
+        sut.ease(
+            EasedValue(from: 0.2, to: 0.6), from: ContextBarView(fill: 0.2, color: .systemBlue, key: "bar"),
+            with: MotionPlayer(reduceMotion: { false }))
 
         #expect(sut.drawnFill == 0.2)
         #expect(sut.elementValue == 0.6)
@@ -18,7 +21,9 @@ struct BarEasingTests {
     @Test("A bar rebuilt while easing carries on from where it was, rather than jumping to its fill or starting again")
     func rowBarCarriesOn() async throws {
         let old = ContextBarView(fill: 0.6, color: .systemBlue, key: "bar")
-        old.ease(EasedValue(from: 0.2, to: 0.6), from: ContextBarView(fill: 0.2, color: .systemBlue, key: "bar"), with: MotionPlayer(reduceMotion: { false }))
+        old.ease(
+            EasedValue(from: 0.2, to: 0.6), from: ContextBarView(fill: 0.2, color: .systemBlue, key: "bar"),
+            with: MotionPlayer(reduceMotion: { false }))
         try await Task.sleep(for: .milliseconds(120))
         let sut = ContextBarView(fill: 0.6, color: .systemBlue, key: "bar")
 
@@ -30,7 +35,9 @@ struct BarEasingTests {
 
     @Test("A bar given a new fill while easing eases from what was drawn, not from the old fill") func rowBarRetargets() {
         let old = ContextBarView(fill: 0.6, color: .systemBlue, key: "bar")
-        old.ease(EasedValue(from: 0.2, to: 0.6), from: ContextBarView(fill: 0.2, color: .systemBlue, key: "bar"), with: MotionPlayer(reduceMotion: { false }))
+        old.ease(
+            EasedValue(from: 0.2, to: 0.6), from: ContextBarView(fill: 0.2, color: .systemBlue, key: "bar"),
+            with: MotionPlayer(reduceMotion: { false }))
         let sut = ContextBarView(fill: 0.8, color: .systemBlue, key: "bar")
 
         sut.ease(EasedValue(from: 0.6, to: 0.8), from: old, with: MotionPlayer(reduceMotion: { false }))
@@ -52,7 +59,9 @@ struct BarEasingTests {
 
     @Test("The focus's bar rebuilt while easing carries on") func segmentedBarCarriesOn() {
         let old = SegmentedContextBarView(bar(.single(0.6)))
-        old.ease(EasedValue(from: 0.2, to: 0.6), from: ContextBarView(fill: 0.2, color: .systemBlue, key: "bar"), with: MotionPlayer(reduceMotion: { false }))
+        old.ease(
+            EasedValue(from: 0.2, to: 0.6), from: ContextBarView(fill: 0.2, color: .systemBlue, key: "bar"),
+            with: MotionPlayer(reduceMotion: { false }))
         let sut = SegmentedContextBarView(bar(.single(0.6)))
 
         sut.carryOn(from: old, with: MotionPlayer(reduceMotion: { false }))
@@ -95,7 +104,9 @@ struct BarEasingTests {
 
         for row in rows {
             let view = SessionListRowView(row)
-            let barKeys = descendants(of: view).filter { $0 is ContextBarView || $0 is StripedBarView }.compactMap { ($0 as? any ShownElement)?.elementKey }
+            let barKeys = descendants(of: view).filter { $0 is ContextBarView || $0 is StripedBarView }.compactMap {
+                ($0 as? any ShownElement)?.elementKey
+            }
             #expect(barKeys.count == 1)
             #expect(barKeys.allSatisfy { $0.hasSuffix("\(row.key)") && $0 != view.elementKey })
         }

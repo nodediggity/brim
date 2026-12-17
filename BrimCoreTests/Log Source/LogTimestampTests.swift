@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 final class LogTimestampTests: XCTestCase {
     func test_milliseconds_keepsTheFractionAndAppliesTheOffset() throws {

@@ -1,6 +1,6 @@
-import XCTest
 import BrimCore
 import Synchronization
+import XCTest
 
 final class BundleIdentifierResolverTests: XCTestCase {
     func test_bundleIdentifier_readsTheInfoPlistNextToTheExecutable() throws {
@@ -66,7 +66,8 @@ final class BundleIdentifierResolverTests: XCTestCase {
         let root = try makeTemporaryDirectory()
         let limit = 1 << 20
         let atLimit = try makeApp("AtLimit.app", in: root, infoPlist: try padded(plistData(["CFBundleIdentifier": "com.example.AtLimit"]), to: limit))
-        let overLimit = try makeApp("OverLimit.app", in: root, infoPlist: try padded(plistData(["CFBundleIdentifier": "com.example.OverLimit"]), to: limit + 1))
+        let overLimit = try makeApp(
+            "OverLimit.app", in: root, infoPlist: try padded(plistData(["CFBundleIdentifier": "com.example.OverLimit"]), to: limit + 1))
 
         XCTAssertEqual(BundleIdentifierResolver().bundleIdentifier(forExecutable: atLimit), "com.example.AtLimit")
         XCTAssertNil(BundleIdentifierResolver().bundleIdentifier(forExecutable: overLimit))
@@ -154,7 +155,6 @@ final class BundleIdentifierResolverTests: XCTestCase {
         try infoPlist.write(to: directory.appendingPathComponent("Info.plist"))
         return directory.appendingPathComponent(directory.deletingPathExtension().lastPathComponent).path
     }
-
 
     /// An XML plist grown to exactly `size` bytes with trailing whitespace, which the parser ignores.
     private func padded(_ data: Data, to size: Int) -> Data {

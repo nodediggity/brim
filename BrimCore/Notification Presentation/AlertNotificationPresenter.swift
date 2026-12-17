@@ -10,8 +10,11 @@ public enum AlertNotificationPresenter {
         return switch alert.kind {
         case .critical:
             AlertNotification(
-                identifier: identifier(alert), title: localized("\(appName) is at \(percent(alert.fill, locale: locale)) of its context", locale: locale),
-                body: localized("\(title) · \(tokens(alert.contextMeasurement, locale: locale)) / \(TokenWording.count(alert.contextSize, locale: locale)) tokens. It's past the critical level.", locale: locale),
+                identifier: identifier(alert),
+                title: localized("\(appName) is at \(percent(alert.fill, locale: locale)) of its context", locale: locale),
+                body: localized(
+                    "\(title) · \(tokens(alert.contextMeasurement, locale: locale)) / \(TokenWording.count(alert.contextSize, locale: locale)) tokens. It's past the critical level.",
+                    locale: locale),
                 session: alert.session)
         case .exceeded:
             AlertNotification(
@@ -25,8 +28,8 @@ public enum AlertNotificationPresenter {
 
     private static func exceededBody(title: String, needed: String?, size: String?, locale: Locale) -> String {
         switch (needed, size) {
-        case let (needed?, size?): localized("\(title) · a request needed \(needed) tokens; the window holds \(size).", locale: locale)
-        case let (nil, size?): localized("\(title) · a request exceeded the \(size)-token window.", locale: locale)
+        case (let needed?, let size?): localized("\(title) · a request needed \(needed) tokens; the window holds \(size).", locale: locale)
+        case (nil, let size?): localized("\(title) · a request exceeded the \(size)-token window.", locale: locale)
         case (_, nil): localized("\(title) · a request exceeded the context window.", locale: locale)
         }
     }

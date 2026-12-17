@@ -4,8 +4,8 @@ import Foundation
 enum RepositoryFiles {
     static func url(_ path: String, file: StaticString = #filePath) -> URL {
         URL(fileURLWithPath: "\(file)")
-            .deletingLastPathComponent() // Helpers
-            .deletingLastPathComponent() // BrimProbeCoreTests
+            .deletingLastPathComponent()  // Helpers
+            .deletingLastPathComponent()  // BrimProbeCoreTests
             .deletingLastPathComponent()
             .appendingPathComponent(path)
     }

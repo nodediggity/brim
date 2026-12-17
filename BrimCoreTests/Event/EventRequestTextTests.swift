@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 final class EventRequestTextTests: XCTestCase {
     func test_capturing_keepsFieldsWithinTheLimitAsTheyAre() {

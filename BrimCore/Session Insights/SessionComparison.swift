@@ -122,7 +122,8 @@ public struct SessionComparison: Sendable, Hashable {
         let measuredA = Self.measuredRows(of: a)
         let measuredB = Self.measuredRows(of: b)
         rows = (0..<max(measuredA.count, measuredB.count)).map { index in
-            Row(number: index + 1, a: measuredA.indices.contains(index) ? measuredA[index].request.usage : nil,
+            Row(
+                number: index + 1, a: measuredA.indices.contains(index) ? measuredA[index].request.usage : nil,
                 b: measuredB.indices.contains(index) ? measuredB[index].request.usage : nil)
         }
         let compared = min(measuredA.count, measuredB.count)
@@ -178,7 +179,8 @@ extension SessionComparison.Side {
         failedRequest = described.count == measured.count ? SessionInsights(session: session).failedRequest : nil
         level = budget.level(tokens: context?.count, contextSize: contextSize, overflowed: overflowed)
         if let context, let contextSize, !overflowed {
-            turnsLeft = SessionInsights.turnsLeft(in: max(0, contextSize - context.count), averageGrowth: SessionInsights.averageTurnGrowth(of: described))
+            turnsLeft = SessionInsights.turnsLeft(
+                in: max(0, contextSize - context.count), averageGrowth: SessionInsights.averageTurnGrowth(of: described))
         } else {
             turnsLeft = nil
         }

@@ -7,11 +7,12 @@ public enum FocusPresenter {
     public static func map(session: Session, inputs: PopoverInputs) -> FocusViewModel {
         let locale = inputs.locale
         let insights = SessionInsights(session: session)
-        let outlook: FocusViewModel.Outlook? = if session.hasOverflowed {
-            .overflow(overflowCard(for: session, insights: insights, locale: locale))
-        } else {
-            insights.turnsLeft.map { .turnsLeft(turnsLeftCard(turns: $0, locale: locale)) }
-        }
+        let outlook: FocusViewModel.Outlook? =
+            if session.hasOverflowed {
+                .overflow(overflowCard(for: session, insights: insights, locale: locale))
+            } else {
+                insights.turnsLeft.map { .turnsLeft(turnsLeftCard(turns: $0, locale: locale)) }
+            }
         return FocusViewModel(
             session: SessionCardPresenter.map(session: session, insights: insights, inputs: inputs),
             outlook: outlook,
@@ -23,14 +24,16 @@ public enum FocusPresenter {
         let about = popoverLocalized("About", locale: locale)
         let count = popoverLocalized("\(turns) more turns", locale: locale)
         return TurnsLeftCardViewModel(
-            text: StyledText(text: popoverLocalized("\(about) \(count) at the current pace", locale: locale), bold: [count], italic: [about]), turns: turns,
+            text: StyledText(text: popoverLocalized("\(about) \(count) at the current pace", locale: locale), bold: [count], italic: [about]),
+            turns: turns,
             badge: TokenWording.badge(for: .estimated, locale: locale),
             toolTip: popoverLocalized("Tokens left divided by the average growth per request after the first.", locale: locale),
             accessibilityLabel: popoverLocalized("Estimate: about \(turns) more turns at the current pace", locale: locale))
     }
 
     private static func overflowCard(for session: Session, insights: SessionInsights, locale: Locale) -> OverflowCardViewModel {
-        let title = insights.overflowRequest.map { popoverLocalized("Request \($0) ran out of context", locale: locale) }
+        let title =
+            insights.overflowRequest.map { popoverLocalized("Request \($0) ran out of context", locale: locale) }
             ?? popoverLocalized("Ran out of context", locale: locale)
         let neededCount = session.overflow?.tokenCount
         let size = session.overflowWindowSize
@@ -94,15 +97,17 @@ public enum FocusPresenter {
         let usage = request.usage
         let counts = (
             input: TokenWording.count(usage?.input, locale: locale), cached: TokenWording.count(usage?.cached, locale: locale),
-            output: TokenWording.count(usage?.output, locale: locale))
+            output: TokenWording.count(usage?.output, locale: locale)
+        )
         let duration = DurationWording.duration(request.timing?.durationMs, locale: locale)
-        let growth: RecentRequestsViewModel.Row.Growth = switch (row.growth, row.isSetup, isLargest) {
-        case (nil, _, _) where request.failed: .failed(popoverLocalized("failed", locale: locale))
-        case (nil, _, _): .unknown(TokenWording.missing)
-        case let (growth?, true, _): .setup(signed(growth, locale: locale), caption: popoverLocalized("setup", locale: locale))
-        case let (growth?, false, true): .largest(popoverLocalized("▲ \(signed(growth, locale: locale))", locale: locale))
-        case let (growth?, false, false): .plain(signed(growth, locale: locale))
-        }
+        let growth: RecentRequestsViewModel.Row.Growth =
+            switch (row.growth, row.isSetup, isLargest) {
+            case (nil, _, _) where request.failed: .failed(popoverLocalized("failed", locale: locale))
+            case (nil, _, _): .unknown(TokenWording.missing)
+            case (let growth?, true, _): .setup(signed(growth, locale: locale), caption: popoverLocalized("setup", locale: locale))
+            case (let growth?, false, true): .largest(popoverLocalized("▲ \(signed(growth, locale: locale))", locale: locale))
+            case (let growth?, false, false): .plain(signed(growth, locale: locale))
+            }
         return RecentRequestsViewModel.Row(
             number: String(row.number), input: counts.input, cached: counts.cached, output: counts.output,
             time: request.isCompleted || !isLive ? .duration(duration) : .responding,
@@ -129,7 +134,8 @@ public enum FocusPresenter {
         ]
         if let growth = row.growth {
             let count = TokenWording.count(growth, locale: locale)
-            parts.append(row.isSetup ? popoverLocalized("setup \(count) tokens", locale: locale) : popoverLocalized("grew \(count) tokens", locale: locale))
+            parts.append(
+                row.isSetup ? popoverLocalized("setup \(count) tokens", locale: locale) : popoverLocalized("grew \(count) tokens", locale: locale))
         }
         if isLargest { parts.append(popoverLocalized("largest growth", locale: locale)) }
         parts.append(TokenWording.text(for: usage.exactness, locale: locale))

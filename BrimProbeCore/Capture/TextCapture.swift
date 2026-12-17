@@ -11,8 +11,8 @@ public enum TextCapture {
         var responses: [String] = []
         for entry in request.entries {
             switch entry {
-            case let .prompt(entry): prompt = text(entry.segments)
-            case let .response(entry): responses.append(text(entry.segments))
+            case .prompt(let entry): prompt = text(entry.segments)
+            case .response(let entry): responses.append(text(entry.segments))
             // Tool calls and their output are the app's data, and the response quotes what matters; reasoning isn't the answer.
             default: break
             }
@@ -23,8 +23,8 @@ public enum TextCapture {
     private static func text(_ segments: [Transcript.Segment]) -> String {
         segments.map { segment in
             switch segment {
-            case let .text(text): text.content
-            case let .structure(structure): structure.content.jsonString
+            case .text(let text): text.content
+            case .structure(let structure): structure.content.jsonString
             default: ""
             }
         }

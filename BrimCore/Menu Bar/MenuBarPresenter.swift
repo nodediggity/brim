@@ -87,7 +87,7 @@ private struct Reading: Equatable {
         func text(locale: Locale) -> String {
             switch self {
             case .full: menuBarLocalized("Full", locale: locale)
-            case let .percent(percent): menuBarLocalized("\(percent)%", locale: locale)
+            case .percent(let percent): menuBarLocalized("\(percent)%", locale: locale)
             case .unknown: "—"
             }
         }
@@ -114,11 +114,12 @@ private struct Reading: Equatable {
     }
 
     func description(locale: Locale) -> String {
-        let reading = switch amount {
-        case .full: menuBarLocalized("\(appName), context full", locale: locale)
-        case let .percent(percent): menuBarLocalized("\(appName), \(percent)% of context used", locale: locale)
-        case .unknown: menuBarLocalized("\(appName), context use unknown", locale: locale)
-        }
+        let reading =
+            switch amount {
+            case .full: menuBarLocalized("\(appName), context full", locale: locale)
+            case .percent(let percent): menuBarLocalized("\(appName), \(percent)% of context used", locale: locale)
+            case .unknown: menuBarLocalized("\(appName), context use unknown", locale: locale)
+            }
         return switch level {
         case .warning: menuBarLocalized("\(reading), warning", locale: locale)
         case .critical: menuBarLocalized("\(reading), critical", locale: locale)

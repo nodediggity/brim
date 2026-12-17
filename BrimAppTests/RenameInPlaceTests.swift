@@ -1,7 +1,8 @@
-@testable import BrimApp
 import BrimCore
 import Cocoa
 import Testing
+
+@testable import BrimApp
 
 @MainActor
 struct RenameInPlaceTests {
@@ -105,8 +106,9 @@ struct RenameInPlaceTests {
     }
 
     private func click(count: Int) throws -> NSEvent {
-        try #require(NSEvent.mouseEvent(
-            with: .leftMouseDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil, eventNumber: 0,
-            clickCount: count, pressure: 1))
+        try #require(
+            NSEvent.mouseEvent(
+                with: .leftMouseDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil, eventNumber: 0,
+                clickCount: count, pressure: 1))
     }
 }

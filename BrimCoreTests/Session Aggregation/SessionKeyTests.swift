@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 final class SessionKeyTests: XCTestCase {
     func test_description_isUDIDOrHostThenPIDThenSession() {

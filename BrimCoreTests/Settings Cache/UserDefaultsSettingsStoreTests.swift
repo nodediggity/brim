@@ -37,7 +37,8 @@ final class UserDefaultsSettingsStoreTests: XCTestCase {
     }
 
     func test_load_validatesWhatItReads() {
-        defaults.set(Data(#"{"warningPercent": 90, "criticalPercent": 80, "retentionDays": 500, "logPredicateOverride": "  "}"#.utf8), forKey: "settings")
+        defaults.set(
+            Data(#"{"warningPercent": 90, "criticalPercent": 80, "retentionDays": 500, "logPredicateOverride": "  "}"#.utf8), forKey: "settings")
 
         XCTAssertEqual(makeSUT().load(), Settings(retentionDays: 90))
     }
@@ -49,16 +50,19 @@ final class UserDefaultsSettingsStoreTests: XCTestCase {
     }
 
     func test_save_writesTheSavedForm() throws {
-        makeSUT().save(Settings(
-            warningPercent: 50, criticalPercent: 70, notificationsEnabled: false, logSourceEnabled: false, probeSourceEnabled: false,
-            predicateOverride: "subsystem == \"x\"", retentionDays: 30, captureText: true))
+        makeSUT().save(
+            Settings(
+                warningPercent: 50, criticalPercent: 70, notificationsEnabled: false, logSourceEnabled: false, probeSourceEnabled: false,
+                predicateOverride: "subsystem == \"x\"", retentionDays: 30, captureText: true))
 
         let data = try XCTUnwrap(defaults.data(forKey: "settings"))
         let saved = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? NSDictionary)
-        XCTAssertEqual(saved, [
-            "warningPercent": 50, "criticalPercent": 70, "notificationsEnabled": false, "logSourceEnabled": false, "probeSourceEnabled": false,
-            "logPredicateOverride": "subsystem == \"x\"", "retentionDays": 30, "captureText": true,
-        ])
+        XCTAssertEqual(
+            saved,
+            [
+                "warningPercent": 50, "criticalPercent": 70, "notificationsEnabled": false, "logSourceEnabled": false, "probeSourceEnabled": false,
+                "logPredicateOverride": "subsystem == \"x\"", "retentionDays": 30, "captureText": true,
+            ])
     }
 
     // MARK: - Helpers

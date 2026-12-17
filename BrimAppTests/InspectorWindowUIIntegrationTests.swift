@@ -1,7 +1,8 @@
-@testable import BrimApp
 import AppKit
 import BrimCore
 import Testing
+
+@testable import BrimApp
 
 @MainActor
 struct InspectorWindowUIIntegrationTests {
@@ -36,8 +37,11 @@ struct InspectorWindowUIIntegrationTests {
         sut.showInspectorWindow()
 
         tracking.apply(event(.requestStarted(.init(session: "s1", request: "r1"))))
-        tracking.apply(event(.requestCompleted(.init(
-            session: "s1", request: "r1", usage: .init(input: 900, output: 100, total: 1_000, exactness: .exact)))))
+        tracking.apply(
+            event(
+                .requestCompleted(
+                    .init(
+                        session: "s1", request: "r1", usage: .init(input: 900, output: 100, total: 1_000, exactness: .exact)))))
 
         #expect(sut.inspectorWindow?.window?.subtitle.hasSuffix("1 request") == true)
     }
@@ -142,12 +146,15 @@ struct InspectorWindowUIIntegrationTests {
         placeUnderTheMenuBar(statusItem)
         sut.configure(statusItem: statusItem)
         let popover = sut.panel?.content as! PopoverViewController
-        return (sut, popover, {
-            sut.inspectorWindow?.close()
-            sut.compareWindow?.close()
-            sut.panel?.close()
-            NSStatusBar.system.removeStatusItem(statusItem)
-        })
+        return (
+            sut, popover,
+            {
+                sut.inspectorWindow?.close()
+                sut.compareWindow?.close()
+                sut.panel?.close()
+                NSStatusBar.system.removeStatusItem(statusItem)
+            }
+        )
     }
 
     private func open(_ sut: AppDelegate) throws {

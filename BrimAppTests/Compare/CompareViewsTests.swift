@@ -1,7 +1,8 @@
-@testable import BrimApp
 import BrimCore
 import Cocoa
 import XCTest
+
+@testable import BrimApp
 
 @MainActor
 final class CompareViewsTests: XCTestCase {
@@ -145,9 +146,11 @@ final class CompareViewsTests: XCTestCase {
         XCTAssertFalse(sut.banner.isHidden)
         XCTAssertTrue(sut.note.isHiddenOrHasHiddenAncestor)
 
-        sut.display(CompareContentPresenter.map(
-            ComparedRuns(runs: [], a: nil, b: nil, names: [:]), numbers: [:], simulators: [], budget: .default, locale: Locale(identifier: "en_US"),
-            calendar: Calendar(identifier: .gregorian)))
+        sut.display(
+            CompareContentPresenter.map(
+                ComparedRuns(runs: [], a: nil, b: nil, names: [:]), numbers: [:], simulators: [], budget: .default,
+                locale: Locale(identifier: "en_US"),
+                calendar: Calendar(identifier: .gregorian)))
         XCTAssertTrue([sut.banner, sut.cards, sut.table].allSatisfy(\.isHidden))
         XCTAssertFalse(sut.note.isHiddenOrHasHiddenAncestor)
         XCTAssertEqual(sut.note.stringValue, "Compare needs two runs with token counts. Run your app twice, before and after a change.")
@@ -156,9 +159,10 @@ final class CompareViewsTests: XCTestCase {
     // MARK: - Helpers
 
     private func key(_ keyCode: UInt16, isARepeat: Bool = false, modifiers: NSEvent.ModifierFlags = []) throws -> NSEvent {
-        try XCTUnwrap(NSEvent.keyEvent(
-            with: .keyDown, location: .zero, modifierFlags: modifiers, timestamp: 0, windowNumber: 0, context: nil, characters: " ",
-            charactersIgnoringModifiers: " ", isARepeat: isARepeat, keyCode: keyCode))
+        try XCTUnwrap(
+            NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: modifiers, timestamp: 0, windowNumber: 0, context: nil, characters: " ",
+                charactersIgnoringModifiers: " ", isARepeat: isARepeat, keyCode: keyCode))
     }
 
     private func toolTips(in view: NSView) -> [String] {

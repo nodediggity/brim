@@ -24,7 +24,8 @@ public enum ProbeGuard {
             return .disable(reason: "iOS \(runtime) has no Foundation Models (needs iOS \(minimumMajor) or later)")
         }
         if let newest = tableRuntimes.max(by: RuntimeVersion.precedes), let newestMajor = RuntimeVersion.components(newest).first,
-           major > newestMajor, environment[allowUntestedKey] != "1" {
+            major > newestMajor, environment[allowUntestedKey] != "1"
+        {
             return .disable(reason: "iOS \(runtime) is newer than the probe's symbol table (newest: \(newest)); set \(allowUntestedKey)=1 to try it")
         }
         return .proceed

@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 @MainActor
 final class EventHistoryCaptureTests: XCTestCase {

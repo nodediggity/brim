@@ -14,15 +14,18 @@ final class SessionWordingTests: XCTestCase {
         var tokyo = utc
         tokyo.timeZone = TimeZone(identifier: "Asia/Tokyo")!
 
-        XCTAssertEqual(SessionWording.title(of: makeSession(startedAt: tenFortyMs), number: 1, name: nil, locale: british, calendar: tokyo), "Session 1 · 19:40")
+        XCTAssertEqual(
+            SessionWording.title(of: makeSession(startedAt: tenFortyMs), number: 1, name: nil, locale: british, calendar: tokyo), "Session 1 · 19:40")
     }
 
     func test_title_withoutANumberLeavesItOut() {
-        XCTAssertEqual(SessionWording.title(of: makeSession(startedAt: tenFortyMs), number: nil, name: nil, locale: british, calendar: utc), "Session · 10:40")
+        XCTAssertEqual(
+            SessionWording.title(of: makeSession(startedAt: tenFortyMs), number: nil, name: nil, locale: british, calendar: utc), "Session · 10:40")
     }
 
     func test_title_isTheNameWhenTheSessionHasOne() {
-        XCTAssertEqual(SessionWording.title(of: makeSession(startedAt: tenFortyMs), number: 2, name: "Checkout", locale: british, calendar: utc), "Checkout")
+        XCTAssertEqual(
+            SessionWording.title(of: makeSession(startedAt: tenFortyMs), number: 2, name: "Checkout", locale: british, calendar: utc), "Checkout")
     }
 
     func test_deviceLine_isAKnownSimulatorsNameAndRuntime() {

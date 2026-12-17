@@ -53,22 +53,23 @@ public struct FoundationModelsLogParser: Sendable {
         }
         // Every line worth decoding names one of the two subsystems, so most lines are skipped without decoding.
         guard namesModels || line.contains(Self.tokenGenerationCore),
-              let entry = try? Self.decoder.decode(LogLine.self, from: Data(line.utf8)),
-              let pid = entry.processID,
-              let timestamp = entry.timestamp.flatMap(LogTimestamp.milliseconds),
-              let message = entry.eventMessage
+            let entry = try? Self.decoder.decode(LogLine.self, from: Data(line.utf8)),
+            let pid = entry.processID,
+            let timestamp = entry.timestamp.flatMap(LogTimestamp.milliseconds),
+            let message = entry.eventMessage
         else { return [] }
         if isModelLine {
             diagnostics.modelLinesDecoded += 1
         }
 
-        let payloads = switch (entry.subsystem, entry.category) {
-        case (Self.foundationModels, "Instrument"): instrumentPayloads(message, at: timestamp, pid: pid)
-        case (Self.foundationModels, "session") where entry.signpostName == "PromptCompletion":
-            promptCompletionPayloads(message, type: entry.signpostType, at: timestamp, pid: pid)
-        case (Self.tokenGenerationCore, _): rememberContextSize(message, pid: pid)
-        default: [Event.Payload]()
-        }
+        let payloads =
+            switch (entry.subsystem, entry.category) {
+            case (Self.foundationModels, "Instrument"): instrumentPayloads(message, at: timestamp, pid: pid)
+            case (Self.foundationModels, "session") where entry.signpostName == "PromptCompletion":
+                promptCompletionPayloads(message, type: entry.signpostType, at: timestamp, pid: pid)
+            case (Self.tokenGenerationCore, _): rememberContextSize(message, pid: pid)
+            default: [Event.Payload]()
+            }
         guard !payloads.isEmpty else { return [] }
         diagnostics.linesUsed += 1
 
@@ -88,7 +89,7 @@ public struct FoundationModelsLogParser: Sendable {
         guard let separator = message.range(of: "::") else { return unrecognised(message) }
         let ids = message[..<separator.lowerBound].split(separator: ",", omittingEmptySubsequences: false)
         guard ids.count == 5, ids[0] == "REQ" || ids[0] == "RSP", !ids[2...].contains(where: \.isEmpty),
-              let body = try? Self.decoder.decode(InstrumentBody.self, from: Data(message[separator.upperBound...].utf8))
+            let body = try? Self.decoder.decode(InstrumentBody.self, from: Data(message[separator.upperBound...].utf8))
         else { return unrecognised(message) }
         let session = SessionID(rawValue: String(ids[4]))
         let request = RequestID(rawValue: String(ids[3]))
@@ -179,7 +180,8 @@ public struct FoundationModelsLogParser: Sendable {
 
     private mutating func remember(_ key: PendingKey, _ update: (inout Pending) -> Void) {
         if pending[key] == nil, pending.count >= Self.maxPending,
-           let earliest = pending.min(by: { ($0.value.startedAt ?? 0) < ($1.value.startedAt ?? 0) })?.key {
+            let earliest = pending.min(by: { ($0.value.startedAt ?? 0) < ($1.value.startedAt ?? 0) })?.key
+        {
             pending[earliest] = nil
         }
         update(&pending[key, default: Pending()])
@@ -227,15 +229,16 @@ private enum LooseValue: Decodable {
 
     /// A whole number of zero or more, written as a string or as a JSON number.
     var count: Int? {
-        let count: Int? = switch self {
-        case let .string(string): Int(string)
-        case let .number(number): number
-        case .other: nil
-        }
+        let count: Int? =
+            switch self {
+            case .string(let string): Int(string)
+            case .number(let number): number
+            case .other: nil
+            }
         return count.flatMap { $0 >= 0 ? $0 : nil }
     }
 
     var string: String? {
-        if case let .string(string) = self { string } else { nil }
+        if case .string(let string) = self { string } else { nil }
     }
 }

@@ -12,7 +12,9 @@ final class GoldenEventFileTests: XCTestCase {
 
     func test_decode_namesTheLineItCantRead() throws {
         let started = String(decoding: try ProbeEventEncoder.encode(everyKindOfEvent()[2]), as: UTF8.self)
-        let data = try ProbeEventEncoder.encode(everyKindOfEvent()[0]) + Data(started.replacingOccurrences(of: "session.started", with: "session.paused").utf8)
+        let data =
+            try ProbeEventEncoder.encode(everyKindOfEvent()[0])
+            + Data(started.replacingOccurrences(of: "session.started", with: "session.paused").utf8)
 
         XCTAssertThrowsError(try GoldenEventFile.decode(data)) { error in
             XCTAssertTrue("\(error)".hasPrefix("line 2: "), "\(error)")
@@ -43,12 +45,14 @@ final class GoldenEventFileTests: XCTestCase {
             .requestStarted(session: "4242-1", request: "4242-1-1"),
             .contextExceeded(session: "4242-1", tokenCount: 4_099, contextSize: 4_096),
             .contextExceeded(session: "4242-1", tokenCount: nil, contextSize: nil),
-            .requestCompleted(.init(
-                session: "4242-1", request: "4242-1-1",
-                usage: .init(input: 89, cached: 12, output: 39, total: 128, exactness: .estimated),
-                durationMs: 1_234.5, contextSize: 4_096,
-                text: .init(prompt: "Hi", response: "Hello", truncated: true))),
-            .requestCompleted(.init(session: "4242-1", request: "4242-1-2", durationMs: 2, text: .init(prompt: nil, response: nil, truncated: false))),
+            .requestCompleted(
+                .init(
+                    session: "4242-1", request: "4242-1-1",
+                    usage: .init(input: 89, cached: 12, output: 39, total: 128, exactness: .estimated),
+                    durationMs: 1_234.5, contextSize: 4_096,
+                    text: .init(prompt: "Hi", response: "Hello", truncated: true))),
+            .requestCompleted(
+                .init(session: "4242-1", request: "4242-1-2", durationMs: 2, text: .init(prompt: nil, response: nil, truncated: false))),
             .transcriptMeasured(session: "4242-1", tokens: 300, entries: 5),
             .sessionEnded(session: "4242-1"),
         ]

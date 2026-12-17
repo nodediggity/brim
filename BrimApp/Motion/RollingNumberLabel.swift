@@ -58,7 +58,8 @@ final class RollingNumberLabel: NSTextField, ShownElement {
 
     func carryOn(from old: any ShownElement, with motion: MotionPlayer) {
         guard let roll = (old as? RollingNumberLabel)?.roll, let timing = motion.timing(of: .data),
-              CACurrentMediaTime() - roll.began < timing.length, motion.animates(self, as: .data) else { return }
+            CACurrentMediaTime() - roll.began < timing.length, motion.animates(self, as: .data)
+        else { return }
         play((Self.copy(of: roll.leaving), roll.rise, roll.began), startedAt: roll.began, with: motion)
     }
 

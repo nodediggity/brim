@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 /// Real `log stream` captures of `SignalSample`, the app `BrimDemo` was carried over from, with what Instruments recorded for the same runs.
 final class LogFixtureTests: XCTestCase {
@@ -65,7 +65,10 @@ final class LogFixtureTests: XCTestCase {
                 if row.failed {
                     XCTAssertNil(request.usage, "\(name) \(row.turnID)")
                 } else {
-                    XCTAssertEqual(request.usage, Event.TokenUsage(input: row.prompt, cached: row.cached, output: row.response, total: row.total, exactness: .exact), "\(name) \(row.turnID)")
+                    XCTAssertEqual(
+                        request.usage,
+                        Event.TokenUsage(input: row.prompt, cached: row.cached, output: row.response, total: row.total, exactness: .exact),
+                        "\(name) \(row.turnID)")
                     XCTAssertEqual(request.timing?.ttftMs ?? 0, Double(row.ttftMs), accuracy: 15, "time to first token \(name) \(row.turnID)")
                 }
             }
@@ -88,7 +91,7 @@ final class LogFixtureTests: XCTestCase {
     func test_parsingTheOverflowCapture_marksItsSessionExceededWithoutACount() throws {
         let (events, _) = try parseLogFixture("log-ios27.1-overflow")
         let session = try XCTUnwrap(singleSession(events))
-        let exceeded = events.compactMap { if case let .contextExceeded(exceeded) = $0.payload { exceeded } else { nil } }
+        let exceeded = events.compactMap { if case .contextExceeded(let exceeded) = $0.payload { exceeded } else { nil } }
 
         XCTAssertEqual(exceeded.map(\.session), ["45F47C86-050F-492F-85E7-277C0B8852FC"])
         XCTAssertEqual(exceeded.map(\.tokenCount), [nil])
@@ -170,7 +173,8 @@ final class LogFixtureTests: XCTestCase {
     private func instrumentRecords(_ name: String) throws -> [(turn: String, event: String, data: [String: String])] {
         try logFixtureLines(name).compactMap { line in
             guard line["category"] as? String == "Instrument", let message = line["eventMessage"] as? String,
-                  let separator = message.range(of: "::") else { return nil }
+                let separator = message.range(of: "::")
+            else { return nil }
             let ids = message[..<separator.lowerBound].split(separator: ",")
             let body = try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(message[separator.upperBound...].utf8)) as? [String: Any])
             return (String(ids[3]), body["event"] as? String ?? "", body["data"] as? [String: String] ?? [:])

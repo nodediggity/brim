@@ -1,7 +1,8 @@
-@testable import BrimApp
 import AppKit
 import BrimCore
 import Testing
+
+@testable import BrimApp
 
 @MainActor
 struct CompareWindowUIIntegrationTests {
@@ -165,12 +166,15 @@ struct CompareWindowUIIntegrationTests {
         placeUnderTheMenuBar(statusItem)
         sut.configure(statusItem: statusItem)
         let popover = sut.panel?.content as! PopoverViewController
-        return (sut, popover, {
-            sut.compareWindow?.close()
-            sut.inspectorWindow?.close()
-            sut.panel?.close()
-            NSStatusBar.system.removeStatusItem(statusItem)
-        })
+        return (
+            sut, popover,
+            {
+                sut.compareWindow?.close()
+                sut.inspectorWindow?.close()
+                sut.panel?.close()
+                NSStatusBar.system.removeStatusItem(statusItem)
+            }
+        )
     }
 
     private func open(_ sut: AppDelegate) throws {

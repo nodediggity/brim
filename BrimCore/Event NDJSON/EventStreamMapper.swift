@@ -15,8 +15,8 @@ public enum EventStreamMapper {
         public var description: String {
             switch reason {
             case .invalidUTF8: "line \(line): invalid UTF-8"
-            case let .unsupportedVersion(version): "line \(line): unsupported schema version \(version)"
-            case let .malformed(detail): "line \(line): \(detail)"
+            case .unsupportedVersion(let version): "line \(line): unsupported schema version \(version)"
+            case .malformed(let detail): "line \(line): \(detail)"
             }
         }
     }

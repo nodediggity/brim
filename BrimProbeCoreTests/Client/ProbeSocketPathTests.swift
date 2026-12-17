@@ -19,7 +19,9 @@ final class ProbeSocketPathTests: XCTestCase {
     }
 
     func test_path_takesAnEmptyVariableAsUnset() {
-        XCTAssertEqual(ProbeSocketPath.path(in: ["BRIM_SOCKET": "", "SIMULATOR_HOST_HOME": "/Users/ada"]), "/Users/ada/Library/Containers/sh.brim.macos/Data/Brim/probe.sock")
+        XCTAssertEqual(
+            ProbeSocketPath.path(in: ["BRIM_SOCKET": "", "SIMULATOR_HOST_HOME": "/Users/ada"]),
+            "/Users/ada/Library/Containers/sh.brim.macos/Data/Brim/probe.sock")
         XCTAssertNil(ProbeSocketPath.path(in: ["SIMULATOR_HOST_HOME": ""]))
     }
 

@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 @MainActor
 final class LogStreamSourcePredicateTests: XCTestCase {
@@ -65,4 +65,4 @@ final class LogStreamSourcePredicateTests: XCTestCase {
         XCTAssertEqual(lines.opened.last?.predicate, LogStreamCommand.defaultPredicate)
     }
 
-    }
+}

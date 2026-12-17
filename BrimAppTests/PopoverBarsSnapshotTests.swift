@@ -1,7 +1,8 @@
-@testable import BrimApp
 import BrimCore
 import Cocoa
 import XCTest
+
+@testable import BrimApp
 
 @MainActor
 final class PopoverBarsSnapshotTests: XCTestCase {
@@ -11,19 +12,21 @@ final class PopoverBarsSnapshotTests: XCTestCase {
 
     func test_header_trackingWithEverySourceState() {
         let header = PopoverHeaderBar()
-        header.display(PopoverHeaderPresenter.map(
-            host: HostModel(majorVersion: 27, minorVersion: 1, availability: .available),
-            sourceHealth: [.log: .running, .probe: .reconnecting(attempt: 1)],
-            isPaused: false, locale: locale, home: URL(fileURLWithPath: "/Users/someone", isDirectory: true)))
+        header.display(
+            PopoverHeaderPresenter.map(
+                host: HostModel(majorVersion: 27, minorVersion: 1, availability: .available),
+                sourceHealth: [.log: .running, .probe: .reconnecting(attempt: 1)],
+                isPaused: false, locale: locale, home: URL(fileURLWithPath: "/Users/someone", isDirectory: true)))
 
         assert(header, named: "popover-header-tracking")
     }
 
     func test_header_pausedWithTheModelUnavailable() {
         let header = PopoverHeaderBar()
-        header.display(PopoverHeaderPresenter.map(
-            host: HostModel(majorVersion: 27, minorVersion: 1, availability: .unavailable(.modelNotReady)),
-            sourceHealth: [:], isPaused: true, locale: locale, home: URL(fileURLWithPath: "/Users/someone", isDirectory: true)))
+        header.display(
+            PopoverHeaderPresenter.map(
+                host: HostModel(majorVersion: 27, minorVersion: 1, availability: .unavailable(.modelNotReady)),
+                sourceHealth: [:], isPaused: true, locale: locale, home: URL(fileURLWithPath: "/Users/someone", isDirectory: true)))
 
         assert(header, named: "popover-header-paused")
     }
@@ -43,7 +46,9 @@ final class PopoverBarsSnapshotTests: XCTestCase {
 
     /// Compares the view's light and dark snapshots with the stored ones, or records them when `record` is set. The header
     /// spans the popover's 360; the banner sits in the content's 10 padding.
-    private func assert(_ view: NSView, width: CGFloat = 360, named name: String, record: Bool = false, file: StaticString = #filePath, line: UInt = #line) {
+    private func assert(
+        _ view: NSView, width: CGFloat = 360, named name: String, record: Bool = false, file: StaticString = #filePath, line: UInt = #line
+    ) {
         assertSnapshots(of: { view }, width: width, named: name, record: record, file: file, line: line)
     }
 }

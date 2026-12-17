@@ -54,7 +54,10 @@ final class TranscriptRequestTests: XCTestCase {
     }
 
     func test_heldBeforeFinalResponses_isWhatItHeldWithoutTheResponsesAfterItsLastToolOutput() throws {
-        let entries = [instructions(), prompt("Weather?"), response("Let me check."), toolCalls(), toolOutput(), response("Sunny."), response("Enjoy."), prompt("Next")]
+        let entries = [
+            instructions(), prompt("Weather?"), response("Let me check."), toolCalls(), toolOutput(), response("Sunny."), response("Enjoy."),
+            prompt("Next"),
+        ]
 
         let sut = try XCTUnwrap(TranscriptRequest.at(1, in: Transcript(entries: entries)))
 

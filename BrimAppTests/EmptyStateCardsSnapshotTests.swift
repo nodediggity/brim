@@ -1,7 +1,8 @@
-@testable import BrimApp
 import BrimCore
 import Cocoa
 import XCTest
+
+@testable import BrimApp
 
 @MainActor
 final class EmptyStateCardsSnapshotTests: XCTestCase {

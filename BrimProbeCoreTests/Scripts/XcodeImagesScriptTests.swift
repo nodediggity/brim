@@ -11,7 +11,8 @@ final class XcodeImagesScriptTests: XCTestCase {
     }
 
     func test_script_passesWhenNoImageIsNewer() throws {
-        let readme = try write("| Xcode 27 | arm64 | `xcode-27` or `xcode-27-xlarge` | [xcode-27] |\n| macOS 26 | arm64 | `macos-latest`, `macos-26` |\n")
+        let readme = try write(
+            "| Xcode 27 | arm64 | `xcode-27` or `xcode-27-xlarge` | [xcode-27] |\n| macOS 26 | arm64 | `macos-latest`, `macos-26` |\n")
 
         let result = try runScript(["xcode-27", readme])
 

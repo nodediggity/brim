@@ -219,7 +219,9 @@ final class EventIntakeTests: XCTestCase {
         func current() -> StoragePolicy { StoragePolicy(captureText: captureText) }
     }
 
-    private func makeSUT(policy: @escaping @MainActor () -> StoragePolicy = { StoragePolicy() }, file: StaticString = #filePath, line: UInt = #line) -> (sut: EventIntake, output: OutputSpy, time: TimeSpy) {
+    private func makeSUT(policy: @escaping @MainActor () -> StoragePolicy = { StoragePolicy() }, file: StaticString = #filePath, line: UInt = #line)
+        -> (sut: EventIntake, output: OutputSpy, time: TimeSpy)
+    {
         let time = TimeSpy(now: Date(timeIntervalSince1970: nowMs / 1000))
         let output = OutputSpy()
         let sut = EventIntake(

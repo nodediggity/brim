@@ -22,7 +22,7 @@ final class TimingChartView: NSView {
         ])
         let header = NSStackView.inspectorHeader(title: viewModel.title, trailing: legend)
         switch viewModel.content {
-        case let .bars(bars):
+        case .bars(let bars):
             let view = TimingBarsView(bars, title: viewModel.title, rise: rise)
             var rows: [NSView] = [header, view]
             if let note = viewModel.note {
@@ -33,7 +33,7 @@ final class TimingChartView: NSView {
             }
             card.setRows(rows)
             rise.show(Set(bars.map(\.number)), updating: updating, on: view, with: motion)
-        case let .empty(text):
+        case .empty(let text):
             let label = NSTextField.label(text, .body, color: .secondaryLabelColor)
             label.heightAnchor.constraint(equalToConstant: 120).isActive = true
             card.setRows([header, label])
@@ -151,7 +151,9 @@ final class TimingTableView: NSView {
             bar.rowAlignment = .none
             bar.yPlacement = .center
         }
-        card.setRows([NSTextField.label(viewModel.title, .headline), GridRowsView(grid, accessibilityLabels: viewModel.rows.map(\.accessibilityLabel))])
+        card.setRows([
+            NSTextField.label(viewModel.title, .headline), GridRowsView(grid, accessibilityLabels: viewModel.rows.map(\.accessibilityLabel)),
+        ])
     }
 }
 

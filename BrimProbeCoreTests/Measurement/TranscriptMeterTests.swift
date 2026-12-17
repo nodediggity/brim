@@ -50,7 +50,8 @@ final class TranscriptMeterTests: XCTestCase {
     func test_requestEnded_measuresOnlyTheNewestTranscriptWaiting() {
         let gate = Gate()
         let (sut, reports, _) = makeSUT(holdingTheChainOn: gate)
-        let first = FakeSession(), second = FakeSession()
+        let first = FakeSession()
+        let second = FakeSession()
         first.transcript = transcript(entries: 2)
         second.transcript = transcript(entries: 2)
         requestEnded(sut, "s1", first, "s1-1")
@@ -114,7 +115,8 @@ final class TranscriptMeterTests: XCTestCase {
     func test_sessionEnded_stillMeasuresWhatWasWaiting() {
         let gate = Gate()
         let (sut, reports, _) = makeSUT(holdingTheChainOn: gate)
-        let first = FakeSession(), second = FakeSession()
+        let first = FakeSession()
+        let second = FakeSession()
         first.transcript = transcript(entries: 2)
         second.transcript = transcript(entries: 3)
         requestEnded(sut, "s1", first, "s1-1")

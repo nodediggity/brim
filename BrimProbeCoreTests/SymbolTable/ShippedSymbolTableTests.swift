@@ -20,14 +20,19 @@ final class ShippedSymbolTableTests: XCTestCase {
 
     func test_shippedTable_hooksTheFourNonGenericInitialisersOnEveryRuntime() throws {
         for runtime in try shippedTable().runtimes {
-            XCTAssertEqual(runtime.hooked.map(\.name), [
-                "init(model:SystemLanguageModel,tools:,instructions:String?)",
-                "init(model:SystemLanguageModel,tools:,instructions:Instructions?)",
-                "init(model:SystemLanguageModel,tools:,instructions:()throws)",
-                "init(model:SystemLanguageModel,tools:,transcript:)",
-            ], runtime.runtime)
-            XCTAssertEqual(runtime.hooked.first?.mangled, "$s16FoundationModels20LanguageModelSessionC5model5tools12instructionsAcA06SystemcD0C_SayAA4Tool_pGSSSgtcfC")
-            XCTAssertEqual(runtime.hooked.filter(\.canThrow).map(\.name), ["init(model:SystemLanguageModel,tools:,instructions:()throws)"], runtime.runtime)
+            XCTAssertEqual(
+                runtime.hooked.map(\.name),
+                [
+                    "init(model:SystemLanguageModel,tools:,instructions:String?)",
+                    "init(model:SystemLanguageModel,tools:,instructions:Instructions?)",
+                    "init(model:SystemLanguageModel,tools:,instructions:()throws)",
+                    "init(model:SystemLanguageModel,tools:,transcript:)",
+                ], runtime.runtime)
+            XCTAssertEqual(
+                runtime.hooked.first?.mangled,
+                "$s16FoundationModels20LanguageModelSessionC5model5tools12instructionsAcA06SystemcD0C_SayAA4Tool_pGSSSgtcfC")
+            XCTAssertEqual(
+                runtime.hooked.filter(\.canThrow).map(\.name), ["init(model:SystemLanguageModel,tools:,instructions:()throws)"], runtime.runtime)
         }
     }
 

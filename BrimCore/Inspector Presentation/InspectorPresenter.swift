@@ -31,12 +31,14 @@ public final class InspectorPresenter {
 
     private func map(_ state: InspectorState) -> InspectorWindowViewModel {
         guard let inspected = state.inspected else {
-            return .empty(InspectorPlaceholderViewModel(
-                windowTitle: inspectorLocalized("Inspector", locale: locale), title: inspectorLocalized("No session", locale: locale),
-                text: inspectorLocalized("Pick a session in Brim's menu, then choose Open Inspector.", locale: locale)))
+            return .empty(
+                InspectorPlaceholderViewModel(
+                    windowTitle: inspectorLocalized("Inspector", locale: locale), title: inspectorLocalized("No session", locale: locale),
+                    text: inspectorLocalized("Pick a session in Brim's menu, then choose Open Inspector.", locale: locale)))
         }
-        return .session(InspectorPanePresenter.map(
-            inspected, numbers: state.numbers, simulators: state.simulators, host: host(), budget: state.budget, canCompare: state.canCompare,
-            locale: locale, calendar: calendar))
+        return .session(
+            InspectorPanePresenter.map(
+                inspected, numbers: state.numbers, simulators: state.simulators, host: host(), budget: state.budget, canCompare: state.canCompare,
+                locale: locale, calendar: calendar))
     }
 }

@@ -1,7 +1,8 @@
-@testable import BrimApp
 import BrimCore
 import Cocoa
 import XCTest
+
+@testable import BrimApp
 
 final class MenuBarGlyphPaletteTests: XCTestCase {
     func test_colours_forALightMenuBar() {

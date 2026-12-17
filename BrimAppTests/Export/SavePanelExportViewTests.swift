@@ -1,7 +1,8 @@
-@testable import BrimApp
 import AppKit
 import BrimCore
 import Testing
+
+@testable import BrimApp
 
 @MainActor
 struct SavePanelExportViewTests {

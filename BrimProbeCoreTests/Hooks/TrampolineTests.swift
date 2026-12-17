@@ -22,7 +22,8 @@ final class TrampolineTests: XCTestCase {
 
     func test_trampoline_callsTheOriginalWithItsRegistersUntouched() throws {
         let trampoline = try route(slot: 0)
-        let registers = Registers(arguments: (0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17), indirectResult: 0x18, swiftSelf: 0x20, swiftError: 0x21)
+        let registers = Registers(
+            arguments: (0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17), indirectResult: 0x18, swiftSelf: 0x20, swiftError: 0x21)
 
         _ = call(trampoline, with: registers)
 

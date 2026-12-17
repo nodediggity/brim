@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 final class ProcessRunnerStandardInputTests: XCTestCase {
     func test_lines_closesStandardInputWhenTheConsumerStops() async throws {

@@ -1,6 +1,6 @@
+import BrimCore
 import Foundation
 import XCTest
-import BrimCore
 
 @MainActor
 final class SessionExporterTests: XCTestCase {
@@ -21,17 +21,21 @@ final class SessionExporterTests: XCTestCase {
         let export = try await prepare(sut)
 
         XCTAssertEqual(export.events, try EventEncoder.encode([ownEvent]))
-        XCTAssertEqual(export.summary, try SessionSummary.encoded(
-            session, foldedKeys: [], title: "Trip planner chat", device: nil, budget: .default, exportedAt: now))
+        XCTAssertEqual(
+            export.summary,
+            try SessionSummary.encoded(
+                session, foldedKeys: [], title: "Trip planner chat", device: nil, budget: .default, exportedAt: now))
     }
 
     func test_prepare_leavesTheCapturedTextOutOfBothFilesUnlessIncluded() async throws {
         let (sut, store, _) = makeSUT(captureText: true)
         let withText = Session(
             key: session.key, isImplicit: false, startedAt: session.startedAt, lastActivity: session.startedAt + 1_000,
-            requests: [Session.Request(
-                id: "r1", startedAt: session.startedAt, completedAt: session.startedAt + 1_000,
-                text: Event.RequestText(prompt: "Plan a trip", response: "Here's a plan", truncated: true))])
+            requests: [
+                Session.Request(
+                    id: "r1", startedAt: session.startedAt, completedAt: session.startedAt + 1_000,
+                    text: Event.RequestText(prompt: "Plan a trip", response: "Here's a plan", truncated: true))
+            ])
         let completed = makeEvent(
             makeRequestCompleted("s1", "r1", text: Event.RequestText(prompt: "Plan a trip", response: "Here's a plan", truncated: true)),
             origin: origin, timestamp: session.startedAt + 1_000)
@@ -46,8 +50,10 @@ final class SessionExporterTests: XCTestCase {
         XCTAssertFalse(String(decoding: left.summary, as: UTF8.self).contains("Here's a plan"))
         XCTAssertTrue(String(decoding: left.summary, as: UTF8.self).contains(#""capturedText" : false"#))
         XCTAssertEqual(included.events, try EventEncoder.encode([ownEvent, completed]))
-        XCTAssertEqual(included.summary, try SessionSummary.encoded(
-            withText, foldedKeys: [], title: "Trip planner chat", device: nil, budget: .default, exportedAt: now))
+        XCTAssertEqual(
+            included.summary,
+            try SessionSummary.encoded(
+                withText, foldedKeys: [], title: "Trip planner chat", device: nil, budget: .default, exportedAt: now))
     }
 
     func test_prepare_failsWhenNothingIsStoredForTheSession() async {

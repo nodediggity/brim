@@ -49,21 +49,28 @@ public final class PopoverPresenter {
                 PopoverHeaderPresenter.map(host: host, sourceHealth: state.sourceHealth, isPaused: state.pausedAt != nil, locale: locale, home: home),
                 last: &shownHeader, in: header.display),
             show(PausedBannerPresenter.map(pausedAt: state.pausedAt, locale: locale, calendar: calendar), last: &shownBanner, in: banner.display),
-            show(PopoverContentPresenter.map(screen: state.sessions.screen, groups: state.sessions.groups, inputs: inputs), last: &shownContent, in: content.display),
             show(
-                PopoverMenuPresenter.map(latency: state.latency, canOpenInspector: state.canOpenInspector, canCompare: state.canCompare, locale: locale),
+                PopoverContentPresenter.map(screen: state.sessions.screen, groups: state.sessions.groups, inputs: inputs), last: &shownContent,
+                in: content.display),
+            show(
+                PopoverMenuPresenter.map(
+                    latency: state.latency, canOpenInspector: state.canOpenInspector, canCompare: state.canCompare, locale: locale),
                 last: &shownMenu, in: menu.display),
             show(
                 state.compared.map {
-                    .compare(ComparePaneViewModel(
-                        bar: CompareContentPresenter.bar(backTo: compareBack(state), locale: locale),
-                        content: CompareContentPresenter.map(
-                            $0, numbers: inputs.numbers, simulators: state.simulators, budget: state.budget, locale: locale, calendar: calendar)))
-                } ?? state.inspected.map {
-                    .inspector(InspectorPanePresenter.map(
-                        $0, numbers: inputs.numbers, simulators: state.simulators, host: host, budget: state.budget, canCompare: state.canCompare,
-                        locale: locale, calendar: calendar))
-                },
+                    .compare(
+                        ComparePaneViewModel(
+                            bar: CompareContentPresenter.bar(backTo: compareBack(state), locale: locale),
+                            content: CompareContentPresenter.map(
+                                $0, numbers: inputs.numbers, simulators: state.simulators, budget: state.budget, locale: locale, calendar: calendar)))
+                }
+                    ?? state.inspected.map {
+                        .inspector(
+                            InspectorPanePresenter.map(
+                                $0, numbers: inputs.numbers, simulators: state.simulators, host: host, budget: state.budget,
+                                canCompare: state.canCompare,
+                                locale: locale, calendar: calendar))
+                    },
                 last: &shownPane, in: pane.display),
         ]
         return shown.contains(true)

@@ -113,7 +113,8 @@ final class PopoverScreenTests: XCTestCase {
 
     private func makeScreen(_ aggregator: SessionAggregator, selected: Session.Key? = nil, showingEnded: Bool = false) -> PopoverScreen {
         PopoverScreen(
-            sessions: aggregator.sessionsByRecentActivity, selected: selected.flatMap(aggregator.session), showingEnded: showingEnded, now: nowMs, startOfDay: startOfDayMs)
+            sessions: aggregator.sessionsByRecentActivity, selected: selected.flatMap(aggregator.session), showingEnded: showingEnded, now: nowMs,
+            startOfDay: startOfDayMs)
     }
 
     /// Sessions started a second apart, the last one latest.

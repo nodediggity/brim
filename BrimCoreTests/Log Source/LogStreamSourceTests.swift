@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 @MainActor
 final class LogStreamSourceTests: XCTestCase {
@@ -153,4 +153,4 @@ final class LogStreamSourceTests: XCTestCase {
         await assertEventually { lines.opened.count == 2 }
     }
 
-    }
+}

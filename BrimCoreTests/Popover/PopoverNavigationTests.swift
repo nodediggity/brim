@@ -3,7 +3,9 @@ import XCTest
 
 final class PopoverNavigationTests: XCTestCase {
     func test_select_showsTheSessionAndGoingBackReturnsToLive() {
-        let aggregator = makeAggregator(applying: [makeEvent(makeSessionStarted("s1"), timestamp: nowMs), makeEvent(makeSessionStarted("s2"), timestamp: nowMs)])
+        let aggregator = makeAggregator(applying: [
+            makeEvent(makeSessionStarted("s1"), timestamp: nowMs), makeEvent(makeSessionStarted("s2"), timestamp: nowMs),
+        ])
         let selected = aggregator.sessionsByRecentActivity[1]
         var sut = PopoverNavigation()
 

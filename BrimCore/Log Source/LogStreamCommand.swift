@@ -3,7 +3,8 @@ import Foundation
 /// The `simctl` arguments that stream a simulator's unified log, and the predicate that picks its lines.
 public enum LogStreamCommand {
     /// The Foundation Models lines the parser reads, and the lines that give the model's context size.
-    public static let defaultPredicate = #"(subsystem == "com.apple.FoundationModels" AND category IN {"Instrument", "session"}) OR (subsystem == "com.apple.tokengenerationcore" AND category == "TokenGenerator" AND eventMessage BEGINSWITH "Fetched context size")"#
+    public static let defaultPredicate =
+        #"(subsystem == "com.apple.FoundationModels" AND category IN {"Instrument", "session"}) OR (subsystem == "com.apple.tokengenerationcore" AND category == "TokenGenerator" AND eventMessage BEGINSWITH "Fetched context size")"#
 
     /// `--level info` because the lines with token counts are logged at Info; `--signpost` for iOS 26's signposts.
     ///
@@ -17,7 +18,8 @@ public enum LogStreamCommand {
     /// A simulator's shell doesn't pass `DYLD_ROOT_PATH` on, which the simulator's `log` needs. A command run in the
     /// background reads the null device, so the watcher reads the shell's standard input through descriptor 3. When
     /// `log` exits by itself, the shell ends the watcher, so it can't later signal a pid that has been reused.
-    private static let streamScript = #"exec 3<&0; DYLD_ROOT_PATH="$SIMULATOR_ROOT" log stream --style ndjson --level info --signpost --predicate "$1" & L=$!; (read _ <&3; kill $L) >/dev/null 2>&1 & W=$!; wait $L; S=$?; kill $W 2>/dev/null; exit $S"#
+    private static let streamScript =
+        #"exec 3<&0; DYLD_ROOT_PATH="$SIMULATOR_ROOT" log stream --style ndjson --level info --signpost --predicate "$1" & L=$!; (read _ <&3; kill $L) >/dev/null 2>&1 & W=$!; wait $L; S=$?; kill $W 2>/dev/null; exit $S"#
 
     /// The override to keep for what the user typed: trimmed, and none when empty or the default.
     public static func override(for text: String) -> String? {

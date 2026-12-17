@@ -7,9 +7,12 @@ enum MainMenu {
     static func make() -> NSMenu {
         let menu = NSMenu()
         let app = NSMenu()
-        app.addItem(withTitle: String(localized: "Settings…", comment: "Opens the Settings window."), action: #selector(AppDelegate.showSettings(_:)), keyEquivalent: ",")
+        app.addItem(
+            withTitle: String(localized: "Settings…", comment: "Opens the Settings window."), action: #selector(AppDelegate.showSettings(_:)),
+            keyEquivalent: ",")
         app.addItem(.separator())
-        app.addItem(withTitle: String(localized: "Quit Brim", comment: "Quits the app."), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        app.addItem(
+            withTitle: String(localized: "Quit Brim", comment: "Quits the app."), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         menu.addItem(withSubmenu: app)
 
         let edit = NSMenu(title: String(localized: "Edit", comment: "The main menu's Edit menu."))
@@ -24,14 +27,16 @@ enum MainMenu {
         menu.addItem(withSubmenu: edit)
 
         let window = NSMenu(title: String(localized: "Window", comment: "The main menu's Window menu."))
-        window.addItem(withTitle: String(localized: "Close", comment: "Window menu: closes the window in front."), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        window.addItem(
+            withTitle: String(localized: "Close", comment: "Window menu: closes the window in front."), action: #selector(NSWindow.performClose(_:)),
+            keyEquivalent: "w")
         menu.addItem(withSubmenu: window)
         return menu
     }
 }
 
-private extension NSMenu {
-    func addItem(withSubmenu submenu: NSMenu) {
+extension NSMenu {
+    fileprivate func addItem(withSubmenu submenu: NSMenu) {
         let item = NSMenuItem(title: submenu.title, action: nil, keyEquivalent: "")
         item.submenu = submenu
         addItem(item)

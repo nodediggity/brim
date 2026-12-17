@@ -6,7 +6,7 @@ import XCTest
 extension XCTestCase {
     func assert(snapshot: Data, named name: String, file: StaticString = #filePath, line: UInt = #line) {
         guard let url = Bundle(for: type(of: self)).url(forResource: name, withExtension: "png"),
-              let stored = try? Data(contentsOf: url)
+            let stored = try? Data(contentsOf: url)
         else {
             return XCTFail("No snapshot \(name).png in the test bundle. Record it with record(snapshot:named:).", file: file, line: line)
         }
@@ -18,7 +18,9 @@ extension XCTestCase {
 
     func record(snapshot: Data, named name: String, file: StaticString = #filePath, line: UInt = #line) {
         attach(snapshot, named: name)
-        XCTFail("Recorded \(name).png in the test's result. Save it to BrimAppTests/snapshots and switch to assert(snapshot:named:).", file: file, line: line)
+        XCTFail(
+            "Recorded \(name).png in the test's result. Save it to BrimAppTests/snapshots and switch to assert(snapshot:named:).", file: file,
+            line: line)
     }
 
     /// PNG of `draw` at 2× in a context of `size` points, drawn in `appearance`.
@@ -39,9 +41,9 @@ extension XCTestCase {
     func snapshotsMatch(_ snapshot: Data, _ stored: Data) -> Bool {
         if snapshot == stored { return true }
         guard let new = NSBitmapImageRep(data: snapshot), let old = NSBitmapImageRep(data: stored),
-              new.pixelsWide == old.pixelsWide, new.pixelsHigh == old.pixelsHigh,
-              new.bitsPerPixel == old.bitsPerPixel, new.bytesPerRow == old.bytesPerRow,
-              let newBytes = new.bitmapData, let oldBytes = old.bitmapData
+            new.pixelsWide == old.pixelsWide, new.pixelsHigh == old.pixelsHigh,
+            new.bitsPerPixel == old.bitsPerPixel, new.bytesPerRow == old.bytesPerRow,
+            let newBytes = new.bitmapData, let oldBytes = old.bitmapData
         else { return false }
         for index in 0..<(new.bytesPerRow * new.pixelsHigh) where abs(Int(newBytes[index]) - Int(oldBytes[index])) > 1 {
             return false
@@ -73,7 +75,8 @@ extension XCTestCase {
         of view: () -> NSView, width: CGFloat, named name: String, record: Bool, file: StaticString = #filePath, line: UInt = #line
     ) {
         for (scheme, appearance) in [("light", NSAppearance.light), ("dark", .dark)] {
-            let snapshot = snapshot(of: view(), width: width, appearance: appearance), name = "\(name)-\(scheme)"
+            let snapshot = snapshot(of: view(), width: width, appearance: appearance)
+            let name = "\(name)-\(scheme)"
             if record {
                 self.record(snapshot: snapshot, named: name, file: file, line: line)
             } else {

@@ -46,6 +46,7 @@ final class WindowFrameAnimator {
         guard progress < 1 else { return end }
         func between(_ from: CGFloat, _ to: CGFloat) -> CGFloat { (from + (to - from) * progress).rounded() }
         let height = between(start.height, end.height)
-        return NSRect(x: between(start.minX, end.minX), y: between(start.maxY, end.maxY) - height, width: between(start.width, end.width), height: height)
+        return NSRect(
+            x: between(start.minX, end.minX), y: between(start.maxY, end.maxY) - height, width: between(start.width, end.width), height: height)
     }
 }

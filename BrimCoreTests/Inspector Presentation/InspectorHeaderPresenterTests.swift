@@ -36,8 +36,10 @@ final class InspectorHeaderPresenterTests: XCTestCase {
 
         let header = map(session)
 
-        XCTAssertEqual(header.fill.glyph, MenuBarPresenter.map(
-            sessions: [session], budget: .default, isPaused: false, sourceProblem: false, locale: Locale(identifier: "en_GB")))
+        XCTAssertEqual(
+            header.fill.glyph,
+            MenuBarPresenter.map(
+                sessions: [session], budget: .default, isPaused: false, sourceProblem: false, locale: Locale(identifier: "en_GB")))
         XCTAssertEqual(header.fill.counts, "· 2,618 / 4,096")
         XCTAssertEqual(header.fill.tokens, 2618)
         XCTAssertEqual(header.fill.level, .warning)

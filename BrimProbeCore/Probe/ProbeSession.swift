@@ -16,6 +16,10 @@ public protocol ProbeSession: AnyObject {
 
 extension ProbeSession where Self: Observable {
     public func onRespondingChange(_ action: @escaping @Sendable () -> Void) {
-        withObservationTracking { _ = isResponding } onChange: { action() }
+        withObservationTracking {
+            _ = isResponding
+        } onChange: {
+            action()
+        }
     }
 }

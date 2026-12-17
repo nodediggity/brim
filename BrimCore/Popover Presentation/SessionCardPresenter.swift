@@ -53,14 +53,16 @@ public enum SessionCardPresenter {
             let text = popoverLocalized("\(TokenWording.count(left.count, locale: locale)) tokens left", locale: locale)
             return TokenWording.number(text, value: left.count, describing: text, exactness: left.exactness, locale: locale)
         }
-        let amount: FillViewModel.Amount = switch (level, fill) {
-        case (.exceeded, _): .full(popoverLocalized("Full", locale: locale))
-        case let (_, fill?): .percent(TokenWording.percent(fill, locale: locale))
-        case (_, nil): .unknown(TokenWording.missing)
-        }
+        let amount: FillViewModel.Amount =
+            switch (level, fill) {
+            case (.exceeded, _): .full(popoverLocalized("Full", locale: locale))
+            case (_, let fill?): .percent(TokenWording.percent(fill, locale: locale))
+            case (_, nil): .unknown(TokenWording.missing)
+            }
         let spoken = [TokenWording.spokenFill(of: session, fill: fill, level: level, locale: locale)] + (left.map { [$0.text] } ?? [])
         return FillViewModel(
-            amount: amount, percent: level == .exceeded ? nil : fill.map(TokenWording.wholePercent), level: level, counts: popoverLocalized("\(tokens) / \(size) tokens", locale: locale), countsEmphasis: tokens, tokens: session.contextTokens,
+            amount: amount, percent: level == .exceeded ? nil : fill.map(TokenWording.wholePercent), level: level,
+            counts: popoverLocalized("\(tokens) / \(size) tokens", locale: locale), countsEmphasis: tokens, tokens: session.contextTokens,
             badge: TokenWording.badge(for: exactness, locale: locale), tokensLeft: left, accessibilityLabel: spoken.joined(separator: ", "))
     }
 
@@ -74,9 +76,10 @@ public enum SessionCardPresenter {
             barFill = .single(fill ?? 0)
         } else {
             let total = Double(max(1, shares.reduce(0) { $0 + $1.tokens.count }))
-            barFill = .parts(shares.filter { $0.part != .free && $0.tokens.count > 0 }.map {
-                SegmentedContextBarViewModel.Part(part: $0.part, fraction: Double($0.tokens.count) / total)
-            })
+            barFill = .parts(
+                shares.filter { $0.part != .free && $0.tokens.count > 0 }.map {
+                    SegmentedContextBarViewModel.Part(part: $0.part, fraction: Double($0.tokens.count) / total)
+                })
         }
         let markers = [(ContextBudget.Level.warning, budget.warningThreshold), (.critical, budget.criticalThreshold)].map { level, threshold in
             SegmentedContextBarViewModel.Marker(level: level, position: threshold, label: String(TokenWording.wholePercent(threshold)))
@@ -105,8 +108,11 @@ public enum SessionCardPresenter {
         let entries = shares.map { share in
             let label = PartWording.title(share.part, locale: locale)
             let count = TokenWording.count(share.tokens.count, locale: locale)
-            return PartsLegendViewModel.Entry(part: share.part, label: label, tokens: TokenWording.number(
-                count, value: share.tokens.count, describing: popoverLocalized("\(label), \(count) tokens", locale: locale), exactness: share.tokens.exactness, locale: locale))
+            return PartsLegendViewModel.Entry(
+                part: share.part, label: label,
+                tokens: TokenWording.number(
+                    count, value: share.tokens.count, describing: popoverLocalized("\(label), \(count) tokens", locale: locale),
+                    exactness: share.tokens.exactness, locale: locale))
         }
         let hasSetup = shares.contains { [.instructions, .toolDefinitions, .outputFormat].contains($0.part) }
         return PartsLegendViewModel(

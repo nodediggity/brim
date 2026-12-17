@@ -1,6 +1,6 @@
+import BrimCore
 import Foundation
 import XCTest
-import BrimCore
 
 final class AtomicFileWriterTests: XCTestCase {
     func test_write_writesTheDataReplacingAnExistingFile() throws {

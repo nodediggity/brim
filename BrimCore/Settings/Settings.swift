@@ -22,7 +22,8 @@ public struct Settings: Sendable, Equatable {
         logSourceEnabled: Bool = true, probeSourceEnabled: Bool = true, predicateOverride: String? = nil, retentionDays: Int = 7,
         captureText: Bool = false
     ) {
-        let valid = Self.warningRange.contains(warningPercent) && Self.criticalRange.contains(criticalPercent)
+        let valid =
+            Self.warningRange.contains(warningPercent) && Self.criticalRange.contains(criticalPercent)
             && Self.budget(warningPercent, criticalPercent) != nil
         self.warningPercent = valid ? warningPercent : Self.defaultWarningPercent
         self.criticalPercent = valid ? criticalPercent : Self.defaultCriticalPercent
@@ -89,8 +90,8 @@ public struct Settings: Sendable, Equatable {
     }
 }
 
-private extension Int {
-    func clamped(to range: ClosedRange<Int>) -> Int {
+extension Int {
+    fileprivate func clamped(to range: ClosedRange<Int>) -> Int {
         Swift.min(Swift.max(self, range.lowerBound), range.upperBound)
     }
 }

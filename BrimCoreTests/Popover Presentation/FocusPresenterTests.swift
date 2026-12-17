@@ -14,18 +14,22 @@ final class FocusPresenterTests: XCTestCase {
     func test_turnsLeft_estimatesTheTurnsThatFitAtTheAveragePace() {
         let session = makeSession(contextTokens: 1950, requests: [completed(1, total: 450), completed(2, total: 1200), completed(3, total: 1950)])
 
-        XCTAssertEqual(map(session).outlook, .turnsLeft(TurnsLeftCardViewModel(
-            text: StyledText(text: "About 2 more turns at the current pace", bold: ["2 more turns"], italic: ["About"]), turns: 2,
-            badge: ExactnessBadgeViewModel(exactness: .estimated, text: "~ EST.", toolTip: "Heuristic estimate.", accessibilityLabel: "Exactness: estimated"),
-            toolTip: "Tokens left divided by the average growth per request after the first.",
-            accessibilityLabel: "Estimate: about 2 more turns at the current pace")))
+        XCTAssertEqual(
+            map(session).outlook,
+            .turnsLeft(
+                TurnsLeftCardViewModel(
+                    text: StyledText(text: "About 2 more turns at the current pace", bold: ["2 more turns"], italic: ["About"]), turns: 2,
+                    badge: ExactnessBadgeViewModel(
+                        exactness: .estimated, text: "~ EST.", toolTip: "Heuristic estimate.", accessibilityLabel: "Exactness: estimated"),
+                    toolTip: "Tokens left divided by the average growth per request after the first.",
+                    accessibilityLabel: "Estimate: about 2 more turns at the current pace")))
     }
 
     func test_turnsLeft_saysTurnForOneAndTurnsForNone() {
         let one = makeSession(contextTokens: 2000, requests: [completed(1, total: 450), completed(2, total: 2000)])
         let none = makeSession(contextTokens: 4000, requests: [completed(1, total: 450), completed(2, total: 4000)])
 
-        guard case let .turnsLeft(oneCard) = map(one).outlook, case let .turnsLeft(noneCard) = map(none).outlook else {
+        guard case .turnsLeft(let oneCard) = map(one).outlook, case .turnsLeft(let noneCard) = map(none).outlook else {
             return XCTFail("Expected turns-left cards")
         }
         XCTAssertEqual(oneCard.text.text, "About 1 more turn at the current pace")
@@ -44,22 +48,26 @@ final class FocusPresenterTests: XCTestCase {
         let session = makeSession(
             requests: [completed(1, total: 450), completed(2, total: 2900)], overflow: Session.Overflow(tokenCount: 4500, timestamp: nowMs))
 
-        XCTAssertEqual(map(session).outlook, .overflow(OverflowCardViewModel(
-            title: "Request 2 ran out of context",
-            needed: OverflowCardViewModel.Needed(
-                text: StyledText(text: "It needed 4,500 tokens; the window holds 4,096.", bold: ["4,500", "4,096"]),
-                toolTip: "Exact: reported by the Foundation Models framework.",
-                accessibilityLabel: "It needed 4,500 tokens, exact; the window holds 4,096.",
-                over: "404 over."),
-            unknownNeeded: nil,
-            advice: OverflowCardViewModel.Advice(
-                text: "Earlier turns are 71% of the window. Try:",
-                tips: ["• Start a new session and carry a summary forward", "• Trim or shorten earlier turns"]),
-            openInspectorTitle: "Open in Inspector")))
+        XCTAssertEqual(
+            map(session).outlook,
+            .overflow(
+                OverflowCardViewModel(
+                    title: "Request 2 ran out of context",
+                    needed: OverflowCardViewModel.Needed(
+                        text: StyledText(text: "It needed 4,500 tokens; the window holds 4,096.", bold: ["4,500", "4,096"]),
+                        toolTip: "Exact: reported by the Foundation Models framework.",
+                        accessibilityLabel: "It needed 4,500 tokens, exact; the window holds 4,096.",
+                        over: "404 over."),
+                    unknownNeeded: nil,
+                    advice: OverflowCardViewModel.Advice(
+                        text: "Earlier turns are 71% of the window. Try:",
+                        tips: ["• Start a new session and carry a summary forward", "• Trim or shorten earlier turns"]),
+                    openInspectorTitle: "Open in Inspector")))
     }
 
     func test_overflow_takesTheWindowTheOverflowReportedAndSaysNothingOverWithinIt() throws {
-        let session = makeSession(requests: [completed(1, total: 450)], overflow: Session.Overflow(tokenCount: 4500, contextSize: 8192, timestamp: nowMs))
+        let session = makeSession(
+            requests: [completed(1, total: 450)], overflow: Session.Overflow(tokenCount: 4500, contextSize: 8192, timestamp: nowMs))
 
         let needed = try XCTUnwrap(overflowCard(map(session))?.needed)
 
@@ -107,10 +115,12 @@ final class FocusPresenterTests: XCTestCase {
     func test_requests_rowShowsItsCountsTimeAndGrowth() throws {
         let card = try XCTUnwrap(map(makeSession(requests: [completed(1, total: 450), completed(2, total: 1982, durationMs: 850)])).requests)
 
-        XCTAssertEqual(card.rows[0], RecentRequestsViewModel.Row(
-            number: "2", input: "1,682", cached: "12", output: "300", time: .duration("850 ms"), growth: .plain("+1,532"),
-            toolTip: "Exact: reported by the Foundation Models framework.",
-            accessibilityLabel: "Request 2, input 1,682, cached 12, output 300, 850 ms, grew 1,532 tokens, exact"))
+        XCTAssertEqual(
+            card.rows[0],
+            RecentRequestsViewModel.Row(
+                number: "2", input: "1,682", cached: "12", output: "300", time: .duration("850 ms"), growth: .plain("+1,532"),
+                toolTip: "Exact: reported by the Foundation Models framework.",
+                accessibilityLabel: "Request 2, input 1,682, cached 12, output 300, 850 ms, grew 1,532 tokens, exact"))
         XCTAssertEqual(card.rows[1].growth, .setup("+450", caption: "setup"))
         XCTAssertEqual(card.rows[1].accessibilityLabel, "Request 1, input 150, cached 12, output 300, 2.1 s, setup 450 tokens, exact")
     }
@@ -148,9 +158,11 @@ final class FocusPresenterTests: XCTestCase {
 
         let card = try XCTUnwrap(map(makeSession(requests: requests)).requests)
 
-        XCTAssertEqual(card.rows[0], RecentRequestsViewModel.Row(
-            number: "2", input: "—", cached: "—", output: "—", time: .responding, growth: .unknown("—"), toolTip: nil,
-            accessibilityLabel: "Request 2: responding"))
+        XCTAssertEqual(
+            card.rows[0],
+            RecentRequestsViewModel.Row(
+                number: "2", input: "—", cached: "—", output: "—", time: .responding, growth: .unknown("—"), toolTip: nil,
+                accessibilityLabel: "Request 2: responding"))
         XCTAssertEqual(card.rows[1].time, .duration("—"))
         XCTAssertEqual(card.rows[1].accessibilityLabel, "Request 1: no token counts")
         XCTAssertNil(card.footer)
@@ -173,7 +185,9 @@ final class FocusPresenterTests: XCTestCase {
     }
 
     func test_requests_durationsInMillisecondsOrTenthsOfASecondForTheLocale() throws {
-        let requests = [completed(1, total: 450, durationMs: 999.4), completed(2, total: 900, durationMs: 1000), completed(3, total: 950, durationMs: 2660)]
+        let requests = [
+            completed(1, total: 450, durationMs: 999.4), completed(2, total: 900, durationMs: 1000), completed(3, total: 950, durationMs: 2660),
+        ]
 
         let card = try XCTUnwrap(map(makeSession(requests: requests), locale: Locale(identifier: "de_DE")).requests)
 
@@ -212,7 +226,7 @@ final class FocusPresenterTests: XCTestCase {
     }
 
     private func overflowCard(_ focus: FocusViewModel) -> OverflowCardViewModel? {
-        guard case let .overflow(card) = focus.outlook else { return nil }
+        guard case .overflow(let card) = focus.outlook else { return nil }
         return card
     }
 
@@ -221,16 +235,20 @@ final class FocusPresenterTests: XCTestCase {
         overflow: Session.Overflow? = nil
     ) -> Session {
         Session(
-            key: Session.Key(pid: 100, session: "s1"), process: "RecipeRemix", contextSize: 4096, instructionsTokens: instructionsTokens, isImplicit: false,
+            key: Session.Key(pid: 100, session: "s1"), process: "RecipeRemix", contextSize: 4096, instructionsTokens: instructionsTokens,
+            isImplicit: false,
             startedAt: nowMs - 60_000,
             lastActivity: lastActivity ?? nowMs, requests: requests,
-            contextMeasurement: contextTokens.map { Session.ContextMeasurement(tokens: $0, exactness: .exact, basis: .request("r1"), timestamp: nowMs) }, overflow: overflow)
+            contextMeasurement: contextTokens.map {
+                Session.ContextMeasurement(tokens: $0, exactness: .exact, basis: .request("r1"), timestamp: nowMs)
+            }, overflow: overflow)
     }
 
     /// Output 300 and cached 12, so the input is the total less 300.
     private func completed(_ number: Int, total: Int, durationMs: Double = 2100, exactness: Event.Exactness = .exact) -> Session.Request {
         Session.Request(
-            id: RequestID(rawValue: "r\(number)"), startedAt: nowMs - Double(10_000 - number * 100), completedAt: nowMs - Double(10_000 - number * 100 - 50),
+            id: RequestID(rawValue: "r\(number)"), startedAt: nowMs - Double(10_000 - number * 100),
+            completedAt: nowMs - Double(10_000 - number * 100 - 50),
             usage: Event.TokenUsage(input: total - 300, cached: 12, output: 300, total: total, exactness: exactness),
             timing: Event.RequestTiming(durationMs: durationMs, ttftMs: nil))
     }

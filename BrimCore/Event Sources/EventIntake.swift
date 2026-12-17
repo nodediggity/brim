@@ -20,7 +20,8 @@ public final class EventIntake {
     private var control: Task<Void, Never>?
 
     public init(
-        policy: @escaping @MainActor () -> StoragePolicy = { StoragePolicy() }, now: @escaping () -> Date = Date.init, apply: @escaping @MainActor (Event) -> Void,
+        policy: @escaping @MainActor () -> StoragePolicy = { StoragePolicy() }, now: @escaping () -> Date = Date.init,
+        apply: @escaping @MainActor (Event) -> Void,
         record: @escaping @MainActor (Event) -> Void, healthChanged: @escaping @MainActor () -> Void
     ) {
         self.policy = policy

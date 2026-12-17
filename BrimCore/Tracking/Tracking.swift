@@ -7,7 +7,8 @@ public final class Tracking {
     public private(set) lazy var inspector = InspectorModel(tracker: tracker, store: inspectorViewStore) { [weak self] in self?.present() }
     public private(set) lazy var compare = CompareModel(tracker: tracker) { [weak self] in self?.present() }
     public private(set) lazy var relaunches = ProbeRelaunches(
-        relaunching, simulators: { [weak self] in self?.simulators.devices ?? [] }, captureText: { [weak self] in self?.settings.captureText ?? false },
+        relaunching, simulators: { [weak self] in self?.simulators.devices ?? [] },
+        captureText: { [weak self] in self?.settings.captureText ?? false },
         changed: { [weak self] in self?.present() })
     public var onChange: (@MainActor () -> Void)?
     /// Told of each alert while notifications are on.
@@ -20,7 +21,8 @@ public final class Tracking {
     private let recorder: EventRecorder
     private lazy var simulators = SimulatorList { [weak self] in self?.changed() }
     private lazy var intake = EventIntake(
-        policy: { [weak self] in StoragePolicy(captureText: self?.settings.captureText ?? false) }, now: now, apply: { [weak self] in self?.apply($0) },
+        policy: { [weak self] in StoragePolicy(captureText: self?.settings.captureText ?? false) }, now: now,
+        apply: { [weak self] in self?.apply($0) },
         record: { [weak recorder] in recorder?.save($0) }, healthChanged: { [weak self] in self?.changed() })
     private let naming: SessionNaming
     private var alerts = ThresholdAlerts()
@@ -91,8 +93,9 @@ public final class Tracking {
     }
 
     private var inspected: InspectedSession? {
-        inspector.session.map { InspectedSession(
-            session: $0, view: inspector.view, name: popover.name(for: $0.key), captureText: settings.captureText)
+        inspector.session.map {
+            InspectedSession(
+                session: $0, view: inspector.view, name: popover.name(for: $0.key), captureText: settings.captureText)
         }
     }
 
@@ -201,8 +204,10 @@ public final class Tracking {
     private func prepareExport(of session: Session?, locale: Locale) async throws -> PreparedExport? {
         guard let session else { return nil }
         let title = try await export(of: session, includeText: false, locale: locale).title
-        return PreparedExport(key: session.key, panel: ExportPresenter.panel(
-            app: session.appName, title: title, hasText: session.hasCapturedText, locale: locale))
+        return PreparedExport(
+            key: session.key,
+            panel: ExportPresenter.panel(
+                app: session.appName, title: title, hasText: session.hasCapturedText, locale: locale))
     }
 
     private func export(of session: Session, includeText: Bool, locale: Locale) async throws -> (export: SessionExport, title: String) {
@@ -288,8 +293,9 @@ public final class Tracking {
     /// Checks the session it changed for an alert, which is used up even while notifications are off.
     public func apply(_ event: Event) {
         if let session = tracker.apply(event),
-           let alert = alerts.check(session, foldedKeys: tracker.aggregator.foldedKeys(into: session.key), budget: settings.budget),
-           settings.notificationsEnabled {
+            let alert = alerts.check(session, foldedKeys: tracker.aggregator.foldedKeys(into: session.key), budget: settings.budget),
+            settings.notificationsEnabled
+        {
             onAlert?(alert)
         }
         changed()

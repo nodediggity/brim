@@ -1,5 +1,5 @@
-import BrimCore
 import AppKit
+import BrimCore
 
 /// What Brim keeps its history in and listens to. By default, nothing.
 nonisolated struct AppDependencies {

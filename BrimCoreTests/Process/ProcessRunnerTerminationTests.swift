@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 final class ProcessRunnerTerminationTests: XCTestCase {
     func test_terminateAll_sendsEveryRunningChildSIGTERM() async throws {

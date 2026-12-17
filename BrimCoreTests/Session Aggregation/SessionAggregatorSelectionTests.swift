@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 final class SessionAggregatorSelectionTests: XCTestCase {
     func test_sessionsByRecentActivity_putsTheLatestActivityFirstAcrossProcesses() {

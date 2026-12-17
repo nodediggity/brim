@@ -29,16 +29,18 @@ public enum ComparisonPresenter {
         _ side: SessionComparison.Side, title: String, budget: ContextBudget, locale: Locale
     ) -> ComparisonViewModel.RunCard {
         let fill = side.fill.map { TokenWording.percent($0, locale: locale) } ?? TokenWording.missing
-        let caption: String? = if side.overflowed {
-            compareLocalized("Ran out of context", locale: locale)
-        } else if let failed = side.failedRequest {
-            compareLocalized("Request \(failed) failed", locale: locale)
-        } else {
-            side.turnsLeft.map { compareLocalized("About \($0) turns left", locale: locale) }
-        }
+        let caption: String? =
+            if side.overflowed {
+                compareLocalized("Ran out of context", locale: locale)
+            } else if let failed = side.failedRequest {
+                compareLocalized("Request \(failed) failed", locale: locale)
+            } else {
+                side.turnsLeft.map { compareLocalized("About \($0) turns left", locale: locale) }
+            }
         let spoken = side.context.map { [spoken($0, locale: locale), fill] } ?? [compareLocalized("unknown", locale: locale)]
         return ComparisonViewModel.RunCard(
-            title: title, context: TokenWording.count(side.context?.count, locale: locale), contextToolTip: toolTip(for: side.context, locale: locale),
+            title: title, context: TokenWording.count(side.context?.count, locale: locale),
+            contextToolTip: toolTip(for: side.context, locale: locale),
             fill: fill, level: side.level, barFraction: min(max(side.fill ?? 0, 0), 1), warningFraction: budget.warningThreshold,
             caption: caption, ranOut: side.overflowed, accessibilityLabel: ([title] + spoken + [caption].compactMap(\.self)).joined(separator: ", "))
     }
@@ -50,7 +52,8 @@ public enum ComparisonPresenter {
             (Double(TokenWording.wholePercent($0)) / 100).formatted(.percent.sign(strategy: .always(includingZero: false)).locale(locale))
         }
         let lines = lines(of: comparison, locale: locale)
-        let spoken = difference.map { [spoken($0, signed: true, locale: locale)] + [percent].compactMap(\.self) }
+        let spoken =
+            difference.map { [spoken($0, signed: true, locale: locale)] + [percent].compactMap(\.self) }
             ?? [compareLocalized("unknown", locale: locale)]
         return ComparisonViewModel.DifferenceCard(
             title: title, value: difference.map { signed($0.count, locale: locale) } ?? TokenWording.missing,
@@ -68,12 +71,16 @@ public enum ComparisonPresenter {
             return compareLocalized("\(PartWording.title(change.part, locale: locale)): \(a) → \(b) (\(delta))", locale: locale)
         }
         let steady = comparison.steadyChange.map { change in
-            compareLocalized("\(signed(change.perRequest.count, locale: locale)) input tokens per request from request \(change.from) on", locale: locale)
+            compareLocalized(
+                "\(signed(change.perRequest.count, locale: locale)) input tokens per request from request \(change.from) on", locale: locale)
         }
         let measuredA = comparison.rows.count { $0.inputA != nil }
         let measuredB = comparison.rows.count { $0.inputB != nil }
-        let lengths = measuredA == measuredB || comparison.comparedRequests == 0 ? nil : compareLocalized(
-            "Compared after \(comparison.comparedRequests) requests: the runs have \(measuredA) and \(measuredB) measured.", locale: locale)
+        let lengths =
+            measuredA == measuredB || comparison.comparedRequests == 0
+            ? nil
+            : compareLocalized(
+                "Compared after \(comparison.comparedRequests) requests: the runs have \(measuredA) and \(measuredB) measured.", locale: locale)
         return parts + [steady, lengths].compactMap(\.self)
     }
 
@@ -97,7 +104,9 @@ public enum ComparisonPresenter {
             compareLocalized("Request \(number)", locale: locale),
             compareLocalized("run A \(row.inputA == nil ? none : a)", locale: locale),
             compareLocalized("run B \(row.inputB == nil ? none : b)", locale: locale),
-            delta.map { row.delta?.count == 0 ? compareLocalized("no difference", locale: locale) : compareLocalized("difference \($0)", locale: locale) },
+            delta.map {
+                row.delta?.count == 0 ? compareLocalized("no difference", locale: locale) : compareLocalized("difference \($0)", locale: locale)
+            },
             exactness.map { TokenWording.text(for: $0, locale: locale) },
         ]
         let direction = direction(of: row.delta?.count)

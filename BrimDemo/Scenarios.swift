@@ -77,9 +77,11 @@ enum Scenario: String, CaseIterable, Identifiable, Sendable {
         let kept = Mutex<[LanguageModelSession]>([])
         let outcome: ScenarioResult.Outcome
         do {
-            try await body(record: { turns.append($0) }, keep: { session in
-                if measureTranscripts { kept.withLock { $0.append(session) } }
-            })
+            try await body(
+                record: { turns.append($0) },
+                keep: { session in
+                    if measureTranscripts { kept.withLock { $0.append(session) } }
+                })
             outcome = .completed
         } catch {
             outcome = Self.outcome(for: error)
@@ -118,7 +120,8 @@ enum Scenario: String, CaseIterable, Identifiable, Sendable {
             record(response.content)
 
         case .multiTurn:
-            let session = LanguageModelSession(instructions: "You are a travel assistant helping plan a weekend in Lisbon. Keep answers under 80 words.")
+            let session = LanguageModelSession(
+                instructions: "You are a travel assistant helping plan a weekend in Lisbon. Keep answers under 80 words.")
             keep(session)
             for prompt in Self.multiTurnPrompts {
                 let response = try await session.respond(to: prompt, options: Self.options)
@@ -253,11 +256,13 @@ enum Scenario: String, CaseIterable, Identifiable, Sendable {
 
     private static func outcome(for error: any Error) -> ScenarioResult.Outcome {
         if #available(iOS 27.0, *), let error = error as? LanguageModelError,
-           case .contextSizeExceeded(let info) = error {
+            case .contextSizeExceeded(let info) = error
+        {
             return .contextExceeded(tokenCount: info.tokenCount, contextSize: info.contextSize)
         }
         if let error = error as? LanguageModelSession.GenerationError,
-           case .exceededContextWindowSize = error {
+            case .exceededContextWindowSize = error
+        {
             return .contextExceeded(tokenCount: nil, contextSize: nil)
         }
         return .failed(String(describing: error))
@@ -274,27 +279,27 @@ enum Scenario: String, CaseIterable, Identifiable, Sendable {
     ]
 
     private static let supportPolicy = """
-    You are the support assistant for Northwind Audio, an online electronics retailer.
+        You are the support assistant for Northwind Audio, an online electronics retailer.
 
-    Returns policy:
-    - Unopened items can be returned within 30 days of delivery for a full refund.
-    - Opened items can be returned within 14 days of delivery if all accessories and packaging are included; a 10% restocking fee applies.
-    - Headphones, earbuds and in-ear monitors cannot be returned once opened, for hygiene reasons, unless faulty.
-    - Faulty items can be returned within 12 months under warranty; we repair, replace or refund at our discretion.
-    - Clearance items are final sale.
+        Returns policy:
+        - Unopened items can be returned within 30 days of delivery for a full refund.
+        - Opened items can be returned within 14 days of delivery if all accessories and packaging are included; a 10% restocking fee applies.
+        - Headphones, earbuds and in-ear monitors cannot be returned once opened, for hygiene reasons, unless faulty.
+        - Faulty items can be returned within 12 months under warranty; we repair, replace or refund at our discretion.
+        - Clearance items are final sale.
 
-    Shipping policy:
-    - Standard shipping is free on orders over $50 and takes 3–5 business days.
-    - Express shipping costs $12 and takes 1–2 business days.
-    - We do not ship to PO boxes or outside the continental United States.
+        Shipping policy:
+        - Standard shipping is free on orders over $50 and takes 3–5 business days.
+        - Express shipping costs $12 and takes 1–2 business days.
+        - We do not ship to PO boxes or outside the continental United States.
 
-    Tone and format:
-    - Be friendly, brief and specific. Quote the relevant policy line.
-    - Never promise exceptions; offer to connect the customer with a human agent instead.
-    - Never ask for payment details or passwords.
-    - If a question is not covered by these policies, say so and offer a human agent.
-    - Answer in at most three sentences.
-    """
+        Tone and format:
+        - Be friendly, brief and specific. Quote the relevant policy line.
+        - Never promise exceptions; offer to connect the customer with a human agent instead.
+        - Never ask for payment details or passwords.
+        - If a question is not covered by these policies, say so and offer a human agent.
+        - Answer in at most three sentences.
+        """
 
     private static let filler = (1...12).map {
         "[\($0)] 2026-10-11T09:\(String(format: "%02d", $0)):00Z sensor=greenhouse-\($0 % 3) temperature=\(18 + $0 % 7)C humidity=\(40 + $0 * 2)% status=nominal note=routine reading recorded by the overnight batch job"

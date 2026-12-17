@@ -1,7 +1,8 @@
-@testable import BrimApp
 import BrimCore
 import Cocoa
 import Testing
+
+@testable import BrimApp
 
 @MainActor
 struct PopoverMenuRowsTests {
@@ -16,7 +17,8 @@ struct PopoverMenuRowsTests {
         sut.rows[5].press()
 
         #expect(pressed == ["settings", "quit"])
-        #expect(sut.rows.map { $0.accessibilityLabel() } == ["Open Inspector", "Compare Runs…", "Export Session…", "Settings…", "Debug", "Quit Brim"])
+        #expect(
+            sut.rows.map { $0.accessibilityLabel() } == ["Open Inspector", "Compare Runs…", "Export Session…", "Settings…", "Debug", "Quit Brim"])
     }
 
     @Test("Open Inspector, pressed or by ⌘I, opens the inspector") func openInspector() {
@@ -130,7 +132,9 @@ struct PopoverMenuRowsTests {
         #expect(sut.debugMenu.items.map(\.title) == ["Event latency p50 12 ms · p95 12 ms (n=1)"])
     }
 
-    private func menu(latency: LatencyStatistics = LatencyStatistics(), canOpenInspector: Bool = true, canCompare: Bool = true) -> PopoverMenuViewModel {
+    private func menu(latency: LatencyStatistics = LatencyStatistics(), canOpenInspector: Bool = true, canCompare: Bool = true)
+        -> PopoverMenuViewModel
+    {
         PopoverMenuPresenter.map(latency: latency, canOpenInspector: canOpenInspector, canCompare: canCompare, locale: Locale(identifier: "en_US"))
     }
 

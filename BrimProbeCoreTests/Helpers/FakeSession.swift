@@ -7,8 +7,10 @@ import Synchronization
 @Observable
 final class FakeSession: ProbeSession, @unchecked Sendable {
     var isResponding = false
-    @ObservationIgnored private let state = Mutex<(transcript: Transcript, reads: [String], whileReading: (@Sendable () -> Void)?)>((Transcript(), [], nil))
-    @ObservationIgnored private let usage = Mutex<(soFar: UsageLedger.Cumulative?, reads: [String], whileReading: (@Sendable () -> Void)?)>((nil, [], nil))
+    @ObservationIgnored private let state = Mutex<(transcript: Transcript, reads: [String], whileReading: (@Sendable () -> Void)?)>(
+        (Transcript(), [], nil))
+    @ObservationIgnored private let usage = Mutex<(soFar: UsageLedger.Cumulative?, reads: [String], whileReading: (@Sendable () -> Void)?)>(
+        (nil, [], nil))
 
     var transcript: Transcript {
         get {

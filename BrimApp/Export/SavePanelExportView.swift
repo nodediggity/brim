@@ -20,11 +20,12 @@ final class SavePanelExportView: ExportView {
 
     func chooseDestination(_ panel: ExportPanelViewModel) async -> ExportDestination? {
         let savePanel = Self.savePanel(panel)
-        let response = if let window {
-            await withCheckedContinuation { continuation in savePanel.beginSheetModal(for: window) { continuation.resume(returning: $0) } }
-        } else {
-            activatedModal { savePanel.runModal() }
-        }
+        let response =
+            if let window {
+                await withCheckedContinuation { continuation in savePanel.beginSheetModal(for: window) { continuation.resume(returning: $0) } }
+            } else {
+                activatedModal { savePanel.runModal() }
+            }
         guard response == .OK, let url = savePanel.url else { return nil }
         return Self.destination(url, in: savePanel)
     }

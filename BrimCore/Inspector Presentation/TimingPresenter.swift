@@ -9,10 +9,12 @@ public enum TimingPresenter {
         let longest = timed.map(\.1).max() ?? 0
         let bars = timed.map { number, duration, firstToken in
             let text = DurationWording.duration(duration, locale: locale)
-            let spoken = firstToken.map {
-                let capped = min(max($0, 0), duration)
-                return inspectorLocalized("Request \(number), \(text), first token after \(DurationWording.duration(capped, locale: locale))", locale: locale)
-            } ?? inspectorLocalized("Request \(number), \(text)", locale: locale)
+            let spoken =
+                firstToken.map {
+                    let capped = min(max($0, 0), duration)
+                    return inspectorLocalized(
+                        "Request \(number), \(text), first token after \(DurationWording.duration(capped, locale: locale))", locale: locale)
+                } ?? inspectorLocalized("Request \(number), \(text)", locale: locale)
             return TimingChartViewModel.Bar(
                 number: RequestWording.number(number, locale: locale), duration: text, height: duration / longest,
                 firstTokenShare: firstToken.map { min(max($0, 0), duration) / duration }, accessibilityLabel: spoken)

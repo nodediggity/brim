@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 final class SettingsTests: XCTestCase {
     func test_init_defaultsToTheDefaultBudgetNotificationsOnTheLogAndProbeOnTheBuiltInPredicateAndSevenDays() {
@@ -166,7 +166,8 @@ final class SettingsThresholdTests: XCTestCase {
 
     func test_restoreDefaultThresholds_setsBothAndKeepsTheRest() {
         var settings = Settings(
-            warningPercent: 40, criticalPercent: 50, notificationsEnabled: false, logSourceEnabled: false, probeSourceEnabled: false, retentionDays: 30)
+            warningPercent: 40, criticalPercent: 50, notificationsEnabled: false, logSourceEnabled: false, probeSourceEnabled: false,
+            retentionDays: 30)
 
         settings.restoreDefaultThresholds()
 

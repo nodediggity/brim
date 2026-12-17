@@ -1,8 +1,9 @@
-@testable import BrimApp
 import AppKit
 import BrimCore
 import Synchronization
 import Testing
+
+@testable import BrimApp
 
 @MainActor
 struct PopoverUIIntegrationTests {
@@ -76,7 +77,10 @@ struct PopoverUIIntegrationTests {
         tracking.apply(makeSessionStarted("s2"))
         try open()
         try #require(descendants(of: popover.content).compactMap { $0 as? SessionListRowView }.first).press()
-        #expect(await eventually { sut.panel.frame.size == sut.panel.frameRect(forContentRect: NSRect(origin: .zero, size: popover.view.fittingSize)).size })
+        #expect(
+            await eventually {
+                sut.panel.frame.size == sut.panel.frameRect(forContentRect: NSRect(origin: .zero, size: popover.view.fittingSize)).size
+            })
         // Until the spring has settled, a new size becomes its end.
         #expect(await eventually { !sut.isAnimating })
         let before = sut.panel.frame
@@ -297,7 +301,9 @@ struct PopoverUIIntegrationTests {
     private func makeSUT(dependencies: AppDependencies = AppDependencies(), relaunching: ProbeRelaunchConfiguration = .unavailable) -> (
         sut: MenuBarPanelController, popover: PopoverViewController, tracking: Tracking, open: () throws -> Void, cleanup: () -> Void
     ) {
-        let tracking = Tracking(menuBar: MenuBarGlyphViewDummy(), history: NullEventArchive(), names: NullSessionNamesStore(), settings: NullSettingsStore(), inspectorView: NullInspectorViewStore(), exportFiles: AtomicFileWriter(), relaunching: relaunching, storeFailed: { _ in })
+        let tracking = Tracking(
+            menuBar: MenuBarGlyphViewDummy(), history: NullEventArchive(), names: NullSessionNamesStore(), settings: NullSettingsStore(),
+            inspectorView: NullInspectorViewStore(), exportFiles: AtomicFileWriter(), relaunching: relaunching, storeFailed: { _ in })
         let sut = PopoverComposer.panel(tracking: tracking, dependencies: dependencies)
         sut.motion = MotionPlayer(reduceMotion: { false })
         tracking.onChange = { [weak sut] in sut?.refresh() }
@@ -307,11 +313,14 @@ struct PopoverUIIntegrationTests {
             let button = try #require(statusItem.button)
             if !sut.isShown { sut.toggle(under: button) }
         }
-        return (sut, sut.content as! PopoverViewController, tracking, open, {
-            // The panel holds the tracking weakly, as the app delegate owns it.
-            withExtendedLifetime(tracking) { sut.close() }
-            NSStatusBar.system.removeStatusItem(statusItem)
-        })
+        return (
+            sut, sut.content as! PopoverViewController, tracking, open,
+            {
+                // The panel holds the tracking weakly, as the app delegate owns it.
+                withExtendedLifetime(tracking) { sut.close() }
+                NSStatusBar.system.removeStatusItem(statusItem)
+            }
+        )
     }
 
     private final class Launches: Sendable {
@@ -341,14 +350,17 @@ struct PopoverUIIntegrationTests {
     private func startSessionOnABootedSimulator(_ tracking: Tracking) async throws {
         let (updates, monitor) = AsyncStream<[SimulatorDevice]>.makeStream()
         tracking.watchSimulators(updates)
-        monitor.yield([SimulatorDevice(
-            udid: simulatorUDID, name: "iPhone 17 Pro", state: "Booted", isAvailable: true, deviceTypeIdentifier: nil,
-            runtime: SimulatorRuntime(identifier: "com.apple.CoreSimulator.SimRuntime.iOS-27-1"))])
+        monitor.yield([
+            SimulatorDevice(
+                udid: simulatorUDID, name: "iPhone 17 Pro", state: "Booted", isAvailable: true, deviceTypeIdentifier: nil,
+                runtime: SimulatorRuntime(identifier: "com.apple.CoreSimulator.SimRuntime.iOS-27-1"))
+        ])
         try #require(await eventually { !tracking.popoverState.simulators.isEmpty })
-        tracking.apply(Event(
-            timestamp: Date().timeIntervalSince1970 * 1000, source: .probe,
-            origin: Event.Origin(udid: simulatorUDID, pid: 4242, bundleID: "com.example.Notes", process: "Notes"),
-            payload: .sessionStarted(.init(session: "s1"))))
+        tracking.apply(
+            Event(
+                timestamp: Date().timeIntervalSince1970 * 1000, source: .probe,
+                origin: Event.Origin(udid: simulatorUDID, pid: 4242, bundleID: "com.example.Notes", process: "Notes"),
+                payload: .sessionStarted(.init(session: "s1"))))
     }
 
     private func relaunchButton(in popover: PopoverViewController) -> RelaunchButton? {
@@ -364,7 +376,9 @@ struct PopoverUIIntegrationTests {
     }
 
     private func listedApps(in popover: PopoverViewController) -> [String] {
-        guard case let .live(.overview(overview), _) = popover.content.shown, popover.content.arrangedSubviews.first is SessionListView else { return [] }
+        guard case .live(.overview(let overview), _) = popover.content.shown, popover.content.arrangedSubviews.first is SessionListView else {
+            return []
+        }
         return overview.groups.flatMap(\.apps).map(\.appName)
     }
 

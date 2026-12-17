@@ -53,7 +53,7 @@ public final class BundleIdentifierResolver: Sendable {
         let file = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
         var info = stat()
         guard fstat(descriptor, &info) == 0, info.st_mode & S_IFMT == S_IFREG,
-              let data = try? file.read(upToCount: infoPlistLimit + 1), data.count <= infoPlistLimit
+            let data = try? file.read(upToCount: infoPlistLimit + 1), data.count <= infoPlistLimit
         else { return nil }
         return data
     }

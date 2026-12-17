@@ -102,8 +102,8 @@ public actor ProbeServer: EventSource {
         try removeLeftoverSocket(at: address)
         let fd: Int32
         switch UnixSocket.listen(at: address, path: path) {
-        case let .success(listening): fd = listening
-        case let .failure(failure): throw SetupFailure(.socketNotSetUp(reason: failure.description))
+        case .success(let listening): fd = listening
+        case .failure(let failure): throw SetupFailure(.socketNotSetUp(reason: failure.description))
         }
         let source = DispatchSource.makeReadSource(fileDescriptor: fd, queue: queue)
         source.setEventHandler { [weak self] in self?.assumeIsolated { $0.acceptPending(on: fd) } }
@@ -131,7 +131,7 @@ public actor ProbeServer: EventSource {
     private func removeLeftoverSocket(at address: sockaddr_un) throws(SetupFailure) {
         guard let isSocket = UnixSocket.isSocket(at: path) else { return }
         guard isSocket else { throw SetupFailure(.socketPathTaken(path: path)) }
-        if case let .success(fd) = UnixSocket.connect(to: address) {
+        if case .success(let fd) = UnixSocket.connect(to: address) {
             Foundation.close(fd)
             throw SetupFailure(.anotherBrimListening(path: path))
         }
@@ -221,7 +221,7 @@ public actor ProbeServer: EventSource {
 
     /// The probe's own lookup in the app can keep coming up empty, and simulator sessions run on the host's model.
     private func withHostContextSize(_ event: Event) -> Event {
-        guard let hostContextSize, case var .requestCompleted(completed) = event.payload, completed.contextSize == nil else { return event }
+        guard let hostContextSize, case .requestCompleted(var completed) = event.payload, completed.contextSize == nil else { return event }
         completed.contextSize = hostContextSize
         var sized = event
         sized.payload = .requestCompleted(completed)
@@ -231,11 +231,11 @@ public actor ProbeServer: EventSource {
     private func track(_ event: Event, on connection: Connection) {
         connection.origin = event.origin
         switch event.payload {
-        case let .sessionStarted(started) where !connection.openSessions.contains(started.session):
+        case .sessionStarted(let started) where !connection.openSessions.contains(started.session):
             connection.openSessions.append(started.session)
-        case let .sessionEnded(ended):
+        case .sessionEnded(let ended):
             connection.openSessions.removeAll { $0 == ended.session }
-        case let .probeStatus(status):
+        case .probeStatus(let status):
             // Every status carries the probe's current state, a report of dropped events included.
             connection.status = status
         default:
@@ -273,14 +273,13 @@ public actor ProbeServer: EventSource {
     private func updateHealth() {
         let unreadableLines = connections.reduce(0) { $0 + $1.unreadableLines }
         let new: SourceHealth =
-            if let failure { .failed(failure) }
-            else if listener == nil { .idle }
-            else if let probe = connections.first(where: { $0.status?.state == .degraded }) {
+            if let failure { .failed(failure) } else if listener == nil {
+                .idle
+            } else if let probe = connections.first(where: { $0.status?.state == .degraded }) {
                 .degraded(.probeDegraded(app: probe.app, detail: probe.status?.detail))
             } else if let probe = connections.first(where: { $0.status?.state == .disabled }) {
                 .degraded(.probeOff(app: probe.app, detail: probe.status?.detail))
-            } else if unreadableLines > 0 { .degraded(.unreadableProbeLines(count: unreadableLines)) }
-            else { .running }
+            } else if unreadableLines > 0 { .degraded(.unreadableProbeLines(count: unreadableLines)) } else { .running }
         guard new != health else { return }
         health = new
         healthContinuation.yield(new)

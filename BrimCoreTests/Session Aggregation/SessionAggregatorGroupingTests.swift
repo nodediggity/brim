@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 final class SessionAggregatorGroupingTests: XCTestCase {
     func test_groupedBySimulator_groupsSessionsByProcessAndProcessesBySimulatorNewestFirstByWhenEachFirstAppeared() {

@@ -55,21 +55,23 @@ private struct Drawing {
     private let textSizes: [NSSize]
 
     init(_ glyph: MenuBarGlyph) {
-        let (leading, padding, lineWidth, font): (CGFloat, CGFloat, CGFloat, NSFont) = switch glyph.style {
-        case .exceeded: (0, 5, 1.5, Self.fullFont)
-        case .warning: (Self.levelLineOverhang, 0, 1.5, Self.rowFont)
-        case .critical: (0, 0, 1.7, Self.rowFont)
-        case .several: (0, 0, 1.5, Self.severalFont)
-        case .idle, .ok, .paused: (0, 0, 1.5, Self.rowFont)
-        }
+        let (leading, padding, lineWidth, font): (CGFloat, CGFloat, CGFloat, NSFont) =
+            switch glyph.style {
+            case .exceeded: (0, 5, 1.5, Self.fullFont)
+            case .warning: (Self.levelLineOverhang, 0, 1.5, Self.rowFont)
+            case .critical: (0, 0, 1.7, Self.rowFont)
+            case .several: (0, 0, 1.5, Self.severalFont)
+            case .idle, .ok, .paused: (0, 0, 1.5, Self.rowFont)
+            }
         let textSizes = glyph.rows.map { NSAttributedString(string: $0.text, attributes: [.font: font]).size() }
         let textWidth = textSizes.map(\.width).max()
-        let width = switch glyph.style {
-        case .exceeded:
-            2 * padding + (Self.symbol.map { $0.size.width + Self.symbolGap } ?? 0) + (textWidth ?? 0)
-        case .idle, .ok, .warning, .critical, .paused, .several:
-            leading + Self.pane + max(textWidth.map { Self.gap + $0 } ?? 0, glyph.sourceProblem ? Self.ringOverhang : 0)
-        }
+        let width =
+            switch glyph.style {
+            case .exceeded:
+                2 * padding + (Self.symbol.map { $0.size.width + Self.symbolGap } ?? 0) + (textWidth ?? 0)
+            case .idle, .ok, .warning, .critical, .paused, .several:
+                leading + Self.pane + max(textWidth.map { Self.gap + $0 } ?? 0, glyph.sourceProblem ? Self.ringOverhang : 0)
+            }
         self.glyph = glyph
         self.leading = leading
         self.padding = padding

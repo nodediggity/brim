@@ -1,5 +1,5 @@
-import Foundation
 import BrimCore
+import Foundation
 
 let anyUDID = "SIM-UDID"
 let anyAppPath = "/Users/dev/Library/Developer/CoreSimulator/Devices/SIM-UDID/data/Containers/Bundle/Application/APP/Sample.app/Sample"
@@ -82,5 +82,5 @@ func signpostLine(
 }
 
 func completedRequests(_ events: [Event]) -> [Event.RequestCompleted] {
-    events.compactMap { if case let .requestCompleted(completed) = $0.payload { completed } else { nil } }
+    events.compactMap { if case .requestCompleted(let completed) = $0.payload { completed } else { nil } }
 }

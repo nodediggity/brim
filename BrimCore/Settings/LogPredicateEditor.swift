@@ -40,9 +40,9 @@ public final class LogPredicateEditor {
         case .accepted:
             problem = nil
             applyOverride(text)
-        case let .rejected(reason): problem = .rejected(reason: reason)
+        case .rejected(let reason): problem = .rejected(reason: reason)
         case .noSimulatorBooted: problem = .noSimulatorBooted
-        case let .notChecked(reason): problem = .notChecked(reason: reason)
+        case .notChecked(let reason): problem = .notChecked(reason: reason)
         case nil: break
         }
         changed()

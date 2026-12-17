@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 final class SessionTests: XCTestCase {
     func test_appName_isTheProcessNameElseTheBundleIDsLastPart() {

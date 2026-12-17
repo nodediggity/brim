@@ -34,26 +34,26 @@ enum ProbeGolden {
             switch original.payload {
             case .status:
                 key = [0, arrival]
-            case let .sessionStarted(session, model, _):
+            case .sessionStarted(let session, let model, _):
                 let s = names.session(session)
                 // Looked up on its own queue, so whether a session's start has it depends on timing.
                 event.payload = .sessionStarted(session: "s\(s)", model: model, contextSize: nil)
                 key = [1, s, 0, 0]
-            case var .setupMeasured(measured):
+            case .setupMeasured(var measured):
                 let s = names.session(measured.session)
                 measured.session = "s\(s)"
                 event.payload = .setupMeasured(measured)
                 key = [1, s, 0, 1]
-            case let .requestStarted(session, request):
+            case .requestStarted(let session, let request):
                 let (s, n) = names.request(request, of: session)
                 event.payload = .requestStarted(session: "s\(s)", request: "s\(s)-r\(n)")
                 key = [1, s, n, 0]
-            case let .contextExceeded(session, tokenCount, contextSize):
+            case .contextExceeded(let session, let tokenCount, let contextSize):
                 let s = names.session(session)
                 event.payload = .contextExceeded(session: "s\(s)", tokenCount: tokenCount, contextSize: contextSize)
                 overflowsWaiting[s, default: []].append(keyed.count)
                 key = [1, s, .max - 1, 0]
-            case var .requestCompleted(completed):
+            case .requestCompleted(var completed):
                 let (s, n) = names.request(completed.request, of: completed.session)
                 completed.session = "s\(s)"
                 completed.request = "s\(s)-r\(n)"
@@ -65,11 +65,11 @@ enum ProbeGolden {
                 for index in overflowsWaiting.removeValue(forKey: s) ?? [] {
                     keyed[index].key = [1, s, n, 1]
                 }
-            case let .transcriptMeasured(session, tokens, entries):
+            case .transcriptMeasured(let session, let tokens, let entries):
                 let s = names.session(session)
                 event.payload = .transcriptMeasured(session: "s\(s)", tokens: tokens, entries: entries)
                 key = [1, s, lastCompleted[s] ?? 0, 3]
-            case let .sessionEnded(session):
+            case .sessionEnded(let session):
                 let s = names.session(session)
                 event.payload = .sessionEnded(session: "s\(s)")
                 key = [1, s, .max, 0]
@@ -95,8 +95,9 @@ enum ProbeGolden {
     private static func differences(_ actual: ProbeEvent, _ golden: ProbeEvent, _ tolerance: Tolerance) -> [String] {
         let mismatch = [": expected \(describe(golden)), got \(describe(actual))"]
         switch (actual.payload, golden.payload) {
-        case let (.requestCompleted(a), .requestCompleted(g)):
-            var found = withPayload(.requestCompleted(comparable(a)), of: actual) == withPayload(.requestCompleted(comparable(g)), of: golden)
+        case (.requestCompleted(let a), .requestCompleted(let g)):
+            var found =
+                withPayload(.requestCompleted(comparable(a)), of: actual) == withPayload(.requestCompleted(comparable(g)), of: golden)
                 ? [] : mismatch
             if let au = a.usage, let gu = g.usage {
                 // A counted first input holds whatever the model wrote for its tool calls, too.
@@ -105,11 +106,12 @@ enum ProbeGolden {
             }
             found += textDifferences(a.text, golden: g.text).map { " (\(a.request)): \($0)" }
             return found
-        case let (.contextExceeded(aSession, aTokens, aSize), .contextExceeded(gSession, gTokens, gSize)):
+        case (.contextExceeded(let aSession, let aTokens, let aSize), .contextExceeded(let gSession, let gTokens, let gSize)):
             let matches = aSession == gSession && aSize == gSize && actual.origin == golden.origin && countMatches(aTokens, gTokens, tolerance)
             return matches ? [] : mismatch
-        case let (.transcriptMeasured(aSession, aTokens, aEntries), .transcriptMeasured(gSession, gTokens, gEntries)):
-            let matches = aSession == gSession && aEntries == gEntries && actual.origin == golden.origin
+        case (.transcriptMeasured(let aSession, let aTokens, let aEntries), .transcriptMeasured(let gSession, let gTokens, let gEntries)):
+            let matches =
+                aSession == gSession && aEntries == gEntries && actual.origin == golden.origin
                 && tolerance.accepts(aTokens, golden: gTokens)
             return matches ? [] : mismatch
         default:
@@ -159,7 +161,7 @@ enum ProbeGolden {
             return ["no text, expected some"]
         case (_?, nil):
             return ["text, expected none"]
-        case let (a?, g?):
+        case (let a?, let g?):
             var differences: [String] = []
             if a.prompt != g.prompt {
                 differences.append("prompt \(quoted(a.prompt)), expected \(quoted(g.prompt))")
@@ -179,7 +181,7 @@ enum ProbeGolden {
     private static func countMatches(_ actual: Int?, _ golden: Int?, _ tolerance: Tolerance) -> Bool {
         switch (actual, golden) {
         case (nil, nil): true
-        case let (a?, g?): tolerance.accepts(a, golden: g)
+        case (let a?, let g?): tolerance.accepts(a, golden: g)
         default: false
         }
     }

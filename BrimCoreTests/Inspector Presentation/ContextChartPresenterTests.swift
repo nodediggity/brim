@@ -7,11 +7,13 @@ final class ContextChartPresenterTests: XCTestCase {
         let sut = map(tripPlanner, instructions: 412, toolDefinitions: 286, outputFormat: 341)
 
         XCTAssertEqual(sut.title, "Context after each request")
-        XCTAssertEqual(sut.legend, [
-            legend(.part(.instructions), "Instructions"), legend(.part(.toolDefinitions), "Tools"),
-            legend(.part(.outputFormat), "Output format"), legend(.part(.earlierTurns), "Earlier turns"),
-            legend(.part(.latestResponse), "Latest response"), legend(.projected, "Projected"),
-        ])
+        XCTAssertEqual(
+            sut.legend,
+            [
+                legend(.part(.instructions), "Instructions"), legend(.part(.toolDefinitions), "Tools"),
+                legend(.part(.outputFormat), "Output format"), legend(.part(.earlierTurns), "Earlier turns"),
+                legend(.part(.latestResponse), "Latest response"), legend(.projected, "Projected"),
+            ])
     }
 
     func test_legend_leavesOutSetupNotMeasuredAndAProjectionNotMade() {
@@ -23,12 +25,14 @@ final class ContextChartPresenterTests: XCTestCase {
     func test_axis_marksTheSizeTheThresholdsAndZero() throws {
         let plot = try plot(map(tripPlanner))
 
-        XCTAssertEqual(plot.axis, [
-            ContextChartViewModel.AxisMark(label: "4,096", position: 1, style: .size),
-            ContextChartViewModel.AxisMark(label: "85%", position: 0.85, style: .critical),
-            ContextChartViewModel.AxisMark(label: "60%", position: 0.6, style: .warning),
-            ContextChartViewModel.AxisMark(label: "0", position: 0, style: .zero),
-        ])
+        XCTAssertEqual(
+            plot.axis,
+            [
+                ContextChartViewModel.AxisMark(label: "4,096", position: 1, style: .size),
+                ContextChartViewModel.AxisMark(label: "85%", position: 0.85, style: .critical),
+                ContextChartViewModel.AxisMark(label: "60%", position: 0.6, style: .warning),
+                ContextChartViewModel.AxisMark(label: "0", position: 0, style: .zero),
+            ])
     }
 
     func test_plot_isSpokenWithTheThresholds() throws {
@@ -42,9 +46,11 @@ final class ContextChartPresenterTests: XCTestCase {
 
         XCTAssertEqual(bars.map(\.number), ["1", "2", "3", "4", "5"])
         XCTAssertEqual(bars.map(\.totalLabel), [nil, nil, nil, nil, "2,618"])
-        XCTAssertEqual(bars.last?.layers, [
-            layer(.instructions, 412), layer(.earlierTurns, 2064), layer(.latestResponse, 142),
-        ])
+        XCTAssertEqual(
+            bars.last?.layers,
+            [
+                layer(.instructions, 412), layer(.earlierTurns, 2064), layer(.latestResponse, 142),
+            ])
     }
 
     func test_bars_leaveOutALayerWithoutTokens() throws {
@@ -87,8 +93,11 @@ final class ContextChartPresenterTests: XCTestCase {
         let plot = try plot(map(Array(tripPlanner.prefix(3)) + [nil], overflow: overflow(at: 45)))
 
         XCTAssertEqual(plot.slots.compactMap(bar).map(\.number), ["1", "2", "3"])
-        XCTAssertEqual(plot.slots.last, .failed(ContextChartViewModel.Failed(
-            number: "4", label: "needed 4,308", accessibilityLabel: "Request 4 ran out of context, needed 4,308 tokens")))
+        XCTAssertEqual(
+            plot.slots.last,
+            .failed(
+                ContextChartViewModel.Failed(
+                    number: "4", label: "needed 4,308", accessibilityLabel: "Request 4 ran out of context, needed 4,308 tokens")))
         XCTAssertEqual(plot.footnote, .failure("Request 4 ran out of context."))
     }
 
@@ -97,8 +106,11 @@ final class ContextChartPresenterTests: XCTestCase {
 
         let plot = try plot(map([exact(1121, 156), nil], overflow: overflow))
 
-        XCTAssertEqual(plot.slots.last, .failed(ContextChartViewModel.Failed(
-            number: "2", label: "overflow", accessibilityLabel: "Request 2 ran out of context")))
+        XCTAssertEqual(
+            plot.slots.last,
+            .failed(
+                ContextChartViewModel.Failed(
+                    number: "2", label: "overflow", accessibilityLabel: "Request 2 ran out of context")))
     }
 
     func test_content_withoutACountOrASizeSaysSo() {
@@ -144,7 +156,7 @@ final class ContextChartPresenterTests: XCTestCase {
     }
 
     private func plot(_ chart: ContextChartViewModel, file: StaticString = #filePath, line: UInt = #line) throws -> ContextChartViewModel.Plot {
-        guard case let .plot(plot) = chart.content else {
+        guard case .plot(let plot) = chart.content else {
             XCTFail("No plot: \(chart.content)", file: file, line: line)
             throw CancellationError()
         }
@@ -152,11 +164,11 @@ final class ContextChartPresenterTests: XCTestCase {
     }
 
     private func bar(_ slot: ContextChartViewModel.Slot) -> ContextChartViewModel.Bar? {
-        if case let .bar(bar) = slot { bar } else { nil }
+        if case .bar(let bar) = slot { bar } else { nil }
     }
 
     private func projection(_ slot: ContextChartViewModel.Slot) -> ContextChartViewModel.Projected? {
-        if case let .projected(projected) = slot { projected } else { nil }
+        if case .projected(let projected) = slot { projected } else { nil }
     }
 
     private func legend(_ key: ContextChartViewModel.LegendKey, _ title: String) -> ContextChartViewModel.LegendEntry {

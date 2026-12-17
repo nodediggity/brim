@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 final class SimulatorDeviceTests: XCTestCase {
     func test_isBooted_onlyWhenTheStateIsExactlyBooted() {

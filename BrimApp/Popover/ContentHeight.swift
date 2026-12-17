@@ -19,12 +19,13 @@ struct ContentHeight {
         case overview(chosenTile: Int?)
 
         init(_ content: PopoverContentViewModel) {
-            self = switch content {
-            case .live(.empty, _): .empty
-            case let .live(.overview(overview), _): .overview(chosenTile: overview.tiles.firstIndex(where: \.isChosen))
-            case .ended: .ended
-            case .session: .session
-            }
+            self =
+                switch content {
+                case .live(.empty, _): .empty
+                case .live(.overview(let overview), _): .overview(chosenTile: overview.tiles.firstIndex(where: \.isChosen))
+                case .ended: .ended
+                case .session: .session
+                }
         }
     }
 

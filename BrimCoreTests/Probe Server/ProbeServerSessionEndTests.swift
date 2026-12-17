@@ -18,10 +18,12 @@ final class ProbeServerSessionEndTests: XCTestCase {
 
         let ended = await collect(2, from: sut.events)
         try await assertNothingMoreYielded(by: sut, at: path)
-        XCTAssertEqual(ended, [
-            Event(timestamp: 1_760_178_100_000, source: .probe, origin: laterOrigin, payload: .sessionEnded(.init(session: "1-1"))),
-            Event(timestamp: 1_760_178_100_000, source: .probe, origin: laterOrigin, payload: .sessionEnded(.init(session: "1-3"))),
-        ])
+        XCTAssertEqual(
+            ended,
+            [
+                Event(timestamp: 1_760_178_100_000, source: .probe, origin: laterOrigin, payload: .sessionEnded(.init(session: "1-1"))),
+                Event(timestamp: 1_760_178_100_000, source: .probe, origin: laterOrigin, payload: .sessionEnded(.init(session: "1-3"))),
+            ])
     }
 
     func test_aProbeClosing_endsOnlyItsOwnSessions() async throws {
@@ -75,10 +77,12 @@ final class ProbeServerSessionEndTests: XCTestCase {
 
         XCTAssertTrue(first.isClosedByServer())
         let ended = await collect(2, from: sut.events)
-        XCTAssertEqual(Set(ended), [
-            Event(timestamp: 1_760_178_100_000, source: .probe, origin: Event.Origin(pid: 4242), payload: .sessionEnded(.init(session: "1-1"))),
-            Event(timestamp: 1_760_178_100_000, source: .probe, origin: laterOrigin, payload: .sessionEnded(.init(session: "2-1"))),
-        ])
+        XCTAssertEqual(
+            Set(ended),
+            [
+                Event(timestamp: 1_760_178_100_000, source: .probe, origin: Event.Origin(pid: 4242), payload: .sessionEnded(.init(session: "1-1"))),
+                Event(timestamp: 1_760_178_100_000, source: .probe, origin: laterOrigin, payload: .sessionEnded(.init(session: "2-1"))),
+            ])
     }
 
     func test_stop_publishesIdleOnceWhateverItsProbesHealth() async throws {

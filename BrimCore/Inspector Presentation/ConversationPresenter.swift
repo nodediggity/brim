@@ -33,7 +33,8 @@ public enum ConversationPresenter {
     }
 
     private static func setupRows(of timeline: SessionTimeline, locale: Locale) -> [ConversationViewModel.Row] {
-        let tools = timeline.toolCount == 1
+        let tools =
+            timeline.toolCount == 1
             ? inspectorLocalized("Tool description", locale: locale)
             : inspectorLocalized("Tool descriptions (\(timeline.toolCount ?? 0))", locale: locale)
         let parts: [(SessionInsights.Part, String, Int?)] = [
@@ -50,33 +51,45 @@ public enum ConversationPresenter {
         if turn.ranOutOfContext {
             let title = inspectorLocalized("Request \(turn.number) ran out of context", locale: locale)
             let count = needed.map { TokenWording.count($0, locale: locale) }
-            return [ConversationViewModel.Row(
-                swatch: .warning, title: title, value: count.map { inspectorLocalized("needed \($0)", locale: locale) } ?? TokenWording.missing,
-                isFailure: true, mark: nil,
-                accessibilityLabel: count.map { inspectorLocalized("Request \(turn.number) ran out of context, needed \($0) tokens", locale: locale) }
-                    ?? title)]
+            return [
+                ConversationViewModel.Row(
+                    swatch: .warning, title: title, value: count.map { inspectorLocalized("needed \($0)", locale: locale) } ?? TokenWording.missing,
+                    isFailure: true, mark: nil,
+                    accessibilityLabel: count.map {
+                        inspectorLocalized("Request \(turn.number) ran out of context, needed \($0) tokens", locale: locale)
+                    }
+                        ?? title)
+            ]
         }
         if turn.failed {
             let title = inspectorLocalized("Request \(turn.number) failed", locale: locale)
-            return [ConversationViewModel.Row(
-                swatch: .warning, title: title, value: TokenWording.missing, isFailure: true, mark: nil, accessibilityLabel: title)]
+            return [
+                ConversationViewModel.Row(
+                    swatch: .warning, title: title, value: TokenWording.missing, isFailure: true, mark: nil, accessibilityLabel: title)
+            ]
         }
         if turn.prompt == nil, turn.response == nil {
-            return [ConversationViewModel.Row(
-                swatch: .part(.earlierTurns), title: inspectorLocalized("Request \(turn.number)", locale: locale), value: TokenWording.missing,
-                mark: TokenWording.badge(for: nil, locale: locale),
-                accessibilityLabel: inspectorLocalized("Request \(turn.number), no token counts", locale: locale))]
+            return [
+                ConversationViewModel.Row(
+                    swatch: .part(.earlierTurns), title: inspectorLocalized("Request \(turn.number)", locale: locale), value: TokenWording.missing,
+                    mark: TokenWording.badge(for: nil, locale: locale),
+                    accessibilityLabel: inspectorLocalized("Request \(turn.number), no token counts", locale: locale))
+            ]
         }
-        let promptTitle = turn.includesSetup
+        let promptTitle =
+            turn.includesSetup
             ? inspectorLocalized("Setup + prompt \(turn.number)", locale: locale)
             : inspectorLocalized("Prompt \(turn.number)", locale: locale)
         let responseTitle = inspectorLocalized("Response \(turn.number)", locale: locale)
         let prompt = TokenWording.count(turn.prompt, locale: locale)
         let response = TokenWording.count(turn.response, locale: locale)
         guard isLast else {
-            return [row(
-                .part(.earlierTurns), inspectorLocalized("\(promptTitle) · \(responseTitle)", locale: locale),
-                inspectorLocalized("\(prompt) · \(response)", locale: locale), exactness: turn.exactness, isLong: turn.isLongPrompt, locale: locale)]
+            return [
+                row(
+                    .part(.earlierTurns), inspectorLocalized("\(promptTitle) · \(responseTitle)", locale: locale),
+                    inspectorLocalized("\(prompt) · \(response)", locale: locale), exactness: turn.exactness, isLong: turn.isLongPrompt,
+                    locale: locale)
+            ]
         }
         return [
             row(.part(.earlierTurns), promptTitle, prompt, exactness: turn.exactness, isLong: turn.isLongPrompt, locale: locale),

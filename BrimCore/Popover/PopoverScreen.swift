@@ -38,8 +38,8 @@ public enum PopoverScreen: Equatable, Sendable {
 extension PopoverScreen {
     public var sessions: [Session] {
         switch self {
-        case let .session(session, _): [session]
-        case let .live(.overview(sessions), _), let .ended(sessions): sessions
+        case .session(let session, _): [session]
+        case .live(.overview(let sessions), _), .ended(let sessions): sessions
         case .live(.empty, _): []
         }
     }

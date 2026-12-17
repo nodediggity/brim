@@ -74,22 +74,26 @@ final class DocsSiteScriptTests: XCTestCase {
         addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
         if siteExists { try FileManager.default.createDirectory(at: folder.appendingPathComponent("site"), withIntermediateDirectories: true) }
         let calls = folder.appendingPathComponent("calls")
-        try writeTool("xcodebuild", in: tools, """
-        echo "xcodebuild $*" >> "\(calls.path)"
-        while [[ $# -gt 0 ]]; do [[ "$1" == -derivedDataPath ]] && derived=$2; shift; done
-        for name in BrimApp BrimCore BrimProbeCore; do mkdir -p "$derived/Build/Products/Debug/$name.doccarchive"; done
-        exit \(buildStatus)
-        """)
-        try writeTool("xcrun", in: tools, """
-        echo "xcrun $*" >> "\(calls.path)"
-        while [[ $# -gt 0 ]]; do
-          case "$1" in
-            -o) mkdir -p "$2" ;;
-            --output-path) mkdir -p "$2" && touch "$2/index.html" ;;
-          esac
-          shift
-        done
-        """)
+        try writeTool(
+            "xcodebuild", in: tools,
+            """
+            echo "xcodebuild $*" >> "\(calls.path)"
+            while [[ $# -gt 0 ]]; do [[ "$1" == -derivedDataPath ]] && derived=$2; shift; done
+            for name in BrimApp BrimCore BrimProbeCore; do mkdir -p "$derived/Build/Products/Debug/$name.doccarchive"; done
+            exit \(buildStatus)
+            """)
+        try writeTool(
+            "xcrun", in: tools,
+            """
+            echo "xcrun $*" >> "\(calls.path)"
+            while [[ $# -gt 0 ]]; do
+              case "$1" in
+                -o) mkdir -p "$2" ;;
+                --output-path) mkdir -p "$2" && touch "$2/index.html" ;;
+              esac
+              shift
+            done
+            """)
 
         let path = "\(tools.path):\(ProcessInfo.processInfo.environment["PATH"] ?? "/usr/bin:/bin")"
         let paths = arguments.map { folder.appendingPathComponent($0).path }

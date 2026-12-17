@@ -25,7 +25,8 @@ public enum PopoverMenuPresenter {
         }
         let (p50, p95) = (percentiles[0], percentiles[1])
         return popoverLocalized(
-            "Event latency p50 \(milliseconds(p50, locale: locale)) ms · p95 \(milliseconds(p95, locale: locale)) ms (n=\(latency.count))", locale: locale)
+            "Event latency p50 \(milliseconds(p50, locale: locale)) ms · p95 \(milliseconds(p95, locale: locale)) ms (n=\(latency.count))",
+            locale: locale)
     }
 
     /// Whole milliseconds, cut toward zero. Formatted rather than made an `Int`, since a timestamp from the wire can

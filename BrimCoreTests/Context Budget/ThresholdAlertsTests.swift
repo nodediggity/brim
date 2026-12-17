@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 final class ThresholdAlertsTests: XCTestCase {
     func test_check_alertsNothingBelowCritical() {
@@ -13,8 +13,10 @@ final class ThresholdAlertsTests: XCTestCase {
         var sut = ThresholdAlerts()
         let critical = makeMeasuredSession(tokens: 3600)
 
-        XCTAssertEqual(sut.check(critical, budget: .default), ThresholdAlerts.Alert(
-            session: key, kind: .critical, contextMeasurement: critical.contextMeasurement, contextSize: 4096, needed: nil))
+        XCTAssertEqual(
+            sut.check(critical, budget: .default),
+            ThresholdAlerts.Alert(
+                session: key, kind: .critical, contextMeasurement: critical.contextMeasurement, contextSize: 4096, needed: nil))
         XCTAssertNil(sut.check(makeMeasuredSession(tokens: 3700), budget: .default), "still critical")
     }
 
@@ -23,8 +25,10 @@ final class ThresholdAlertsTests: XCTestCase {
         _ = sut.check(makeMeasuredSession(tokens: 3600), budget: .default)
         let overflowed = makeMeasuredSession(tokens: 3700, overflow: Session.Overflow(tokenCount: 4308, contextSize: 4096, timestamp: 1))
 
-        XCTAssertEqual(sut.check(overflowed, budget: .default), ThresholdAlerts.Alert(
-            session: key, kind: .exceeded, contextMeasurement: overflowed.contextMeasurement, contextSize: 4096, needed: 4308))
+        XCTAssertEqual(
+            sut.check(overflowed, budget: .default),
+            ThresholdAlerts.Alert(
+                session: key, kind: .exceeded, contextMeasurement: overflowed.contextMeasurement, contextSize: 4096, needed: 4308))
         XCTAssertNil(sut.check(overflowed, budget: .default), "a repeat check")
     }
 
@@ -48,7 +52,8 @@ final class ThresholdAlertsTests: XCTestCase {
 
     func test_check_describesTheSessionByItsOwnContextSizeWhenTheOverflowReportsAnother() {
         var sut = ThresholdAlerts()
-        let session = makeMeasuredSession(tokens: 9000, contextSize: 4096, overflow: Session.Overflow(tokenCount: 9000, contextSize: 8192, timestamp: 1))
+        let session = makeMeasuredSession(
+            tokens: 9000, contextSize: 4096, overflow: Session.Overflow(tokenCount: 9000, contextSize: 8192, timestamp: 1))
 
         let alert = sut.check(session, budget: .default)
 

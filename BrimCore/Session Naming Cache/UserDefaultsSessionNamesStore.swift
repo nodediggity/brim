@@ -12,7 +12,8 @@ public final class UserDefaultsSessionNamesStore: SessionNamesStore {
 
     public func load() -> SessionNames {
         guard let data = defaults.data(forKey: Self.key),
-              let stored = try? JSONDecoder().decode([StoredName].self, from: data) else { return SessionNames() }
+            let stored = try? JSONDecoder().decode([StoredName].self, from: data)
+        else { return SessionNames() }
         var names = SessionNames()
         for name in stored {
             names.setName(name.name, for: name.key, at: name.savedAt)

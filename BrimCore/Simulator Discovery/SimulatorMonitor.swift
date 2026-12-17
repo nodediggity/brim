@@ -23,9 +23,11 @@ public final class SimulatorMonitor: Sendable {
     /// last one does.
     public func updates(bootedOnly: Bool = true) -> AsyncStream<Update> {
         let (stream, continuation) = AsyncStream<Update>.makeStream()
-        let id = subscribers.add(Subscriber(bootedOnly: bootedOnly, continuation: continuation), poll: { [list, wait, subscribers] run in
-            Task { await Self.poll(list: list, wait: wait, run: run, publishingTo: subscribers) }
-        })
+        let id = subscribers.add(
+            Subscriber(bootedOnly: bootedOnly, continuation: continuation),
+            poll: { [list, wait, subscribers] run in
+                Task { await Self.poll(list: list, wait: wait, run: run, publishingTo: subscribers) }
+            })
         continuation.onTermination = { [subscribers] _ in subscribers.remove(id) }
         return stream
     }
@@ -61,7 +63,7 @@ public final class SimulatorMonitor: Sendable {
 
         mutating func send(_ update: Update) {
             switch update {
-            case let .success(listed):
+            case .success(let listed):
                 let devices = bootedOnly ? listed.filter(\.isBooted) : listed
                 let key = Set(devices.map { "\($0.udid)|\($0.state)" })
                 guard key != lastKey else { return }

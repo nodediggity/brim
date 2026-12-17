@@ -50,7 +50,8 @@ final class PopoverMenuPresenterTests: XCTestCase {
 
     // MARK: - Helpers
 
-    private func map(latency: LatencyStatistics = LatencyStatistics(), canOpenInspector: Bool = true, canCompare: Bool = true) -> PopoverMenuViewModel {
+    private func map(latency: LatencyStatistics = LatencyStatistics(), canOpenInspector: Bool = true, canCompare: Bool = true) -> PopoverMenuViewModel
+    {
         PopoverMenuPresenter.map(latency: latency, canOpenInspector: canOpenInspector, canCompare: canCompare, locale: Locale(identifier: "en_US"))
     }
 }

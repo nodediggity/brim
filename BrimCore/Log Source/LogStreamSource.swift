@@ -107,10 +107,10 @@ public actor LogStreamSource: EventSource {
         guard !Task.isCancelled else { return }
         let devices: [SimulatorDevice]
         switch update {
-        case let .success(listed):
+        case .success(let listed):
             devices = listed
             discoveryProblem = nil
-        case let .failure(error):
+        case .failure(let error):
             discoveryProblem = .simulatorsNotListed(reason: error.localizedDescription)
             updateHealth()
             return

@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 final class EventExactnessTests: XCTestCase {
     func test_ordering_ranksEstimatedBelowCountedBelowExact() {

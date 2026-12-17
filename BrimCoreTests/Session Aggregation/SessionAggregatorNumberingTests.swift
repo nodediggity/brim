@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 final class SessionAggregatorNumberingTests: XCTestCase {
     func test_sessionNumbers_numberEachProcessSessionsFromOneInStartOrder() {

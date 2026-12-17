@@ -14,36 +14,47 @@ final class PopoverContentPresenterTests: XCTestCase {
 
         let sut = map(.live(.overview([notes]), endedToday: 1), groups: groups, numbers: [notes.key: 2])
 
-        XCTAssertEqual(sut, .live(
-            .overview(SessionListPresenter.overview(sessions: [notes], groups: groups, inputs: inputs(numbers: [notes.key: 2]))),
-            endedToday: EndedTodayRowViewModel(
-            title: "Ended today", count: "1 session", accessibilityLabel: "Ended today, 1 session", accessibilityHint: "Lists today's ended sessions")))
+        XCTAssertEqual(
+            sut,
+            .live(
+                .overview(SessionListPresenter.overview(sessions: [notes], groups: groups, inputs: inputs(numbers: [notes.key: 2]))),
+                endedToday: EndedTodayRowViewModel(
+                    title: "Ended today", count: "1 session", accessibilityLabel: "Ended today, 1 session",
+                    accessibilityHint: "Lists today's ended sessions")))
     }
 
     func test_map_showsTheOverviewOfTheShownSessionsInTheirGroups() {
         let notes = makeSession("s1", process: "Notes")
         let mail = makeSession("s2", process: "Mail", pid: 4343)
-        let groups = [SimulatorGroup(udid: nil, apps: [
-            AppGroup(processID: mail.key.processID, sessions: [mail]), AppGroup(processID: notes.key.processID, sessions: [notes]),
-        ])]
+        let groups = [
+            SimulatorGroup(
+                udid: nil,
+                apps: [
+                    AppGroup(processID: mail.key.processID, sessions: [mail]), AppGroup(processID: notes.key.processID, sessions: [notes]),
+                ])
+        ]
         let numbers = [notes.key: 1, mail.key: 1]
 
         let sut = map(.live(.overview([mail, notes]), endedToday: 3), groups: groups, numbers: numbers)
 
-        XCTAssertEqual(sut, .live(
-            .overview(SessionListPresenter.overview(sessions: [mail, notes], groups: groups, inputs: inputs(numbers: numbers))),
-            endedToday: EndedTodayRowViewModel(
-                title: "Ended today", count: "3 sessions", accessibilityLabel: "Ended today, 3 sessions",
-                accessibilityHint: "Lists today's ended sessions")))
+        XCTAssertEqual(
+            sut,
+            .live(
+                .overview(SessionListPresenter.overview(sessions: [mail, notes], groups: groups, inputs: inputs(numbers: numbers))),
+                endedToday: EndedTodayRowViewModel(
+                    title: "Ended today", count: "3 sessions", accessibilityLabel: "Ended today, 3 sessions",
+                    accessibilityHint: "Lists today's ended sessions")))
     }
 
     func test_map_listsTodaysEndedSessionsInTheirGroupsWithTheWayBackToTheActiveOnes() {
         let notes = makeSession("s1", process: "Notes")
         let groups = [SimulatorGroup(udid: nil, apps: [AppGroup(processID: notes.key.processID, sessions: [notes])])]
 
-        XCTAssertEqual(map(.ended([notes]), groups: groups, numbers: [notes.key: 1]), .ended(
-            back: "Active sessions",
-            groups: SessionListPresenter.ended(sessions: [notes], groups: groups, inputs: inputs(numbers: [notes.key: 1])), emptyText: nil))
+        XCTAssertEqual(
+            map(.ended([notes]), groups: groups, numbers: [notes.key: 1]),
+            .ended(
+                back: "Active sessions",
+                groups: SessionListPresenter.ended(sessions: [notes], groups: groups, inputs: inputs(numbers: [notes.key: 1])), emptyText: nil))
         XCTAssertEqual(map(.ended([])), .ended(back: "Active sessions", groups: [], emptyText: "No sessions"))
     }
 
@@ -63,7 +74,8 @@ final class PopoverContentPresenterTests: XCTestCase {
     func test_announcements_tellOfARelaunchFailingWhenItsLineAppears() {
         let failed = PopoverContentViewModel.ended(back: "Active sessions", groups: [group(failure: "Relaunch failed: x")], emptyText: nil)
         let none = PopoverContentViewModel.ended(back: "Active sessions", groups: [group(failure: nil)], emptyText: nil)
-        let overview = PopoverContentViewModel.live(.overview(OverviewViewModel(tiles: [], groups: [group(failure: "Relaunch failed: x")])), endedToday: nil)
+        let overview = PopoverContentViewModel.live(
+            .overview(OverviewViewModel(tiles: [], groups: [group(failure: "Relaunch failed: x")])), endedToday: nil)
 
         XCTAssertEqual(failed.announcements(since: none), ["Relaunch failed: x"])
         XCTAssertEqual(overview.announcements(since: none), ["Relaunch failed: x"])
@@ -87,16 +99,21 @@ final class PopoverContentPresenterTests: XCTestCase {
         let inputs = PopoverInputs(
             numbers: [:], names: [:], simulators: [], host: host, budget: .default, now: 1_800_000_000_000, locale: locale,
             calendar: Calendar(identifier: .gregorian), relaunches: relaunches)
-        return .session(back: "All sessions", session: FocusViewModel(session: SessionCardPresenter.map(session: session, inputs: inputs), outlook: nil, requests: nil))
+        return .session(
+            back: "All sessions",
+            session: FocusViewModel(session: SessionCardPresenter.map(session: session, inputs: inputs), outlook: nil, requests: nil))
     }
 
     private func group(failure: String?) -> SimulatorGroupViewModel {
         let relaunch = AppRelaunchViewModel(
-            target: AppRelaunchTarget(process: ProcessID(udid: "u", pid: 1), bundleID: nil), state: .available, accessibilityLabel: "Relaunch with Probe",
+            target: AppRelaunchTarget(process: ProcessID(udid: "u", pid: 1), bundleID: nil), state: .available,
+            accessibilityLabel: "Relaunch with Probe",
             toolTip: nil, failure: failure, dismissTitle: "Dismiss")
         return SimulatorGroupViewModel(
             id: "u", isHost: false, title: "iPhone", state: nil, toolTip: "u", notes: [],
-            apps: [AppCardViewModel(id: "app", appName: "App", avatar: AvatarViewModel(initials: "A", colorIndex: 0), relaunch: relaunch, sessions: [])])
+            apps: [
+                AppCardViewModel(id: "app", appName: "App", avatar: AvatarViewModel(initials: "A", colorIndex: 0), relaunch: relaunch, sessions: [])
+            ])
     }
 
     private func map(_ screen: PopoverScreen, groups: [SimulatorGroup] = [], numbers: [Session.Key: Int] = [:]) -> PopoverContentViewModel {

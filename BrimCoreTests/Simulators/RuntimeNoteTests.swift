@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 final class RuntimeNoteTests: XCTestCase {
     func test_notes_noneForAnIOSRuntimeMatchingTheHost() {

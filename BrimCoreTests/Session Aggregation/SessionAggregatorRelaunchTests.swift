@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 final class SessionAggregatorRelaunchTests: XCTestCase {
     func test_apply_newProcessOfTheSameAppOnTheSameSimulatorEndsTheOldProcessSessions() {

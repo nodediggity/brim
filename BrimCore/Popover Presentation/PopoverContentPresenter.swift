@@ -8,22 +8,25 @@ public enum PopoverContentPresenter {
     ) -> PopoverContentViewModel {
         let locale = inputs.locale
         switch screen {
-        case let .live(live, endedToday):
-            let content: PopoverContentViewModel.Live = switch live {
-            case .empty: .empty(EmptyStatePresenter.map(host: inputs.host, simulators: inputs.simulators, sourcesOff: inputs.sourcesOff, locale: locale))
-            case let .overview(sessions): .overview(SessionListPresenter.overview(sessions: sessions, groups: groups, inputs: inputs))
-            }
+        case .live(let live, let endedToday):
+            let content: PopoverContentViewModel.Live =
+                switch live {
+                case .empty:
+                    .empty(EmptyStatePresenter.map(host: inputs.host, simulators: inputs.simulators, sourcesOff: inputs.sourcesOff, locale: locale))
+                case .overview(let sessions): .overview(SessionListPresenter.overview(sessions: sessions, groups: groups, inputs: inputs))
+                }
             return .live(content, endedToday: endedToday > 0 ? endedTodayRow(count: endedToday, locale: locale) : nil)
-        case let .ended(sessions):
+        case .ended(let sessions):
             return .ended(
                 back: popoverLocalized("Active sessions", locale: locale),
                 groups: SessionListPresenter.ended(sessions: sessions, groups: groups, inputs: inputs),
                 emptyText: sessions.isEmpty ? popoverLocalized("No sessions", locale: locale) : nil)
-        case let .session(session, back):
-            let title = switch back {
-            case .live: popoverLocalized("All sessions", locale: locale)
-            case .ended: popoverLocalized("Ended today", locale: locale)
-            }
+        case .session(let session, let back):
+            let title =
+                switch back {
+                case .live: popoverLocalized("All sessions", locale: locale)
+                case .ended: popoverLocalized("Ended today", locale: locale)
+                }
             return .session(back: title, session: FocusPresenter.map(session: session, inputs: inputs))
         }
     }

@@ -36,14 +36,14 @@ extension Event {
     var text: RequestText? {
         get {
             switch payload {
-            case let .requestCompleted(completed):
+            case .requestCompleted(let completed):
                 completed.text
             case .sessionStarted, .sessionEnded, .requestStarted, .transcriptMeasured, .setupMeasured, .contextExceeded, .probeStatus, .unknown:
                 nil
             }
         }
         set {
-            guard case var .requestCompleted(completed) = payload else { return }
+            guard case .requestCompleted(var completed) = payload else { return }
             completed.text = newValue
             payload = .requestCompleted(completed)
         }

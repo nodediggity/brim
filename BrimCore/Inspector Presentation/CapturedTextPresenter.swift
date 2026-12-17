@@ -4,15 +4,18 @@ import Foundation
 public enum CapturedTextPresenter {
     public static func map(session: Session, captureText: Bool, locale: Locale) -> CapturedTextViewModel {
         guard captureText else {
-            return .off(.init(
-                title: inspectorLocalized("Text capture is off.", locale: locale),
-                message: inspectorLocalized("Turn it on in Settings to see prompts and responses here. Everything stays on this Mac.", locale: locale),
-                openSettingsTitle: inspectorLocalized("Open Privacy Settings", locale: locale)))
+            return .off(
+                .init(
+                    title: inspectorLocalized("Text capture is off.", locale: locale),
+                    message: inspectorLocalized(
+                        "Turn it on in Settings to see prompts and responses here. Everything stays on this Mac.", locale: locale),
+                    openSettingsTitle: inspectorLocalized("Open Privacy Settings", locale: locale)))
         }
         let rows = session.requests.enumerated().compactMap { index, request in
             request.text.map { row($0, number: index + 1, locale: locale) }
         }
-        let emptyText = rows.isEmpty
+        let emptyText =
+            rows.isEmpty
             ? inspectorLocalized(
                 "Capture is on. Relaunch the app with the probe (the ⋯ menu in Brim's popover) to capture this session's prompts and responses.",
                 locale: locale)

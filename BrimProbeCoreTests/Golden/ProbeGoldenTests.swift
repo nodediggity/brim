@@ -10,13 +10,18 @@ final class ProbeGoldenTests: XCTestCase {
             event(.sessionEnded(session: "4242-7")),
         ])
 
-        XCTAssertEqual(normalized, [
-            normalizedEvent(.sessionStarted(session: "s1", model: "system", contextSize: nil)),
-            normalizedEvent(.requestStarted(session: "s1", request: "s1-r1")),
-            normalizedEvent(.requestCompleted(.init(
-                session: "s1", request: "s1-r1", usage: .init(input: 79, cached: 0, output: 33, total: 112, exactness: .exact), durationMs: 0))),
-            normalizedEvent(.sessionEnded(session: "s1")),
-        ])
+        XCTAssertEqual(
+            normalized,
+            [
+                normalizedEvent(.sessionStarted(session: "s1", model: "system", contextSize: nil)),
+                normalizedEvent(.requestStarted(session: "s1", request: "s1-r1")),
+                normalizedEvent(
+                    .requestCompleted(
+                        .init(
+                            session: "s1", request: "s1-r1", usage: .init(input: 79, cached: 0, output: 33, total: 112, exactness: .exact),
+                            durationMs: 0))),
+                normalizedEvent(.sessionEnded(session: "s1")),
+            ])
     }
 
     func test_normalize_numbersSessionsInTheOrderTheyStart() {
@@ -33,13 +38,15 @@ final class ProbeGoldenTests: XCTestCase {
     func test_normalize_putsEventsInACanonicalOrder() {
         let normalized = ProbeGolden.normalize(arrivingOutOfOrder())
 
-        XCTAssertEqual(order(of: normalized), [
-            "loaded", "hooked",
-            "s1 started", "s1 setup",
-            "s1-r1 started", "s1-r1 completed", "s1 transcript 3",
-            "s1-r2 started", "s1 overflow", "s1-r2 completed",
-            "s1 ended",
-        ])
+        XCTAssertEqual(
+            order(of: normalized),
+            [
+                "loaded", "hooked",
+                "s1 started", "s1 setup",
+                "s1-r1 started", "s1-r1 completed", "s1 transcript 3",
+                "s1-r2 started", "s1 overflow", "s1-r2 completed",
+                "s1 ended",
+            ])
     }
 
     func test_normalize_keepsTheArrivalOrderOfEventsInTheSamePlace() {
@@ -49,11 +56,13 @@ final class ProbeGoldenTests: XCTestCase {
             event(.setupMeasured(.init(session: "4242-1", outputFormat: 9))),
         ])
 
-        XCTAssertEqual(normalized.map(\.payload), [
-            .sessionStarted(session: "s1", model: "system", contextSize: nil),
-            .setupMeasured(.init(session: "s1", instructions: 6)),
-            .setupMeasured(.init(session: "s1", outputFormat: 9)),
-        ])
+        XCTAssertEqual(
+            normalized.map(\.payload),
+            [
+                .sessionStarted(session: "s1", model: "system", contextSize: nil),
+                .setupMeasured(.init(session: "s1", instructions: 6)),
+                .setupMeasured(.init(session: "s1", outputFormat: 9)),
+            ])
     }
 
     func test_normalize_leavesNormalisedEventsAsTheyAre() {
@@ -85,10 +94,12 @@ final class ProbeGoldenTests: XCTestCase {
         let beyond = normalized(first, completed("4242-1-2", input: 253, output: 10), completed("4242-1-3", input: 100, output: 27))
 
         XCTAssertEqual(ProbeGolden.compare(within, golden: golden), [])
-        XCTAssertEqual(ProbeGolden.compare(beyond, golden: golden), [
-            "line 2 (s1-r2): input 253, expected 201 ± tolerance",
-            "line 3 (s1-r3): output 27, expected 10 ± tolerance",
-        ])
+        XCTAssertEqual(
+            ProbeGolden.compare(beyond, golden: golden),
+            [
+                "line 2 (s1-r2): input 253, expected 201 ± tolerance",
+                "line 3 (s1-r3): output 27, expected 10 ± tolerance",
+            ])
     }
 
     func test_compare_needsASessionsFirstInputExactly() {
@@ -185,14 +196,17 @@ final class ProbeGoldenTests: XCTestCase {
     func test_compare_needsAResponseOnlyWhereTheGoldenHasOne() {
         let golden = normalized(captured(prompt: "Name a colour.", response: "Blue."), captured(prompt: "Again.", response: nil, request: "4242-1-2"))
 
-        let otherWords = normalized(captured(prompt: "Name a colour.", response: "Green, perhaps."), captured(prompt: "Again.", response: nil, request: "4242-1-2"))
+        let otherWords = normalized(
+            captured(prompt: "Name a colour.", response: "Green, perhaps."), captured(prompt: "Again.", response: nil, request: "4242-1-2"))
         let swapped = normalized(captured(prompt: "Name a colour.", response: nil), captured(prompt: "Again.", response: "Red.", request: "4242-1-2"))
 
         XCTAssertEqual(ProbeGolden.compare(otherWords, golden: golden), [])
-        XCTAssertEqual(ProbeGolden.compare(swapped, golden: golden), [
-            "line 1 (s1-r1): no response, expected one",
-            "line 2 (s1-r2): a response, expected none",
-        ])
+        XCTAssertEqual(
+            ProbeGolden.compare(swapped, golden: golden),
+            [
+                "line 1 (s1-r1): no response, expected one",
+                "line 2 (s1-r2): a response, expected none",
+            ])
     }
 
     func test_compare_needsTextOnlyWhereTheGoldenHasIt() {
@@ -251,7 +265,9 @@ final class ProbeGoldenTests: XCTestCase {
     }
 
     private func normalizedEvent(_ payload: ProbeEvent.Payload) -> ProbeEvent {
-        ProbeEvent(time: Date(timeIntervalSince1970: 0), origin: .init(udid: nil, pid: 0, bundleID: "sh.brim.BrimDemo", process: "BrimDemo"), payload: payload)
+        ProbeEvent(
+            time: Date(timeIntervalSince1970: 0), origin: .init(udid: nil, pid: 0, bundleID: "sh.brim.BrimDemo", process: "BrimDemo"),
+            payload: payload)
     }
 
     private func normalized(_ events: ProbeEvent...) -> [ProbeEvent] {
@@ -262,17 +278,21 @@ final class ProbeGoldenTests: XCTestCase {
         _ request: String, of session: String = "4242-1", input: Int, output: Int, total: Int? = nil,
         exactness: ProbeEvent.Usage.Exactness = .exact, contextSize: Int? = nil
     ) -> ProbeEvent {
-        event(.requestCompleted(.init(
-            session: session, request: request,
-            usage: .init(input: input, cached: 0, output: output, total: total ?? input + output, exactness: exactness),
-            durationMs: 1_234.5, contextSize: contextSize)))
+        event(
+            .requestCompleted(
+                .init(
+                    session: session, request: request,
+                    usage: .init(input: input, cached: 0, output: output, total: total ?? input + output, exactness: exactness),
+                    durationMs: 1_234.5, contextSize: contextSize)))
     }
 
     private func captured(prompt: String?, response: String?, truncated: Bool = false, request: String = "4242-1-1") -> ProbeEvent {
-        event(.requestCompleted(.init(
-            session: "4242-1", request: request,
-            usage: .init(input: 79, cached: 0, output: 33, total: 112, exactness: .exact),
-            durationMs: 1_234.5, text: .init(prompt: prompt, response: response, truncated: truncated))))
+        event(
+            .requestCompleted(
+                .init(
+                    session: "4242-1", request: request,
+                    usage: .init(input: 79, cached: 0, output: 33, total: 112, exactness: .exact),
+                    durationMs: 1_234.5, text: .init(prompt: prompt, response: response, truncated: truncated))))
     }
 
     /// As they can arrive: the setup measured after the first request, the second request started before the
@@ -296,14 +316,14 @@ final class ProbeGoldenTests: XCTestCase {
     private func order(of events: [ProbeEvent]) -> [String] {
         events.map { event in
             switch event.payload {
-            case let .status(status): status.state.rawValue
-            case let .sessionStarted(session, _, _): "\(session) started"
-            case let .setupMeasured(measured): "\(measured.session) setup"
-            case let .requestStarted(_, request): "\(request) started"
-            case let .contextExceeded(session, _, _): "\(session) overflow"
-            case let .requestCompleted(completed): "\(completed.request) completed"
-            case let .transcriptMeasured(session, _, entries): "\(session) transcript \(entries)"
-            case let .sessionEnded(session): "\(session) ended"
+            case .status(let status): status.state.rawValue
+            case .sessionStarted(let session, _, _): "\(session) started"
+            case .setupMeasured(let measured): "\(measured.session) setup"
+            case .requestStarted(_, let request): "\(request) started"
+            case .contextExceeded(let session, _, _): "\(session) overflow"
+            case .requestCompleted(let completed): "\(completed.request) completed"
+            case .transcriptMeasured(let session, _, let entries): "\(session) transcript \(entries)"
+            case .sessionEnded(let session): "\(session) ended"
             }
         }
     }

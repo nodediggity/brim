@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 final class ProcessRunnerOutputTests: XCTestCase {
     func test_output_collectsStandardOutput() async throws {

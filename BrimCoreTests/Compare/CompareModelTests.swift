@@ -72,7 +72,8 @@ final class CompareModelTests: XCTestCase {
         let longRunning = run("s1", in: tracker, at: nowMs - 3000)
         let latestStarted = run("s2", in: tracker, at: nowMs - 2000)
         let b = run("s3", in: tracker, at: nowMs - 1000)
-        tracker.apply(makeEvent(makeRequestCompleted("s1", "s1-r2", usage: total(1_200)), origin: Event.Origin(pid: 4242, process: "App"), timestamp: nowMs))
+        tracker.apply(
+            makeEvent(makeRequestCompleted("s1", "s1-r2", usage: total(1_200)), origin: Event.Origin(pid: 4242, process: "App"), timestamp: nowMs))
         XCTAssertEqual(sut.comparableSessions.first?.key, longRunning)
 
         sut.choose(b: b)
@@ -311,7 +312,8 @@ final class CompareModelTests: XCTestCase {
     ) -> Session.Key {
         let origin = Event.Origin(pid: 4242, process: process)
         tracker.apply(makeEvent(makeSessionStarted(id), origin: origin, timestamp: timestamp))
-        tracker.apply(makeEvent(makeRequestCompleted(id, RequestID(rawValue: "\(id.rawValue)-r1"), usage: usage), origin: origin, timestamp: timestamp))
+        tracker.apply(
+            makeEvent(makeRequestCompleted(id, RequestID(rawValue: "\(id.rawValue)-r1"), usage: usage), origin: origin, timestamp: timestamp))
         return key(of: id, in: tracker)
     }
 

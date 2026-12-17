@@ -187,7 +187,7 @@ final class ProbeRelaunchesTests: XCTestCase {
     private func state(of process: ProcessID, in sut: ProbeRelaunches) -> Observed? {
         switch sut.relaunches.states[process] {
         case .running: .running
-        case let .failed(error): .failed(error as? AnyError)
+        case .failed(let error): .failed(error as? AnyError)
         case nil: nil
         }
     }

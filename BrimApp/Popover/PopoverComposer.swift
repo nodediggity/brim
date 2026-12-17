@@ -29,7 +29,7 @@ enum PopoverComposer {
             switch action {
             case .rename: model?.startRenaming(key)
             case .clearName: model?.rename(key, to: "")
-            case let .relaunch(target): relaunches?.relaunch(target.process, bundleID: target.bundleID)
+            case .relaunch(let target): relaunches?.relaunch(target.process, bundleID: target.bundleID)
             }
         }
         popover.content.onCommitRename = { [weak model] in model?.commitRenaming(to: $0) }
@@ -64,7 +64,8 @@ enum PopoverComposer {
         }
         CompareComposer.connect(popover.compareContent.pickers, to: compare)
         popover.content.emptyStateActions = EmptyStateActions(
-            openSettings: dependencies.openAppleIntelligenceSettings, openSimulator: dependencies.openSimulator, openSourcesSettings: showSourcesSettings)
+            openSettings: dependencies.openAppleIntelligenceSettings, openSimulator: dependencies.openSimulator,
+            openSourcesSettings: showSourcesSettings)
         popover.menuRows.onShowSettings = showSettings
         popover.menuRows.onQuit = { NSApp.terminate(nil) }
         panel.onEscape = { [weak tracking, weak panel] in

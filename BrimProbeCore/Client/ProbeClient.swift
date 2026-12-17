@@ -76,7 +76,10 @@ public final class ProbeClient: @unchecked Sendable {
     private var sent = 0
     private var isClosed = false
 
-    public init(path: String, capacity: Int = defaultCapacity, backoff: @escaping Backoff = defaultBackoff, statusReport: @escaping StatusReport, stateHandler: StateHandler? = nil) {
+    public init(
+        path: String, capacity: Int = defaultCapacity, backoff: @escaping Backoff = defaultBackoff, statusReport: @escaping StatusReport,
+        stateHandler: StateHandler? = nil
+    ) {
         self.path = path
         self.backoff = backoff
         self.statusReport = statusReport
@@ -131,13 +134,13 @@ public final class ProbeClient: @unchecked Sendable {
 
     private func connect() {
         switch ProbeSocket.connect(to: path) {
-        case let .success(socket):
+        case .success(let socket):
             fd = socket
             let dropped = buffer.dropped
             if dropped > 0 || hasConnected { pendingReport = report() }
             hasConnected = true
             tell(.connected(dropped: dropped))
-        case let .failure(failure):
+        case .failure(let failure):
             attempt += 1
             tell(.disconnected(reason: failure.description))
             scheduleRetry()

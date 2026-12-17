@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 final class LogStreamBackoffTests: XCTestCase {
     func test_delay_doublesFromOneSecondUpTo30() {

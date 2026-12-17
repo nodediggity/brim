@@ -16,21 +16,22 @@ final class ContextChartView: NSView {
 
     /// Updating what's shown, the bars that arrived rise.
     func display(_ viewModel: ContextChartViewModel, updating: Bool, motion: MotionPlayer) {
-        let legend = NSStackView.inspectorLegend(viewModel.legend.map { entry in
-            switch entry.key {
-            case let .part(part): (LegendSwatchView(.fill(.part(part))), entry.title)
-            case .projected: (LegendSwatchView(.dashed), entry.title)
-            }
-        })
+        let legend = NSStackView.inspectorLegend(
+            viewModel.legend.map { entry in
+                switch entry.key {
+                case .part(let part): (LegendSwatchView(.fill(.part(part))), entry.title)
+                case .projected: (LegendSwatchView(.dashed), entry.title)
+                }
+            })
         let header = NSStackView.inspectorHeader(title: viewModel.title, trailing: legend)
         switch viewModel.content {
-        case let .plot(plot):
+        case .plot(let plot):
             let view = ContextPlotView(plot, rise: rise)
             card.setRows([header, view] + (plot.footnote.map { [Self.footnote($0)] } ?? []))
             // The plot's top inset holds what's drawn above it, so it replaces the gap under the header.
             card.stack.setCustomSpacing(0, after: header)
             rise.show(Set(plot.slots.compactMap(\.arrivedNumber)), updating: updating, on: view, with: motion)
-        case let .empty(text):
+        case .empty(let text):
             let label = NSTextField.label(text, .body, color: .secondaryLabelColor)
             label.heightAnchor.constraint(equalToConstant: 120).isActive = true
             card.setRows([header, label])
@@ -39,11 +40,13 @@ final class ContextChartView: NSView {
     }
 
     private static func footnote(_ footnote: ContextChartViewModel.Footnote) -> NSView {
-        let (symbol, text, color): (String, String, NSColor) = switch footnote {
-        case let .projection(text): ("circle.dotted", text, .secondaryLabelColor)
-        case let .failure(text): ("exclamationmark.triangle", text, .brimRed)
-        }
-        let icon = NSImageView(image: .symbol(symbol, pointSize: NSFont.preferredFont(forTextStyle: .callout).pointSize, weight: .regular) ?? NSImage())
+        let (symbol, text, color): (String, String, NSColor) =
+            switch footnote {
+            case .projection(let text): ("circle.dotted", text, .secondaryLabelColor)
+            case .failure(let text): ("exclamationmark.triangle", text, .brimRed)
+            }
+        let icon = NSImageView(
+            image: .symbol(symbol, pointSize: NSFont.preferredFont(forTextStyle: .callout).pointSize, weight: .regular) ?? NSImage())
         icon.contentTintColor = color
         icon.hideFromAccessibility()
         let label = NSTextField(wrappingLabelWithString: text)
@@ -124,12 +127,13 @@ final class ContextPlotView: NSView {
     // MARK: - Drawing
 
     private func draw(_ mark: ContextChartViewModel.AxisMark) {
-        let (text, line, dashed): (NSColor, NSColor, Bool) = switch mark.style {
-        case .size: (.secondaryLabelColor, .secondaryFill(0.6), false)
-        case .critical: (.brimRed, .scaled(.brimRed, 0.8), true)
-        case .warning: (.brimAmber, .scaled(.brimAmber, 0.8), true)
-        case .zero: (.secondaryLabelColor, .secondaryFill(0.3), false)
-        }
+        let (text, line, dashed): (NSColor, NSColor, Bool) =
+            switch mark.style {
+            case .size: (.secondaryLabelColor, .secondaryFill(0.6), false)
+            case .critical: (.brimRed, .scaled(.brimRed, 0.8), true)
+            case .warning: (.brimAmber, .scaled(.brimAmber, 0.8), true)
+            case .zero: (.secondaryLabelColor, .secondaryFill(0.3), false)
+            }
         let y = y(mark.position)
         let path = NSBezierPath()
         path.move(to: NSPoint(x: Self.axisWidth, y: y))
@@ -145,10 +149,10 @@ final class ContextPlotView: NSView {
 
     private func draw(_ slot: ContextChartViewModel.Slot, in column: NSRect) {
         switch slot {
-        case let .bar(bar):
+        case .bar(let bar):
             drawRising(bar.number) { draw(bar, in: column, rising: $0) }
             drawNumber(bar.number, in: column, bold: bar.totalLabel != nil, color: .labelColor)
-        case let .failed(failed):
+        case .failed(let failed):
             drawRising(failed.number) { height in
                 let risen = NSRect(x: column.minX, y: column.minY, width: column.width, height: column.height * height)
                 NSGraphicsContext.saveGraphicsState()
@@ -158,7 +162,7 @@ final class ContextPlotView: NSView {
                 drawLabel(failed.label, in: failedLabelFrame(failed.label, in: column, rising: height))
             }
             drawNumber(failed.number, in: column, bold: false, color: .labelColor)
-        case let .projected(projected):
+        case .projected(let projected):
             draw(projected, in: column)
             drawNumber(projected.number, in: column, bold: false, color: .secondaryLabelColor)
         }
@@ -242,7 +246,7 @@ final class ContextPlotView: NSView {
 
     /// Where a failed request's label is drawn, its bar risen to `rising` of the plot; `nil` for any other slot.
     func failedLabelFrame(ofSlot index: Int, rising: CGFloat = 1) -> NSRect? {
-        guard plot.slots.indices.contains(index), case let .failed(failed) = plot.slots[index] else { return nil }
+        guard plot.slots.indices.contains(index), case .failed(let failed) = plot.slots[index] else { return nil }
         return failedLabelFrame(failed.label, in: frame(ofSlot: index), rising: rising)
     }
 
@@ -253,23 +257,24 @@ final class ContextPlotView: NSView {
 
     private func drawNumber(_ number: String, in column: NSRect, bold: Bool, color: NSColor) {
         NSAttributedString(
-            string: number, attributes: [.font: NSFont.monospacedDigits(.callout, weight: bold ? .bold : .regular), .foregroundColor: color])
-            .draw(centeredAt: NSPoint(x: column.midX, y: bottom - 14))
+            string: number, attributes: [.font: NSFont.monospacedDigits(.callout, weight: bold ? .bold : .regular), .foregroundColor: color]
+        )
+        .draw(centeredAt: NSPoint(x: column.midX, y: bottom - 14))
     }
 
     /// The bar under `point`'s exactness.
     private func toolTip(at point: NSPoint) -> String {
         for (index, slot) in plot.slots.enumerated() where frame(ofSlot: index).contains(point) {
-            if case let .bar(bar) = slot { return bar.toolTip }
+            if case .bar(let bar) = slot { return bar.toolTip }
         }
         return ""
     }
 
     private static func accessibilityLabel(of slot: ContextChartViewModel.Slot) -> String {
         switch slot {
-        case let .bar(bar): bar.accessibilityLabel
-        case let .failed(failed): failed.accessibilityLabel
-        case let .projected(projected): projected.accessibilityLabel
+        case .bar(let bar): bar.accessibilityLabel
+        case .failed(let failed): failed.accessibilityLabel
+        case .projected(let projected): projected.accessibilityLabel
         }
     }
 }
@@ -280,12 +285,12 @@ extension ContextPlotView: NSViewToolTipOwner {
     }
 }
 
-private extension ContextChartViewModel.Slot {
+extension ContextChartViewModel.Slot {
     /// A request's number, once it has a bar or failed.
-    var arrivedNumber: String? {
+    fileprivate var arrivedNumber: String? {
         switch self {
-        case let .bar(bar): bar.number
-        case let .failed(failed): failed.number
+        case .bar(let bar): bar.number
+        case .failed(let failed): failed.number
         case .projected: nil
         }
     }

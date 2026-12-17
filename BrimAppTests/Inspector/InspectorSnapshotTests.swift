@@ -1,7 +1,8 @@
-@testable import BrimApp
 import BrimCore
 import Cocoa
 import XCTest
+
+@testable import BrimApp
 
 @MainActor
 final class InspectorSnapshotTests: XCTestCase {
@@ -46,12 +47,14 @@ final class InspectorSnapshotTests: XCTestCase {
     }
 
     func test_capturedText_withCaptureOff() {
-        assert(capturedText(CapturedTextPresenter.map(session: session(.tripPlanner), captureText: false, locale: locale)),
+        assert(
+            capturedText(CapturedTextPresenter.map(session: session(.tripPlanner), captureText: false, locale: locale)),
             width: 492, named: "inspector-captured-text-off")
     }
 
     func test_capturedText_withoutText() {
-        assert(capturedText(CapturedTextPresenter.map(session: session(.tripPlanner), captureText: true, locale: locale)),
+        assert(
+            capturedText(CapturedTextPresenter.map(session: session(.tripPlanner), captureText: true, locale: locale)),
             width: 492, named: "inspector-captured-text-empty")
     }
 
@@ -62,21 +65,30 @@ final class InspectorSnapshotTests: XCTestCase {
                 accessibilityLabel: "Request 1",
                 passages: [
                     .init(title: "Prompt", text: "Plan a three-day trip to Lisbon for two, mid-range budget, with one day trip out of the city."),
-                    .init(title: "Response", text: "Day 1: Alfama and the castle, then dinner in Bairro Alto.\nDay 2: a day trip to Sintra.\nDay 3: Belém and the riverfront."),
+                    .init(
+                        title: "Response",
+                        text:
+                            "Day 1: Alfama and the castle, then dinner in Bairro Alto.\nDay 2: a day trip to Sintra.\nDay 3: Belém and the riverfront."
+                    ),
                 ],
                 truncation: "Cut to 4,096 characters per field."),
             .init(
                 number: "#2", preview: "Swap day 2 for something by the sea.", accessibilityLabel: "Request 2",
                 passages: [.init(title: "Prompt", text: "Swap day 2 for something by the sea.")], truncation: nil),
-            .init(number: "#3", preview: "Day 2: Cascais by train.", accessibilityLabel: "Request 3", passages: [.init(title: "Response", text: "Day 2: Cascais by train.")], truncation: nil),
+            .init(
+                number: "#3", preview: "Day 2: Cascais by train.", accessibilityLabel: "Request 3",
+                passages: [.init(title: "Response", text: "Day 2: Cascais by train.")], truncation: nil),
         ]
-        assert(capturedText(.on(.init(session: Session.Key(pid: 7, session: "7-1"), title: "Captured text", emptyText: nil, rows: rows)), opening: 0), width: 492, named: "inspector-captured-text")
+        assert(
+            capturedText(.on(.init(session: Session.Key(pid: 7, session: "7-1"), title: "Captured text", emptyText: nil, rows: rows)), opening: 0),
+            width: 492, named: "inspector-captured-text")
     }
 
     func test_placeholder() {
         let placeholder = InspectorPlaceholderView()
-        placeholder.display(InspectorPlaceholderViewModel(
-            windowTitle: "Inspector", title: "No session", text: "Pick a session in Brim's menu, then choose Open Inspector."))
+        placeholder.display(
+            InspectorPlaceholderViewModel(
+                windowTitle: "Inspector", title: "No session", text: "Pick a session in Brim's menu, then choose Open Inspector."))
         assert(placeholder, width: 860, named: "inspector-placeholder")
     }
 
@@ -90,7 +102,8 @@ final class InspectorSnapshotTests: XCTestCase {
     }
 
     private func assert(
-        _ view: @autoclosure () -> NSView, width: CGFloat, named name: String, record: Bool = false, file: StaticString = #filePath, line: UInt = #line
+        _ view: @autoclosure () -> NSView, width: CGFloat, named name: String, record: Bool = false, file: StaticString = #filePath,
+        line: UInt = #line
     ) {
         assertSnapshots(of: view, width: width, named: name, record: record, file: file, line: line)
     }
@@ -132,10 +145,11 @@ final class InspectorSnapshotTests: XCTestCase {
         of sample: PopoverSamples.Sample, named name: String, record: Bool = false, file: StaticString = #filePath, line: UInt = #line
     ) {
         let viewModel = ContextChartPresenter.map(session: session(sample), budget: .default, locale: locale)
-        assertSnapshots(of: {
-            let view = ContextChartView()
-            view.display(viewModel, updating: false, motion: MotionPlayer())
-            return view
-        }, width: 1000, named: name, record: record, file: file, line: line)
+        assertSnapshots(
+            of: {
+                let view = ContextChartView()
+                view.display(viewModel, updating: false, motion: MotionPlayer())
+                return view
+            }, width: 1000, named: name, record: record, file: file, line: line)
     }
 }

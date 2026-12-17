@@ -39,12 +39,13 @@ extension NSStackView {
 
     /// Swatches with their titles, 14 apart, in the style's secondary colour.
     static func inspectorLegend(_ entries: [(swatch: NSView, title: String)], style: NSFont.TextStyle = .callout) -> NSStackView {
-        let row = NSStackView(views: entries.map { entry in
-            let item = NSStackView(views: [entry.swatch, NSTextField.label(entry.title, style, color: .secondaryLabelColor)])
-            item.spacing = 5
-            item.alignment = .centerY
-            return item
-        })
+        let row = NSStackView(
+            views: entries.map { entry in
+                let item = NSStackView(views: [entry.swatch, NSTextField.label(entry.title, style, color: .secondaryLabelColor)])
+                item.spacing = 5
+                item.alignment = .centerY
+                return item
+            })
         row.spacing = 14
         return row
     }
@@ -76,7 +77,7 @@ final class LegendSwatchView: NSView {
 
     override func draw(_ dirtyRect: NSRect) {
         switch style {
-        case let .fill(color):
+        case .fill(let color):
             color.setFill()
             NSBezierPath(roundedRect: bounds, xRadius: 2, yRadius: 2).fill()
         case .dashed:
@@ -85,7 +86,7 @@ final class LegendSwatchView: NSView {
             outline.setLineDash([2, 2], count: 2, phase: 0)
             NSColor.secondaryLabelColor.setStroke()
             outline.stroke()
-        case let .capsule(color):
+        case .capsule(let color):
             color.setFill()
             NSBezierPath(roundedRect: bounds, xRadius: bounds.height / 2, yRadius: bounds.height / 2).fill()
         }

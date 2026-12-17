@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 final class SessionComparisonLocalizationTests: XCTestCase {
     func test_localizedStrings_haveKeysForAllSupportedLocalizations() throws {

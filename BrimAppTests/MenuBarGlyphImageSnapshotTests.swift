@@ -1,7 +1,8 @@
-@testable import BrimApp
 import BrimCore
 import Cocoa
 import XCTest
+
+@testable import BrimApp
 
 final class MenuBarGlyphImageSnapshotTests: XCTestCase {
     func test_templateStates() {
@@ -43,7 +44,8 @@ final class MenuBarGlyphImageSnapshotTests: XCTestCase {
 
     private func makeGlyph(_ tokens: [Int?], isPaused: Bool = false, sourceProblem: Bool = false) -> MenuBarGlyph {
         MenuBarPresenter.map(
-            sessions: tokens.map(makeSession), budget: .default, isPaused: isPaused, sourceProblem: sourceProblem, locale: Locale(identifier: "en_GB"))
+            sessions: tokens.map(makeSession), budget: .default, isPaused: isPaused, sourceProblem: sourceProblem, locale: Locale(identifier: "en_GB")
+        )
     }
 
     /// Compares the glyph's light and dark snapshots with the stored ones, or records them when `record` is set.
@@ -51,7 +53,8 @@ final class MenuBarGlyphImageSnapshotTests: XCTestCase {
         glyph: MenuBarGlyph, named name: String, record: Bool = false, file: StaticString = #filePath, line: UInt = #line
     ) {
         for (scheme, appearance) in [("light", NSAppearance.light), ("dark", .dark)] {
-            let snapshot = menuBarSnapshot(of: glyph, in: appearance), name = "menu-bar-glyph-\(scheme)-\(name)"
+            let snapshot = menuBarSnapshot(of: glyph, in: appearance)
+            let name = "menu-bar-glyph-\(scheme)-\(name)"
             if record {
                 self.record(snapshot: snapshot, named: name, file: file, line: line)
             } else {

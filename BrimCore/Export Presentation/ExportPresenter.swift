@@ -11,7 +11,8 @@ public enum ExportPresenter {
     }
 
     public static func failure(_ error: any Error, locale: Locale) -> ExportAlertViewModel {
-        let message = (error as? SessionExportError) == .nothingStored
+        let message =
+            (error as? SessionExportError) == .nothingStored
             ? exportLocalized("Brim has no stored events for this session. History is kept for the retention period only.", locale: locale)
             : error.localizedDescription
         return ExportAlertViewModel(title: exportLocalized("Couldn't export the session", locale: locale), message: message)

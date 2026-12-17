@@ -39,8 +39,10 @@ final class InspectorContentPresenterTests: XCTestCase {
     private let locale = Locale(identifier: "en_GB")
 
     private func session() -> Session {
-        makeMeasuredSession(tokens: 1_290, exactness: .exact, requests: makeCompletedRequests([
-            Event.TokenUsage(input: 1_121, output: 156, total: 1_277, exactness: .exact),
-        ]))
+        makeMeasuredSession(
+            tokens: 1_290, exactness: .exact,
+            requests: makeCompletedRequests([
+                Event.TokenUsage(input: 1_121, output: 156, total: 1_277, exactness: .exact)
+            ]))
     }
 }

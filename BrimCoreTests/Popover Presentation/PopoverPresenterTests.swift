@@ -32,7 +32,7 @@ final class PopoverPresenterTests: XCTestCase {
 
         sut.present(state)
 
-        guard case let .live(.empty(cards), _)? = views.contents.last, case .sourcesOff = cards.last else {
+        guard case .live(.empty(let cards), _)? = views.contents.last, case .sourcesOff = cards.last else {
             return XCTFail("Got \(String(describing: views.contents.last))")
         }
     }
@@ -75,7 +75,7 @@ final class PopoverPresenterTests: XCTestCase {
 
         sut.present(parts.state)
 
-        guard case let .live(.overview(overview), _) = views.contents.last else { return XCTFail("Got \(String(describing: views.contents.last))") }
+        guard case .live(.overview(let overview), _) = views.contents.last else { return XCTFail("Got \(String(describing: views.contents.last))") }
         XCTAssertEqual(overview.groups.flatMap(\.apps).flatMap(\.sessions).map(\.level), [.critical])
     }
 
@@ -99,7 +99,8 @@ final class PopoverPresenterTests: XCTestCase {
         let header = InspectorHeaderPresenter.map(
             session: session, number: inputs.numbers[session.key], name: nil, simulators: [], host: inputs.host, budget: .default,
             locale: inputs.locale, calendar: inputs.calendar)
-        let content = InspectorContentPresenter.map(session: session, view: .timing, captureText: false, budget: .default, locale: Locale(identifier: "en_GB"))
+        let content = InspectorContentPresenter.map(
+            session: session, view: .timing, captureText: false, budget: .default, locale: Locale(identifier: "en_GB"))
         XCTAssertEqual(views.panes, [.inspector(InspectorPaneViewModel(header: header, view: .timing, content: content, canCompare: false))])
     }
 
@@ -111,7 +112,9 @@ final class PopoverPresenterTests: XCTestCase {
 
         sut.present(parts.state)
 
-        guard case let .inspector(pane)?? = views.panes.last else { return XCTFail("Expected the inspector, got \(String(describing: views.panes.last))") }
+        guard case .inspector(let pane)?? = views.panes.last else {
+            return XCTFail("Expected the inspector, got \(String(describing: views.panes.last))")
+        }
         XCTAssertTrue(pane.header.title.hasSuffix("— Trip planner"), pane.header.title)
     }
 
@@ -136,13 +139,19 @@ final class PopoverPresenterTests: XCTestCase {
         sut.present(parts.state)
 
         let inputs = parts.inputs
-        XCTAssertEqual(views.panes, [.compare(ComparePaneViewModel(
-            bar: CompareBarViewModel(
-                title: "Compare Runs", subtitle: "A is the baseline, B the change", backTitle: "Back", backToolTip: "Back to the sessions",
-                openInWindowTitle: "Open in Window",
-                openInWindowToolTip: "Open Compare in its own window, which stays open while you use the Simulator"),
-            content: CompareContentPresenter.map(
-                compared, numbers: inputs.numbers, simulators: [], budget: .default, locale: inputs.locale, calendar: inputs.calendar)))])
+        XCTAssertEqual(
+            views.panes,
+            [
+                .compare(
+                    ComparePaneViewModel(
+                        bar: CompareBarViewModel(
+                            title: "Compare Runs", subtitle: "A is the baseline, B the change", backTitle: "Back",
+                            backToolTip: "Back to the sessions",
+                            openInWindowTitle: "Open in Window",
+                            openInWindowToolTip: "Open Compare in its own window, which stays open while you use the Simulator"),
+                        content: CompareContentPresenter.map(
+                            compared, numbers: inputs.numbers, simulators: [], budget: .default, locale: inputs.locale, calendar: inputs.calendar)))
+            ])
     }
 
     func test_present_showsCompareOverTheInspectorWithBackToTheInspector() throws {
@@ -152,7 +161,7 @@ final class PopoverPresenterTests: XCTestCase {
 
         sut.present(parts.state)
 
-        guard case let .compare(pane)?? = views.panes.last else { return XCTFail("Expected Compare, got \(String(describing: views.panes.last))") }
+        guard case .compare(let pane)?? = views.panes.last else { return XCTFail("Expected Compare, got \(String(describing: views.panes.last))") }
         XCTAssertEqual(pane.bar.backToolTip, "Back to the inspector")
     }
 
@@ -163,7 +172,7 @@ final class PopoverPresenterTests: XCTestCase {
 
         sut.present(parts.state)
 
-        guard case let .compare(pane)?? = views.panes.last else { return XCTFail("Expected Compare, got \(String(describing: views.panes.last))") }
+        guard case .compare(let pane)?? = views.panes.last else { return XCTFail("Expected Compare, got \(String(describing: views.panes.last))") }
         XCTAssertEqual(pane.bar.backToolTip, "Back to the session")
     }
 
@@ -176,7 +185,9 @@ final class PopoverPresenterTests: XCTestCase {
         sut.present(parts.state)
 
         XCTAssertEqual(views.menus.last?.canCompare, true)
-        guard case let .inspector(pane)?? = views.panes.last else { return XCTFail("Expected the inspector, got \(String(describing: views.panes.last))") }
+        guard case .inspector(let pane)?? = views.panes.last else {
+            return XCTFail("Expected the inspector, got \(String(describing: views.panes.last))")
+        }
         XCTAssertTrue(pane.canCompare)
     }
 
@@ -197,7 +208,7 @@ final class PopoverPresenterTests: XCTestCase {
 
         sut.present(parts.state)
 
-        guard case let .session(_, focus) = views.contents.last else { return XCTFail("Got \(String(describing: views.contents.last))") }
+        guard case .session(_, let focus) = views.contents.last else { return XCTFail("Got \(String(describing: views.contents.last))") }
         XCTAssertEqual(focus.session.header.title, "Session 1 · 7:57")
         XCTAssertEqual(focus.session.header.status, .text("3m ago"))
     }
@@ -210,7 +221,7 @@ final class PopoverPresenterTests: XCTestCase {
 
         sut.present(parts.state)
 
-        guard case let .session(_, focus) = views.contents.last else { return XCTFail("Got \(String(describing: views.contents.last))") }
+        guard case .session(_, let focus) = views.contents.last else { return XCTFail("Got \(String(describing: views.contents.last))") }
         XCTAssertEqual(focus.session.header.title, "Checkout")
     }
 
@@ -221,7 +232,7 @@ final class PopoverPresenterTests: XCTestCase {
 
         sut.present(parts.state)
 
-        guard case let .session(_, focus) = views.contents.last else { return XCTFail("Got \(String(describing: views.contents.last))") }
+        guard case .session(_, let focus) = views.contents.last else { return XCTFail("Got \(String(describing: views.contents.last))") }
         XCTAssertTrue(focus.session.header.isRenaming)
     }
 
@@ -232,7 +243,7 @@ final class PopoverPresenterTests: XCTestCase {
 
         sut.present(parts.state)
 
-        guard case let .live(.overview(overview), _) = views.contents.last else { return XCTFail("Got \(String(describing: views.contents.last))") }
+        guard case .live(.overview(let overview), _) = views.contents.last else { return XCTFail("Got \(String(describing: views.contents.last))") }
         XCTAssertEqual(overview.groups, [])
         XCTAssertEqual(overview.tiles.map(\.isChosen), [false, true, false])
     }
@@ -246,7 +257,7 @@ final class PopoverPresenterTests: XCTestCase {
 
         sut.present(parts.state)
 
-        guard case let .live(.overview(overview), _) = views.contents.last else { return XCTFail("Got \(String(describing: views.contents.last))") }
+        guard case .live(.overview(let overview), _) = views.contents.last else { return XCTFail("Got \(String(describing: views.contents.last))") }
         let app = try XCTUnwrap(overview.groups.first?.apps.first)
         XCTAssertEqual(app.relaunch.failure, "Relaunch failed: libBrimProbe.dylib isn't in Brim's bundle")
     }
@@ -260,7 +271,7 @@ final class PopoverPresenterTests: XCTestCase {
         sut.present(parts.state)
 
         XCTAssertEqual(views.headers.count, 2)
-        guard case let .live(.empty(cards), _) = views.contents.last, case .modelUnavailable = cards.first else {
+        guard case .live(.empty(let cards), _) = views.contents.last, case .modelUnavailable = cards.first else {
             return XCTFail("Got \(String(describing: views.contents.last))")
         }
     }
@@ -302,8 +313,8 @@ final class PopoverPresenterTests: XCTestCase {
 
         var state: PopoverState {
             var state = PopoverState(
-               sessions: popover.sessions, pausedAt: pausedAt, sourceHealth: [:], latency: LatencyStatistics(), simulators: [], budget: budget,
-               canOpenInspector: canOpenInspector, inspected: inspected, canCompare: canCompare, compared: compared)
+                sessions: popover.sessions, pausedAt: pausedAt, sourceHealth: [:], latency: LatencyStatistics(), simulators: [], budget: budget,
+                canOpenInspector: canOpenInspector, inspected: inspected, canCompare: canCompare, compared: compared)
             state.relaunches = relaunches
             return state
         }

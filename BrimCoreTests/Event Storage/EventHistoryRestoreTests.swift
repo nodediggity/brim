@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 @MainActor
 final class EventHistoryRestoreTests: XCTestCase {
@@ -51,9 +51,11 @@ final class EventHistoryRestoreTests: XCTestCase {
         try await sut.applyRetention()
         _ = try await sut.restore()
 
-        XCTAssertEqual(store.messages, [
-            .deleteEvents(before: oneDayAgo - 2 * dayMs), .deleteEvents(before: oneDayAgo - 2 * dayMs), .retrieve(since: oneDayAgo - dayMs),
-        ])
+        XCTAssertEqual(
+            store.messages,
+            [
+                .deleteEvents(before: oneDayAgo - 2 * dayMs), .deleteEvents(before: oneDayAgo - 2 * dayMs), .retrieve(since: oneDayAgo - dayMs),
+            ])
     }
 
     func test_restore_removesStoredTextBeforeRetrievingWhenCaptureIsOff() async throws {

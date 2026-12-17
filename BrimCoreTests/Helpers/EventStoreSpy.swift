@@ -57,6 +57,9 @@ final class EventStoreSpy: EventStore {
     func removeCapturedText() throws -> Int { try record(.removeCapturedText, \.removal) }
 
     private func record<T: Sendable>(_ message: Message, _ stub: KeyPath<Stubs, Result<T, any Error>>) throws -> T {
-        try state.withLock { $0.messages.append(message); return $0.stubs[keyPath: stub] }.get()
+        try state.withLock {
+            $0.messages.append(message)
+            return $0.stubs[keyPath: stub]
+        }.get()
     }
 }

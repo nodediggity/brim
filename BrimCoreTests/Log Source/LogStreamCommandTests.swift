@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 final class LogStreamCommandTests: XCTestCase {
     func test_arguments_streamTheSimulatorsLogThroughAShellThatEndsItWhenStandardInputCloses() {
@@ -15,7 +15,8 @@ final class LogStreamCommandTests: XCTestCase {
     func test_defaultPredicate_selectsTheFoundationModelsLinesAndTheContextSize() {
         XCTAssertEqual(
             LogStreamCommand.defaultPredicate,
-            #"(subsystem == "com.apple.FoundationModels" AND category IN {"Instrument", "session"}) OR (subsystem == "com.apple.tokengenerationcore" AND category == "TokenGenerator" AND eventMessage BEGINSWITH "Fetched context size")"#)
+            #"(subsystem == "com.apple.FoundationModels" AND category IN {"Instrument", "session"}) OR (subsystem == "com.apple.tokengenerationcore" AND category == "TokenGenerator" AND eventMessage BEGINSWITH "Fetched context size")"#
+        )
     }
 
     func test_predicate_isTheTrimmedOverride() {

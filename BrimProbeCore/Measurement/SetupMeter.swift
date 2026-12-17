@@ -48,8 +48,8 @@ public final class SetupMeter: @unchecked Sendable {
             var structured: Transcript.Prompt?
             for entry in session.transcript {
                 switch entry {
-                case let .instructions(entry) where instructions == nil: instructions = entry
-                case let .prompt(entry) where structured == nil && entry.responseFormat != nil: structured = entry
+                case .instructions(let entry) where instructions == nil: instructions = entry
+                case .prompt(let entry) where structured == nil && entry.responseFormat != nil: structured = entry
                 default: break
                 }
             }
@@ -85,7 +85,9 @@ public final class SetupMeter: @unchecked Sendable {
             guard let measured = await count(id, instructions: instructions, prompt: prompt) else { return }
             let took = clock().timeIntervalSince(began)
             queue.async { [self] in
-                log.notice("session \(id) setup: instructions=\(measured.instructions ?? -1) tools=\(measured.toolDefinitions ?? -1) (\(measured.toolCount ?? -1)) outputFormat=\(measured.outputFormat ?? -1) took \(String(format: "%.1f", took))s")
+                log.notice(
+                    "session \(id) setup: instructions=\(measured.instructions ?? -1) tools=\(measured.toolDefinitions ?? -1) (\(measured.toolCount ?? -1)) outputFormat=\(measured.outputFormat ?? -1) took \(String(format: "%.1f", took))s"
+                )
                 report(measured)
             }
         }

@@ -65,7 +65,7 @@ final class PopoverMenuRows: NSStackView, PopoverMenuView {
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         let rows = ["i": openInspectorRow, "k": compareRow, "e": exportRow]
         guard event.modifierFlags.intersection([.command, .option, .control, .shift]) == .command,
-              let row = event.charactersIgnoringModifiers.flatMap({ rows[$0] }), !isHiddenOrHasHiddenAncestor
+            let row = event.charactersIgnoringModifiers.flatMap({ rows[$0] }), !isHiddenOrHasHiddenAncestor
         else { return super.performKeyEquivalent(with: event) }
         row.press()
         return true

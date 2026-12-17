@@ -22,12 +22,12 @@ final class CapturedTextView: NSView {
 
     func display(_ viewModel: CapturedTextViewModel) {
         switch viewModel {
-        case let .off(viewModel):
+        case .off(let viewModel):
             off.display(viewModel, onOpenSettings: { [weak self] in self?.onOpenSettings() })
             rows = []
             card.setRows([])
             session = nil
-        case let .on(viewModel):
+        case .on(let viewModel):
             let expanded = viewModel.session == session ? Set(rows.filter(\.isExpanded).map(\.number)) : []
             session = viewModel.session
             rows = viewModel.rows.map { CapturedTextRowView($0, isExpanded: expanded.contains($0.number)) }
@@ -39,8 +39,8 @@ final class CapturedTextView: NSView {
     }
 }
 
-private extension CapturedTextViewModel {
-    var isOff: Bool {
+extension CapturedTextViewModel {
+    fileprivate var isOff: Bool {
         if case .off = self { return true }
         return false
     }
@@ -134,9 +134,12 @@ private final class DashedPanelView: NSView {
         icon.hideFromAccessibility()
         let centred = NSMutableParagraphStyle()
         centred.alignment = .center
-        let message = PopoverLayout.wrapping(NSAttributedString(string: viewModel.message, attributes: [
-            .font: NSFont.preferredFont(forTextStyle: .callout), .foregroundColor: NSColor.secondaryLabelColor, .paragraphStyle: centred,
-        ]))
+        let message = PopoverLayout.wrapping(
+            NSAttributedString(
+                string: viewModel.message,
+                attributes: [
+                    .font: NSFont.preferredFont(forTextStyle: .callout), .foregroundColor: NSColor.secondaryLabelColor, .paragraphStyle: centred,
+                ]))
         let link = ActionButton(title: viewModel.openSettingsTitle, onPress: onOpenSettings)
         link.isBordered = false
         link.contentTintColor = .linkColor

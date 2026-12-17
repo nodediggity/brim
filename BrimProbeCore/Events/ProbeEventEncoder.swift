@@ -31,28 +31,28 @@ private struct WireEvent: Encodable {
         try container.encode(WireOrigin(event.origin), forKey: .origin)
 
         switch event.payload {
-        case let .status(status):
+        case .status(let status):
             try container.encode("probe.status", forKey: .type)
             try container.encode(WireStatus(status), forKey: .data)
-        case let .sessionStarted(session, model, contextSize):
+        case .sessionStarted(let session, let model, let contextSize):
             try container.encode("session.started", forKey: .type)
             try container.encode(WireSessionStarted(session: session, model: model, contextSize: contextSize), forKey: .data)
-        case let .requestStarted(session, request):
+        case .requestStarted(let session, let request):
             try container.encode("request.started", forKey: .type)
             try container.encode(WireRequestStarted(session: session, request: request), forKey: .data)
-        case let .contextExceeded(session, tokenCount, contextSize):
+        case .contextExceeded(let session, let tokenCount, let contextSize):
             try container.encode("context.exceeded", forKey: .type)
             try container.encode(WireContextExceeded(session: session, tokenCount: tokenCount, contextSize: contextSize), forKey: .data)
-        case let .requestCompleted(completed):
+        case .requestCompleted(let completed):
             try container.encode("request.completed", forKey: .type)
             try container.encode(WireRequestCompleted(completed), forKey: .data)
-        case let .transcriptMeasured(session, tokens, entries):
+        case .transcriptMeasured(let session, let tokens, let entries):
             try container.encode("transcript.measured", forKey: .type)
             try container.encode(WireTranscriptMeasured(session: session, tokens: tokens, entries: entries), forKey: .data)
-        case let .setupMeasured(measured):
+        case .setupMeasured(let measured):
             try container.encode("setup.measured", forKey: .type)
             try container.encode(WireSetupMeasured(measured), forKey: .data)
-        case let .sessionEnded(session):
+        case .sessionEnded(let session):
             try container.encode("session.ended", forKey: .type)
             try container.encode(WireSessionEnded(session: session), forKey: .data)
         }

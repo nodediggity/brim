@@ -22,7 +22,8 @@ public final class SettingsPresenter {
         restored: (events: Int, unreadable: Int)
     ) {
         let viewModel = Self.map(
-            settings: settings, notificationAuthorization: notificationAuthorization, isChecking: isChecking, predicateProblem: predicateProblem, restored: restored, storeDirectory: storeDirectory,
+            settings: settings, notificationAuthorization: notificationAuthorization, isChecking: isChecking, predicateProblem: predicateProblem,
+            restored: restored, storeDirectory: storeDirectory,
             home: home, locale: locale)
         guard viewModel != shown else { return }
         shown = viewModel
@@ -30,7 +31,8 @@ public final class SettingsPresenter {
     }
 
     public nonisolated static func map(
-        settings: Settings, notificationAuthorization: NotificationAuthorization?, isChecking: Bool, predicateProblem: LogPredicateEditor.Problem?, restored: (events: Int, unreadable: Int),
+        settings: Settings, notificationAuthorization: NotificationAuthorization?, isChecking: Bool, predicateProblem: LogPredicateEditor.Problem?,
+        restored: (events: Int, unreadable: Int),
         storeDirectory: URL, home: URL, locale: Locale
     ) -> SettingsViewModel {
         SettingsViewModel(
@@ -86,15 +88,16 @@ public final class SettingsPresenter {
                 applyTitle: settingsLocalized("Apply", locale: locale),
                 isChecking: isChecking,
                 problem: problem.map { wording(of: $0, locale: locale) },
-                footer: settingsLocalized("Checked with log show on a booted simulator before use. Applying restarts the log streams.", locale: locale)))
+                footer: settingsLocalized(
+                    "Checked with log show on a booted simulator before use. Applying restarts the log streams.", locale: locale)))
     }
 
     private nonisolated static func wording(of problem: LogPredicateEditor.Problem, locale: Locale) -> String {
         switch problem {
-        case let .rejected(reason) where reason.isEmpty: settingsLocalized("The log tool rejected this predicate.", locale: locale)
-        case let .rejected(reason): settingsLocalized("The log tool rejected this predicate: \(reason)", locale: locale)
+        case .rejected(let reason) where reason.isEmpty: settingsLocalized("The log tool rejected this predicate.", locale: locale)
+        case .rejected(let reason): settingsLocalized("The log tool rejected this predicate: \(reason)", locale: locale)
         case .noSimulatorBooted: settingsLocalized("Boot a simulator to check the predicate.", locale: locale)
-        case let .notChecked(reason): settingsLocalized("Couldn't check the predicate: \(reason)", locale: locale)
+        case .notChecked(let reason): settingsLocalized("Couldn't check the predicate: \(reason)", locale: locale)
         }
     }
 
@@ -128,7 +131,8 @@ public final class SettingsPresenter {
     private nonisolated static func restoredRow(_ restored: (events: Int, unreadable: Int), locale: Locale) -> SettingsViewModel.Row? {
         guard restored.events > 0 || restored.unreadable > 0 else { return nil }
         let events = settingsLocalized("\(restored.events) events", locale: locale)
-        let value = restored.unreadable > 0
+        let value =
+            restored.unreadable > 0
             ? settingsLocalized("\(events), \(restored.unreadable) unreadable lines", locale: locale)
             : events
         return SettingsViewModel.Row(title: settingsLocalized("Restored at launch", locale: locale), value: value)

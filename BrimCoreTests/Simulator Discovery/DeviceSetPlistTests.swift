@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 final class DeviceSetPlistTests: XCTestCase {
     func test_device_readsTheDevice() throws {
@@ -8,10 +8,12 @@ final class DeviceSetPlistTests: XCTestCase {
             "deviceType": "com.apple.CoreSimulator.SimDeviceType.iPhone-Duo", "isDeleted": false,
         ])
 
-        XCTAssertEqual(DeviceSetPlist.device(from: data), SimulatorDevice(
-            udid: "A1B2", name: "iPhone Duo", state: "Booted", isAvailable: true,
-            deviceTypeIdentifier: "com.apple.CoreSimulator.SimDeviceType.iPhone-Duo",
-            runtime: SimulatorRuntime(identifier: "com.apple.CoreSimulator.SimRuntime.iOS-27-1")))
+        XCTAssertEqual(
+            DeviceSetPlist.device(from: data),
+            SimulatorDevice(
+                udid: "A1B2", name: "iPhone Duo", state: "Booted", isAvailable: true,
+                deviceTypeIdentifier: "com.apple.CoreSimulator.SimDeviceType.iPhone-Duo",
+                runtime: SimulatorRuntime(identifier: "com.apple.CoreSimulator.SimRuntime.iOS-27-1")))
     }
 
     func test_device_readsAnyPropertyListFormat() throws {

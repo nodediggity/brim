@@ -1,7 +1,8 @@
-@testable import BrimApp
 import AppKit
 import BrimCore
 import Foundation
+
+@testable import BrimApp
 
 @MainActor
 func cards(host availability: HostModel.Availability = .available, simulators: [SimulatorDevice] = [], sourcesOff: Bool = false) -> [EmptyStateCard] {
@@ -18,7 +19,9 @@ func device(_ name: String, runtime: String = "iOS-27-1", booted: Bool = true) -
 
 /// A session of Notes starting now.
 func makeSessionStarted(_ session: SessionID) -> Event {
-    Event(timestamp: Date().timeIntervalSince1970 * 1000, source: .probe, origin: Event.Origin(pid: 4242, process: "Notes"), payload: .sessionStarted(.init(session: session)))
+    Event(
+        timestamp: Date().timeIntervalSince1970 * 1000, source: .probe, origin: Event.Origin(pid: 4242, process: "Notes"),
+        payload: .sessionStarted(.init(session: session)))
 }
 
 @MainActor
