@@ -51,22 +51,37 @@ done
 codesign --verify --deep --strict "$app"
 identity=$(codesign -dvv "$app" 2>&1 | sed -n 's/^Authority=\(Developer ID Application: .*\)$/\1/p' | head -1)
 
-echo "Making $(basename "$dmg")…"
-staging="$folder/dmg"
-mkdir "$staging"
-ditto "$app" "$staging/Brim.app"
-ln -s /Applications "$staging/Applications"
-hdiutil create -volname "Brim $version" -srcfolder "$staging" -fs HFS+ -format UDZO -quiet "$dmg"
-rm -rf "$staging"
-codesign --sign "$identity" --timestamp "$dmg"
+# A disk image of the app, signed.
+make_image() {
+  local staging="$folder/dmg"
+  rm -rf "$staging" "$dmg"
+  mkdir "$staging"
+  ditto "$app" "$staging/Brim.app"
+  ln -s /Applications "$staging/Applications"
+  hdiutil create -volname "Brim $version" -srcfolder "$staging" -fs HFS+ -format UDZO -quiet "$dmg"
+  rm -rf "$staging"
+  codesign --sign "$identity" --timestamp "$dmg"
+}
 
-echo "Notarising it…"
-result=$(xcrun notarytool submit "$dmg" "${notary[@]}" --wait --timeout 30m --output-format json)
-status=$(jq -r .status <<< "$result")
-if [[ "$status" != Accepted ]]; then
-  xcrun notarytool log "$(jq -r .id <<< "$result")" "${notary[@]}" >&2 || true
-  fail "notarisation ended $status"
-fi
+notarise() {
+  local result status
+  result=$(xcrun notarytool submit "$dmg" "${notary[@]}" --wait --timeout 30m --output-format json)
+  status=$(jq -r .status <<< "$result")
+  if [[ "$status" != Accepted ]]; then
+    xcrun notarytool log "$(jq -r .id <<< "$result")" "${notary[@]}" >&2 || true
+    fail "notarisation ended $status"
+  fi
+}
+
+# The app is stapled too, from the first image's ticket, so it opens on a Mac that's offline the first time.
+echo "Notarising the app…"
+make_image
+notarise
+xcrun stapler staple "$app"
+
+echo "Making and notarising $(basename "$dmg")…"
+make_image
+notarise
 xcrun stapler staple "$dmg"
 spctl --assess --type open --context context:primary-signature --verbose "$dmg"
 

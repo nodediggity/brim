@@ -40,7 +40,7 @@ final class ReleaseScriptTests: XCTestCase {
         XCTAssertFalse((existing.calls + noTeam.calls).contains { $0.first == "xcodebuild" })
     }
 
-    func test_script_buildsSignsNotarisesAndStaplesADiskImage_writingItsChecksum() throws {
+    func test_script_notarisesTheAppInADiskImage_staplesIt_thenNotarisesAndStaplesTheImageAroundIt_writingItsChecksum() throws {
         let result = try runScript()
 
         XCTAssertEqual(result.status, 0, result.errors)
@@ -58,12 +58,18 @@ final class ReleaseScriptTests: XCTestCase {
             case ["hdiutil", "create"]: "disk image"
             case ["codesign", "--sign"] where call.last == dmg: "sign disk image"
             case ["xcrun", "notarytool"] where call.contains("submit") && call.contains(dmg): "notarise"
-            case ["xcrun", "stapler"] where call.contains(dmg): "staple"
+            case ["xcrun", "stapler"] where call.contains(dmg): "staple disk image"
+            case ["xcrun", "stapler"] where call.last?.hasSuffix("/Brim.app") == true: "staple app"
             case ["spctl", "--assess"] where call.contains(dmg): "assess"
             default: nil
             }
         }
-        XCTAssertEqual(steps, ["build", "disk image", "sign disk image", "notarise", "staple", "assess"])
+        XCTAssertEqual(
+            steps,
+            [
+                "build", "disk image", "sign disk image", "notarise", "staple app",
+                "disk image", "sign disk image", "notarise", "staple disk image", "assess",
+            ])
         let sign = try XCTUnwrap(result.calls.first { Array($0.prefix(2)) == ["codesign", "--sign"] })
         XCTAssertTrue(sign.contains("Developer ID Application: Ada Lovelace (TEAM123456)") && sign.contains("--timestamp"), "\(sign)")
         let submit = try XCTUnwrap(result.calls.first { $0.contains("submit") })
