@@ -2,6 +2,10 @@ name: Bug report
 description: Brim shows something wrong, misses a session, or stops working.
 labels: [bug]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Title the issue as a plain sentence saying what goes wrong, such as "Sessions from an iPad simulator don't appear".
   - type: textarea
     id: what
     attributes:
