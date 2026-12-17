@@ -29,6 +29,19 @@ final class ContextChartViewTests: XCTestCase {
         XCTAssertFalse(toolTip.isEmpty)
     }
 
+    func test_plot_keepsTheFailedRequestsLabelInsideItself_clearOfTheLegendAbove() throws {
+        let viewModel = chart(of: .overflowed)
+        guard case let .plot(plot) = viewModel.content else { return XCTFail("Expected a plot") }
+        let index = try XCTUnwrap(plot.slots.firstIndex { if case .failed = $0 { true } else { false } }, "Expected a failed request")
+        let view = ContextPlotView(plot)
+        view.frame = NSRect(x: 0, y: 0, width: 1000, height: view.intrinsicContentSize.height)
+
+        let label = try XCTUnwrap(view.failedLabelFrame(ofSlot: index))
+
+        XCTAssertTrue(view.bounds.contains(label), "Expected \(label) inside \(view.bounds)")
+        XCTAssertGreaterThanOrEqual(label.minY, view.bounds.maxY - label.height - 1, "Expected it above the bar, at the plot's top")
+    }
+
     // MARK: - Helpers
 
     private func chart(of sample: PopoverSamples.Sample) -> ContextChartViewModel {

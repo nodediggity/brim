@@ -63,7 +63,7 @@ final class ContextPlotView: NSView {
     private let rise: BarRise
     private static let axisWidth: CGFloat = 52
     /// Room above the plot for the failed slot's label.
-    private static let topInset: CGFloat = 12
+    private static let topInset: CGFloat = 16
     private static let numbersHeight: CGFloat = 24
     private static let plotHeight: CGFloat = 360 - numbersHeight
     private static let minimumSlots = 6
@@ -155,7 +155,7 @@ final class ContextPlotView: NSView {
                 NSBezierPath(roundedRect: risen, xRadius: 3, yRadius: 3).addClip()
                 Stripes.draw(in: column)
                 NSGraphicsContext.restoreGraphicsState()
-                drawLabel(failed.label, centeredAt: NSPoint(x: column.midX, y: risen.maxY + 10))
+                drawLabel(failed.label, in: failedLabelFrame(failed.label, in: column, rising: height))
             }
             drawNumber(failed.number, in: column, bold: false, color: .labelColor)
         case let .projected(projected):
@@ -229,8 +229,26 @@ final class ContextPlotView: NSView {
     }
 
     private func drawLabel(_ text: String, centeredAt center: NSPoint) {
+        Self.label(text).draw(centeredAt: center)
+    }
+
+    private func drawLabel(_ text: String, in frame: NSRect) {
+        Self.label(text).draw(at: frame.origin)
+    }
+
+    private static func label(_ text: String) -> NSAttributedString {
         NSAttributedString(string: text, attributes: [.font: NSFont.textStyle(.caption1, weight: .semibold), .foregroundColor: NSColor.brimRed])
-            .draw(centeredAt: center)
+    }
+
+    /// Where a failed request's label is drawn, its bar risen to `rising` of the plot; `nil` for any other slot.
+    func failedLabelFrame(ofSlot index: Int, rising: CGFloat = 1) -> NSRect? {
+        guard plot.slots.indices.contains(index), case let .failed(failed) = plot.slots[index] else { return nil }
+        return failedLabelFrame(failed.label, in: frame(ofSlot: index), rising: rising)
+    }
+
+    private func failedLabelFrame(_ text: String, in column: NSRect, rising: CGFloat) -> NSRect {
+        let size = Self.label(text).size()
+        return NSRect(x: column.midX - size.width / 2, y: column.minY + column.height * rising + 2, width: size.width, height: size.height)
     }
 
     private func drawNumber(_ number: String, in column: NSRect, bold: Bool, color: NSColor) {
