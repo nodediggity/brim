@@ -29,7 +29,7 @@ cd brim
 scripts/bootstrap.sh
 xcodebuild build -project BrimApp.xcodeproj -scheme CI_macOS -configuration Release \
   -destination 'platform=macOS' -derivedDataPath .build -quiet
-open .build/Build/Products/Release/BrimApp.app
+open .build/Build/Products/Release/Brim.app
 ```
 
 Brim appears in the menu bar. It's signed for your Mac only; to sign with your own team, set it in `Config/Local.xcconfig`, which `scripts/bootstrap.sh` creates.

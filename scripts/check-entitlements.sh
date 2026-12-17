@@ -3,7 +3,7 @@
 # Sandbox, files the user picks, and two read-only exceptions, for the simulators' device set and the runtimes macOS
 # mounts as cryptexes.
 #
-# usage: scripts/check-entitlements.sh <BrimApp.app>
+# usage: scripts/check-entitlements.sh <Brim.app>
 #
 # Leaves out com.apple.security.get-task-allow, which signing for this Mac adds. Prints what differs and exits 1.
 set -euo pipefail

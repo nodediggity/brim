@@ -1,8 +1,15 @@
 import Cocoa
 import Testing
 
-/// The app ships its icon, compiled from `AppIcon.icon`, where Finder, the Dock and the About window find it.
-struct AppIconTests {
+/// What the app's bundle says about it, where Finder, the Dock, notifications and the About window read it.
+struct AppBundleTests {
+    @Test("Brim is called Brim, as its bundle and on disk") func name() throws {
+        let info = try #require(Bundle.main.infoDictionary)
+
+        #expect(info["CFBundleName"] as? String == "Brim")
+        #expect(Bundle.main.bundleURL.lastPathComponent == "Brim.app")
+    }
+
     @Test("Brim names its icon and carries it") func shipsItsIcon() throws {
         let info = try #require(Bundle.main.infoDictionary)
 

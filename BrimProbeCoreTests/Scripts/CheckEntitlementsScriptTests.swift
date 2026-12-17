@@ -53,12 +53,12 @@ final class CheckEntitlementsScriptTests: XCTestCase {
         ),
     ]
 
-    /// Runs the script on an empty `BrimApp.app` with a `codesign` that reports `entitlements` and the signature's `flags`.
+    /// Runs the script on an empty `Brim.app` with a `codesign` that reports `entitlements` and the signature's `flags`.
     private func runScript(
         _ arguments: [String]? = nil, entitlements: [(String, String)] = [], flags: String = "0x10000(runtime)"
     ) throws -> (status: Int32, errors: String) {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("entitlements-\(UUID().uuidString)")
-        let app = folder.appendingPathComponent("BrimApp.app")
+        let app = folder.appendingPathComponent("Brim.app")
         try FileManager.default.createDirectory(at: app, withIntermediateDirectories: true)
         addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
 

@@ -15,7 +15,7 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "F874374F30B1DF64003533B1"
-               BuildableName = "BrimApp.app"
+               BuildableName = "Brim.app"
                BlueprintName = "BrimApp"
                ReferencedContainer = "container:BrimApp.xcodeproj">
             </BuildableReference>
@@ -83,7 +83,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "F874374F30B1DF64003533B1"
-            BuildableName = "BrimApp.app"
+            BuildableName = "Brim.app"
             BlueprintName = "BrimApp"
             ReferencedContainer = "container:BrimApp.xcodeproj">
          </BuildableReference>
