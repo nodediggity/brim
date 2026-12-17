@@ -45,6 +45,7 @@ Every pull request, and every push to `main`, runs `.github/workflows/ci.yml` on
 | Entitlements | Brim, built for release, is signed with exactly the entitlements it ships with (`scripts/check-entitlements.sh`). |
 | Probe on iOS … | On the newest iOS runtime the machine has (the nightly tries each from 27), the probe loads into `BrimDemo`, connects and hooks the runtime (`scripts/probe-smoke.sh`). On a major newer than its symbol table, the probe turning itself off and saying so passes. |
 | Scripts | ShellCheck passes on `scripts/`. |
+| Format | Every Swift file is formatted, by the machine's swift-format (`scripts/format.sh --check`). |
 | test | Every job above passed. It's the check a pull request needs. |
 | Pages | On `main`, once `test` passed and the repository is public, publishes the Docs job's site to GitHub Pages. Skipped otherwise; not part of `test`. |
 
@@ -64,10 +65,27 @@ A new iOS can change Foundation Models' log lines or the model's behaviour, whic
 
 ## Making changes
 
-- Match the style of the code around your change, and write its tests first: every change to behaviour comes with a test that fails without it.
+- Format your Swift with `scripts/format.sh` (see [Formatting](#formatting)), match the style of the code around your change, and write its tests first: every change to behaviour comes with a test that fails without it.
 - Text a user reads comes from the string catalogs, never a literal in the code.
 - Keep the docs in step: [`docs/`](docs) for what a user sees, the DocC catalogues for how it's built.
 - Brim supports macOS 27 and iOS 27 simulators. Support for macOS 26 would be welcome; say so in an issue before starting.
+
+### Formatting
+
+Swift is formatted by swift-format, which comes with Xcode, using `.swift-format`: 4-space indentation and lines of up to 150 characters.
+
+```sh
+scripts/format.sh           # formats every Swift file in place
+scripts/format.sh --check   # changes nothing; fails on a file that isn't formatted or breaks a rule
+```
+
+Xcode's Editor > Structure > Format File (⌃⇧I) uses the same configuration. CI's Format job runs the check, so a pull request whose Swift isn't formatted can't merge. When a rule is wrong for one place, turn it off there with a `// swift-format-ignore: RuleName` comment on the line before, rather than in `.swift-format`.
+
+The code was formatted in one commit, listed in `.git-blame-ignore-revs`. GitHub's blame skips it; for `git blame` to skip it too:
+
+```sh
+git config blame.ignoreRevsFile .git-blame-ignore-revs
+```
 
 ### Running an app with the probe
 
@@ -185,7 +203,7 @@ Apple can change Foundation Models' log lines, and the functions the probe hooks
 ## Pull requests
 
 1. Fork and create a branch from `main`.
-2. Make your change, then run the tests and the view snapshots, as above, with no warnings.
+2. Make your change, then run `scripts/format.sh`, the tests and the view snapshots, as above, with no warnings.
 3. Give it a title and description as in [Pull requests and issues](#pull-requests-and-issues), with how you tested it, including your macOS, Xcode and simulator runtime.
 
 A pull request needs the `test` and `Title` checks to pass and a review from the code owner.
