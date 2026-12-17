@@ -7,23 +7,44 @@
 # Boots the simulator if it isn't, installs BrimDemo if it hasn't got it, listens on a private socket with nc, without
 # Brim, and waits up to 60 s for the probe's statuses. Prints them, and exits 1 unless the last is hooked, or disabled
 # because the runtime's major is newer than the symbol table, as the probe refuses one it hasn't been tested on.
+# Booting gives up after PROBE_SMOKE_BOOT_SECONDS, 300 by default, building after 900 s, installing and launching
+# after 120 s, so a step that hangs fails the run saying which.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-[[ $# -eq 1 && "$1" != -* ]] || { sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 64; }
+[[ $# -eq 1 && "$1" != -* ]] || { sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 64; }
 udid=$1
+
+# Runs a command, stopping it and its children after the given seconds. The watchdog holds none of the script's
+# output open, so a command that finishes early doesn't wait for it.
+within() {
+  local seconds=$1 status=0
+  shift
+  "$@" &
+  local command=$!
+  (sleep "$seconds" && pkill -P "$command"; kill "$command") > /dev/null 2>&1 &
+  local watchdog=$!
+  wait "$command" || status=$?
+  pkill -P "$watchdog" 2> /dev/null || true
+  kill "$watchdog" 2> /dev/null || true
+  return "$status"
+}
 
 runtime=$(xcrun simctl list devices -j | jq -r --arg udid "$udid" \
   '.devices | to_entries[] | select(any(.value[]; .udid == $udid)) | .key' \
   | sed -E 's/.*SimRuntime\.iOS-([0-9]+)-([0-9]+)$/iOS \1.\2/')
 [[ "$runtime" == iOS* ]] || { echo "error: no iOS simulator $udid" >&2; exit 1; }
 
-xcrun simctl bootstatus "$udid" -b > /dev/null
+boot=${PROBE_SMOKE_BOOT_SECONDS:-300}
+echo "Booting $udid ($runtime)…"
+within "$boot" xcrun simctl bootstatus "$udid" -b > /dev/null || { echo "error: $udid didn't boot within $boot s" >&2; exit 1; }
 if ! xcrun simctl get_app_container "$udid" sh.brim.BrimDemo > /dev/null 2>&1; then
-  echo "Building and installing BrimDemo…"
-  xcodebuild -project BrimApp.xcodeproj -scheme BrimDemo -configuration Debug -destination "id=$udid" \
-    -derivedDataPath .build/demo build -quiet
-  xcrun simctl install "$udid" .build/demo/Build/Products/Debug-iphonesimulator/BrimDemo.app
+  echo "Building BrimDemo…"
+  within 900 xcodebuild -project BrimApp.xcodeproj -scheme BrimDemo -configuration Debug -destination "id=$udid" \
+    -derivedDataPath .build/demo build -quiet || { echo "error: BrimDemo didn't build within 900 s" >&2; exit 1; }
+  echo "Installing BrimDemo…"
+  within 120 xcrun simctl install "$udid" .build/demo/Build/Products/Debug-iphonesimulator/BrimDemo.app \
+    || { echo "error: BrimDemo didn't install within 120 s" >&2; exit 1; }
 fi
 
 work=$(mktemp -d /tmp/brim-smoke.XXXXXX)
@@ -41,8 +62,8 @@ for _ in $(seq 1 20); do [[ -S "$work/probe.sock" ]] && break; sleep 0.25; done
 [[ -S "$work/probe.sock" ]] || { echo "error: nc didn't open $work/probe.sock" >&2; exit 1; }
 
 echo "Launching BrimDemo on $udid ($runtime) with the probe…"
-BRIM_SOCKET="$work/probe.sock" scripts/launch-with-probe.sh sh.brim.BrimDemo "$udid" > "$work/launch.log" 2>&1 \
-  || { cat "$work/launch.log" >&2; exit 1; }
+BRIM_SOCKET="$work/probe.sock" within 120 scripts/launch-with-probe.sh sh.brim.BrimDemo "$udid" > "$work/launch.log" 2>&1 \
+  || { cat "$work/launch.log" >&2; echo "error: BrimDemo didn't launch within 120 s" >&2; exit 1; }
 
 statuses() { jq -c 'select(.type == "probe.status") | .data' "$events" 2> /dev/null || true; }
 last() { statuses | tail -1 | jq -r '.state // empty'; }
