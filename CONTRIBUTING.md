@@ -1,6 +1,12 @@
-# Contributing to Brim
+# Contributing
 
-## Set up
+Thanks for helping out. Brim is a menu bar app for developers using Apple's Foundation Models, with a probe that runs inside apps in the iOS Simulator. It has no dependencies beyond Apple's frameworks, makes no network connections, and is tested throughout, and we'd like to keep it that way.
+
+Everyone taking part agrees to the [code of conduct](CODE_OF_CONDUCT.md). Report a security problem privately, as [SECURITY.md](SECURITY.md) says, not in an issue.
+
+## Building and testing
+
+### Set up
 
 You need an Apple silicon Mac with a Retina (2×) display, and the Xcode the project is built with. The view snapshots are made at 2×, and match only on a 2× main display. To run Brim against a real app, you also need Apple Intelligence on and a simulator runtime with the same major version as macOS.
 
@@ -10,7 +16,7 @@ scripts/bootstrap.sh
 
 It creates `Config/Local.xcconfig` from the example. Set `DEVELOPMENT_TEAM` there to sign with your team, and `BUNDLE_ID_PREFIX` to use your own bundle identifiers.
 
-## Build and test
+### Build and test
 
 ```sh
 xcodebuild test -project BrimApp.xcodeproj -scheme CI_macOS -destination 'platform=macOS'
@@ -25,7 +31,7 @@ Both must pass with no warnings. The `CI_macOS` scheme builds Brim, `BrimCore`, 
 
 A test that needs a 2× display, as a view snapshot does, goes in `Snapshots` and is skipped from `CI_macOS`; a test checks they agree.
 
-## Continuous integration
+### Continuous integration
 
 Every pull request, and every push to `main`, runs `.github/workflows/ci.yml` on GitHub's `xcode-27` machines (macOS 27, Apple silicon):
 
@@ -47,13 +53,20 @@ Their screen is 1024 × 768 at 1×, with no 2× mode, which is why View snapshot
 
 The machines also start with Reduce Motion on, so Build and test turns it off first, for the idle animations, which skip with it on. A run's log says, under Display, the screen and Reduce Motion it ran with.
 
-### Nightly
+#### Nightly
 
 `.github/workflows/nightly.yml` runs the same jobs on the newest image with every Xcode it has, not only the default, so a new Xcode, iOS runtime or macOS update on GitHub's machines shows here before a pull request meets it. It also checks GitHub's list of images (`scripts/check-xcode-images.sh`) and fails when there's an Xcode image newer than the one it runs on: add that image to its `image` list, where it runs beside the current one. It runs daily, and by hand from the Actions tab. A failing run opens an issue labelled `nightly`, or comments on the one that's open, and the next passing run closes it (`scripts/report-nightly.sh`).
 
 A new iOS can change Foundation Models' log lines or the model's behaviour, which nothing on GitHub's machines can see. Run `scripts/model-integration.sh` on a Mac with each new iOS and Xcode.
 
-## Running an app with the probe
+## Making changes
+
+- Match the style of the code around your change, and write its tests first: every change to behaviour comes with a test that fails without it.
+- Text a user reads comes from the string catalogs, never a literal in the code.
+- Keep the docs in step: [`docs/`](docs) for what a user sees, the DocC catalogues for how it's built.
+- Brim supports macOS 27 and iOS 27 simulators. Support for macOS 26 would be welcome; say so in an issue before starting.
+
+### Running an app with the probe
 
 ```sh
 scripts/launch-with-probe.sh <bundle-id> [udid|booted] [-- app arguments…]
@@ -63,7 +76,7 @@ It builds the probe's library if needed and launches the installed app on a boot
 
 An app already running can be relaunched with the probe from Brim's popover instead: the button on its app card, or Relaunch \<app\> with Probe in a session's ⋯ menu. Brim passes its capture setting as it is then. It can't pass the app's launch arguments, as the sandbox can't read them, so an app that needs them is launched with the script or from its scheme. Only simulator apps can be relaunched. `BrimCore`'s catalogue describes the relaunch and the capture in full, in *Relaunching with the probe and capturing text*.
 
-## The probe's golden test
+### The probe's golden test
 
 ```sh
 scripts/probe-golden.sh [--record] [--stall <ms>] [--capture-text] <udid> <scenario>
@@ -71,11 +84,11 @@ scripts/probe-golden.sh [--record] [--stall <ms>] [--capture-text] <udid> <scena
 
 It runs one of `BrimDemo`'s scenarios on a simulator with the probe, rebuilt first, sending to a private socket rather than to Brim, and compares the events with `BrimProbeCoreTests/Golden/Files/golden-<runtime>-<run>.ndjson`. It exits 1 when they differ, and prints each difference. The model can fail a scenario's request on its own; the script then says the scenario didn't end as expected in `BrimDemo`, compares nothing and exits 1, and the run is simply tried again. It installs `BrimDemo` when the simulator hasn't got it; set `BRIM_DEMO_REINSTALL=1` to install it again. A scenario takes from seconds to a few minutes.
 
-There are golden files for five runs on iOS 27.2: `multi-turn`, `overflow`, `tool-call`, `structured-schema-in-prompt`, and `multi-turn` with `--capture-text`, the run `multi-turn-captured`. Check a change to the probe against each, and `multi-turn` with `--stall 6000` too, which holds the probe's queue 6 s at each request's end. `scripts/model-integration.sh [udid]` runs all of them, trying a failed run once more, on the given simulator or the first iPhone on that runtime, and says it didn't run them when this Mac can't run the model.
+There are golden files for five runs on iOS 27.2: `multi-turn`, `overflow`, `tool-call`, `structured-schema-in-prompt`, and `multi-turn` with `--capture-text`, the run `multi-turn-captured`. Check a change to the probe against each, and `multi-turn` with `--stall 6000` too, which holds the probe's queue 6 s at each request's end. `scripts/model-integration.sh [udid]` runs all of them, trying a failed run once more, on the given simulator or an iPhone on that runtime, a booted one first, and says it didn't run them when this Mac can't run the model.
 
 When the probe's events change on purpose, re-record the runs it affects with `--record`, which writes the golden file and copies the raw capture beside it, as `capture-<runtime>-<run>.ndjson`. Check each new file by reading it, run the scenario again without `--record` to see that it matches, and commit both files. A new runtime gets its own files the same way.
 
-## The sanitizers
+### The sanitizers
 
 ```sh
 scripts/sanitize-with-probe.sh <udid> <scenario> [app arguments…]
@@ -83,7 +96,7 @@ scripts/sanitize-with-probe.sh <udid> <scenario> [app arguments…]
 
 It builds `BrimDemo` and the probe with Thread Sanitizer, installs that `BrimDemo`, runs the scenario with the probe and the Main Thread Checker, and prints the number of reports from each, exiting 1 on any. Have Brim running, or `nc -lkU <path>` with `BRIM_SOCKET=<path>`, to take the probe's events. Run it before merging a change to the probe, then put the normal `BrimDemo` back, as with `BRIM_DEMO_REINSTALL=1` on the next golden run.
 
-## Supporting a new runtime
+### Supporting a new runtime
 
 The probe rebinds `LanguageModelSession`'s initialisers by their mangled names, listed per runtime in `BrimProbe/SymbolTable.json`.
 
@@ -95,7 +108,7 @@ The probe rebinds `LanguageModelSession`'s initialisers by their mangled names, 
 
 A new major version also needs the trampolines and the error hook checked on it, with a live run of `BrimDemo`, before the probe's guard lets it run there. `BrimProbeCore`'s catalogue explains why.
 
-## Documentation
+### Documentation
 
 `BrimCore`'s documentation is a DocC catalogue, `BrimCore/BrimCore.docc`: how Brim is put together and why, area by area. The probe's framework has its own, `BrimProbeCore/BrimProbeCore.docc`. Build them with:
 
@@ -110,15 +123,11 @@ Or use Product > Build Documentation in Xcode.
 
 Keep comments in the code few: a one-line summary on each public type, and otherwise only a reason or contract the code can't show. Explanations go in the catalogue.
 
-## Commit messages
+### Commit messages
 
-Commit message should adhere to the [`Conventional Commits`](https://www.conventionalcommits.org/en/v1.0.0/) style and be structured as follows:
+Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), one line each: `<type>(<scope>): <subject>`, the scope optional.
 
-Format: `<type>(<scope>): <subject>`
-
-`<scope>` is optional
-
-### Example
+#### Example
 
 ```
 feat: add something new
@@ -138,3 +147,21 @@ More Examples:
 - `refactor`: (refactoring production code, eg. renaming a variable)
 - `test`: (adding missing tests, refactoring tests; no production code change)
 - `chore`: (updating grunt tasks etc; no production code change)
+
+## Reporting breakage on a new iOS or macOS
+
+Apple can change Foundation Models' log lines, and the functions the probe hooks, in any release. If Brim stops showing sessions, shows wrong numbers, or the probe turns itself off on a new version, please [open an issue](https://github.com/nodediggity/brim/issues/new/choose) with:
+
+- the output of `sw_vers`, `uname -m`, `xcodebuild -version` and `xcrun simctl list runtimes`
+- what Brim shows, and what `scripts/probe-smoke.sh <udid>` prints on that runtime
+- the last version that worked
+
+## Pull requests
+
+1. Fork and create a branch from `main`.
+2. Make your change, then run the tests and the view snapshots, as above, with no warnings.
+3. Describe what changed and how you tested it, including your macOS, Xcode and simulator runtime.
+
+A pull request needs the `test` check to pass and a review from the code owner.
+
+By contributing, you agree that your contributions are licensed under the [MIT License](LICENSE).
