@@ -906,6 +906,7 @@
 					"@executable_path/../Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID_PREFIX).app";
+				DOCC_CATALOG_DISPLAY_NAME = "$(PRODUCT_MODULE_NAME)";
 				PRODUCT_MODULE_NAME = BrimApp;
 				PRODUCT_NAME = Brim;
 				REGISTER_APP_GROUPS = YES;
@@ -940,6 +941,7 @@
 					"@executable_path/../Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID_PREFIX).app";
+				DOCC_CATALOG_DISPLAY_NAME = "$(PRODUCT_MODULE_NAME)";
 				PRODUCT_MODULE_NAME = BrimApp;
 				PRODUCT_NAME = Brim;
 				REGISTER_APP_GROUPS = YES;
