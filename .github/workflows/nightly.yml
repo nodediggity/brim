@@ -1,9 +1,10 @@
 name: Nightly
 
 on:
-  # Weekly while the repository is private, as its macOS minutes are billed; daily once it's public.
+  # Daily, once the repository is public: the jobs below skip a scheduled run while it's private, as its macOS
+  # minutes are billed.
   schedule:
-    - cron: "0 4 * * 1"
+    - cron: "0 4 * * *"
   workflow_dispatch:
 
 permissions:
@@ -12,6 +13,7 @@ permissions:
 jobs:
   ci:
     name: CI on ${{ matrix.image }}
+    if: github.event_name != 'schedule' || !github.event.repository.private
     strategy:
       fail-fast: false
       matrix:
@@ -22,9 +24,27 @@ jobs:
       every-xcode: true
   newer-image:
     name: Newer Xcode image
+    if: github.event_name != 'schedule' || !github.event.repository.private
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
       - name: Check GitHub's images
         run: scripts/check-xcode-images.sh xcode-27
+  report:
+    name: Report
+    needs: [ci, newer-image]
+    if: always() && github.event_name == 'schedule' && !github.event.repository.private
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Open, update or close the nightly's issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: scripts/report-nightly.sh "$RESULTS" "$RUN"

@@ -49,7 +49,7 @@ The machines also start with Reduce Motion on, so Build and test turns it off fi
 
 ### Nightly
 
-`.github/workflows/nightly.yml` runs the same jobs on the newest image with every Xcode it has, not only the default, so a new Xcode, iOS runtime or macOS update on GitHub's machines shows here before a pull request meets it. It also checks GitHub's list of images (`scripts/check-xcode-images.sh`) and fails when there's an Xcode image newer than the one it runs on: add that image to its `image` list, where it runs beside the current one. It runs weekly while the repository is private and can be run by hand from the Actions tab.
+`.github/workflows/nightly.yml` runs the same jobs on the newest image with every Xcode it has, not only the default, so a new Xcode, iOS runtime or macOS update on GitHub's machines shows here before a pull request meets it. It also checks GitHub's list of images (`scripts/check-xcode-images.sh`) and fails when there's an Xcode image newer than the one it runs on: add that image to its `image` list, where it runs beside the current one. It runs daily, and by hand from the Actions tab. A failing run opens an issue labelled `nightly`, or comments on the one that's open, and the next passing run closes it (`scripts/report-nightly.sh`).
 
 A new iOS can change Foundation Models' log lines or the model's behaviour, which nothing on GitHub's machines can see. Run `scripts/model-integration.sh` on a Mac with each new iOS and Xcode.
 
