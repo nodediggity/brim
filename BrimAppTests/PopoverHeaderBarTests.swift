@@ -17,7 +17,7 @@ struct PopoverHeaderBarTests {
         sut.display(failed)
         sut.display(failed)
 
-        #expect(announced == ["Counter failed: Another Brim is already listening on ~/Brim/probe.sock."])
+        #expect(announced == ["Probe failed: Another Brim is already listening on ~/Brim/probe.sock."])
     }
 
     @Test("Sources failing together are one announcement, as each would cut off the one before")

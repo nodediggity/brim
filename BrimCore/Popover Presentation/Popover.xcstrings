@@ -23,6 +23,17 @@
         }
       }
     },
+    "Probe": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probe"
+          }
+        }
+      }
+    },
     "estimated": {
       "extractionState": "manual",
       "localizations": {
@@ -140,17 +151,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Log"
-          }
-        }
-      }
-    },
-    "Counter": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Counter"
           }
         }
       }

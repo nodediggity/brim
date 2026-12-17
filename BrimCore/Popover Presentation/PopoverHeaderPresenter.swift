@@ -5,7 +5,7 @@ public enum PopoverHeaderPresenter {
     public static func map(host: HostModel, sourceHealth: [Event.SourceKind: SourceHealth], isPaused: Bool, locale: Locale, home: URL) -> PopoverHeaderViewModel {
         let shown = [
             (kind: Event.SourceKind.log, label: popoverLocalized("Log", locale: locale), name: popoverLocalized("Unified log (tier A)", locale: locale)),
-            (.probe, popoverLocalized("Counter", locale: locale), popoverLocalized("Probe (tier C)", locale: locale)),
+            (.probe, popoverLocalized("Probe", locale: locale), popoverLocalized("Probe (tier C)", locale: locale)),
         ]
         return PopoverHeaderViewModel(
             hostModel: popoverLocalized("macOS \(host.majorVersion).\(host.minorVersion) model", locale: locale),

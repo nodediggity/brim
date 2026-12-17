@@ -22,7 +22,7 @@ final class PopoverPresenterTests: XCTestCase {
 
         sut.present(state)
 
-        XCTAssertEqual(views.headers.last?.problems.map(\.text), ["Counter failed: Another Brim is already listening on ~/Brim/probe.sock."])
+        XCTAssertEqual(views.headers.last?.problems.map(\.text), ["Probe failed: Another Brim is already listening on ~/Brim/probe.sock."])
     }
 
     func test_present_showsTheSourcesOffCardWhileEverySourceIsOff() {

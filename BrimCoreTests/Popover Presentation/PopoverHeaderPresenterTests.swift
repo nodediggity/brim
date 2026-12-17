@@ -26,13 +26,13 @@ final class PopoverHeaderPresenterTests: XCTestCase {
     func test_map_wordsASocketsPathFromTheHome() {
         let problems = map(health: [.probe: .failed(.anotherBrimListening(path: "/Users/someone/Brim/probe.sock"))]).problems
 
-        XCTAssertEqual(problems.map(\.text), ["Counter failed: Another Brim is already listening on ~/Brim/probe.sock."])
+        XCTAssertEqual(problems.map(\.text), ["Probe failed: Another Brim is already listening on ~/Brim/probe.sock."])
     }
 
     func test_map_showsTheLogAndTheProbeOnly() {
-        XCTAssertEqual(map().sources.map(\.text), ["Log", "Counter"])
+        XCTAssertEqual(map().sources.map(\.text), ["Log", "Probe"])
         XCTAssertEqual(map().sources.map(\.source), [.log, .probe])
-        XCTAssertEqual(map(health: [.trace: .finished]).sources.map(\.text), ["Log", "Counter"])
+        XCTAssertEqual(map(health: [.trace: .finished]).sources.map(\.text), ["Log", "Probe"])
     }
 
     func test_map_showsEachHealthWithItsMarkToneTextAndStatus() {
@@ -62,14 +62,14 @@ final class PopoverHeaderPresenterTests: XCTestCase {
 
         XCTAssertEqual(sut.problems, [
             SourceProblemViewModel(severity: .degraded, text: "Log degraded: \(SourceProblemWording.description(of: unknownFormat, locale: locale, home: home))"),
-            SourceProblemViewModel(severity: .failed, text: "Counter failed: \(SourceProblemWording.description(of: unreadable, locale: locale, home: home))"),
+            SourceProblemViewModel(severity: .failed, text: "Probe failed: \(SourceProblemWording.description(of: unreadable, locale: locale, home: home))"),
         ])
     }
 
     func test_announcements_tellOfASourceFailingWhenItStartsToFail() {
         let failed = map(health: [.probe: .failed(.anotherBrimListening(path: "/Users/someone/Brim/probe.sock"))])
 
-        XCTAssertEqual(failed.announcements(since: map()), ["Counter failed: Another Brim is already listening on ~/Brim/probe.sock."])
+        XCTAssertEqual(failed.announcements(since: map()), ["Probe failed: Another Brim is already listening on ~/Brim/probe.sock."])
         XCTAssertEqual(failed.announcements(since: failed), [])
         XCTAssertEqual(failed.announcements(since: nil), [])
         XCTAssertEqual(map(health: [.log: .degraded(.logFormatNotUnderstood)]).announcements(since: map()), [])

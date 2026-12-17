@@ -20,7 +20,7 @@ A small ring cut into the corner means a source has a problem: open the popover 
 
 ## The popover
 
-The header shows the model the Simulator uses, which is your Mac's (**macOS 27.0 model**; hover for whether Apple Intelligence is on), and the two sources: **Log**, the simulators' log, and **Counter**, the probe. A filled dot means a source is running, a ring that it's off. A problem with a source shows under the header.
+The header shows the model the Simulator uses, which is your Mac's (**macOS 27.0 model**; hover for whether Apple Intelligence is on), and the two sources: **Log**, the simulators' log, and **Probe**, apps launched with the probe. A filled dot means a source is running, a ring that it's off. A problem with a source shows under the header.
 
 The pause button freezes the numbers. Events that arrive while paused are dropped, not held; **Resume** carries on from there.
 
