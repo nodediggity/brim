@@ -49,6 +49,8 @@ Every pull request, and every push to `main`, runs `.github/workflows/ci.yml` on
 | test | Every job above passed. It's the check a pull request needs. |
 | Pages | On `main`, once `test` passed and the repository is public, publishes the Docs job's site to GitHub Pages. Skipped otherwise; not part of `test`. |
 
+When GitHub finds no machine for a job within 15 minutes, it cancels the job with "not acquired by Runner", and `test` fails for want of it. `.github/workflows/retry.yml` then reruns the failed jobs, up to three attempts in all, when that is the only reason a CI or nightly run failed (`scripts/retry-cancelled.sh`); a run with any other failure is left for you. Otherwise, use Re-run failed jobs on the run's page.
+
 A pull request also runs `.github/workflows/pull-request.yml`, whose Title check holds its title to [the guide](#pull-requests-and-issues). It runs again when the title is edited.
 
 GitHub's machines are virtual Macs, which can't run the model, so on GitHub Model integration always says it was not run, and the golden runs are made on a Mac: run `scripts/model-integration.sh` before merging a change to the probe. A Mac with Apple Intelligence, added as a runner, would run the job as it is. The live runs, with Brim's window, stay by hand.
