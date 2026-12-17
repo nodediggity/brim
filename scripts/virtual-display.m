@@ -57,7 +57,12 @@ int main(void) {
 
         CGVirtualDisplaySettings *settings = [[NSClassFromString(@"CGVirtualDisplaySettings") alloc] init];
         settings.hiDPI = 1;
-        settings.modes = @[[[NSClassFromString(@"CGVirtualDisplayMode") alloc] initWithWidth:2 * width height:2 * height refreshRate:60]];
+        // With both modes, macOS offers width × height at 2×; with the larger alone it doesn't.
+        Class modeClass = NSClassFromString(@"CGVirtualDisplayMode");
+        settings.modes = @[
+            [[modeClass alloc] initWithWidth:2 * width height:2 * height refreshRate:60],
+            [[modeClass alloc] initWithWidth:width height:height refreshRate:60],
+        ];
         if (![display applySettings:settings]) { fprintf(stderr, "error: the virtual display took no settings\n"); return 1; }
 
         CGDirectDisplayID virtual = display.displayID;
