@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, 047_ci]
   pull_request:
   workflow_dispatch:
   workflow_call:
@@ -67,6 +67,9 @@ jobs:
         run: sudo xcode-select -s "$XCODE"
       - name: Versions
         run: sw_vers && uname -m && xcodebuild -version
+      - name: Turn Reduce Motion off
+        # The machines have it on, and the idle animations run only with it off.
+        run: defaults write com.apple.universalaccess reduceMotion -bool false
       - name: Display
         # What the view snapshots and the idle animation tests skip on.
         run: >-
