@@ -138,7 +138,7 @@ jobs:
           xcodebuild build -project BrimApp.xcodeproj -scheme CI_macOS -configuration Release -destination 'platform=macOS'
           -derivedDataPath .build -quiet
       - name: Check its entitlements
-        run: scripts/check-entitlements.sh .build/Build/Products/Release/BrimApp.app
+        run: scripts/check-entitlements.sh .build/Build/Products/Release/Brim.app
   probe:
     name: Probe on iOS ${{ matrix.runtime }}
     needs: versions
