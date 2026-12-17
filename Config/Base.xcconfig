@@ -1,8 +1,11 @@
 // Shared build settings for every target in BrimApp.xcodeproj.
 // Per-developer values go in Local.xcconfig (git-ignored); see Local.xcconfig.example.
 
-// Reverse-DNS prefix for bundle identifiers, e.g. sh.brim → sh.brim.macos
+// Reverse-DNS prefix for bundle identifiers, e.g. sh.brim → sh.brim.app
 BUNDLE_ID_PREFIX = sh.brim
+
+// Brim's version, for every target; a release is tagged v<version>.
+MARKETING_VERSION = 0.9.0
 
 // Apple Developer team ID. Empty builds ad hoc ("Sign to Run Locally"), which is enough for
 // running Brim on this Mac.
