@@ -2,7 +2,7 @@
 
 ## Set up
 
-You need an Apple silicon Mac and the Xcode the project is built with. To run Brim against a real app, you also need Apple Intelligence on and a simulator runtime with the same major version as macOS.
+You need an Apple silicon Mac with a Retina (2×) display, and the Xcode the project is built with. The view snapshots are made at 2×, and match only on a 2× main display. To run Brim against a real app, you also need Apple Intelligence on and a simulator runtime with the same major version as macOS.
 
 ```sh
 scripts/bootstrap.sh
@@ -14,9 +14,16 @@ It creates `Config/Local.xcconfig` from the example. Set `DEVELOPMENT_TEAM` ther
 
 ```sh
 xcodebuild test -project BrimApp.xcodeproj -scheme CI_macOS -destination 'platform=macOS'
+scripts/view-snapshots.sh
 ```
 
-It must pass with no warnings. The `CI_macOS` scheme builds Brim, `BrimCore`, the probe (`BrimProbeCore`, `BrimProbeHooks` and its library, `BrimProbe`) and their tests; `BrimDemo` has its own scheme.
+Both must pass with no warnings. The `CI_macOS` scheme builds Brim, `BrimCore`, the probe (`BrimProbeCore`, `BrimProbeHooks` and its library, `BrimProbe`) and their tests; `BrimDemo` has its own scheme. Its tests are split into three test plans, in `TestPlans/`:
+
+- **`CI_macOS`,** the default: every test that runs on any Mac.
+- **`Snapshots`:** the view snapshots, which need a 2× main display. `scripts/view-snapshots.sh` runs them, or says they were not run and why.
+- **`Golden`:** the golden test, which needs the model and is run by `scripts/probe-golden.sh`.
+
+A test that needs a 2× display, as a view snapshot does, goes in `Snapshots` and is skipped from `CI_macOS`; a test checks they agree.
 
 ## Continuous integration
 
@@ -25,17 +32,18 @@ Every pull request, and every push to `main`, runs `.github/workflows/ci.yml` on
 | Job | What it checks |
 |---|---|
 | Versions | Lists the machine's macOS, Xcodes and iOS runtimes, for the jobs that run on each. |
-| Build and test | `CI_macOS` builds and its tests pass, with warnings as errors, with the machine's default Xcode. When a test fails, the result bundle is kept as the run's artifact. |
+| Build and test | `CI_macOS` builds and its default test plan passes, with warnings as errors, with the machine's default Xcode. When a test fails, the result bundle is kept as the run's artifact. |
+| View snapshots | The `Snapshots` plan passes on a 2× display. GitHub's machines have only a 1× one, so the job first makes a 2× virtual display the main one (`scripts/virtual-display.sh`), then runs them (`scripts/view-snapshots.sh`). On a machine without a 2× display, that script passes saying it didn't run them, in the run's summary and as a notice on the job. |
+| Model integration | The golden runs match, each tried twice at most, when the machine can run the model (`scripts/model-integration.sh`). On a machine that can't it passes saying it didn't run them, and why. |
 | Docs | The DocC catalogues build with warnings as errors. |
 | Entitlements | Brim, built for release, is signed with exactly the entitlements it ships with (`scripts/check-entitlements.sh`). |
 | Probe on iOS … | On each iOS runtime from 27 the machine has, the probe loads into `BrimDemo`, connects and hooks the runtime (`scripts/probe-smoke.sh`). On a major newer than its symbol table, the probe turning itself off and saying so passes. |
 | Scripts | ShellCheck passes on `scripts/`. |
 | test | Every job above passed. It's the check a pull request needs. |
 
-GitHub's machines have no Apple Intelligence and a 1024 × 768 screen at 1×, which offers no 2× mode, so some things are checked only on a Mac:
+GitHub's machines are virtual Macs, which can't run the model, so on GitHub Model integration always says it was not run, and the golden runs are made on a Mac: run `scripts/model-integration.sh` before merging a change to the probe. A Mac with Apple Intelligence, added as a runner, would run the job as it is. The live runs, with Brim's window, stay by hand.
 
-- **The golden runs and live runs,** which need the model, which no virtual Mac can run. Run the golden runs before merging a change to the probe.
-- **The view snapshots,** which skip on a display that isn't 2×. Run the tests on a 2× display before merging a change to a view.
+Their screen is 1024 × 768 at 1×, with no 2× mode, which is why View snapshots makes its own display. `scripts/virtual-display.sh` uses `CGVirtualDisplay`, a private API, only in CI; Brim doesn't use it. Don't run it on your own Mac, where the virtual display would become your main display. A snapshot matches when each colour channel is within one level of the stored one, as the virtual display's GPU rounds a few pixels differently, and views are drawn with overlay scroll bars, whatever the Mac's setting.
 
 The machines also start with Reduce Motion on, so Build and test turns it off first, for the idle animations, which skip with it on. A run's log says, under Display, the screen and Reduce Motion it ran with.
 
@@ -43,7 +51,7 @@ The machines also start with Reduce Motion on, so Build and test turns it off fi
 
 `.github/workflows/nightly.yml` runs the same jobs on the newest image with every Xcode it has, not only the default, so a new Xcode, iOS runtime or macOS update on GitHub's machines shows here before a pull request meets it. It also checks GitHub's list of images (`scripts/check-xcode-images.sh`) and fails when there's an Xcode image newer than the one it runs on: add that image to its `image` list, where it runs beside the current one. It runs weekly while the repository is private and can be run by hand from the Actions tab.
 
-A new iOS can change Foundation Models' log lines or the model's behaviour, which nothing on GitHub's machines can see. Run the golden runs on a Mac with each new iOS and Xcode.
+A new iOS can change Foundation Models' log lines or the model's behaviour, which nothing on GitHub's machines can see. Run `scripts/model-integration.sh` on a Mac with each new iOS and Xcode.
 
 ## Running an app with the probe
 
@@ -63,7 +71,7 @@ scripts/probe-golden.sh [--record] [--stall <ms>] [--capture-text] <udid> <scena
 
 It runs one of `BrimDemo`'s scenarios on a simulator with the probe, rebuilt first, sending to a private socket rather than to Brim, and compares the events with `BrimProbeCoreTests/Golden/Files/golden-<runtime>-<run>.ndjson`. It exits 1 when they differ, and prints each difference. The model can fail a scenario's request on its own; the script then says the scenario didn't end as expected in `BrimDemo`, compares nothing and exits 1, and the run is simply tried again. It installs `BrimDemo` when the simulator hasn't got it; set `BRIM_DEMO_REINSTALL=1` to install it again. A scenario takes from seconds to a few minutes.
 
-There are golden files for five runs on iOS 27.2: `multi-turn`, `overflow`, `tool-call`, `structured-schema-in-prompt`, and `multi-turn` with `--capture-text`, the run `multi-turn-captured`. Check a change to the probe against each, and `multi-turn` with `--stall 6000` too, which holds the probe's queue 6 s at each request's end.
+There are golden files for five runs on iOS 27.2: `multi-turn`, `overflow`, `tool-call`, `structured-schema-in-prompt`, and `multi-turn` with `--capture-text`, the run `multi-turn-captured`. Check a change to the probe against each, and `multi-turn` with `--stall 6000` too, which holds the probe's queue 6 s at each request's end. `scripts/model-integration.sh [udid]` runs all of them, trying a failed run once more, on the given simulator or the first iPhone on that runtime, and says it didn't run them when this Mac can't run the model.
 
 When the probe's events change on purpose, re-record the runs it affects with `--record`, which writes the golden file and copies the raw capture beside it, as `capture-<runtime>-<run>.ndjson`. Check each new file by reading it, run the scenario again without `--record` to see that it matches, and commit both files. A new runtime gets its own files the same way.
 

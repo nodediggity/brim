@@ -104,8 +104,8 @@ echo "Comparing with $golden (run: $events)"
 mkdir -p "$files"
 status=0
 TEST_RUNNER_BRIM_GOLDEN_EVENTS="$events" TEST_RUNNER_BRIM_GOLDEN_FILE="$PWD/$golden" TEST_RUNNER_BRIM_GOLDEN_RECORD=$record \
-  xcodebuild test -project BrimApp.xcodeproj -scheme CI_macOS -destination 'platform=macOS' \
-    -only-testing:BrimProbeCoreTests/ProbeGoldenRunTests > "$work/test.log" 2>&1 || status=$?
+  xcodebuild test -project BrimApp.xcodeproj -scheme CI_macOS -testPlan Golden -destination 'platform=macOS' \
+    > "$work/test.log" 2>&1 || status=$?
 grep -E '(error|passed|failed|skipped)' "$work/test.log" | grep ProbeGoldenRunTests || true
 if [[ $status -ne 0 ]]; then
   echo "error: $run differs from $golden (see $work/test.log)" >&2

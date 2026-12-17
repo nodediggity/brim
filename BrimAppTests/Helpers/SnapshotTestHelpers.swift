@@ -10,7 +10,7 @@ extension XCTestCase {
         else {
             return XCTFail("No snapshot \(name).png in the test bundle. Record it with record(snapshot:named:).", file: file, line: line)
         }
-        if snapshot != stored {
+        if !snapshotsMatch(snapshot, stored) {
             attach(snapshot, named: name)
             XCTFail("New snapshot doesn't match \(name).png; the new one is attached to the test's result.", file: file, line: line)
         }
@@ -33,6 +33,20 @@ extension XCTestCase {
         appearance.performAsCurrentDrawingAppearance { draw(NSRect(origin: .zero, size: size)) }
         NSGraphicsContext.restoreGraphicsState()
         return rep.representation(using: .png, properties: [:])!
+    }
+
+    /// Whether two snapshots show the same picture, each channel within one level, as GPUs round differently.
+    func snapshotsMatch(_ snapshot: Data, _ stored: Data) -> Bool {
+        if snapshot == stored { return true }
+        guard let new = NSBitmapImageRep(data: snapshot), let old = NSBitmapImageRep(data: stored),
+              new.pixelsWide == old.pixelsWide, new.pixelsHigh == old.pixelsHigh,
+              new.bitsPerPixel == old.bitsPerPixel, new.bytesPerRow == old.bytesPerRow,
+              let newBytes = new.bitmapData, let oldBytes = old.bitmapData
+        else { return false }
+        for index in 0..<(new.bytesPerRow * new.pixelsHigh) where abs(Int(newBytes[index]) - Int(oldBytes[index])) > 1 {
+            return false
+        }
+        return true
     }
 
     private func attach(_ snapshot: Data, named name: String) {
@@ -71,6 +85,8 @@ extension XCTestCase {
     /// PNG of `view` laid out at `width` and its fitting height, on the window background of `appearance`.
     func snapshot(of view: NSView, width: CGFloat, appearance: NSAppearance) -> Data {
         view.appearance = appearance
+        // A Mac without a trackpad shows scroll bars always, which take room from the content.
+        overlayScrollers(in: view)
         view.translatesAutoresizingMaskIntoConstraints = false
         let fit = view.widthAnchor.constraint(equalToConstant: width)
         fit.isActive = true
@@ -84,5 +100,10 @@ extension XCTestCase {
             rect.fill()
             view.displayIgnoringOpacity(rect, in: NSGraphicsContext.current!)
         }
+    }
+
+    private func overlayScrollers(in view: NSView) {
+        (view as? NSScrollView)?.scrollerStyle = .overlay
+        view.subviews.forEach(overlayScrollers)
     }
 }

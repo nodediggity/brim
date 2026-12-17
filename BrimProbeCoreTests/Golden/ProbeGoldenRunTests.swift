@@ -4,8 +4,7 @@ import XCTest
 final class ProbeGoldenRunTests: XCTestCase {
     func test_run_matchesItsGoldenFile() throws {
         let environment = ProcessInfo.processInfo.environment
-        guard let path = environment["BRIM_GOLDEN_EVENTS"] else { throw XCTSkip("Run by scripts/probe-golden.sh") }
-        let events = URL(fileURLWithPath: path)
+        let events = URL(fileURLWithPath: try XCTUnwrap(environment["BRIM_GOLDEN_EVENTS"], "Run by scripts/probe-golden.sh"))
         let golden = URL(fileURLWithPath: try XCTUnwrap(environment["BRIM_GOLDEN_FILE"]))
         let run = ProbeGolden.normalize(try GoldenEventFile.read(events))
         XCTAssertFalse(run.isEmpty, "no probe events in \(events.path)")

@@ -50,7 +50,7 @@ The views are snapshot-tested in light and dark appearances, and the menu bar's 
 
 Snapshots draw views without their layers, so anything a snapshot must show, such as a rounded background, is drawn in `draw(_:)`.
 
-A view drawn without a window takes the main display's scale, which no public API sets, so the view snapshots, made at 2×, are skipped on a main display that isn't 2×, saying so. The glyph's snapshots are drawn as images and run on any display.
+A view drawn without a window takes the main display's scale, which no public API sets, so the view snapshots, made at 2×, need a 2× main display. They're in their own test plan, `Snapshots`, which `scripts/view-snapshots.sh` runs on a 2× display and otherwise reports as not run; on another display each skips, saying so. CI makes a 2× virtual display the main one first. A snapshot matches when each colour channel is within one level of the stored one, as GPUs round a few pixels differently, and views are drawn with overlay scroll bars, as a Mac without a trackpad shows them always, taking room from the content. The glyph's snapshots are drawn as images and run on any display.
 
 ### The display
 

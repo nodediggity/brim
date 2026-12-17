@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, 047_ci]
   pull_request:
   workflow_dispatch:
   workflow_call:
@@ -85,6 +85,30 @@ jobs:
         with:
           name: CI_macOS-${{ strategy.job-index }}.xcresult
           path: .build/CI_macOS.xcresult
+  snapshots:
+    name: View snapshots
+    runs-on: ${{ inputs.image || 'xcode-27' }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Make a 2× virtual display the main one
+        run: scripts/virtual-display.sh
+      - name: Run the view snapshots, or say why not
+        run: scripts/view-snapshots.sh -derivedDataPath .build -resultBundlePath .build/Snapshots.xcresult
+      - name: Keep the result bundle
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: Snapshots.xcresult
+          path: .build/Snapshots.xcresult
+  model:
+    name: Model integration
+    runs-on: ${{ inputs.image || 'xcode-27' }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Run the golden runs with the model, or say why not
+        run: scripts/model-integration.sh
   docs:
     name: Docs
     runs-on: ${{ inputs.image || 'xcode-27' }}
@@ -139,7 +163,7 @@ jobs:
         run: shellcheck --version && shellcheck scripts/*.sh
   test:
     name: test
-    needs: [versions, build-and-test, docs, entitlements, probe, scripts]
+    needs: [versions, build-and-test, snapshots, model, docs, entitlements, probe, scripts]
     if: always()
     runs-on: ubuntu-latest
     steps:
