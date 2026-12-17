@@ -154,6 +154,24 @@ More Examples:
 - `test`: (adding missing tests, refactoring tests; no production code change)
 - `chore`: (updating grunt tasks etc; no production code change)
 
+### Pull requests and issues
+
+Titles are plain sentences, not commit messages: sentence case, no `type:` prefix, no full stop, about 60 characters and at most 72.
+
+- A pull request's title says what it does, as an instruction.
+- An issue's title says what goes wrong, as you see it, or what you'd like.
+
+| | Write | Not |
+|---|---|---|
+| Pull request | Fix the nightly and limit its slow jobs | ci: fix the nightly, and limit and throttle its slow jobs |
+| Pull request | Show when a request fails | feat: say when a request fails, from either source |
+| Issue | Settings window stays in memory on nightly runs | The Settings window outlives the app delegate's release test on the nightly |
+| Issue | Support macOS 26 hosts | macOS 26? |
+
+A description starts with a summary of one or two sentences, then fills in the template's sections, one point to a bullet. Say what changed and why, not how you got there. The pull request template and the issue forms lay this out.
+
+A pull request's title is checked when it's opened or edited (`scripts/check-title.sh`), and the check must pass before it merges.
+
 ## Reporting breakage on a new iOS or macOS
 
 Apple can change Foundation Models' log lines, and the functions the probe hooks, in any release. If Brim stops showing sessions, shows wrong numbers, or the probe turns itself off on a new version, please [open an issue](https://github.com/nodediggity/brim/issues/new/choose) with:
@@ -166,8 +184,8 @@ Apple can change Foundation Models' log lines, and the functions the probe hooks
 
 1. Fork and create a branch from `main`.
 2. Make your change, then run the tests and the view snapshots, as above, with no warnings.
-3. Describe what changed and how you tested it, including your macOS, Xcode and simulator runtime.
+3. Give it a title and description as in [Pull requests and issues](#pull-requests-and-issues), with how you tested it, including your macOS, Xcode and simulator runtime.
 
-A pull request needs the `test` check to pass and a review from the code owner.
+A pull request needs the `test` and `Title` checks to pass and a review from the code owner.
 
 By contributing, you agree that your contributions are licensed under the [MIT License](LICENSE).
