@@ -16,7 +16,7 @@ The glyph is a window pane that fills from the bottom as the latest active sessi
 | Two values, one above the other | Two or more sessions are active at once: the two latest, each a percentage or **Full**, each in its level's colour. The pane follows the latest. |
 | Dashed, with pause bars, dimmed | Tracking is paused. |
 
-<img src="images/menu-bar-dark.png" alt="The menu bar with two sessions: one full, one at 7%" width="75">
+<img src="images/menu-bar-dark.png" alt="The menu bar with two sessions: the latest full, its pane red, the other at 8%" width="63">
 
 A small ring cut into the corner means a source has a problem: open the popover to see which. A session counts as active until it ends, or after 10 minutes without a request.
 
