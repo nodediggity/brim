@@ -65,6 +65,10 @@ The machines also start with Reduce Motion on, so Build and test turns it off fi
 
 A new iOS can change Foundation Models' log lines or the model's behaviour, which nothing on GitHub's machines can see. Run `scripts/model-integration.sh` on a Mac with each new iOS and Xcode.
 
+#### Releases
+
+`.github/workflows/release.yml` releases Brim when a `v<version>` tag is pushed; see [Releasing](#releasing).
+
 ## Making changes
 
 - Format your Swift with `scripts/format.sh` (see [Formatting](#formatting)), match the style of the code around your change, and write its tests first: every change to behaviour comes with a test that fails without it.
@@ -201,6 +205,30 @@ Apple can change Foundation Models' log lines, and the functions the probe hooks
 - the output of `sw_vers`, `uname -m`, `xcodebuild -version` and `xcrun simctl list runtimes`
 - what Brim shows, and what `scripts/probe-smoke.sh <udid>` prints on that runtime
 - the last version that worked
+
+## Releasing
+
+For maintainers. A release is a version tag on `main`:
+
+1. In a pull request, set `MARKETING_VERSION` in `Config/Base.xcconfig` to the new version, as `x.y.z`.
+2. Once it's merged, tag the merge and push the tag:
+
+   ```sh
+   git switch main && git pull
+   git tag v0.9.0 && git push origin v0.9.0
+   ```
+
+3. Approve the Release run on the Actions tab when it asks; its secrets are in the `release` environment, which waits for the owner's approval. Only admins can create `v*` tags.
+
+The workflow builds Brim with the Developer ID, runs `scripts/release.sh` to notarise and staple the app and its disk image, publishes the GitHub release with `Brim-<version>.dmg` and its checksum, and writes the cask with `scripts/cask.sh` to [nodediggity/homebrew-tap](https://github.com/nodediggity/homebrew-tap). The tag must match `MARKETING_VERSION`, or `release.sh` stops before building.
+
+To make a release on your own Mac without publishing it, with a Developer ID in the keychain and a `notarytool` profile named `brim-notary`:
+
+```sh
+BRIM_TEAM=<team id> scripts/release.sh 0.9.0 .build/release-0.9.0
+```
+
+The `release` environment holds `DEVELOPER_ID_P12` (the identity and its key, base64), `DEVELOPER_ID_P12_PASSWORD`, `NOTARY_KEY` (an App Store Connect API key's `.p8`), `NOTARY_KEY_ID`, `NOTARY_ISSUER` and `TAP_DEPLOY_KEY` (a deploy key that can write to the tap), and the variable `APPLE_TEAM_ID`.
 
 ## Pull requests
 
