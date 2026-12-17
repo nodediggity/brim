@@ -56,6 +56,9 @@ jobs:
     timeout-minutes: 60
     strategy:
       fail-fast: false
+      # Every Xcode at once asks GitHub for more macOS machines than it often has free, and a job left waiting is
+      # cancelled; held back here, each starts when another ends.
+      max-parallel: ${{ inputs.every-xcode && 2 || 4 }}
       matrix:
         xcode: ${{ fromJSON(needs.versions.outputs.xcodes) }}
     steps:
@@ -139,6 +142,7 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
+      max-parallel: ${{ inputs.every-xcode && 2 || 4 }}
       matrix:
         runtime: ${{ fromJSON(needs.versions.outputs.runtimes) }}
     steps:
