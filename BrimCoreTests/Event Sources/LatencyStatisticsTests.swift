@@ -12,7 +12,7 @@ final class LatencyStatisticsTests: XCTestCase {
     func test_percentile_takesTheNearestRank() {
         var sut = LatencyStatistics()
 
-        (1...10).shuffled().forEach { sut.add(Double($0)) }
+        for value in (1...10).shuffled() { sut.add(Double(value)) }
 
         XCTAssertEqual(sut.percentile(50), 5)
         XCTAssertEqual(sut.percentile(95), 10)
@@ -23,7 +23,7 @@ final class LatencyStatisticsTests: XCTestCase {
     func test_add_keepsOnlyTheLatestSamples() {
         var sut = LatencyStatistics()
 
-        (1...600).forEach { sut.add(Double($0)) }
+        for value in 1...600 { sut.add(Double(value)) }
 
         XCTAssertEqual(sut.count, 500)
         XCTAssertEqual(sut.percentile(0), 101)
@@ -32,7 +32,7 @@ final class LatencyStatisticsTests: XCTestCase {
 
     func test_percentiles_giveEachAsPercentileDoes() {
         var sut = LatencyStatistics()
-        [7, 3, 10, 1, 5].forEach { sut.add(Double($0)) }
+        for value in [7, 3, 10, 1, 5] { sut.add(Double(value)) }
 
         XCTAssertEqual(sut.percentiles([50, 95]), [5, 10])
         XCTAssertNil(LatencyStatistics().percentiles([50, 95]))

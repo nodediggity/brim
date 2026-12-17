@@ -185,7 +185,7 @@ final class CompareModelTests: XCTestCase {
     func test_choose_aFoldedCopyChoosesTheSessionItWasFoldedInto() {
         let (sut, tracker, _) = makeSUT()
         let linked = makeLinkedSessions(in: Event.Origin(pid: 100))
-        linked.events.forEach { tracker.apply($0) }
+        for event in linked.events { tracker.apply(event) }
 
         sut.choose(b: linked.log)
 
@@ -195,7 +195,7 @@ final class CompareModelTests: XCTestCase {
     func test_setA_aFoldedCopyChoosesTheSessionItWasFoldedInto() {
         let (sut, tracker, _) = makeSUT()
         let linked = makeLinkedSessions(in: Event.Origin(pid: 100))
-        linked.events.forEach { tracker.apply($0) }
+        for event in linked.events { tracker.apply(event) }
 
         sut.setA(linked.log)
 

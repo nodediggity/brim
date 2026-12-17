@@ -20,6 +20,6 @@ final class Gate: Sendable {
             defer { $0.waiting = [] }
             return $0.waiting
         }
-        waiting.forEach { $0.resume() }
+        for continuation in waiting { continuation.resume() }
     }
 }

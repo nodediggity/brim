@@ -294,7 +294,8 @@ private final class PartsLegendView: NSStackView, ShownElement {
         alignment = .leading
         spacing = 8
         grid.widthAnchor.constraint(equalTo: widthAnchor).isActive = true
-        entries.first.map { first in entries.dropFirst().forEach { $0.widthAnchor.constraint(equalTo: first.widthAnchor).isActive = true } }
+        guard let first = entries.first else { return }
+        for entry in entries.dropFirst() { entry.widthAnchor.constraint(equalTo: first.widthAnchor).isActive = true }
     }
 }
 

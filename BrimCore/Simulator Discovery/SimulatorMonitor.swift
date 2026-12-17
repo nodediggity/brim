@@ -126,7 +126,7 @@ public final class SimulatorMonitor: Sendable {
                 defer { state = State(run: state.run) }
                 return state.subscribers.values.map(\.continuation)
             }
-            finished.forEach { $0.finish() }
+            for waiter in finished { waiter.finish() }
         }
     }
 

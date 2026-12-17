@@ -141,7 +141,7 @@ final class ProbeTests: XCTestCase {
         let (sut, connections, _) = makeSUT(started: true)
         let sessions = [FakeSession(), FakeSession(), FakeSession()]
 
-        sessions.forEach { sut.register($0, slot: 0) }
+        for session in sessions { sut.register(session, slot: 0) }
         drain()
 
         XCTAssertEqual(connections.sessionEvents.map(\.payload), ["4242-1", "4242-2", "4242-3"].map {

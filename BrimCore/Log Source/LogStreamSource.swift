@@ -52,7 +52,7 @@ public actor LogStreamSource: EventSource {
 
     deinit {
         following?.cancel()
-        streams.values.forEach { $0.task.cancel() }
+        for stream in streams.values { stream.task.cancel() }
         eventContinuation.finish()
         healthContinuation.finish()
     }
@@ -77,7 +77,7 @@ public actor LogStreamSource: EventSource {
     private func tearDown() {
         following?.cancel()
         following = nil
-        streams.values.forEach { $0.task.cancel() }
+        for stream in streams.values { stream.task.cancel() }
         streams = [:]
         discoveryProblem = nil
     }
@@ -182,7 +182,7 @@ public actor LogStreamSource: EventSource {
 
     private func deliver(_ events: [Event]) {
         guard !Task.isCancelled else { return }
-        events.forEach { eventContinuation.yield($0) }
+        for event in events { eventContinuation.yield(event) }
     }
 
     /// Restarts every stream with the new predicate in effect, their attempts from the first; a predicate the same

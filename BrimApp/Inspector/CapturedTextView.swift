@@ -141,7 +141,7 @@ private final class DashedPanelView: NSView {
         link.isBordered = false
         link.contentTintColor = .linkColor
         link.font = .preferredFont(forTextStyle: .callout)
-        stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        for view in stack.arrangedSubviews { view.removeFromSuperview() }
         for view in [icon, NSTextField.label(viewModel.title, .headline), message, link] { stack.addArrangedSubview(view) }
         message.widthAnchor.constraint(lessThanOrEqualTo: stack.widthAnchor).isActive = true
     }

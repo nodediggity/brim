@@ -23,7 +23,7 @@ struct SessionListViewTests {
         list.onFilter = { chosen.append($0) }
         let tiles = descendants(of: list).compactMap { $0 as? SummaryTileView }
 
-        tiles.forEach { $0.press() }
+        for tile in tiles { tile.press() }
 
         #expect(chosen == [.critical, .ranOutOfContext])
         #expect(tiles.map { $0.accessibilityRole() } == [.staticText, .button, .button])
@@ -103,7 +103,7 @@ struct SessionListViewTests {
         list.onRelaunch = { relaunched.append($0) }
 
         let buttons = descendants(of: list).compactMap { $0 as? RelaunchButton }
-        buttons.forEach { $0.performClick(nil) }
+        for button in buttons { button.performClick(nil) }
 
         #expect(buttons.map { $0.accessibilityLabel() } == apps.map(\.relaunch.accessibilityLabel))
         #expect(buttons.map(\.toolTip) == apps.map(\.relaunch.toolTip))

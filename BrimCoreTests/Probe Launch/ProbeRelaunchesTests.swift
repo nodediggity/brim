@@ -227,7 +227,7 @@ final class ProbeRelaunchesTests: XCTestCase {
         /// Ends every launch still waiting, so none is left behind.
         func endWaiting() {
             let waiting = state.withLock { state in state.waiting.indices.compactMap { state.waiting[$0].take() } }
-            waiting.forEach { $0.resume(throwing: CancellationError()) }
+            for continuation in waiting { continuation.resume(throwing: CancellationError()) }
         }
 
         /// Completes the launch at `index` in `calls`, once it has been made.

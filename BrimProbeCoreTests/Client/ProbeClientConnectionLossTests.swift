@@ -34,7 +34,7 @@ final class ProbeClientConnectionLossTests: XCTestCase {
         let listener = try TestListener(path: makeSocketPath())
         var sut: ProbeClient? = ProbeClient(path: listener.path, backoff: { _ in .milliseconds(10) }, statusReport: { makeReport(dropped: $0) })
         weak let released = sut
-        (1...300).map(makeLargeEvent).forEach { sut?.send($0) }
+        for event in (1...300).map(makeLargeEvent) { sut?.send(event) }
         XCTAssertGreaterThan(sut?.statistics().queued ?? 0, 0, "Expected the socket to fill")
         let connection = try XCTUnwrap(listener.accept())
 

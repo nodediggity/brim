@@ -106,7 +106,9 @@ enum AppComposer {
                 made.sources = makeSources()
                 return made.sources
             },
-            { made.sources.compactMap { $0 as? ProbeServer }.forEach { $0.stopNow() } }
+            {
+                for server in made.sources.compactMap({ $0 as? ProbeServer }) { server.stopNow() }
+            }
         )
     }
 

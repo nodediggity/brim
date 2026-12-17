@@ -171,7 +171,7 @@ private final class NotificationDeliverySpy: NotificationDelivery {
     var isRequestHeld: Bool { !heldRequests.isEmpty }
 
     func releaseRequest() {
-        heldRequests.forEach { $0.resume() }
+        for request in heldRequests { request.resume() }
         heldRequests = []
     }
 

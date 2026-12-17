@@ -20,7 +20,7 @@ final class ProcessRegistry: Sendable {
     /// Blocks until every child has exited or the grace period has passed, then kills those still running.
     func terminateAll(gracePeriod: Duration) {
         let processes = running.withLock { Array($0.values) }
-        processes.forEach { $0.sendTerminate() }
+        for process in processes { process.sendTerminate() }
         let (seconds, attoseconds) = gracePeriod.components
         let deadline = DispatchTime.now() + Double(seconds) + Double(attoseconds) * 1e-18
         for process in processes where !process.waitForExit(until: deadline) {

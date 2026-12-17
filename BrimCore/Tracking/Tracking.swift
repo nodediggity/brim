@@ -234,7 +234,7 @@ public final class Tracking {
         guard let stored = await recorder.restore(retention: settings.retention, captureText: settings.captureText) else { return }
         // Capture may have been turned off while the history was read.
         let policy = StoragePolicy(captureText: settings.captureText)
-        stored.events.compactMap(policy.storable).forEach { tracker.apply($0) }
+        for event in stored.events.compactMap(policy.storable) { tracker.apply(event) }
         for session in tracker.aggregator.sessionsByRecentActivity {
             alerts.acknowledge(session, budget: settings.budget)
         }

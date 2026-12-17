@@ -51,7 +51,7 @@ final class InspectorModelTests: XCTestCase {
     func test_open_aFoldedCopyInspectsTheSessionItWasFoldedInto() {
         let (sut, tracker, _, _) = makeSUT()
         let linked = makeLinkedSessions(in: Event.Origin(pid: 100))
-        linked.events.forEach { tracker.apply($0) }
+        for event in linked.events { tracker.apply(event) }
 
         sut.open(preferring: linked.log)
 

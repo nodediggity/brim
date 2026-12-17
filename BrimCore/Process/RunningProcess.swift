@@ -57,7 +57,7 @@ final class RunningProcess: @unchecked Sendable {
             terminated.finish()
             Task {
                 try? await Task.sleep(for: Self.drainAfterExit)
-                stops.forEach { $0() }
+                for stop in stops { stop() }
             }
         }
         // Added before launch, so a child that exits at once is removed after it was added, not before.
@@ -66,7 +66,7 @@ final class RunningProcess: @unchecked Sendable {
             try process.run()
         } catch {
             registry.remove(self)
-            stops.forEach { $0() }
+            for stop in stops { stop() }
             throw error
         }
     }
