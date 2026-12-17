@@ -6,6 +6,8 @@ body:
     attributes:
       value: |
         Apple can change Foundation Models' log lines and the symbols the probe hooks in any release. Thank you for telling us early.
+
+        Title the issue as a plain sentence naming the version and what breaks, such as "No sessions appear on iOS 27.3 simulators".
   - type: textarea
     id: versions
     attributes:
