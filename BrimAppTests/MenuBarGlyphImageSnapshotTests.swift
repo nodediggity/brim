@@ -16,6 +16,7 @@ final class MenuBarGlyphImageSnapshotTests: XCTestCase {
         assert(glyph: makeGlyph([critical]), named: "4-critical")
         assert(glyph: makeGlyph([exceeded]), named: "5-exceeded")
         assert(glyph: makeGlyph([warning, critical93]), named: "8-several")
+        assert(glyph: makeGlyph([exceeded, ok]), named: "13-several-exceeded")
     }
 
     func test_sourceProblem_cutsARingIntoThePaneOrTheFullCapsule() {

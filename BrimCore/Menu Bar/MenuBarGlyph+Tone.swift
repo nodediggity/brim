@@ -13,11 +13,11 @@ extension MenuBarGlyph {
         tone == .neutral && rows.allSatisfy { tone(for: $0) == .neutral }
     }
 
-    /// The pane's, and the capsule's when there is one: one session's level's tone, neutral when idle, paused or several.
+    /// The pane's, and the capsule's when there is one: the latest session's level's tone, neutral when idle or paused.
     public var tone: Tone {
         switch style {
-        case .ok, .warning, .critical, .exceeded: rows.first.map { Self.tone(for: $0.level) } ?? .neutral
-        case .idle, .paused, .several: .neutral
+        case .ok, .warning, .critical, .exceeded, .several: rows.first.map { Self.tone(for: $0.level) } ?? .neutral
+        case .idle, .paused: .neutral
         }
     }
 

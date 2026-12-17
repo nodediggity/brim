@@ -20,14 +20,16 @@ final class MenuBarGlyphToneTests: XCTestCase {
         XCTAssertFalse(makeSUT([exceeded, ok]).isTemplate)
     }
 
-    func test_tone_ofThePaneAndCapsule_followsTheStyle_neutralWhenSeveral() {
+    func test_tone_ofThePaneAndCapsule_followsTheLatestSession_neutralWhenIdleOrPaused() {
         XCTAssertEqual(makeSUT([]).tone, .neutral)
         XCTAssertEqual(makeSUT([ok]).tone, .neutral)
         XCTAssertEqual(makeSUT([warning]).tone, .amber)
         XCTAssertEqual(makeSUT([critical]).tone, .red)
         XCTAssertEqual(makeSUT([exceeded]).tone, .red)
         XCTAssertEqual(makeSUT([critical], isPaused: true).tone, .neutral)
-        XCTAssertEqual(makeSUT([critical, exceeded]).tone, .neutral)
+        XCTAssertEqual(makeSUT([exceeded, ok]).tone, .red)
+        XCTAssertEqual(makeSUT([warning, critical]).tone, .amber)
+        XCTAssertEqual(makeSUT([ok, exceeded]).tone, .neutral)
     }
 
     func test_toneForRow_followsThePane_onRedWhenExceeded() {

@@ -13,7 +13,7 @@ The glyph is a window pane that fills from the bottom as the latest active sessi
 | Amber, a line breaking out of the pane | At or above the warning level. |
 | Red | At or above the critical level, 85% by default. |
 | Red capsule with a warning sign and **Full** | A request ran out of context, whatever the levels. |
-| Two values, one above the other | Two or more sessions are active at once: the two latest, each a percentage or **Full**. |
+| Two values, one above the other | Two or more sessions are active at once: the two latest, each a percentage or **Full**, each in its level's colour. The pane follows the latest. |
 | Dashed, with pause bars, dimmed | Tracking is paused. |
 
 <img src="images/menu-bar-dark.png" alt="The menu bar with two sessions: one full, one at 7%" width="75">
