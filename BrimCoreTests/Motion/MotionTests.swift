@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 final class MotionTests: XCTestCase {
     func test_timing_isEachCategorysCurveAndDuration() {

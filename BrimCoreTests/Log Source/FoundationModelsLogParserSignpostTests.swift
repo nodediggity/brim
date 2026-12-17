@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 final class FoundationModelsLogParserSignpostTests: XCTestCase {
     func test_promptCompletion_beginsAndEndsARequestTimedWithoutUsage() {

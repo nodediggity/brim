@@ -1,6 +1,6 @@
-import XCTest
 import BrimCore
 import Synchronization
+import XCTest
 
 final class LogPredicateCheckerTests: XCTestCase {
     func test_check_runsLogShowOnTheFirstBootedSimulatorInListingOrder() async throws {
@@ -16,7 +16,11 @@ final class LogPredicateCheckerTests: XCTestCase {
     }
 
     func test_check_acceptsNoPredicateOrTheDefaultWithoutRunningAnything() async throws {
-        let sut = LogPredicateChecker(devices: { XCTFail("listed simulators"); return [] }, run: { _ in XCTFail("ran a check") })
+        let sut = LogPredicateChecker(
+            devices: {
+                XCTFail("listed simulators")
+                return []
+            }, run: { _ in XCTFail("ran a check") })
 
         for text in ["", "  ", LogStreamCommand.defaultPredicate] {
             let outcome = try await sut.check(text)
@@ -43,7 +47,9 @@ final class LogPredicateCheckerTests: XCTestCase {
     }
 
     func test_check_isNotCheckedWhenTheSimulatorsCannotBeListed() async throws {
-        let sut = LogPredicateChecker(devices: { throw NSError(domain: "test", code: 1, userInfo: [NSLocalizedDescriptionKey: "simctl hung"]) }, run: { _ in XCTFail("ran a check") })
+        let sut = LogPredicateChecker(
+            devices: { throw NSError(domain: "test", code: 1, userInfo: [NSLocalizedDescriptionKey: "simctl hung"]) },
+            run: { _ in XCTFail("ran a check") })
 
         let outcome = try await sut.check("category == \"x\"")
 

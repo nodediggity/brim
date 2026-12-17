@@ -6,7 +6,8 @@ final class OverflowTrackerTests: XCTestCase {
         var sut = OverflowTracker()
         sut.record(overflow(at: 1, tokenCount: 4_089, contextSize: 4_096), requestsInFlight: 1)
 
-        XCTAssertEqual(sut.take(requestStartedAt: time(0.9), endedAt: time(1.01), hadUsage: false), overflow(at: 1, tokenCount: 4_089, contextSize: 4_096))
+        XCTAssertEqual(
+            sut.take(requestStartedAt: time(0.9), endedAt: time(1.01), hadUsage: false), overflow(at: 1, tokenCount: 4_089, contextSize: 4_096))
         XCTAssertNil(sut.take(requestStartedAt: time(0.8), endedAt: time(1.02), hadUsage: false), "Expected the overflow to be given once")
     }
 

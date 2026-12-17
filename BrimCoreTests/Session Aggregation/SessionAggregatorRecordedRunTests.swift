@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 /// A run recorded on iOS 27.1: one request without the probe (pid 34313), then the app relaunched with the probe
 /// (pid 34376) and a multi-turn conversation seen by both the log and the probe.

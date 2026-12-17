@@ -36,22 +36,26 @@ final class ConversationView: NSView {
     }
 
     private static func key(_ entries: [ConversationViewModel.KeyEntry]) -> NSView {
-        let key = NSStackView(views: entries.map { entry in
-            let item = NSStackView(views: [ExactnessMarkView(entry.exactness), NSTextField.label(entry.title, .caption1, color: .secondaryLabelColor)])
-            item.spacing = 3
-            item.alignment = .centerY
-            return item
-        })
+        let key = NSStackView(
+            views: entries.map { entry in
+                let item = NSStackView(views: [
+                    ExactnessMarkView(entry.exactness), NSTextField.label(entry.title, .caption1, color: .secondaryLabelColor),
+                ])
+                item.spacing = 3
+                item.alignment = .centerY
+                return item
+            })
         key.spacing = 10
         return key
     }
 
     private static func row(_ row: ConversationViewModel.Row, longTag: String) -> NSView {
         let color: NSColor = row.isFailure ? .brimRed : .labelColor
-        let swatch: NSView = switch row.swatch {
-        case let .part(part): LegendSwatchView(.fill(.part(part)))
-        case .warning: Self.warningIcon()
-        }
+        let swatch: NSView =
+            switch row.swatch {
+            case .part(let part): LegendSwatchView(.fill(.part(part)))
+            case .warning: Self.warningIcon()
+            }
         let title = NSTextField.label(row.title, .callout, color: color)
         var views: [NSView] = [swatch, title]
         if row.isLong { views.append(Self.tag(longTag)) }

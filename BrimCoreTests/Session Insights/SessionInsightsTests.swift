@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 final class SessionInsightsTests: XCTestCase {
     func test_rows_followTheRequestsInOrder() {
@@ -127,12 +127,14 @@ final class SessionInsightsTests: XCTestCase {
     func test_parts_asInTheTripPlannerWithInstructions() {
         let sut = makeSUT(tripPlanner, context: 2618, instructions: 412)
 
-        XCTAssertEqual(sut.shares, [
-            share(.instructions, 412, .counted),
-            share(.earlierTurns, 2064),
-            share(.latestResponse, 142),
-            share(.free, 1478),
-        ])
+        XCTAssertEqual(
+            sut.shares,
+            [
+                share(.instructions, 412, .counted),
+                share(.earlierTurns, 2064),
+                share(.latestResponse, 142),
+                share(.free, 1478),
+            ])
     }
 
     func test_parts_leaveOutSetupPartsWithoutNumbers() {
@@ -144,36 +146,42 @@ final class SessionInsightsTests: XCTestCase {
     func test_parts_showEverySetupPartMeasured() {
         let sut = makeSUT(tripPlanner, context: 2618, instructions: 412, toolDefinitions: 286, outputFormat: 341)
 
-        XCTAssertEqual(sut.shares, [
-            share(.instructions, 412, .counted),
-            share(.toolDefinitions, 286, .counted),
-            share(.outputFormat, 341, .counted),
-            share(.earlierTurns, 1437),
-            share(.latestResponse, 142),
-            share(.free, 1478),
-        ])
+        XCTAssertEqual(
+            sut.shares,
+            [
+                share(.instructions, 412, .counted),
+                share(.toolDefinitions, 286, .counted),
+                share(.outputFormat, 341, .counted),
+                share(.earlierTurns, 1437),
+                share(.latestResponse, 142),
+                share(.free, 1478),
+            ])
     }
 
     func test_parts_areCappedByWhatIsLeftOfTheContextUsed() {
         let sut = makeSUT([exact(100, 20)], context: 120, instructions: 90, toolDefinitions: 50)
 
-        XCTAssertEqual(sut.shares, [
-            share(.instructions, 90, .counted),
-            share(.toolDefinitions, 30, .counted),
-            share(.earlierTurns, 0),
-            share(.free, 3976),
-        ])
+        XCTAssertEqual(
+            sut.shares,
+            [
+                share(.instructions, 90, .counted),
+                share(.toolDefinitions, 30, .counted),
+                share(.earlierTurns, 0),
+                share(.free, 3976),
+            ])
     }
 
     func test_latestResponse_isCappedByWhatTheSetupPartsLeave() {
         let sut = makeSUT([exact(100, 20)], context: 120, instructions: 110)
 
-        XCTAssertEqual(sut.shares, [
-            share(.instructions, 110, .counted),
-            share(.earlierTurns, 0),
-            share(.latestResponse, 10),
-            share(.free, 3976),
-        ])
+        XCTAssertEqual(
+            sut.shares,
+            [
+                share(.instructions, 110, .counted),
+                share(.earlierTurns, 0),
+                share(.latestResponse, 10),
+                share(.free, 3976),
+            ])
     }
 
     func test_parts_haveNoLatestResponseWhenTheContextIsNotTheLastRequestsTotal() {
@@ -193,11 +201,13 @@ final class SessionInsightsTests: XCTestCase {
         requests[3].completedAt = 70
         let session = makeMeasuredSession(tokens: 2086, exactness: .exact, basis: .request("r1"), requests: requests)
 
-        XCTAssertEqual(SessionInsights(session: session).shares, [
-            share(.earlierTurns, 1872),
-            share(.latestResponse, 214),
-            share(.free, 2010),
-        ])
+        XCTAssertEqual(
+            SessionInsights(session: session).shares,
+            [
+                share(.earlierTurns, 1872),
+                share(.latestResponse, 214),
+                share(.free, 2010),
+            ])
     }
 
     func test_parts_leaveNoFreeSpaceWhenTheContextIsAboveItsSize() {
@@ -255,8 +265,9 @@ final class SessionInsightsTests: XCTestCase {
         toolDefinitions: Int? = nil,
         outputFormat: Int? = nil
     ) -> SessionInsights {
-        SessionInsights(session: makeMeasuredSession(
-            tokens: context, exactness: exactness, basis: basis, contextSize: contextSize, overflow: overflow,
-            requests: makeCompletedRequests(usages), instructions: instructions, toolDefinitions: toolDefinitions, outputFormat: outputFormat))
+        SessionInsights(
+            session: makeMeasuredSession(
+                tokens: context, exactness: exactness, basis: basis, contextSize: contextSize, overflow: overflow,
+                requests: makeCompletedRequests(usages), instructions: instructions, toolDefinitions: toolDefinitions, outputFormat: outputFormat))
     }
 }

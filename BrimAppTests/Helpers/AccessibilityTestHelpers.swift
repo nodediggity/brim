@@ -20,7 +20,8 @@ struct SpokenElement: Sendable {
 @MainActor
 func spokenElements(in view: NSView, size: NSSize = NSSize(width: 1040, height: 900)) async -> [SpokenElement] {
     let title = UUID().uuidString
-    let window = NSWindow(contentRect: NSRect(origin: NSPoint(x: -20_000, y: -20_000), size: size), styleMask: [.titled], backing: .buffered, defer: false)
+    let window = NSWindow(
+        contentRect: NSRect(origin: NSPoint(x: -20_000, y: -20_000), size: size), styleMask: [.titled], backing: .buffered, defer: false)
     window.title = title
     window.isReleasedWhenClosed = false
     window.contentView = view
@@ -37,12 +38,14 @@ func spokenElements(in view: NSView, size: NSSize = NSSize(width: 1040, height: 
 }
 
 private func element(_ element: AXUIElement) -> SpokenElement {
-    let name = [kAXDescriptionAttribute, kAXTitleAttribute, kAXValueAttribute]
+    let name =
+        [kAXDescriptionAttribute, kAXTitleAttribute, kAXValueAttribute]
         .compactMap { attribute($0, of: element) as? String }.first { !$0.isEmpty } ?? ""
     let value = attribute(kAXValueAttribute, of: element) as? String ?? ""
     let children = attribute(kAXChildrenAttribute, of: element) as? [AXUIElement] ?? []
     return SpokenElement(
-        role: attribute(kAXRoleAttribute, of: element) as? String ?? "", name: name, value: value, help: attribute(kAXHelpAttribute, of: element) as? String ?? "",
+        role: attribute(kAXRoleAttribute, of: element) as? String ?? "", name: name, value: value,
+        help: attribute(kAXHelpAttribute, of: element) as? String ?? "",
         children: children.map(BrimAppTests.element))
 }
 

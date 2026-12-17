@@ -49,11 +49,12 @@ public final class ToolLoopMeter: Sendable {
             }
             queue.async { [self] in
                 switch counted {
-                case let .success(usage):
+                case .success(let usage):
                     log.notice(
-                        "\(request) tool loop counted: input=\(usage.input) output=\(usage.output) total=\(usage.total) (sum input=\(summed.input) output=\(summed.output))")
+                        "\(request) tool loop counted: input=\(usage.input) output=\(usage.output) total=\(usage.total) (sum input=\(summed.input) output=\(summed.output))"
+                    )
                     report(usage)
-                case let .failure(error):
+                case .failure(let error):
                     log.error("\(request) tool loop count failed: \(error); the sum stays, estimated")
                 }
             }

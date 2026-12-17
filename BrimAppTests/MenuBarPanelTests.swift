@@ -1,6 +1,7 @@
 import AppKit
 import BrimCore
 import Testing
+
 @testable import BrimApp
 
 @MainActor
@@ -234,15 +235,18 @@ struct MenuBarPanelTests {
         sut.motion = MotionPlayer(reduceMotion: { false })
         // On screen, where the display drives the panel's animations.
         placeUnderTheMenuBar(statusItem)
-        return (sut, statusItem.button!, {
-            sut.close()
-            NSStatusBar.system.removeStatusItem(statusItem)
-        })
+        return (
+            sut, statusItem.button!,
+            {
+                sut.close()
+                NSStatusBar.system.removeStatusItem(statusItem)
+            }
+        )
     }
 }
 
-private extension NSViewController {
-    static var empty: NSViewController {
+extension NSViewController {
+    fileprivate static var empty: NSViewController {
         let controller = NSViewController()
         controller.view = NSView(frame: CGRect(x: 0, y: 0, width: 360, height: 300))
         return controller

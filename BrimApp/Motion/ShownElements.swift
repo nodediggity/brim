@@ -66,7 +66,7 @@ enum ShownElementsMotion {
     static func read(in root: NSView, motion: MotionPlayer) -> Shown {
         let elements = elements(in: root)
         let leaving = elements.compactMapValues { element -> Leaving? in
-            guard case let .reveal(kind) = element.entrance, motion.animates(element, as: kind) else { return nil }
+            guard case .reveal(let kind) = element.entrance, motion.animates(element, as: kind) else { return nil }
             return Leaving(frame: element.convert(element.bounds, to: root), motion: kind, within: keys(around: element, in: root))
         }
         return Shown(elements: elements, leaving: leaving)
@@ -91,7 +91,8 @@ enum ShownElementsMotion {
         // A picture of what leaves moving, drawn only now it's known to leave, is laid where it was.
         for key in change.gone {
             guard let leaving = shown.leaving[key], let element = shown.elements[key],
-                  !leaving.within.contains(where: change.gone.contains), let picture = MotionPlayer.picture(of: element) else { continue }
+                !leaving.within.contains(where: change.gone.contains), let picture = MotionPlayer.picture(of: element)
+            else { continue }
             picture.frame = leaving.frame
             motion.playExit(of: picture, over: root, to: ElementEntrance.revealOffset, as: leaving.motion)
         }
@@ -105,10 +106,11 @@ enum ShownElementsMotion {
     static let enteredKey = "brim.motion.entered"
 
     private static func enter(_ view: any ShownElement, startedAt: CFTimeInterval?, motion: MotionPlayer) {
-        let (offset, kind): (MotionPlayer.Offset?, Motion) = switch view.entrance {
-        case let .fade(kind): (nil, kind)
-        case let .reveal(kind): (ElementEntrance.revealOffset, kind)
-        }
+        let (offset, kind): (MotionPlayer.Offset?, Motion) =
+            switch view.entrance {
+            case .fade(let kind): (nil, kind)
+            case .reveal(let kind): (ElementEntrance.revealOffset, kind)
+            }
         let began = startedAt ?? CACurrentMediaTime()
         guard let timing = motion.timing(of: kind), CACurrentMediaTime() - began < timing.length else { return }
         motion.play(.appear(from: offset), on: view, as: kind, startedAt: startedAt) { [weak view] in

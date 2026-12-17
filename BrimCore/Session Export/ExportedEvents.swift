@@ -17,7 +17,7 @@ public enum ExportedEvents {
                 switch event.payload {
                 case .probeStatus:
                     return true
-                case let .contextExceeded(overflow) where overflow.session == nil:
+                case .contextExceeded(let overflow) where overflow.session == nil:
                     return (session.startedAt...overflowEnd).contains(event.timestamp)
                 default:
                     return event.sessionID.map(ids.contains) ?? false

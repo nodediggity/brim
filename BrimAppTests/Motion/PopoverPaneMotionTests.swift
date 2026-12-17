@@ -1,7 +1,8 @@
-@testable import BrimApp
 import BrimCore
 import Cocoa
 import Testing
+
+@testable import BrimApp
 
 @MainActor
 struct PopoverPaneMotionTests {
@@ -83,13 +84,14 @@ struct PopoverPaneMotionTests {
             usage: Array(planner.usage.prefix(requests)))
         let session = PopoverSamples.aggregator([sample]).sessionsByRecentActivity[0]
         let inputs = PopoverSamples.inputs(numbers: [:])
-        return .inspector(InspectorPaneViewModel(
-            header: InspectorHeaderPresenter.map(
-                session: session, number: 1, name: nil, simulators: inputs.simulators, host: inputs.host, budget: .default,
-                locale: locale, calendar: inputs.calendar),
-            view: .tokens,
-            content: InspectorContentPresenter.map(session: session, view: .tokens, captureText: false, budget: .default, locale: locale),
-            canCompare: true))
+        return .inspector(
+            InspectorPaneViewModel(
+                header: InspectorHeaderPresenter.map(
+                    session: session, number: 1, name: nil, simulators: inputs.simulators, host: inputs.host, budget: .default,
+                    locale: locale, calendar: inputs.calendar),
+                view: .tokens,
+                content: InspectorContentPresenter.map(session: session, view: .tokens, captureText: false, budget: .default, locale: locale),
+                canCompare: true))
     }
 
     private let locale = Locale(identifier: "en_US")
@@ -97,18 +99,20 @@ struct PopoverPaneMotionTests {
     private var inspector: PopoverPaneViewModel {
         let session = PopoverSamples.aggregator([.tripPlanner]).sessionsByRecentActivity[0]
         let inputs = PopoverSamples.inputs(numbers: [:])
-        return .inspector(InspectorPaneViewModel(
-            header: InspectorHeaderPresenter.map(
-                session: session, number: 1, name: nil, simulators: inputs.simulators, host: inputs.host, budget: .default,
-                locale: locale, calendar: inputs.calendar),
-            view: .tokens,
-            content: InspectorContentPresenter.map(session: session, view: .tokens, captureText: false, budget: .default, locale: locale),
-            canCompare: true))
+        return .inspector(
+            InspectorPaneViewModel(
+                header: InspectorHeaderPresenter.map(
+                    session: session, number: 1, name: nil, simulators: inputs.simulators, host: inputs.host, budget: .default,
+                    locale: locale, calendar: inputs.calendar),
+                view: .tokens,
+                content: InspectorContentPresenter.map(session: session, view: .tokens, captureText: false, budget: .default, locale: locale),
+                canCompare: true))
     }
 
     private var compare: PopoverPaneViewModel {
-        .compare(ComparePaneViewModel(
-            bar: CompareContentPresenter.bar(backTo: .sessions, locale: locale), content: PopoverSamples.compareContent(locale: locale)))
+        .compare(
+            ComparePaneViewModel(
+                bar: CompareContentPresenter.bar(backTo: .sessions, locale: locale), content: PopoverSamples.compareContent(locale: locale)))
     }
 
     private func makeSUT() -> PopoverViewController {

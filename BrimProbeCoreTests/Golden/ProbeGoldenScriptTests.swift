@@ -2,7 +2,9 @@ import XCTest
 
 final class ProbeGoldenScriptTests: XCTestCase {
     func test_script_showsItsUsageForArgumentsItCantRun() throws {
-        for arguments in [[], ["UDID"], ["--stall", "UDID", "multi-turn"], ["--stall", "soon", "UDID", "multi-turn"], ["--quick", "UDID", "multi-turn"]] {
+        for arguments in [
+            [], ["UDID"], ["--stall", "UDID", "multi-turn"], ["--stall", "soon", "UDID", "multi-turn"], ["--quick", "UDID", "multi-turn"],
+        ] {
             let result = try runScript(arguments)
 
             XCTAssertEqual(result.status, 64, "\(arguments)")

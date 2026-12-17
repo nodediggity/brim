@@ -26,7 +26,9 @@ final class FormatScriptTests: XCTestCase {
         let passing = try runScript(["--check"])
 
         XCTAssertEqual(passing.status, 0, passing.errors)
-        XCTAssertEqual(Array(try XCTUnwrap(passing.calls.first).prefix(6)), ["swift-format", "lint", "--strict", "--parallel", "--configuration", ".swift-format"])
+        XCTAssertEqual(
+            Array(try XCTUnwrap(passing.calls.first).prefix(6)),
+            ["swift-format", "lint", "--strict", "--parallel", "--configuration", ".swift-format"])
 
         let failing = try runScript(["--check"], status: 1)
 

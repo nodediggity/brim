@@ -1,7 +1,8 @@
-@testable import BrimApp
 import BrimCore
 import Cocoa
 import Testing
+
+@testable import BrimApp
 
 @MainActor
 struct SettingsUIIntegrationTests {
@@ -165,7 +166,8 @@ struct SettingsUIIntegrationTests {
         let tracking = makeTracking()
         do {
             let sut = SettingsComposer.window(
-                tracking: tracking, notifier: AlertNotifier(delivery: NullNotificationDelivery()) { _, _ in }, dependencies: AppDependencies(), locale: locale)
+                tracking: tracking, notifier: AlertNotifier(delivery: NullNotificationDelivery()) { _, _ in }, dependencies: AppDependencies(),
+                locale: locale)
             sut.showWindow(nil)
             sut.close()
             weakWindow = sut
@@ -181,7 +183,8 @@ struct SettingsUIIntegrationTests {
 
     private func makeSUT(
         saved: Settings? = nil, archive: any EventArchive = NullEventArchive(),
-        check: @escaping @MainActor (String) -> LogPredicateChecker.Outcome = { _ in .accepted }, reveal: @escaping @MainActor (URL) -> Void = { _ in },
+        check: @escaping @MainActor (String) -> LogPredicateChecker.Outcome = { _ in .accepted },
+        reveal: @escaping @MainActor (URL) -> Void = { _ in },
         delivery: any NotificationDelivery = NullNotificationDelivery(), notifier: AlertNotifier? = nil
     ) -> (sut: SettingsWindowController, store: SettingsStoreStub, cleanup: () -> Void) {
         let store = SettingsStoreStub(saved: saved)
@@ -196,7 +199,9 @@ struct SettingsUIIntegrationTests {
     }
 
     private func makeTracking(archive: any EventArchive = NullEventArchive(), store: any SettingsStore = NullSettingsStore()) -> Tracking {
-        Tracking(menuBar: MenuBarGlyphViewDummy(), history: archive, names: NullSessionNamesStore(), settings: store, inspectorView: NullInspectorViewStore(), exportFiles: AtomicFileWriter(), storeFailed: { _ in })
+        Tracking(
+            menuBar: MenuBarGlyphViewDummy(), history: archive, names: NullSessionNamesStore(), settings: store,
+            inspectorView: NullInspectorViewStore(), exportFiles: AtomicFileWriter(), storeFailed: { _ in })
     }
 
 }

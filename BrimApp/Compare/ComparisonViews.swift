@@ -36,9 +36,11 @@ final class CompareBannerView: RoundedBackgroundView {
 
     private static func headline(_ headline: ComparisonViewModel.Headline) -> NSView {
         let color = NSColor.compare(headline.direction)
-        let arrow = NSImageView(image: .symbol(
-            headline.direction == .less ? "arrow.down" : "arrow.up", pointSize: NSFont.preferredFont(forTextStyle: .title2).pointSize, weight: .bold)
-            ?? NSImage())
+        let arrow = NSImageView(
+            image: .symbol(
+                headline.direction == .less ? "arrow.down" : "arrow.up", pointSize: NSFont.preferredFont(forTextStyle: .title2).pointSize,
+                weight: .bold)
+                ?? NSImage())
         arrow.contentTintColor = color
         let percent = NSTextField.label(headline.percent, .largeTitle, color: color)
         percent.font = .monospacedDigitSystemFont(ofSize: 44, weight: .bold)
@@ -93,11 +95,12 @@ final class RunCardView: CompareCardView {
     }
 
     func display(_ card: ComparisonViewModel.RunCard) {
-        let fillColor: NSColor = switch card.level {
-        case .unknown, .ok: .secondaryLabelColor
-        case .warning: .brimAmber
-        case .critical, .exceeded: .brimRed
-        }
+        let fillColor: NSColor =
+            switch card.level {
+            case .unknown, .ok: .secondaryLabelColor
+            case .warning: .brimAmber
+            case .critical, .exceeded: .brimRed
+            }
         let bar = RunFillBarView(fraction: card.barFraction, warning: card.warningFraction, color: isChange ? .brimBlue : .runA)
         let caption = NSTextField.label(card.caption ?? " ", .body, color: card.ranOut ? .brimRed : .secondaryLabelColor)
         let title = NSTextField.label(card.title, .body, color: .secondaryLabelColor)

@@ -11,7 +11,8 @@ public struct SimulatorRuntime: Sendable, Hashable, CustomStringConvertible {
     public init(identifier: String) {
         self.identifier = identifier
         let prefix = "com.apple.CoreSimulator.SimRuntime."
-        let parts = identifier.hasPrefix(prefix)
+        let parts =
+            identifier.hasPrefix(prefix)
             ? identifier.dropFirst(prefix.count).split(separator: "-", omittingEmptySubsequences: false)
             : []
         guard parts.count >= 2, !parts[0].isEmpty, parts.dropFirst().allSatisfy(Self.isNumber) else {

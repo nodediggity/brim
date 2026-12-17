@@ -221,7 +221,9 @@ final class EventRecorderTests: XCTestCase {
 
     private let nowMs: Double = 1_800_000_000_000
 
-    private func makeSUT(file: StaticString = #filePath, line: UInt = #line) -> (sut: EventRecorder, archive: ArchiveSpy, failures: StoreFailureSpy, time: TimeSpy) {
+    private func makeSUT(file: StaticString = #filePath, line: UInt = #line) -> (
+        sut: EventRecorder, archive: ArchiveSpy, failures: StoreFailureSpy, time: TimeSpy
+    ) {
         let archive = ArchiveSpy()
         let time = TimeSpy(now: Date(timeIntervalSince1970: nowMs / 1000))
         let failures = StoreFailureSpy()

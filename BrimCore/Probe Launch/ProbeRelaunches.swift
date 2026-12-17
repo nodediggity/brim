@@ -57,10 +57,10 @@ public final class ProbeRelaunches {
 
     private func finish(_ process: ProcessID, bundleID: String, with result: Result<Int32, any Error>) {
         switch result {
-        case let .success(pid):
+        case .success(let pid):
             states[process] = nil
             configuration.relaunched(bundleID, pid)
-        case let .failure(error):
+        case .failure(let error):
             states[process] = .failed(error)
         }
         changed()

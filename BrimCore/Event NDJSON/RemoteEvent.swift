@@ -73,21 +73,21 @@ struct RemoteEvent: Codable {
         try container.encode(event.type, forKey: .type)
 
         switch event.payload {
-        case let .sessionStarted(payload):
+        case .sessionStarted(let payload):
             try container.encode(RemoteSessionStarted(payload), forKey: .data)
-        case let .sessionEnded(payload):
+        case .sessionEnded(let payload):
             try container.encode(RemoteSessionEnded(payload), forKey: .data)
-        case let .requestStarted(payload):
+        case .requestStarted(let payload):
             try container.encode(RemoteRequestStarted(payload), forKey: .data)
-        case let .requestCompleted(payload):
+        case .requestCompleted(let payload):
             try container.encode(RemoteRequestCompleted(payload), forKey: .data)
-        case let .transcriptMeasured(payload):
+        case .transcriptMeasured(let payload):
             try container.encode(RemoteTranscriptMeasured(payload), forKey: .data)
-        case let .setupMeasured(payload):
+        case .setupMeasured(let payload):
             try container.encode(RemoteSetupMeasured(payload), forKey: .data)
-        case let .contextExceeded(payload):
+        case .contextExceeded(let payload):
             try container.encode(RemoteContextExceeded(payload), forKey: .data)
-        case let .probeStatus(payload):
+        case .probeStatus(let payload):
             try container.encode(RemoteProbeStatus(payload), forKey: .data)
         case .unknown:
             break
@@ -129,7 +129,9 @@ private struct RemoteSessionStarted: Codable {
     }
 
     var mapped: Event.SessionStarted {
-        Event.SessionStarted(session: SessionID(rawValue: session), model: model, contextSize: contextSize?.value, toolCount: toolCount?.value, instructionsTokens: instructionsTokens?.value)
+        Event.SessionStarted(
+            session: SessionID(rawValue: session), model: model, contextSize: contextSize?.value, toolCount: toolCount?.value,
+            instructionsTokens: instructionsTokens?.value)
     }
 }
 

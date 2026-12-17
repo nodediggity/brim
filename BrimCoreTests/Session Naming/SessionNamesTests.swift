@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 final class SessionNamesTests: XCTestCase {
     func test_setName_keepsTheNameTrimmedOfWhitespaceAndNewlinesWithWhenItWasSaved() {

@@ -59,7 +59,12 @@ final class HostContextSizeReaderTests: XCTestCase {
         var reader: HostContextSizeReader {
             HostContextSizeReader(
                 isAvailable: { self.isAvailable },
-                size: { self.state.withLock { $0.reads += 1; return $0.sizes.removeFirst() } },
+                size: {
+                    self.state.withLock {
+                        $0.reads += 1
+                        return $0.sizes.removeFirst()
+                    }
+                },
                 wait: { self.state.withLock { $0.waits += 1 } })
         }
     }

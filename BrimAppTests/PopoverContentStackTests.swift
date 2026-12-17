@@ -1,7 +1,8 @@
-@testable import BrimApp
 import BrimCore
 import Cocoa
 import Testing
+
+@testable import BrimApp
 
 @MainActor
 struct PopoverContentStackTests {
@@ -35,7 +36,10 @@ struct PopoverContentStackTests {
         var actions: [SessionMenuItem.Action] = []
         var keys: [Session.Key] = []
         sut.onSelect = { selected.append($0) }
-        sut.onSessionAction = { actions.append($0); keys.append($1) }
+        sut.onSessionAction = {
+            actions.append($0)
+            keys.append($1)
+        }
         let overview = PopoverSamples.overview()
 
         sut.display(.live(.overview(overview), endedToday: nil))
@@ -66,7 +70,10 @@ struct PopoverContentStackTests {
         let sut = PopoverContentStack()
         var actions: [SessionMenuItem.Action] = []
         var keys: [Session.Key] = []
-        sut.onSessionAction = { actions.append($0); keys.append($1) }
+        sut.onSessionAction = {
+            actions.append($0)
+            keys.append($1)
+        }
         let focus = PopoverSamples.focus(.tripPlanner, name: "Trip planner chat")
 
         sut.display(.session(back: "All sessions", session: focus))
@@ -142,13 +149,15 @@ struct PopoverContentStackTests {
         #expect(posted.first?.1.first as? NSView === sut.arrangedSubviews.first)
     }
 
-    @Test("A relaunch failing is announced as its line appears on the same screen, not again when it's shown once more") func announcesRelaunchFailure() {
+    @Test("A relaunch failing is announced as its line appears on the same screen, not again when it's shown once more")
+    func announcesRelaunchFailure() {
         let sut = PopoverContentStack()
         var announced: [String] = []
         sut.postAccessibility = { _, notification, info in
             if notification == .announcementRequested, let text = info?[.announcement] as? String { announced.append(text) }
         }
-        let failed = PopoverContentViewModel.ended(back: "Active sessions", groups: PopoverSamples.ended(relaunches: PopoverSamples.relaunchFailed), emptyText: nil)
+        let failed = PopoverContentViewModel.ended(
+            back: "Active sessions", groups: PopoverSamples.ended(relaunches: PopoverSamples.relaunchFailed), emptyText: nil)
 
         sut.display(.ended(back: "Active sessions", groups: PopoverSamples.ended(relaunches: PopoverSamples.probeReady), emptyText: nil))
         sut.display(failed)

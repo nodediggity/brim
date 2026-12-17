@@ -1,13 +1,15 @@
 import BrimCore
 import Testing
 import UserNotifications
+
 @testable import BrimApp
 
 struct UserNotificationDeliveryTests {
     @Test("A notification's content is its title and body, with the default sound and its session's key")
     func content() {
         let key = Session.Key(udid: "A1B2", pid: 100, session: "s1")
-        let notification = AlertNotification(identifier: "A1B2/100/s1-critical", title: "Notes is at 88% of its context", body: "Session 1", session: key)
+        let notification = AlertNotification(
+            identifier: "A1B2/100/s1-critical", title: "Notes is at 88% of its context", body: "Session 1", session: key)
 
         let content = UserNotificationDelivery.content(for: notification)
 

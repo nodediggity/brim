@@ -71,10 +71,12 @@ final class ComparePickersPresenterTests: XCTestCase {
 
         let pickers = map(runs: [first, second], numbers: [first.key: 2, second.key: 1], names: [second.key: "Checkout"])
 
-        XCTAssertEqual(pickers.entries, [
-            ComparePickersViewModel.Entry(key: first.key, title: "RecipeRemix · Session 2 · 10:40", detail: "5 requests · 2,277 tokens"),
-            ComparePickersViewModel.Entry(key: second.key, title: "RecipeRemix · Checkout", detail: "1 request · 900 tokens"),
-        ])
+        XCTAssertEqual(
+            pickers.entries,
+            [
+                ComparePickersViewModel.Entry(key: first.key, title: "RecipeRemix · Session 2 · 10:40", detail: "5 requests · 2,277 tokens"),
+                ComparePickersViewModel.Entry(key: second.key, title: "RecipeRemix · Checkout", detail: "1 request · 900 tokens"),
+            ])
     }
 
     func test_swap_isWorded() {

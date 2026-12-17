@@ -23,9 +23,11 @@ final class ProbeGuardTests: XCTestCase {
     }
 
     func test_decide_refusesAMajorNewerThanTheTable() {
-        XCTAssertEqual(decide(runtime: "28.0"), .disable(
-            reason: "iOS 28.0 is newer than the probe's symbol table (newest: 27.0); set BRIM_PROBE_ALLOW_UNTESTED=1 to try it"
-        ))
+        XCTAssertEqual(
+            decide(runtime: "28.0"),
+            .disable(
+                reason: "iOS 28.0 is newer than the probe's symbol table (newest: 27.0); set BRIM_PROBE_ALLOW_UNTESTED=1 to try it"
+            ))
     }
 
     func test_decide_proceedsOnANewerMajorWhenAllowed() {
@@ -35,9 +37,11 @@ final class ProbeGuardTests: XCTestCase {
     func test_decide_findsTheTablesNewestByItsNumbers() {
         let decision = ProbeGuard.decide(environment: [:], runtime: "28.0", tableRuntimes: ["9.0", "27.0", "26.5"])
 
-        XCTAssertEqual(decision, .disable(
-            reason: "iOS 28.0 is newer than the probe's symbol table (newest: 27.0); set BRIM_PROBE_ALLOW_UNTESTED=1 to try it"
-        ))
+        XCTAssertEqual(
+            decision,
+            .disable(
+                reason: "iOS 28.0 is newer than the probe's symbol table (newest: 27.0); set BRIM_PROBE_ALLOW_UNTESTED=1 to try it"
+            ))
     }
 
     func test_decide_refusesARuntimeWithoutFoundationModels() {

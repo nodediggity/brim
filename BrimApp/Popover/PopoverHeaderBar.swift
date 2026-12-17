@@ -63,10 +63,11 @@ final class PopoverHeaderBar: NSView, PopoverHeaderView {
         problems.setViews(lines, in: .top)
         for line in lines { line.widthAnchor.constraint(equalTo: problems.widthAnchor, constant: -2 * Self.sideInset).isActive = true }
         problems.isHidden = lines.isEmpty
-        let symbol = switch viewModel.pauseButton.action {
-        case .pause: "pause.fill"
-        case .resume: "play.fill"
-        }
+        let symbol =
+            switch viewModel.pauseButton.action {
+            case .pause: "pause.fill"
+            case .resume: "play.fill"
+            }
         pauseButton.image = .symbol(symbol, pointSize: 11, weight: .bold)
         pauseButton.toolTip = viewModel.pauseButton.toolTip
         pauseButton.setAccessibilityLabel(viewModel.pauseButton.accessibilityLabel)
@@ -79,12 +80,13 @@ private final class SourceStatusView: NSStackView, ShownElement {
     private(set) var elementKey: String?
 
     convenience init(_ viewModel: SourceStatusViewModel) {
-        let (markColor, textColor): (NSColor, NSColor) = switch viewModel.state {
-        case .running: (.brimBlue, .secondaryLabelColor)
-        case .reconnecting: (.brimAmber, .brimAmber)
-        case .problem: (.brimRed, .brimRed)
-        case .off: (.tertiaryLabelColor, .tertiaryLabelColor)
-        }
+        let (markColor, textColor): (NSColor, NSColor) =
+            switch viewModel.state {
+            case .running: (.brimBlue, .secondaryLabelColor)
+            case .reconnecting: (.brimAmber, .brimAmber)
+            case .problem: (.brimRed, .brimRed)
+            case .off: (.tertiaryLabelColor, .tertiaryLabelColor)
+            }
         let text = NSTextField.label(viewModel.text, .caption1, color: textColor)
         // Gives way only once the host model has.
         text.setContentCompressionResistancePriority(.init(760), for: .horizontal)
@@ -126,7 +128,9 @@ private final class SourceMarkView: NSView {
         let back = CATransform3DMakeTranslation(-size.width / 2, -size.height / 2, 0)
         let turn = CAKeyframeAnimation(keyPath: "transform")
         turn.values = (0...4).map { quarter in
-            NSValue(caTransform3D: CATransform3DConcat(CATransform3DConcat(back, CATransform3DMakeRotation(-CGFloat(quarter) * .pi / 2, 0, 0, 1)), centre))
+            NSValue(
+                caTransform3D: CATransform3DConcat(CATransform3DConcat(back, CATransform3DMakeRotation(-CGFloat(quarter) * .pi / 2, 0, 0, 1)), centre)
+            )
         }
         turn.calculationMode = .linear
         turn.duration = 1

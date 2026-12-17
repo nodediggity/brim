@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 final class SessionRequestMatchingTests: XCTestCase {
     func test_isSameRequest_matchesAnotherSourcesRequestStartingWithinTheWindow() {

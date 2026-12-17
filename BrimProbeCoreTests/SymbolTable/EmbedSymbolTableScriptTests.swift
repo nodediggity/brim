@@ -8,13 +8,15 @@ final class EmbedSymbolTableScriptTests: XCTestCase {
         let result = try runScript(input, output)
 
         XCTAssertEqual(result.status, 0, result.errors)
-        XCTAssertEqual(try String(contentsOf: output, encoding: .utf8), [
-            "// Generated from BrimProbe/SymbolTable.json by scripts/embed-symbol-table.sh. Do not edit.",
-            #"let embeddedSymbolTable = #""""#,
-            #"{"name": "a \"quoted\" \\ name"}"#,
-            "\"\"\"#",
-            "",
-        ].joined(separator: "\n"))
+        XCTAssertEqual(
+            try String(contentsOf: output, encoding: .utf8),
+            [
+                "// Generated from BrimProbe/SymbolTable.json by scripts/embed-symbol-table.sh. Do not edit.",
+                #"let embeddedSymbolTable = #""""#,
+                #"{"name": "a \"quoted\" \\ name"}"#,
+                "\"\"\"#",
+                "",
+            ].joined(separator: "\n"))
     }
 
     func test_script_refusesATableHoldingTheRawStringDelimiter() throws {

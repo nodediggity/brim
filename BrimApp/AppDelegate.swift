@@ -127,7 +127,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     /// Activated first, as Settings is, so the window comes in front of the app in use.
     func showInspectorWindow() {
         guard let tracking else { return }
-        let window = inspectorWindow
+        let window =
+            inspectorWindow
             ?? InspectorComposer.window(
                 tracking: tracking, dependencies: dependencies, showCompareWindow: { [weak self] in self?.showCompareWindow() },
                 showPrivacySettings: { [weak self] in self?.showPrivacySettings() })

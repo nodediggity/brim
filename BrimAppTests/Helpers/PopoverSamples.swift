@@ -29,8 +29,10 @@ enum PopoverSamples {
 
     static func focus(_ sample: Sample, name: String? = nil, renaming: Bool = false) -> FocusViewModel {
         let session = aggregator([sample]).sessionsByRecentActivity[0]
-        return FocusPresenter.map(session: session, inputs: inputs(
-            numbers: [session.key: 1], names: name.map { [session.key: $0] } ?? [:], renaming: renaming ? session.key : nil))
+        return FocusPresenter.map(
+            session: session,
+            inputs: inputs(
+                numbers: [session.key: 1], names: name.map { [session.key: $0] } ?? [:], renaming: renaming ? session.key : nil))
     }
 
     /// Every overview sample, the trip planner named.
@@ -46,7 +48,8 @@ enum PopoverSamples {
     /// The probe server on and the probe bundled.
     static let probeReady = AppRelaunches(probeServerIsOn: true, probeIsBundled: true)
     /// The phone's app relaunching.
-    static let relaunchRunning = AppRelaunches(probeServerIsOn: true, probeIsBundled: true, states: [ProcessID(udid: phone.udid, pid: 4242): .running])
+    static let relaunchRunning = AppRelaunches(
+        probeServerIsOn: true, probeIsBundled: true, states: [ProcessID(udid: phone.udid, pid: 4242): .running])
     /// The phone's app's relaunch failed.
     static let relaunchFailed = AppRelaunches(
         probeServerIsOn: true, probeIsBundled: true, states: [ProcessID(udid: phone.udid, pid: 4242): .failed(ProbeLauncher.Failure.probeMissing)])
@@ -54,7 +57,9 @@ enum PopoverSamples {
     /// Today's ended sessions: one on the phone, shut down and on an older runtime unless booted, and one on the Mac.
     static func ended(relaunches: AppRelaunches = AppRelaunches()) -> [SimulatorGroupViewModel] {
         let aggregator = aggregator([
-            Sample(device: phone, pid: 4242, process: "SignalSample", id: "s1", startMinutesAgo: 30, usage: [(900, 0, 120), (1700, 900, 150)], endedMinutesAgo: 3),
+            Sample(
+                device: phone, pid: 4242, process: "SignalSample", id: "s1", startMinutesAgo: 30, usage: [(900, 0, 120), (1700, 900, 150)],
+                endedMinutesAgo: 3),
             Sample(device: nil, pid: 7070, process: "Notes", id: "s1", startMinutesAgo: 50, usage: [(400, 0, 80)], endedMinutesAgo: 20),
         ])
         let inputs = inputs(
@@ -65,9 +70,10 @@ enum PopoverSamples {
 
     /// `count` sessions of as many apps on the phone, each with one request.
     static func overview(sessions count: Int) -> OverviewViewModel {
-        let aggregator = aggregator((0..<count).map {
-            Sample(device: phone, pid: 100 + $0, process: "App\($0)", id: "s1", startMinutesAgo: 1, usage: [(300, 0, 69)])
-        })
+        let aggregator = aggregator(
+            (0..<count).map {
+                Sample(device: phone, pid: 100 + $0, process: "App\($0)", id: "s1", startMinutesAgo: 1, usage: [(300, 0, 69)])
+            })
         return SessionListPresenter.overview(
             sessions: aggregator.sessionsByRecentActivity, groups: aggregator.groupedBySimulator, inputs: inputs(numbers: aggregator.sessionNumbers))
     }
@@ -114,10 +120,14 @@ enum PopoverSamples {
         for (index, (input, cached, output)) in sample.usage.enumerated() {
             let request = RequestID(rawValue: "\(id)-r\(index + 1)")
             send(.requestStarted(.init(session: id, request: request)))
-            send(.requestCompleted(.init(
-                session: id, request: request,
-                usage: .init(input: input, cached: cached, output: output, total: input + output, exactness: .exact),
-                timing: .init(durationMs: Double(1400 + 300 * index), ttftMs: sample.firstTokens.indices.contains(index) ? sample.firstTokens[index] : nil))))
+            send(
+                .requestCompleted(
+                    .init(
+                        session: id, request: request,
+                        usage: .init(input: input, cached: cached, output: output, total: input + output, exactness: .exact),
+                        timing: .init(
+                            durationMs: Double(1400 + 300 * index),
+                            ttftMs: sample.firstTokens.indices.contains(index) ? sample.firstTokens[index] : nil))))
         }
         let next = RequestID(rawValue: "\(id)-r\(sample.usage.count + 1)")
         if let overflow = sample.overflow {
@@ -145,7 +155,8 @@ extension PopoverSamples.Sample {
         setup: .init(session: "s1", instructions: 412, toolDefinitions: 286, toolCount: 1, outputFormat: 341, exactness: .counted),
         responding: true)
     /// The same app's earlier, quieter session.
-    static let secondSession = Self(device: PopoverSamples.phone, pid: 4242, process: "SignalSample", id: "s2", startMinutesAgo: 4, usage: [(300, 0, 69)])
+    static let secondSession = Self(
+        device: PopoverSamples.phone, pid: 4242, process: "SignalSample", id: "s2", startMinutesAgo: 4, usage: [(300, 0, 69)])
     /// A critical session of another app on the phone.
     static let recipeRemix = Self(
         device: PopoverSamples.phone, pid: 5151, process: "RecipeRemix", id: "s1", startMinutesAgo: 1.5,

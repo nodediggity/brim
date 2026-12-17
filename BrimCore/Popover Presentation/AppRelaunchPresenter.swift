@@ -5,11 +5,12 @@ enum AppRelaunchPresenter {
     static func map(_ target: AppRelaunchTarget, inputs: PopoverInputs) -> AppRelaunchViewModel {
         let locale = inputs.locale
         let relaunch = popoverLocalized("Relaunch with Probe", locale: locale)
-        let failure: String? = if case let .failed(error) = inputs.relaunches.states[target.process] {
-            RelaunchWording.failure(error, locale: locale)
-        } else {
-            nil
-        }
+        let failure: String? =
+            if case .failed(let error) = inputs.relaunches.states[target.process] {
+                RelaunchWording.failure(error, locale: locale)
+            } else {
+                nil
+            }
         let (state, label, toolTip): (AppRelaunchViewModel.State, String, String?) =
             if isRunning(target, inputs: inputs) {
                 (.running, popoverLocalized("Relaunching with Probe", locale: locale), nil)

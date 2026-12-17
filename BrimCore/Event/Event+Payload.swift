@@ -22,27 +22,27 @@ extension Event {
             case .setupMeasured: SetupMeasured.type
             case .contextExceeded: ContextExceeded.type
             case .probeStatus: ProbeStatus.type
-            case let .unknown(type): type
+            case .unknown(let type): type
             }
         }
 
         public var sessionID: SessionID? {
             switch self {
-            case let .sessionStarted(payload): payload.session
-            case let .sessionEnded(payload): payload.session
-            case let .requestStarted(payload): payload.session
-            case let .requestCompleted(payload): payload.session
-            case let .transcriptMeasured(payload): payload.session
-            case let .setupMeasured(payload): payload.session
-            case let .contextExceeded(payload): payload.session
+            case .sessionStarted(let payload): payload.session
+            case .sessionEnded(let payload): payload.session
+            case .requestStarted(let payload): payload.session
+            case .requestCompleted(let payload): payload.session
+            case .transcriptMeasured(let payload): payload.session
+            case .setupMeasured(let payload): payload.session
+            case .contextExceeded(let payload): payload.session
             case .probeStatus, .unknown: nil
             }
         }
 
         public var requestID: RequestID? {
             switch self {
-            case let .requestStarted(payload): payload.request
-            case let .requestCompleted(payload): payload.request
+            case .requestStarted(let payload): payload.request
+            case .requestCompleted(let payload): payload.request
             default: nil
             }
         }

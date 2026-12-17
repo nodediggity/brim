@@ -17,12 +17,12 @@ enum EmptyStateCardViews {
 
     private static func view(_ card: EmptyStateCard, actions: EmptyStateActions) -> NSView {
         switch card {
-        case let .modelUnavailable(viewModel): modelUnavailable(viewModel, openSettings: actions.openSettings)
-        case let .versionMismatch(viewModel): versionMismatch(viewModel)
-        case let .listening(viewModel): listening(viewModel)
-        case let .nothingToWatch(viewModel):
+        case .modelUnavailable(let viewModel): modelUnavailable(viewModel, openSettings: actions.openSettings)
+        case .versionMismatch(let viewModel): versionMismatch(viewModel)
+        case .listening(let viewModel): listening(viewModel)
+        case .nothingToWatch(let viewModel):
             idle(title: viewModel.title, detail: viewModel.detail, button: viewModel.openSimulatorTitle, onPress: actions.openSimulator)
-        case let .sourcesOff(viewModel):
+        case .sourcesOff(let viewModel):
             idle(title: viewModel.title, detail: viewModel.detail, button: viewModel.openSettingsTitle, onPress: actions.openSourcesSettings)
         }
     }
@@ -35,7 +35,8 @@ enum EmptyStateCardViews {
         link.isBordered = false
         link.contentTintColor = .linkColor
         link.font = .preferredFont(forTextStyle: .callout)
-        let text = stack([NSTextField.label(viewModel.title, .headline), wrapping(viewModel.detail, .callout, color: .secondaryLabelColor), link], spacing: 6)
+        let text = stack(
+            [NSTextField.label(viewModel.title, .headline), wrapping(viewModel.detail, .callout, color: .secondaryLabelColor), link], spacing: 6)
         let row = NSStackView(views: [icon, text])
         row.alignment = .top
         row.spacing = 10
@@ -53,33 +54,39 @@ enum EmptyStateCardViews {
         let boxes = NSStackView(views: [host, mismatch, simulator])
         boxes.spacing = 8
         host.widthAnchor.constraint(equalTo: simulator.widthAnchor).isActive = true
-        let content = stack([
-            stack([NSTextField.label(viewModel.title, .headline), wrapping(viewModel.subtitle, .callout, color: .secondaryLabelColor)], spacing: 2),
-            boxes,
-            wrapping(viewModel.advice, .callout),
-        ], spacing: 10)
+        let content = stack(
+            [
+                stack(
+                    [NSTextField.label(viewModel.title, .headline), wrapping(viewModel.subtitle, .callout, color: .secondaryLabelColor)], spacing: 2),
+                boxes,
+                wrapping(viewModel.advice, .callout),
+            ], spacing: 10)
         return CardView(content, insets: problemInsets)
     }
 
     private static func listening(_ viewModel: ListeningViewModel) -> NSView {
-        return CardView(stack([
-            ListeningMark(),
-            NSTextField.label(viewModel.title, .headline),
-            wrapping(viewModel.detail, .callout, color: .secondaryLabelColor, centred: true),
-            wrapping(viewModel.simulators.joined(separator: "\n"), .caption1, color: .secondaryLabelColor, centred: true),
-        ], alignment: .centerX, spacing: 10), insets: centredInsets)
+        return CardView(
+            stack(
+                [
+                    ListeningMark(),
+                    NSTextField.label(viewModel.title, .headline),
+                    wrapping(viewModel.detail, .callout, color: .secondaryLabelColor, centred: true),
+                    wrapping(viewModel.simulators.joined(separator: "\n"), .caption1, color: .secondaryLabelColor, centred: true),
+                ], alignment: .centerX, spacing: 10), insets: centredInsets)
     }
 
     /// The idle glyph over a title, a line and one prominent button.
     private static func idle(title: String, detail: String, button: String, onPress: @escaping () -> Void) -> NSView {
         let openButton = ActionButton(title: button, onPress: onPress)
         openButton.bezelColor = .controlAccentColor
-        return CardView(stack([
-            IdleSquare(),
-            NSTextField.label(title, .headline),
-            wrapping(detail, .callout, color: .secondaryLabelColor, centred: true),
-            openButton,
-        ], alignment: .centerX, spacing: 10), insets: centredInsets)
+        return CardView(
+            stack(
+                [
+                    IdleSquare(),
+                    NSTextField.label(title, .headline),
+                    wrapping(detail, .callout, color: .secondaryLabelColor, centred: true),
+                    openButton,
+                ], alignment: .centerX, spacing: 10), insets: centredInsets)
     }
 
     // MARK: - Parts
@@ -233,8 +240,8 @@ private final class IdleSquare: NSView {
     }
 }
 
-private extension EmptyStateCard {
-    var kind: String {
+extension EmptyStateCard {
+    fileprivate var kind: String {
         switch self {
         case .modelUnavailable: "model-unavailable"
         case .versionMismatch: "version-mismatch"

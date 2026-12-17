@@ -1,7 +1,8 @@
-@testable import BrimApp
 import BrimCore
 import Cocoa
 import Testing
+
+@testable import BrimApp
 
 @MainActor
 struct PopoverContentMotionTests {
@@ -135,9 +136,12 @@ struct PopoverContentMotionTests {
 
         sut.display(overview)
 
-        #expect(rows(in: sut).allSatisfy { row in
-            sequence(first: row, next: \.superview).prefix { !sut.arrangedSubviews.contains($0) }.allSatisfy { $0.layer?.animation(forKey: MotionPlayer.opacityKey) == nil }
-        })
+        #expect(
+            rows(in: sut).allSatisfy { row in
+                sequence(first: row, next: \.superview).prefix { !sut.arrangedSubviews.contains($0) }.allSatisfy {
+                    $0.layer?.animation(forKey: MotionPlayer.opacityKey) == nil
+                }
+            })
     }
 
     @Test("With Reduce Motion the screens only cross-fade") func reduceMotion() throws {

@@ -1,7 +1,9 @@
 import BrimCore
 
 /// The event most tests build: from the probe, at a fixed time, about pid 4242, unless told otherwise.
-func makeEvent(_ payload: Event.Payload, origin: Event.Origin = Event.Origin(pid: 4242), source: Event.SourceKind = .probe, timestamp: Double = 1_760_178_000_123) -> Event {
+func makeEvent(
+    _ payload: Event.Payload, origin: Event.Origin = Event.Origin(pid: 4242), source: Event.SourceKind = .probe, timestamp: Double = 1_760_178_000_123
+) -> Event {
     Event(timestamp: timestamp, source: source, origin: origin, payload: payload)
 }
 
@@ -20,7 +22,10 @@ func makeRequestStarted(_ session: SessionID, _ request: RequestID) -> Event.Pay
     .requestStarted(.init(session: session, request: request))
 }
 
-func makeRequestCompleted(_ session: SessionID, _ request: RequestID, usage: Event.TokenUsage? = nil, timing: Event.RequestTiming? = nil, contextSize: Int? = nil, text: Event.RequestText? = nil, failed: Bool = false) -> Event.Payload {
+func makeRequestCompleted(
+    _ session: SessionID, _ request: RequestID, usage: Event.TokenUsage? = nil, timing: Event.RequestTiming? = nil, contextSize: Int? = nil,
+    text: Event.RequestText? = nil, failed: Bool = false
+) -> Event.Payload {
     .requestCompleted(.init(session: session, request: request, usage: usage, timing: timing, contextSize: contextSize, text: text, failed: failed))
 }
 

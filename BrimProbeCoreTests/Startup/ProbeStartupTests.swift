@@ -50,13 +50,15 @@ final class ProbeStartupTests: XCTestCase {
     }
 
     func test_start_isHookedNamingWhatWasPatchedWithItsTable() {
-        XCTAssertEqual(start(["SIMULATOR_RUNTIME_VERSION": "27.0"], hooks: HooksSpy(rebindings: [.patched(pointers: 2), .patched(pointers: 1)])),
-                       .init(state: .hooked, detail: "init 27.0 a, init 27.0 c (table 27.0)", runtime: "iOS 27.0"))
+        XCTAssertEqual(
+            start(["SIMULATOR_RUNTIME_VERSION": "27.0"], hooks: HooksSpy(rebindings: [.patched(pointers: 2), .patched(pointers: 1)])),
+            .init(state: .hooked, detail: "init 27.0 a, init 27.0 c (table 27.0)", runtime: "iOS 27.0"))
     }
 
     func test_start_leavesOutOfWhatItNamesASymbolWithNothingPatched() {
-        XCTAssertEqual(start(["SIMULATOR_RUNTIME_VERSION": "27.0"], hooks: HooksSpy(rebindings: [.patched(pointers: 0), .patched(pointers: 1)])).detail,
-                       "init 27.0 c (table 27.0)")
+        XCTAssertEqual(
+            start(["SIMULATOR_RUNTIME_VERSION": "27.0"], hooks: HooksSpy(rebindings: [.patched(pointers: 0), .patched(pointers: 1)])).detail,
+            "init 27.0 c (table 27.0)")
     }
 
     func test_start_namesTheEntryUsedForAnotherRuntime() {
@@ -101,7 +103,8 @@ final class ProbeStartupTests: XCTestCase {
     func test_start_isDegradedWithAnUnreadableTable() {
         let status = start(["SIMULATOR_RUNTIME_VERSION": "27.0"], table: #"{"schema": 1}"#)
 
-        XCTAssertEqual(status, .init(state: .degraded, detail: "unreadable symbol table: symbol table schema 1 (this build reads 2)", runtime: "iOS 27.0"))
+        XCTAssertEqual(
+            status, .init(state: .degraded, detail: "unreadable symbol table: symbol table schema 1 (this build reads 2)", runtime: "iOS 27.0"))
     }
 
     func test_start_installsTheErrorHook() {
@@ -116,10 +119,12 @@ final class ProbeStartupTests: XCTestCase {
     func test_start_isDegradedWhenTheErrorHookWontGoIn() {
         let status = start(["SIMULATOR_RUNTIME_VERSION": "27.0"], hooks: HooksSpy(installsThrowHook: false))
 
-        XCTAssertEqual(status, .init(
-            state: .degraded,
-            detail: "init 27.0 a, init 27.0 c (table 27.0); overflow reporting off: the Swift runtime has no usable _swift_willThrow",
-            runtime: "iOS 27.0"))
+        XCTAssertEqual(
+            status,
+            .init(
+                state: .degraded,
+                detail: "init 27.0 a, init 27.0 c (table 27.0); overflow reporting off: the Swift runtime has no usable _swift_willThrow",
+                runtime: "iOS 27.0"))
     }
 
     func test_start_leavesTheErrorHookOutWhenAskedTo() {
@@ -167,7 +172,8 @@ final class ProbeStartupTests: XCTestCase {
     func test_start_logsThatTheErrorHookIsOffWhenAskedTo() {
         let log = LogSpy()
 
-        _ = start(["SIMULATOR_RUNTIME_VERSION": "27.0", "BRIM_PROBE_THROW_HOOK": "0"], hooks: HooksSpy(rebindings: [.patched(pointers: 1)]), log: log)
+        _ = start(
+            ["SIMULATOR_RUNTIME_VERSION": "27.0", "BRIM_PROBE_THROW_HOOK": "0"], hooks: HooksSpy(rebindings: [.patched(pointers: 1)]), log: log)
 
         XCTAssertEqual(log.lines, ["rebind init 27.0 a: 1 pointer(s)", "throw hook off (BRIM_PROBE_THROW_HOOK=0): overflows aren't reported"])
     }
@@ -193,11 +199,11 @@ final class ProbeStartupTests: XCTestCase {
     }
 
     private static let twoRuntimes = """
-    {"schema": 2, "runtimes": [
-      {"runtime": "26.5", "symbols": [\(symbol("init 26.5 a", hook: true))]},
-      {"runtime": "27.0", "symbols": [\(symbol("init 27.0 a", hook: true)), \(symbol("init 27.0 b", hook: false)), \(symbol("init 27.0 c", hook: true))]}
-    ]}
-    """
+        {"schema": 2, "runtimes": [
+          {"runtime": "26.5", "symbols": [\(symbol("init 26.5 a", hook: true))]},
+          {"runtime": "27.0", "symbols": [\(symbol("init 27.0 a", hook: true)), \(symbol("init 27.0 b", hook: false)), \(symbol("init 27.0 c", hook: true))]}
+        ]}
+        """
 
     private static func symbol(_ name: String, hook: Bool) -> String {
         #"{"name": "\#(name)", "mangled": "$s\#(name.filter(\.isLetter))fC", "generic": false, "throws": false, "hook": \#(hook)}"#

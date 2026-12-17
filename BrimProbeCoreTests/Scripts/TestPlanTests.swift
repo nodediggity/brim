@@ -44,7 +44,8 @@ final class TestPlanTests: XCTestCase {
     /// The classes of the app's tests that skip unless the main display is 2×.
     private func viewSnapshotClasses() throws -> Set<String> {
         let folder = RepositoryFiles.url("BrimAppTests")
-        let files = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil)?
+        let files =
+            FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil)?
             .compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" } ?? []
         var classes = Set<String>()
         for file in files {

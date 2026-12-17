@@ -5,9 +5,9 @@ import Foundation
 public enum DeviceSetPlist {
     public static func device(from data: Data) -> SimulatorDevice? {
         guard let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
-              let udid = plist["UDID"] as? String,
-              let name = plist["name"] as? String,
-              let runtime = plist["runtime"] as? String
+            let udid = plist["UDID"] as? String,
+            let name = plist["name"] as? String,
+            let runtime = plist["runtime"] as? String
         else { return nil }
         return SimulatorDevice(
             udid: udid,

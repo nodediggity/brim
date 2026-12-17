@@ -39,12 +39,14 @@ final class ProbeEventEncoderTests: XCTestCase {
 
     func test_encode_requestCompleted() throws {
         try assertLine(
-            of: .requestCompleted(.init(
-                session: "4242-1", request: "4242-1-2", usage: .init(input: 812, cached: 512, output: 140, total: 952, exactness: .exact),
-                durationMs: 1830.5, contextSize: 4096, text: .init(prompt: "Hi \"there\"\n", response: "Hello", truncated: true))),
-            is: .requestCompleted(.init(
-                session: "4242-1", request: "4242-1-2", usage: .init(input: 812, cached: 512, output: 140, total: 952, exactness: .exact),
-                timing: .init(durationMs: 1830.5), contextSize: 4096, text: .init(prompt: "Hi \"there\"\n", response: "Hello", truncated: true))))
+            of: .requestCompleted(
+                .init(
+                    session: "4242-1", request: "4242-1-2", usage: .init(input: 812, cached: 512, output: 140, total: 952, exactness: .exact),
+                    durationMs: 1830.5, contextSize: 4096, text: .init(prompt: "Hi \"there\"\n", response: "Hello", truncated: true))),
+            is: .requestCompleted(
+                .init(
+                    session: "4242-1", request: "4242-1-2", usage: .init(input: 812, cached: 512, output: 140, total: 952, exactness: .exact),
+                    timing: .init(durationMs: 1830.5), contextSize: 4096, text: .init(prompt: "Hi \"there\"\n", response: "Hello", truncated: true))))
     }
 
     func test_encode_requestCompletedWithOnlyWhatsKnown() throws {
@@ -52,12 +54,14 @@ final class ProbeEventEncoderTests: XCTestCase {
             of: .requestCompleted(.init(session: "4242-1", request: "4242-1-2", durationMs: 12)),
             is: .requestCompleted(.init(session: "4242-1", request: "4242-1-2", timing: .init(durationMs: 12))))
         try assertLine(
-            of: .requestCompleted(.init(
-                session: "4242-1", request: "4242-1-2", usage: .init(input: 1, cached: 0, output: 2, total: 3, exactness: .estimated),
-                durationMs: 12, text: .init(prompt: "Hi", response: nil, truncated: false))),
-            is: .requestCompleted(.init(
-                session: "4242-1", request: "4242-1-2", usage: .init(input: 1, cached: 0, output: 2, total: 3, exactness: .estimated),
-                timing: .init(durationMs: 12), text: .init(prompt: "Hi"))))
+            of: .requestCompleted(
+                .init(
+                    session: "4242-1", request: "4242-1-2", usage: .init(input: 1, cached: 0, output: 2, total: 3, exactness: .estimated),
+                    durationMs: 12, text: .init(prompt: "Hi", response: nil, truncated: false))),
+            is: .requestCompleted(
+                .init(
+                    session: "4242-1", request: "4242-1-2", usage: .init(input: 1, cached: 0, output: 2, total: 3, exactness: .estimated),
+                    timing: .init(durationMs: 12), text: .init(prompt: "Hi"))))
     }
 
     func test_encode_requestCompletedFailed_writingFailedOnlyWhenTrue() throws {
@@ -71,11 +75,14 @@ final class ProbeEventEncoderTests: XCTestCase {
 
     func test_encode_requestCompletedWithCountedUsage() throws {
         try assertLine(
-            of: .requestCompleted(.init(
-                session: "4242-1", request: "4242-1-2", usage: .init(input: 300, cached: 0, output: 100, total: 400, exactness: .counted), durationMs: 12)),
-            is: .requestCompleted(.init(
-                session: "4242-1", request: "4242-1-2", usage: .init(input: 300, cached: 0, output: 100, total: 400, exactness: .counted),
-                timing: .init(durationMs: 12))))
+            of: .requestCompleted(
+                .init(
+                    session: "4242-1", request: "4242-1-2", usage: .init(input: 300, cached: 0, output: 100, total: 400, exactness: .counted),
+                    durationMs: 12)),
+            is: .requestCompleted(
+                .init(
+                    session: "4242-1", request: "4242-1-2", usage: .init(input: 300, cached: 0, output: 100, total: 400, exactness: .counted),
+                    timing: .init(durationMs: 12))))
     }
 
     func test_encode_transcriptMeasured() throws {
@@ -87,7 +94,8 @@ final class ProbeEventEncoderTests: XCTestCase {
     func test_encode_setupMeasured() throws {
         try assertLine(
             of: .setupMeasured(.init(session: "4242-1", instructions: 118, toolDefinitions: 240, toolCount: 2, outputFormat: 60)),
-            is: .setupMeasured(.init(session: "4242-1", instructions: 118, toolDefinitions: 240, toolCount: 2, outputFormat: 60, exactness: .counted)))
+            is: .setupMeasured(.init(session: "4242-1", instructions: 118, toolDefinitions: 240, toolCount: 2, outputFormat: 60, exactness: .counted))
+        )
         try assertLine(of: .setupMeasured(.init(session: "4242-1")), is: .setupMeasured(.init(session: "4242-1", exactness: .counted)))
     }
 
@@ -122,7 +130,8 @@ final class ProbeEventEncoderTests: XCTestCase {
         XCTAssertEqual(encoded.last, UInt8(ascii: "\n"), "Expected the line to end with a newline", file: file, line: line)
         let body = encoded.dropLast()
         XCTAssertFalse(body.contains(UInt8(ascii: "\n")), "Expected one line", file: file, line: line)
-        XCTAssertEqual(String(decoding: body, as: UTF8.self), String(decoding: try EventEncoder.encode(expected), as: UTF8.self), file: file, line: line)
+        XCTAssertEqual(
+            String(decoding: body, as: UTF8.self), String(decoding: try EventEncoder.encode(expected), as: UTF8.self), file: file, line: line)
         XCTAssertEqual(try EventMapper.map(Data(body)), expected, file: file, line: line)
     }
 }

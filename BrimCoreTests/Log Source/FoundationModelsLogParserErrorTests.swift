@@ -1,19 +1,24 @@
-import XCTest
 import BrimCore
+import XCTest
 
 final class FoundationModelsLogParserErrorTests: XCTestCase {
     func test_responseError_reportingAnOverflow_givesTheOverflowThenTheCompletedRequestAtTheSameTime() {
         var sut = makeLogParser()
 
         _ = sut.parse(line: instrumentLine("request_start", session: "S", request: "R", at: 0))
-        let events = sut.parse(line: instrumentLine("response_error", data: [
-            "deltasCount": "51", "errorMessage": "The session's transcript exceeded the model's context size.",
-        ], session: "S", request: "R", at: 700))
+        let events = sut.parse(
+            line: instrumentLine(
+                "response_error",
+                data: [
+                    "deltasCount": "51", "errorMessage": "The session's transcript exceeded the model's context size.",
+                ], session: "S", request: "R", at: 700))
 
-        XCTAssertEqual(events.map(\.payload), [
-            .contextExceeded(Event.ContextExceeded(session: "S")),
-            makeRequestCompleted("S", "R", timing: Event.RequestTiming(durationMs: 700)),
-        ])
+        XCTAssertEqual(
+            events.map(\.payload),
+            [
+                .contextExceeded(Event.ContextExceeded(session: "S")),
+                makeRequestCompleted("S", "R", timing: Event.RequestTiming(durationMs: 700)),
+            ])
         XCTAssertEqual(events.map(\.timestamp), [logBaseTime + 700, logBaseTime + 700])
     }
 
@@ -21,15 +26,21 @@ final class FoundationModelsLogParserErrorTests: XCTestCase {
         var sut = makeLogParser()
 
         for message in ["exceeded the Context Window", "CONTEXT SIZE exceeded"] {
-            XCTAssertEqual(sut.parse(line: instrumentLine("response_error", data: ["errorMessage": message])).map(\.type), ["context.exceeded", "request.completed"], message)
+            XCTAssertEqual(
+                sut.parse(line: instrumentLine("response_error", data: ["errorMessage": message])).map(\.type),
+                ["context.exceeded", "request.completed"], message)
         }
     }
 
     func test_responseError_otherwise_givesOnlyTheCompletedRequest_failed_withoutUsage() {
         var sut = makeLogParser()
 
-        for data: [String: Any]? in [["errorMessage": "Model Catalog error: no underlying assets"], ["errorMessage": 4096], ["deltasCount": "0"], nil] {
-            XCTAssertEqual(sut.parse(line: instrumentLine("response_error", data: data, session: "S", request: "R")).map(\.payload), [makeRequestCompleted("S", "R", failed: true)])
+        for data: [String: Any]? in [
+            ["errorMessage": "Model Catalog error: no underlying assets"], ["errorMessage": 4096], ["deltasCount": "0"], nil,
+        ] {
+            XCTAssertEqual(
+                sut.parse(line: instrumentLine("response_error", data: data, session: "S", request: "R")).map(\.payload),
+                [makeRequestCompleted("S", "R", failed: true)])
         }
     }
 
@@ -91,8 +102,8 @@ final class FoundationModelsLogParserErrorTests: XCTestCase {
     private func contextSizes(_ events: [Event]) -> [Int?] {
         events.map { event in
             switch event.payload {
-            case let .requestCompleted(completed): completed.contextSize
-            case let .contextExceeded(exceeded): exceeded.contextSize
+            case .requestCompleted(let completed): completed.contextSize
+            case .contextExceeded(let exceeded): exceeded.contextSize
             default: -1
             }
         }

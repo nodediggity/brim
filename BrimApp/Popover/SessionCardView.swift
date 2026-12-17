@@ -9,11 +9,12 @@ final class SessionCardView: CardView {
     init(_ viewModel: SessionCardViewModel) {
         let header = SessionHeaderView(viewModel.header)
         renameField = header.renameField
-        let parts: [NSView] = [
-            header,
-            FillView(viewModel.fill),
-            SegmentedContextBarView(viewModel.bar),
-        ] + (viewModel.legend.map { [PartsLegendView($0)] } ?? [])
+        let parts: [NSView] =
+            [
+                header,
+                FillView(viewModel.fill),
+                SegmentedContextBarView(viewModel.bar),
+            ] + (viewModel.legend.map { [PartsLegendView($0)] } ?? [])
         super.init(PopoverLayout.column(parts, spacing: 12), insets: NSEdgeInsets(uniform: 14))
         header.onAction = { [weak self] in self?.onAction($0) }
     }
@@ -147,7 +148,7 @@ private final class StatusView: NSView {
     init(_ status: SessionStatus) {
         super.init(frame: .zero)
         switch status {
-        case let .responding(text):
+        case .responding(let text):
             let pill = RoundedBackgroundView()
             pill.fillColor = NSColor.brimBlue.withAlphaComponent(0.15)
             let dots = IdleSymbolView(image: .symbol("ellipsis", pointSize: 10, weight: .semibold) ?? NSImage(), effect: .iterativeVariableColor)
@@ -162,7 +163,7 @@ private final class StatusView: NSView {
             pill.addPinned(row, insets: NSEdgeInsets(top: 3, left: 8, bottom: 3, right: 8))
             addPinned(pill)
             capsule = pill
-        case let .text(text):
+        case .text(let text):
             let label = NSTextField.label(text, .caption1, color: .secondaryLabelColor)
             label.setContentCompressionResistancePriority(.required, for: .horizontal)
             addPinned(label)
@@ -187,20 +188,22 @@ private final class FillView: NSView {
         let color = NSColor.number(viewModel.level)
         let amount: NSView
         switch viewModel.amount {
-        case let .percent(percent):
+        case .percent(let percent):
             // The digits large and the sign, wherever the locale puts it, small.
             let text = NSMutableAttributedString()
             for character in percent {
-                let font: NSFont = character.isWholeNumber
+                let font: NSFont =
+                    character.isWholeNumber
                     ? .monospacedDigitSystemFont(ofSize: 44, weight: .bold) : .systemFont(ofSize: 20, weight: .bold)
                 text.append(NSAttributedString(string: String(character), attributes: [.font: font, .foregroundColor: color]))
             }
             amount = RollingNumberLabel(attributed: text, value: viewModel.percent.map(Double.init), key: "focus-percent")
-        case let .unknown(text):
+        case .unknown(let text):
             amount = RollingNumberLabel(
-                attributed: NSAttributedString(string: text, attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: 44, weight: .bold), .foregroundColor: color]),
+                attributed: NSAttributedString(
+                    string: text, attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: 44, weight: .bold), .foregroundColor: color]),
                 value: nil, key: "focus-percent")
-        case let .full(text):
+        case .full(let text):
             let triangle = NSImageView(image: .symbol("exclamationmark.triangle.fill", pointSize: 30, weight: .bold) ?? NSImage())
             triangle.contentTintColor = color
             let label = NSTextField(labelWithString: text)
@@ -226,7 +229,8 @@ private final class FillView: NSView {
         countsLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         let badge = ExactnessBadgeView(viewModel.badge)
         let left = viewModel.tokensLeft.map { left in
-            let label = RollingNumberLabel(left.text, style: .callout, color: .secondaryLabelColor, value: Double(left.value), key: "focus-tokens-left")
+            let label = RollingNumberLabel(
+                left.text, style: .callout, color: .secondaryLabelColor, value: Double(left.value), key: "focus-tokens-left")
             label.font = .monospacedDigits(.callout)
             label.toolTip = left.toolTip
             return label

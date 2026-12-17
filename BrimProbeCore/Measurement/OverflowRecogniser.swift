@@ -33,7 +33,8 @@ private enum EarlierError: EarlierErrors {
     @available(macOS, deprecated: 27.0)
     static func overflow(in error: any Error, type: ObjectIdentifier, at time: @autoclosure () -> Date) -> OverflowTracker.Overflow? {
         guard type == ObjectIdentifier(LanguageModelSession.GenerationError.self),
-              case .exceededContextWindowSize = error as? LanguageModelSession.GenerationError else { return nil }
+            case .exceededContextWindowSize = error as? LanguageModelSession.GenerationError
+        else { return nil }
         return OverflowTracker.Overflow(at: time())
     }
 }

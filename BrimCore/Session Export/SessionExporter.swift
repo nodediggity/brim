@@ -45,7 +45,8 @@ public struct SessionExporter: Sendable {
         if !includeText { session.removeCapturedText() }
         return SessionExport(
             events: try EventEncoder.encode(events),
-            summary: try SessionSummary.encoded(session, foldedKeys: foldedKeys, title: title, device: device, budget: budget, exportedAt: exportedAt))
+            summary: try SessionSummary.encoded(session, foldedKeys: foldedKeys, title: title, device: device, budget: budget, exportedAt: exportedAt)
+        )
     }
 
     /// Makes the folder, then writes the events and the summary in it; a failure stops the export, leaving what was written.

@@ -7,9 +7,10 @@ import Synchronization
 public final class Probe: @unchecked Sendable {
     /// Opens the connection to Brim's socket at `path`, reporting with `statusReport` on each connection and telling
     /// `stateHandler` when it comes up or goes down.
-    public typealias Connect = @Sendable (
-        _ path: String, _ statusReport: @escaping ProbeClient.StatusReport, _ stateHandler: @escaping ProbeClient.StateHandler
-    ) -> any ProbeEventSink
+    public typealias Connect =
+        @Sendable (
+            _ path: String, _ statusReport: @escaping ProbeClient.StatusReport, _ stateHandler: @escaping ProbeClient.StateHandler
+        ) -> any ProbeEventSink
     /// Runs `work` on the queue that reads usage, `delay` seconds from now.
     public typealias ScheduleUsageRead = @Sendable (_ delay: TimeInterval, _ work: @escaping @Sendable () -> Void) -> Void
 
@@ -95,20 +96,24 @@ public final class Probe: @unchecked Sendable {
         let status = reporting(status)
         queue.async { [self] in
             let path = ProbeSocketPath.path(in: environment)
-            log.notice("Brim probe loaded pid=\(origin.pid) udid=\(origin.udid ?? "-") socket=\(path ?? "-") \(status.state.rawValue)"
-                + (status.detail.map { ": \($0)" } ?? ""))
+            log.notice(
+                "Brim probe loaded pid=\(origin.pid) udid=\(origin.udid ?? "-") socket=\(path ?? "-") \(status.state.rawValue)"
+                    + (status.detail.map { ": \($0)" } ?? ""))
             if let path {
                 let (origin, clock, log) = (origin, clock, log)
-                sink = connect(path, { dropped in
-                    var report = status
-                    report.dropped = dropped
-                    return ProbeEvent(time: clock(), origin: origin, payload: .status(report))
-                }, { change in
-                    switch change {
-                    case let .connected(dropped): log.notice("connected to Brim: \(dropped) dropped")
-                    case let .disconnected(reason): log.notice("disconnected from Brim: \(reason)")
-                    }
-                })
+                sink = connect(
+                    path,
+                    { dropped in
+                        var report = status
+                        report.dropped = dropped
+                        return ProbeEvent(time: clock(), origin: origin, payload: .status(report))
+                    },
+                    { change in
+                        switch change {
+                        case .connected(let dropped): log.notice("connected to Brim: \(dropped) dropped")
+                        case .disconnected(let reason): log.notice("disconnected from Brim: \(reason)")
+                        }
+                    })
             }
             send(.status(.init(state: .loaded, runtime: status.runtime, dropped: 0)))
             send(.status(status))
@@ -151,7 +156,9 @@ public final class Probe: @unchecked Sendable {
     public func sawOverflow(_ overflow: OverflowTracker.Overflow) {
         queue.async { [self] in
             let inFlight = sessions.values.count(where: \.inFlight)
-            log.notice("context overflow thrown: tokenCount=\(overflow.tokenCount ?? -1) contextSize=\(overflow.contextSize ?? -1) (\(inFlight) request(s) in flight)")
+            log.notice(
+                "context overflow thrown: tokenCount=\(overflow.tokenCount ?? -1) contextSize=\(overflow.contextSize ?? -1) (\(inFlight) request(s) in flight)"
+            )
             overflows.record(overflow, requestsInFlight: inFlight)
         }
     }
@@ -164,7 +171,7 @@ public final class Probe: @unchecked Sendable {
     private func boundary(of tracked: TrackedSession) {
         let time = clock()
         switch tracked.mark(at: time) {
-        case let .started(number):
+        case .started(let number):
             let onMainThread = Thread.isMainThread
             queue.async { [self] in
                 tracked.inFlight = true
@@ -173,7 +180,7 @@ public final class Probe: @unchecked Sendable {
                 send(.requestStarted(session: tracked.id, request: request), at: time)
                 lookUpContextSize()
             }
-        case let .ended(number, start):
+        case .ended(let number, let start):
             // The app often drops its session as its last response returns.
             nonisolated(unsafe) let session = tracked.session
             // In boundary order, so the next request's start is queued after it and before this one's usage arrives.
@@ -208,13 +215,15 @@ public final class Probe: @unchecked Sendable {
             let timing = "read +\(milliseconds(from: time, to: readAt)) ms, queued \(milliseconds(from: readAt, to: clock())) ms"
             let cumulative = "cumulative input=\(snapshot.usage.input) output=\(snapshot.usage.output)"
             switch usageReading {
-            case let .usage(usage):
+            case .usage(let usage):
                 completed.usage = usage
                 log.notice("\(request) usage Δ input=\(usage.input) output=\(usage.output) \(usage.exactness.rawValue) (\(cumulative); \(timing))")
             case .unchanged:
                 log.notice("\(request) usage unchanged (\(cumulative); \(timing))")
             case .unattributed:
-                log.error("\(request) usage read +\(milliseconds(from: time, to: readAt)) ms, after request \(snapshot.requestsEnded) ended: its share goes to a later request as estimated")
+                log.error(
+                    "\(request) usage read +\(milliseconds(from: time, to: readAt)) ms, after request \(snapshot.requestsEnded) ended: its share goes to a later request as estimated"
+                )
             }
         }
         // Known only where there's usage: a failed request adds none.
@@ -359,7 +368,9 @@ public final class Probe: @unchecked Sendable {
     private func logOverhead() {
         for section in OverheadSection.allCases {
             guard let entry = overhead[section] else { continue }
-            log.notice("overhead \(section.rawValue): n=\(entry.wall.count) wall p50/p95/max=\(percentiles(entry.wall))ms cpu=\(percentiles(entry.cpu))ms main-thread=\(entry.onMainThread)")
+            log.notice(
+                "overhead \(section.rawValue): n=\(entry.wall.count) wall p50/p95/max=\(percentiles(entry.wall))ms cpu=\(percentiles(entry.cpu))ms main-thread=\(entry.onMainThread)"
+            )
         }
     }
 

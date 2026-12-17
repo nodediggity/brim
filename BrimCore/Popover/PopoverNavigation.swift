@@ -50,7 +50,7 @@ public struct PopoverNavigation: Equatable, Sendable {
 
     public mutating func endRenaming(unlessShowing screen: PopoverScreen) {
         guard let renamingSession else { return }
-        if case let .session(session, _) = screen, session.key == renamingSession { return }
+        if case .session(let session, _) = screen, session.key == renamingSession { return }
         self.renamingSession = nil
     }
 

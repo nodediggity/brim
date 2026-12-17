@@ -50,7 +50,7 @@ final class ProbeServerListeningTests: XCTestCase {
 
         await sut.start()
 
-        guard case let .failed(.socketDirectoryNotCreated(directory, reason)) = await sut.health else {
+        guard case .failed(.socketDirectoryNotCreated(let directory, let reason)) = await sut.health else {
             return XCTFail("Expected the directory to fail, got \(await sut.health)")
         }
         XCTAssertEqual(directory, parent.path)

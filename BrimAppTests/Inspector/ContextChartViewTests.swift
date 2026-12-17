@@ -1,13 +1,14 @@
-@testable import BrimApp
 import BrimCore
 import Cocoa
 import XCTest
+
+@testable import BrimApp
 
 @MainActor
 final class ContextChartViewTests: XCTestCase {
     func test_plot_givesEachSlotItsOwnAccessibilityElement() async {
         let viewModel = chart(of: .overflowed)
-        guard case let .plot(plot) = viewModel.content else { return XCTFail("Expected a plot") }
+        guard case .plot(let plot) = viewModel.content else { return XCTFail("Expected a plot") }
         let view = ContextPlotView(plot)
 
         let spoken = await spokenElements(in: view)
@@ -19,7 +20,7 @@ final class ContextChartViewTests: XCTestCase {
 
     func test_plot_givesABarItsExactnessTooltip() {
         let viewModel = chart(of: .tripPlanner)
-        guard case let .plot(plot) = viewModel.content, case let .bar(bar) = plot.slots[0] else { return XCTFail("Expected a bar first") }
+        guard case .plot(let plot) = viewModel.content, case .bar(let bar) = plot.slots[0] else { return XCTFail("Expected a bar first") }
         let view = ContextPlotView(plot)
         view.frame = NSRect(x: 0, y: 0, width: 1000, height: 372)
 
@@ -31,7 +32,7 @@ final class ContextChartViewTests: XCTestCase {
 
     func test_plot_keepsTheFailedRequestsLabelInsideItself_clearOfTheLegendAbove() throws {
         let viewModel = chart(of: .overflowed)
-        guard case let .plot(plot) = viewModel.content else { return XCTFail("Expected a plot") }
+        guard case .plot(let plot) = viewModel.content else { return XCTFail("Expected a plot") }
         let index = try XCTUnwrap(plot.slots.firstIndex { if case .failed = $0 { true } else { false } }, "Expected a failed request")
         let view = ContextPlotView(plot)
         view.frame = NSRect(x: 0, y: 0, width: 1000, height: view.intrinsicContentSize.height)
@@ -50,12 +51,12 @@ final class ContextChartViewTests: XCTestCase {
     }
 }
 
-private extension ContextChartViewModel.Slot {
-    var accessibilityLabel: String {
+extension ContextChartViewModel.Slot {
+    fileprivate var accessibilityLabel: String {
         switch self {
-        case let .bar(bar): bar.accessibilityLabel
-        case let .failed(failed): failed.accessibilityLabel
-        case let .projected(projected): projected.accessibilityLabel
+        case .bar(let bar): bar.accessibilityLabel
+        case .failed(let failed): failed.accessibilityLabel
+        case .projected(let projected): projected.accessibilityLabel
         }
     }
 }

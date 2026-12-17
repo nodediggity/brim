@@ -1,7 +1,8 @@
-@testable import BrimApp
 import BrimCore
 import Cocoa
 import Testing
+
+@testable import BrimApp
 
 @MainActor
 struct IdleAnimationTests {
@@ -29,9 +30,14 @@ struct IdleAnimationTests {
         #expect(descendants(of: view).compactMap { ($0 as? IdleSymbolView)?.effect } == [.pulse])
     }
 
-    @Test("The Listening mark pings while on screen, a ring growing to 1.5 times and fading over 1.6 s after 1.2 s, again and again", .displayAwake, .reduceMotionOff)
+    @Test(
+        "The Listening mark pings while on screen, a ring growing to 1.5 times and fading over 1.6 s after 1.2 s, again and again", .displayAwake,
+        .reduceMotionOff)
     func ping() async throws {
-        let (view, window) = try await shown(EmptyStateCardViews.make(try #require(cards(simulators: [device("iPhone 17 Pro")]).first { if case .listening = $0 { true } else { false } }), actions: EmptyStateActions()))
+        let (view, window) = try await shown(
+            EmptyStateCardViews.make(
+                try #require(cards(simulators: [device("iPhone 17 Pro")]).first { if case .listening = $0 { true } else { false } }),
+                actions: EmptyStateActions()))
 
         let ping = try #require(animation("brim.motion.ping", in: view) as? CAAnimationGroup)
         #expect(ping.duration == 2.8)
@@ -69,11 +75,13 @@ struct IdleAnimationTests {
         #expect(keys.filter { $0 != "brim.motion.ping" } == [])
     }
 
-    @Test("A reconnecting source's ring turns about its centre, a turn a second, again and again", .displayAwake, .reduceMotionOff) func reconnecting() async throws {
+    @Test("A reconnecting source's ring turns about its centre, a turn a second, again and again", .displayAwake, .reduceMotionOff)
+    func reconnecting() async throws {
         let header = PopoverHeaderBar()
-        header.display(PopoverHeaderPresenter.map(
-            host: HostModel(majorVersion: 27, minorVersion: 1, availability: .available), sourceHealth: [.log: .reconnecting(attempt: 2)],
-            isPaused: false, locale: Locale(identifier: "en_US"), home: URL(fileURLWithPath: "/Users/someone", isDirectory: true)))
+        header.display(
+            PopoverHeaderPresenter.map(
+                host: HostModel(majorVersion: 27, minorVersion: 1, availability: .available), sourceHealth: [.log: .reconnecting(attempt: 2)],
+                isPaused: false, locale: Locale(identifier: "en_US"), home: URL(fileURLWithPath: "/Users/someone", isDirectory: true)))
         let (view, window) = try await shown(header)
         defer { window.close() }
 

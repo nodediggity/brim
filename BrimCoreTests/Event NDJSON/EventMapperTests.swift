@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 final class EventMapperTests: XCTestCase {
     func test_map_throwsInvalidUTF8OnBytesThatAreNotUTF8() {
@@ -67,7 +67,8 @@ final class EventMapperTests: XCTestCase {
     }
 
     func test_map_decodesTheEnvelopeOriginTimestampAndSource() throws {
-        let line = #"{"v":1,"ts":1791881039194.4329,"source":"trace.v2","origin":{"udid":"5A1B-UDID","pid":4242,"bundleID":"com.example.Sample","process":"Sample"},"type":"session.ended","data":{"session":"4242-1"}}"#
+        let line =
+            #"{"v":1,"ts":1791881039194.4329,"source":"trace.v2","origin":{"udid":"5A1B-UDID","pid":4242,"bundleID":"com.example.Sample","process":"Sample"},"type":"session.ended","data":{"session":"4242-1"}}"#
 
         let event = try map(line)
 
@@ -98,18 +99,21 @@ final class EventMapperTests: XCTestCase {
     }
 
     func test_map_decodesRequestCompleted() throws {
-        let full = #"{"session":"4242-1","request":"4242-1-3","usage":{"input":310,"cached":200,"output":42,"total":352,"exactness":"exact"},"timing":{"durationMs":812.5,"ttftMs":140},"contextSize":4096,"text":{"prompt":"Hi","response":"Hello","truncated":true}}"#
+        let full =
+            #"{"session":"4242-1","request":"4242-1-3","usage":{"input":310,"cached":200,"output":42,"total":352,"exactness":"exact"},"timing":{"durationMs":812.5,"ttftMs":140},"contextSize":4096,"text":{"prompt":"Hi","response":"Hello","truncated":true}}"#
         let minimal = #"{"session":"4242-1","request":"4242-1-3"}"#
 
         XCTAssertEqual(
             try map(makeLine(type: "request.completed", data: full)),
-            makeEvent(.requestCompleted(.init(
-                session: "4242-1",
-                request: "4242-1-3",
-                usage: .init(input: 310, cached: 200, output: 42, total: 352, exactness: .exact),
-                timing: .init(durationMs: 812.5, ttftMs: 140),
-                contextSize: 4096,
-                text: .init(prompt: "Hi", response: "Hello", truncated: true)))))
+            makeEvent(
+                .requestCompleted(
+                    .init(
+                        session: "4242-1",
+                        request: "4242-1-3",
+                        usage: .init(input: 310, cached: 200, output: 42, total: 352, exactness: .exact),
+                        timing: .init(durationMs: 812.5, ttftMs: 140),
+                        contextSize: 4096,
+                        text: .init(prompt: "Hi", response: "Hello", truncated: true)))))
         XCTAssertEqual(
             try map(makeLine(type: "request.completed", data: minimal)),
             makeEvent(.requestCompleted(.init(session: "4242-1", request: "4242-1-3"))))
@@ -144,7 +148,8 @@ final class EventMapperTests: XCTestCase {
     }
 
     func test_map_throwsMalformedOnAnUnknownExactness() {
-        let line = makeLine(type: "request.completed", data: #"{"session":"4242-1","request":"4242-1-3","usage":{"total":352,"exactness":"precise"}}"#)
+        let line = makeLine(
+            type: "request.completed", data: #"{"session":"4242-1","request":"4242-1-3","usage":{"total":352,"exactness":"precise"}}"#)
 
         expectMalformed(line, at: "data.usage.exactness")
     }
@@ -166,8 +171,13 @@ final class EventMapperTests: XCTestCase {
 
     func test_map_decodesSetupMeasured() throws {
         XCTAssertEqual(
-            try map(makeLine(type: "setup.measured", data: #"{"session":"4242-1","instructions":95,"toolDefinitions":210,"toolCount":2,"outputFormat":38,"exactness":"counted"}"#)),
-            makeEvent(.setupMeasured(.init(session: "4242-1", instructions: 95, toolDefinitions: 210, toolCount: 2, outputFormat: 38, exactness: .counted))))
+            try map(
+                makeLine(
+                    type: "setup.measured",
+                    data: #"{"session":"4242-1","instructions":95,"toolDefinitions":210,"toolCount":2,"outputFormat":38,"exactness":"counted"}"#)),
+            makeEvent(
+                .setupMeasured(.init(session: "4242-1", instructions: 95, toolDefinitions: 210, toolCount: 2, outputFormat: 38, exactness: .counted)))
+        )
         XCTAssertEqual(
             try map(makeLine(type: "setup.measured", data: #"{"session":"4242-1","exactness":"counted"}"#)),
             makeEvent(.setupMeasured(.init(session: "4242-1", exactness: .counted))))
@@ -211,7 +221,8 @@ final class EventMapperTests: XCTestCase {
     }
 
     func test_map_ignoresUnknownKeysAtEveryLevel() throws {
-        let line = #"{"v":1,"ts":1760178000123,"source":"probe","origin":{"pid":4242,"thread":7},"type":"request.completed","data":{"session":"4242-1","request":"4242-1-3","usage":{"total":352,"exactness":"exact","reasoning":12},"retries":0},"seq":99}"#
+        let line =
+            #"{"v":1,"ts":1760178000123,"source":"probe","origin":{"pid":4242,"thread":7},"type":"request.completed","data":{"session":"4242-1","request":"4242-1-3","usage":{"total":352,"exactness":"exact","reasoning":12},"retries":0},"seq":99}"#
 
         XCTAssertEqual(
             try map(line),
@@ -223,10 +234,22 @@ final class EventMapperTests: XCTestCase {
             ("session.started", #"{"session":"4242-1","contextSize":-1}"#, "negative value at data.contextSize"),
             ("session.started", #"{"session":"4242-1","toolCount":-1}"#, "negative value at data.toolCount"),
             ("session.started", #"{"session":"4242-1","instructionsTokens":-1}"#, "negative value at data.instructionsTokens"),
-            ("request.completed", #"{"session":"4242-1","request":"4242-1-3","usage":{"input":-1,"exactness":"exact"}}"#, "negative value at data.usage.input"),
-            ("request.completed", #"{"session":"4242-1","request":"4242-1-3","usage":{"cached":-1,"exactness":"exact"}}"#, "negative value at data.usage.cached"),
-            ("request.completed", #"{"session":"4242-1","request":"4242-1-3","usage":{"output":-1,"exactness":"exact"}}"#, "negative value at data.usage.output"),
-            ("request.completed", #"{"session":"4242-1","request":"4242-1-3","usage":{"total":-1,"exactness":"exact"}}"#, "negative value at data.usage.total"),
+            (
+                "request.completed", #"{"session":"4242-1","request":"4242-1-3","usage":{"input":-1,"exactness":"exact"}}"#,
+                "negative value at data.usage.input"
+            ),
+            (
+                "request.completed", #"{"session":"4242-1","request":"4242-1-3","usage":{"cached":-1,"exactness":"exact"}}"#,
+                "negative value at data.usage.cached"
+            ),
+            (
+                "request.completed", #"{"session":"4242-1","request":"4242-1-3","usage":{"output":-1,"exactness":"exact"}}"#,
+                "negative value at data.usage.output"
+            ),
+            (
+                "request.completed", #"{"session":"4242-1","request":"4242-1-3","usage":{"total":-1,"exactness":"exact"}}"#,
+                "negative value at data.usage.total"
+            ),
             ("request.completed", #"{"session":"4242-1","request":"4242-1-3","contextSize":-1}"#, "negative value at data.contextSize"),
             ("transcript.measured", #"{"session":"4242-1","tokens":-1,"exactness":"counted"}"#, "negative value at data.tokens"),
             ("transcript.measured", #"{"session":"4242-1","tokens":1,"entries":-1,"exactness":"counted"}"#, "negative value at data.entries"),
@@ -245,15 +268,18 @@ final class EventMapperTests: XCTestCase {
     }
 
     func test_map_acceptsZeroCountsAndNegativeDurations() throws {
-        let data = #"{"session":"4242-1","request":"4242-1-3","usage":{"input":0,"output":0,"exactness":"exact"},"timing":{"durationMs":-2.5,"ttftMs":-1}}"#
+        let data =
+            #"{"session":"4242-1","request":"4242-1-3","usage":{"input":0,"output":0,"exactness":"exact"},"timing":{"durationMs":-2.5,"ttftMs":-1}}"#
 
         XCTAssertEqual(
             try map(makeLine(type: "request.completed", data: data)),
-            makeEvent(.requestCompleted(.init(
-                session: "4242-1",
-                request: "4242-1-3",
-                usage: .init(input: 0, output: 0, exactness: .exact),
-                timing: .init(durationMs: -2.5, ttftMs: -1)))))
+            makeEvent(
+                .requestCompleted(
+                    .init(
+                        session: "4242-1",
+                        request: "4242-1-3",
+                        usage: .init(input: 0, output: 0, exactness: .exact),
+                        timing: .init(durationMs: -2.5, ttftMs: -1)))))
     }
 
     func test_map_throwsMalformedNamingTheMissingPayloadKey() {
@@ -294,7 +320,7 @@ final class EventMapperTests: XCTestCase {
     /// The decoder words the detail itself, so only the path is checked.
     private func expectMalformed(_ line: String, at path: String, file: StaticString = #filePath, line testLine: UInt = #line) {
         XCTAssertThrowsError(try map(line), file: file, line: testLine) { error in
-            guard case let .malformed(detail) = error as? EventMapper.Error else {
+            guard case .malformed(let detail) = error as? EventMapper.Error else {
                 return XCTFail("Expected malformed, got \(error)", file: file, line: testLine)
             }
             XCTAssertTrue(detail.hasSuffix(" at \(path)"), "detail: \(detail)", file: file, line: testLine)

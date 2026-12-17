@@ -39,7 +39,8 @@ final class AlertNotificationPresenterTests: XCTestCase {
         let origin = Event.Origin(udid: "A1B2", pid: 100, process: "Notes")
         let session = makeAggregator(applying: [
             makeEvent(makeRequestCompleted("s1", "r1", contextSize: 4_096), origin: origin, timestamp: tenFortyMs),
-            makeEvent(.contextExceeded(Event.ContextExceeded(session: "s1", tokenCount: 8_300, contextSize: 8_192)), origin: origin, timestamp: tenFortyMs),
+            makeEvent(
+                .contextExceeded(Event.ContextExceeded(session: "s1", tokenCount: 8_300, contextSize: 8_192)), origin: origin, timestamp: tenFortyMs),
         ]).session(key)!
 
         let notification = map(alert(.exceeded, tokens: 8_300, size: 4_096, needed: 8_300), session: session, name: "Checkout")

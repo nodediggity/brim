@@ -1,7 +1,8 @@
-@testable import BrimApp
 import BrimCore
 import Cocoa
 import Testing
+
+@testable import BrimApp
 
 /// What moves in the inspector's cards and bar as the session shown updates.
 @MainActor
@@ -36,9 +37,10 @@ struct InspectorMotionTests {
         #expect(fade.duration == 0.3)
         sut.layer?.removeAllAnimations()
         sut.display(content(requests: 4, view: .timing))
-        sut.display(InspectorContentPresenter.map(
-            session: PopoverSamples.aggregator([.recipeRemix]).sessionsByRecentActivity[0], view: .tokens, captureText: false, budget: .default,
-            locale: locale))
+        sut.display(
+            InspectorContentPresenter.map(
+                session: PopoverSamples.aggregator([.recipeRemix]).sessionsByRecentActivity[0], view: .tokens, captureText: false, budget: .default,
+                locale: locale))
         #expect(sut.layer?.animation(forKey: MotionPlayer.crossFadeKey) == nil)
     }
 
@@ -46,9 +48,10 @@ struct InspectorMotionTests {
         let sut = makeSUT()
         sut.display(content(requests: 2))
 
-        sut.display(InspectorContentPresenter.map(
-            session: PopoverSamples.aggregator([.recipeRemix]).sessionsByRecentActivity[0], view: .tokens, captureText: false, budget: .default,
-            locale: locale))
+        sut.display(
+            InspectorContentPresenter.map(
+                session: PopoverSamples.aggregator([.recipeRemix]).sessionsByRecentActivity[0], view: .tokens, captureText: false, budget: .default,
+                locale: locale))
 
         #expect(descendants(of: sut).allSatisfy { $0.layer?.animationKeys()?.isEmpty ?? true })
     }
@@ -75,7 +78,8 @@ struct InspectorMotionTests {
         let sut = InspectorWindowController()
         sut.motion = MotionPlayer(reduceMotion: { false })
         func pane(_ requests: Int) -> InspectorWindowViewModel {
-            .session(InspectorPaneViewModel(header: header(requests: requests), view: .tokens, content: content(requests: requests), canCompare: true))
+            .session(
+                InspectorPaneViewModel(header: header(requests: requests), view: .tokens, content: content(requests: requests), canCompare: true))
         }
         // A hidden window shows its changes at rest. Ordered in directly, it doesn't save its frame under its name.
         sut.window?.orderFront(nil)

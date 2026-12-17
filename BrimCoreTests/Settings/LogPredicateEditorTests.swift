@@ -129,7 +129,8 @@ final class LogPredicateEditorTests: XCTestCase {
     }
 
     private func makeSUT(file: StaticString = #filePath, line: UInt = #line)
-        -> (LogPredicateEditor, CheckStub, Recorder<String?>, Recorder<Void>) {
+        -> (LogPredicateEditor, CheckStub, Recorder<String?>, Recorder<Void>)
+    {
         let check = CheckStub()
         let applied = Recorder<String?>()
         let changes = Recorder<Void>()

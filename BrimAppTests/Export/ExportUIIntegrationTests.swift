@@ -1,7 +1,8 @@
-@testable import BrimApp
 import AppKit
 import BrimCore
 import Testing
+
+@testable import BrimApp
 
 @MainActor
 struct ExportUIIntegrationTests {
@@ -103,16 +104,23 @@ struct ExportUIIntegrationTests {
         let sut = AppDelegate()
         let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         placeUnderTheMenuBar(statusItem)
-        sut.configure(statusItem: statusItem, dependencies: AppDependencies(history: EventArchiveStub(stored: stored), exportView: { [view] window in
-            view.windows.append(window)
-            return view
-        }))
+        sut.configure(
+            statusItem: statusItem,
+            dependencies: AppDependencies(
+                history: EventArchiveStub(stored: stored),
+                exportView: { [view] window in
+                    view.windows.append(window)
+                    return view
+                }))
         let popover = sut.panel?.content as! PopoverViewController
-        return (sut, popover, {
-            sut.inspectorWindow?.close()
-            sut.panel?.close()
-            NSStatusBar.system.removeStatusItem(statusItem)
-        })
+        return (
+            sut, popover,
+            {
+                sut.inspectorWindow?.close()
+                sut.panel?.close()
+                NSStatusBar.system.removeStatusItem(statusItem)
+            }
+        )
     }
 
     private func open(_ sut: AppDelegate) throws {

@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 @MainActor
 final class LogStreamSourceContextSizeTests: XCTestCase {
@@ -45,4 +45,4 @@ final class LogStreamSourceContextSizeTests: XCTestCase {
         XCTAssertEqual(completed.map(\.contextSize), [4096])
     }
 
-    }
+}

@@ -13,17 +13,21 @@ final class SessionListPresenterTests: XCTestCase {
             makeSession("overflowed", tokens: 1000, overflow: Session.Overflow(timestamp: nowMs)),
         ]
 
-        XCTAssertEqual(overview(sessions).tiles, [
-            SummaryTileViewModel(
-                number: "4", count: 4, caption: "active sessions", isAlert: false, accessibilityLabel: "4 active sessions", selects: nil, isChosen: false,
-                isEnabled: false, accessibilityHint: nil),
-            SummaryTileViewModel(
-                number: "1", count: 1, caption: "critical", isAlert: true, accessibilityLabel: "1 critical", selects: .critical, isChosen: false,
-                isEnabled: true, accessibilityHint: "Lists only these sessions"),
-            SummaryTileViewModel(
-                number: "2", count: 2, caption: "ran out of context", isAlert: true, accessibilityLabel: "2 ran out of context", selects: .ranOutOfContext,
-                isChosen: false, isEnabled: true, accessibilityHint: "Lists only these sessions"),
-        ])
+        XCTAssertEqual(
+            overview(sessions).tiles,
+            [
+                SummaryTileViewModel(
+                    number: "4", count: 4, caption: "active sessions", isAlert: false, accessibilityLabel: "4 active sessions", selects: nil,
+                    isChosen: false,
+                    isEnabled: false, accessibilityHint: nil),
+                SummaryTileViewModel(
+                    number: "1", count: 1, caption: "critical", isAlert: true, accessibilityLabel: "1 critical", selects: .critical, isChosen: false,
+                    isEnabled: true, accessibilityHint: "Lists only these sessions"),
+                SummaryTileViewModel(
+                    number: "2", count: 2, caption: "ran out of context", isAlert: true, accessibilityLabel: "2 ran out of context",
+                    selects: .ranOutOfContext,
+                    isChosen: false, isEnabled: true, accessibilityHint: "Lists only these sessions"),
+            ])
     }
 
     func test_tiles_withNothingCriticalOrOutOfContextAreNotAlertsOrButtons() {
@@ -63,9 +67,11 @@ final class SessionListPresenterTests: XCTestCase {
         let groups = [
             SimulatorGroup(udid: nil, apps: [AppGroup(processID: mac.key.processID, sessions: [mac])]),
             SimulatorGroup(udid: "SIM-B", apps: [AppGroup(processID: unlisted.key.processID, sessions: [unlisted])]),
-            SimulatorGroup(udid: "SIM-A", apps: [
-                AppGroup(processID: a2.key.processID, sessions: [a2]), AppGroup(processID: a1.key.processID, sessions: [a1]),
-            ]),
+            SimulatorGroup(
+                udid: "SIM-A",
+                apps: [
+                    AppGroup(processID: a2.key.processID, sessions: [a2]), AppGroup(processID: a1.key.processID, sessions: [a1]),
+                ]),
         ]
 
         let list = SessionListPresenter.overview(sessions: [a1, a2, mac], groups: groups, inputs: inputs()).groups
@@ -109,10 +115,12 @@ final class SessionListPresenterTests: XCTestCase {
 
         let groups = ended([makeSession("a", udid: "SIM-A")], inputs: inputs(simulators: simulators))
 
-        XCTAssertEqual(groups[0].notes, [
-            "iOS 26 runtime on a macOS 27 host: the simulator uses the Mac's model, so some features (e.g. tool calling) may fail.",
-            "iOS 26.x logs request timing but no token counts.",
-        ])
+        XCTAssertEqual(
+            groups[0].notes,
+            [
+                "iOS 26 runtime on a macOS 27 host: the simulator uses the Mac's model, so some features (e.g. tool calling) may fail.",
+                "iOS 26.x logs request timing but no token counts.",
+            ])
     }
 
     func test_groups_appCardNamesTheApp() {
@@ -137,11 +145,13 @@ final class SessionListPresenterTests: XCTestCase {
 
         let app = ended([session], inputs: inputs(numbers: numbers([session]), simulators: [bootedSimulator], relaunches: probeReady()))[0].apps[0]
 
-        XCTAssertEqual(app.relaunch, AppRelaunchViewModel(
-            target: AppRelaunchTarget(process: session.key.processID, bundleID: "com.example.RecipeRemix"), state: .available,
-            accessibilityLabel: "Relaunch with Probe",
-            toolTip: "Relaunch with Probe: terminates the app and launches it again with Brim's probe for per-request detail",
-            failure: nil, dismissTitle: "Dismiss"))
+        XCTAssertEqual(
+            app.relaunch,
+            AppRelaunchViewModel(
+                target: AppRelaunchTarget(process: session.key.processID, bundleID: "com.example.RecipeRemix"), state: .available,
+                accessibilityLabel: "Relaunch with Probe",
+                toolTip: "Relaunch with Probe: terminates the app and launches it again with Brim's probe for per-request detail",
+                failure: nil, dismissTitle: "Dismiss"))
     }
 
     func test_groups_appCardThatCantBeRelaunchedSaysWhy() {
@@ -193,14 +203,17 @@ final class SessionListPresenterTests: XCTestCase {
 
         let row = ended([session], inputs: inputs(numbers: [session.key: 2]))[0].apps[0].sessions[0]
 
-        XCTAssertEqual(row, SessionListRowViewModel(
-            key: session.key, title: "Session 2 · 10:40",
-            glyph: MenuBarPresenter.map(sessions: [session], budget: .default, isPaused: false, sourceProblem: false, locale: Locale(identifier: "en_GB")),
-            bar: .fill(2618.0 / 4096), level: .warning, caption: "2,618 / 4,096 · 5 requests", captionCount: 2618,
-            captionToolTip: "Exact: reported by the Foundation Models framework.", status: .text("3m ago"), isHighlighted: false,
-            menu: [SessionMenuItem(action: .rename, title: "Rename Session…")],
-            accessibilityLabel: "Session 2 · 10:40, Context 64%, warning, 2,618 of 4,096 tokens, exact, 5 requests, 3m ago",
-            accessibilityHint: "Shows this session"))
+        XCTAssertEqual(
+            row,
+            SessionListRowViewModel(
+                key: session.key, title: "Session 2 · 10:40",
+                glyph: MenuBarPresenter.map(
+                    sessions: [session], budget: .default, isPaused: false, sourceProblem: false, locale: Locale(identifier: "en_GB")),
+                bar: .fill(2618.0 / 4096), level: .warning, caption: "2,618 / 4,096 · 5 requests", captionCount: 2618,
+                captionToolTip: "Exact: reported by the Foundation Models framework.", status: .text("3m ago"), isHighlighted: false,
+                menu: [SessionMenuItem(action: .rename, title: "Rename Session…")],
+                accessibilityLabel: "Session 2 · 10:40, Context 64%, warning, 2,618 of 4,096 tokens, exact, 5 requests, 3m ago",
+                accessibilityHint: "Shows this session"))
     }
 
     func test_row_ofANamedSessionWithoutCounts() {
@@ -227,7 +240,8 @@ final class SessionListPresenterTests: XCTestCase {
         XCTAssertEqual(row.caption, "Request 3 needed 4,500 · 404 over")
         XCTAssertEqual(row.captionCount, 4500)
         XCTAssertEqual(row.captionToolTip, "Exact: reported by the Foundation Models framework.")
-        XCTAssertEqual(row.accessibilityLabel, "Session 1 · 10:40, Context 73%, context exceeded, Request 3 needed 4,500 tokens, exact, 404 over, now")
+        XCTAssertEqual(
+            row.accessibilityLabel, "Session 1 · 10:40, Context 73%, context exceeded, Request 3 needed 4,500 tokens, exact, 404 over, now")
     }
 
     func test_row_ofASessionWhoseLatestRequestFailedSaysSo() {
@@ -345,17 +359,20 @@ final class SessionListPresenterTests: XCTestCase {
     }
 
     private func makeSession(
-        _ id: SessionID, udid: String? = nil, pid: Int = 100, bundleID: String? = nil, process: String? = "RecipeRemix", tokens: Int? = nil, requests: Int = 0, responding: Bool = false,
+        _ id: SessionID, udid: String? = nil, pid: Int = 100, bundleID: String? = nil, process: String? = "RecipeRemix", tokens: Int? = nil,
+        requests: Int = 0, responding: Bool = false,
         lastActivity: Double? = nil, endedAt: Double? = nil, overflow: Session.Overflow? = nil, latestFailed: Bool = false
     ) -> Session {
         Session(
             key: Session.Key(udid: udid, pid: pid, session: id), bundleID: bundleID, process: process, contextSize: 4096, isImplicit: false,
             startedAt: tenFortyMs, lastActivity: lastActivity ?? nowMs, endedAt: endedAt,
             requests: (0..<requests).map { index in
-                var request = Session.Request(id: RequestID(rawValue: "r\(index)"), startedAt: nowMs - 5000 + Double(index), completedAt: responding ? nil : nowMs - 4000)
+                var request = Session.Request(
+                    id: RequestID(rawValue: "r\(index)"), startedAt: nowMs - 5000 + Double(index), completedAt: responding ? nil : nowMs - 4000)
                 request.failed = latestFailed && index == requests - 1
                 return request
             },
-            contextMeasurement: tokens.map { Session.ContextMeasurement(tokens: $0, exactness: .exact, basis: .request("r1"), timestamp: nowMs) }, overflow: overflow)
+            contextMeasurement: tokens.map { Session.ContextMeasurement(tokens: $0, exactness: .exact, basis: .request("r1"), timestamp: nowMs) },
+            overflow: overflow)
     }
 }

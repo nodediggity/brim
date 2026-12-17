@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 final class SimulatorRuntimeTests: XCTestCase {
     func test_init_readsThePlatformAndVersionFromTheIdentifier() {

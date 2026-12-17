@@ -63,7 +63,8 @@ final class SummaryTileView: PressableRow {
         cornerRadius = 10
         setAccessibilityIdentifier("tile \(index)")
         let number = RollingNumberLabel(
-            viewModel.number, style: .title2, color: viewModel.isAlert ? .brimRed : .labelColor, value: Double(viewModel.count), key: "tile-number \(index)")
+            viewModel.number, style: .title2, color: viewModel.isAlert ? .brimRed : .labelColor, value: Double(viewModel.count),
+            key: "tile-number \(index)")
         number.font = .monospacedDigits(.title2, weight: .bold)
         let caption = NSTextField.label(viewModel.caption, .caption1, color: .secondaryLabelColor)
         addPinned(PopoverLayout.column([number, caption], spacing: 2), insets: NSEdgeInsets(uniform: 10))
@@ -136,7 +137,8 @@ private final class AppCardView: CardView {
     init(_ viewModel: AppCardViewModel) {
         rows = viewModel.sessions.map { SessionListRowView($0) }
         let relaunch = viewModel.relaunch
-        let control: NSView = relaunch.state == .running
+        let control: NSView =
+            relaunch.state == .running
             ? RelaunchSpinner(relaunch.accessibilityLabel, key: "relaunch-running \(viewModel.id)")
             : RelaunchButton(relaunch, key: "relaunch \(viewModel.id)")
         let header = NSStackView(views: [
@@ -245,10 +247,11 @@ final class SessionListRowView: PressableRow, ShownElement {
         caption.font = .monospacedDigits(.caption1)
         caption.toolTip = viewModel.captionToolTip
         let bottom = NSStackView(views: [caption, PopoverLayout.flexibleSpace(), Self.status(viewModel.status, key: viewModel.key)])
-        let bar: NSView = switch viewModel.bar {
-        case let .fill(fill): ContextBarView(fill: fill, color: .bar(viewModel.level), key: "session-row-bar \(viewModel.key)")
-        case .stripes: StripedBarView(height: 6, cornerRadius: 3, key: "session-row-stripes \(viewModel.key)")
-        }
+        let bar: NSView =
+            switch viewModel.bar {
+            case .fill(let fill): ContextBarView(fill: fill, color: .bar(viewModel.level), key: "session-row-bar \(viewModel.key)")
+            case .stripes: StripedBarView(height: 6, cornerRadius: 3, key: "session-row-stripes \(viewModel.key)")
+            }
         let column = PopoverLayout.column([top, bar, bottom], spacing: 6)
         addPinned(column, insets: NSEdgeInsets(top: 8, left: 10, bottom: 8, right: 10))
 
@@ -264,13 +267,13 @@ final class SessionListRowView: PressableRow, ShownElement {
     private static func status(_ status: SessionStatus, key: Session.Key) -> NSView {
         let view = ElementStack()
         switch status {
-        case let .responding(text):
+        case .responding(let text):
             let dot = IdleSymbolView(image: .symbol("circle.fill", pointSize: 6, weight: .regular) ?? NSImage(), effect: .pulse)
             dot.contentTintColor = .brimBlue
             view.setViews([dot, NSTextField.label(text, .caption1, color: .secondaryLabelColor)], in: .leading)
             view.spacing = 4
             view.elementKey = "session-row-responding \(key)"
-        case let .text(text):
+        case .text(let text):
             view.setViews([NSTextField.label(text, .caption1, color: .secondaryLabelColor)], in: .leading)
             view.elementKey = "session-row-since \(key)"
         }
@@ -315,6 +318,7 @@ final class ContextBarView: NSView, ShownElement {
         let width = bounds.width * min(max(drawnFill, 0), 1)
         guard width > 0 else { return }
         color.setFill()
-        NSBezierPath(roundedRect: NSRect(x: 0, y: 0, width: max(width, bounds.height), height: bounds.height), xRadius: radius, yRadius: radius).fill()
+        NSBezierPath(roundedRect: NSRect(x: 0, y: 0, width: max(width, bounds.height), height: bounds.height), xRadius: radius, yRadius: radius)
+            .fill()
     }
 }

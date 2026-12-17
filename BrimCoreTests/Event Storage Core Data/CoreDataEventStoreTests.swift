@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 @MainActor
 final class CoreDataEventStoreTests: XCTestCase, EventStoreSpecs {
@@ -99,7 +99,8 @@ final class CoreDataEventStoreTests: XCTestCase, EventStoreSpecs {
 
     func test_init_makesAnExistingDirectoryPrivateToTheUser() throws {
         let url = try makeStoreURL()
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true, attributes: [.posixPermissions: 0o755])
+        try FileManager.default.createDirectory(
+            at: url.deletingLastPathComponent(), withIntermediateDirectories: true, attributes: [.posixPermissions: 0o755])
 
         _ = try makeSUT(storeURL: url)
 
@@ -146,7 +147,9 @@ final class CoreDataEventStoreTests: XCTestCase, EventStoreSpecs {
 
     // MARK: - Helpers
 
-    private func makeSUT(storeURL: URL = URL(fileURLWithPath: "/dev/null"), file: StaticString = #filePath, line: UInt = #line) throws -> CoreDataEventStore {
+    private func makeSUT(storeURL: URL = URL(fileURLWithPath: "/dev/null"), file: StaticString = #filePath, line: UInt = #line) throws
+        -> CoreDataEventStore
+    {
         let sut = try CoreDataEventStore(storeURL: storeURL)
         trackForMemoryLeaks(sut, file: file, line: line)
         return sut

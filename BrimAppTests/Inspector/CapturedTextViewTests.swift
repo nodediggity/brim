@@ -1,7 +1,8 @@
-@testable import BrimApp
 import BrimCore
 import Cocoa
 import Testing
+
+@testable import BrimApp
 
 @MainActor
 struct CapturedTextViewTests {
@@ -37,10 +38,11 @@ struct CapturedTextViewTests {
 
         #expect(shownLabels(in: sut) == ["Captured text", "#2", "Plan a trip", "#4", "Only an answer"])
         try #require(sut.rows.first).disclosure.performClick(nil)
-        #expect(shownLabels(in: sut) == [
-            "Captured text", "#2", "Plan a trip", "Prompt", "Plan a trip", "Response", "Here's a plan", "Cut to 4,096 characters per field.",
-            "#4", "Only an answer",
-        ])
+        #expect(
+            shownLabels(in: sut) == [
+                "Captured text", "#2", "Plan a trip", "Prompt", "Plan a trip", "Response", "Here's a plan", "Cut to 4,096 characters per field.",
+                "#4", "Only an answer",
+            ])
         #expect(sut.rows.first?.disclosure.state == .on)
         try #require(sut.rows.first).disclosure.performClick(nil)
         #expect(shownLabels(in: sut) == ["Captured text", "#2", "Plan a trip", "#4", "Only an answer"])
@@ -102,13 +104,18 @@ struct CapturedTextViewTests {
     private var captured: CapturedTextViewModel { captured(in: first) }
 
     private func captured(in session: Session.Key) -> CapturedTextViewModel {
-        .on(.init(session: session, title: "Captured text", emptyText: nil, rows: [
-        .init(
-            number: "#2", preview: "Plan a trip", accessibilityLabel: "Request 2: Plan a trip",
-            passages: [.init(title: "Prompt", text: "Plan a trip"), .init(title: "Response", text: "Here's a plan")],
-            truncation: "Cut to 4,096 characters per field."),
-        .init(number: "#4", preview: "Only an answer", accessibilityLabel: "Request 4: Only an answer", passages: [.init(title: "Response", text: "Only an answer")], truncation: nil),
-        ]))
+        .on(
+            .init(
+                session: session, title: "Captured text", emptyText: nil,
+                rows: [
+                    .init(
+                        number: "#2", preview: "Plan a trip", accessibilityLabel: "Request 2: Plan a trip",
+                        passages: [.init(title: "Prompt", text: "Plan a trip"), .init(title: "Response", text: "Here's a plan")],
+                        truncation: "Cut to 4,096 characters per field."),
+                    .init(
+                        number: "#4", preview: "Only an answer", accessibilityLabel: "Request 4: Only an answer",
+                        passages: [.init(title: "Response", text: "Only an answer")], truncation: nil),
+                ]))
     }
 
     private let first = Session.Key(pid: 7, session: "7-1")

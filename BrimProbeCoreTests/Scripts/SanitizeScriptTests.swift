@@ -6,7 +6,8 @@ final class SanitizeScriptTests: XCTestCase {
             let result = try runScript(arguments)
 
             XCTAssertEqual(result.status, 64, "\(arguments)")
-            XCTAssertTrue(result.errors.hasPrefix("Runs one BrimDemo scenario with the probe under Thread Sanitizer"), "\(arguments): \(result.errors)")
+            XCTAssertTrue(
+                result.errors.hasPrefix("Runs one BrimDemo scenario with the probe under Thread Sanitizer"), "\(arguments): \(result.errors)")
         }
     }
 

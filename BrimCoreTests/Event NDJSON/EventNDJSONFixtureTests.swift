@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 /// Real captures of `SignalSample`, the app `BrimDemo` was carried over from, recorded by a probe on iOS 27.1.
 final class EventNDJSONFixtureTests: XCTestCase {

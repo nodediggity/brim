@@ -12,10 +12,12 @@ final class ProbeTests: XCTestCase {
         sut.start(.init(state: .hooked, detail: "init (table 27.0)", runtime: "iOS 27.1"))
         drain()
 
-        XCTAssertEqual(connections.sent, [
-            event(.status(.init(state: .loaded, runtime: "iOS 27.1", dropped: 0))),
-            event(.status(.init(state: .hooked, detail: "init (table 27.0)", runtime: "iOS 27.1"))),
-        ])
+        XCTAssertEqual(
+            connections.sent,
+            [
+                event(.status(.init(state: .loaded, runtime: "iOS 27.1", dropped: 0))),
+                event(.status(.init(state: .hooked, detail: "init (table 27.0)", runtime: "iOS 27.1"))),
+            ])
     }
 
     func test_start_connectsToTheSocketItsEnvironmentNames() {
@@ -74,24 +76,29 @@ final class ProbeTests: XCTestCase {
         stateHandler(.connected(dropped: 3))
         stateHandler(.disconnected(reason: "write failed: Broken pipe (errno 32)"))
 
-        XCTAssertEqual(log.lines(containing: "connected"), [
-            "connected to Brim: 3 dropped",
-            "disconnected from Brim: write failed: Broken pipe (errno 32)",
-        ])
+        XCTAssertEqual(
+            log.lines(containing: "connected"),
+            [
+                "connected to Brim: 3 dropped",
+                "disconnected from Brim: write failed: Broken pipe (errno 32)",
+            ])
     }
 
     func test_register_logsTheSlotAndWhetherItWasOnTheMainThread() {
         let (sut, _, log) = makeSUT(started: true)
-        let onMain = FakeSession(), offMain = FakeSession()
+        let onMain = FakeSession()
+        let offMain = FakeSession()
 
         sut.register(onMain, slot: 2)
         onAnotherThread { sut.register(offMain, slot: 0) }
         drain()
 
-        XCTAssertEqual(log.lines(containing: "created"), [
-            "session 4242-1 created via slot 2 (main thread: true)",
-            "session 4242-2 created via slot 0 (main thread: false)",
-        ])
+        XCTAssertEqual(
+            log.lines(containing: "created"),
+            [
+                "session 4242-1 created via slot 2 (main thread: true)",
+                "session 4242-2 created via slot 0 (main thread: false)",
+            ])
     }
 
     func test_isResponding_logsEachStartWithWhetherTheChangeWasOnTheMainThread() {
@@ -106,10 +113,12 @@ final class ProbeTests: XCTestCase {
         }
         drain()
 
-        XCTAssertEqual(log.lines(containing: "started"), [
-            "4242-1-1 started (change on main thread: true)",
-            "4242-1-2 started (change on main thread: false)",
-        ])
+        XCTAssertEqual(
+            log.lines(containing: "started"),
+            [
+                "4242-1-1 started (change on main thread: true)",
+                "4242-1-2 started (change on main thread: false)",
+            ])
     }
 
     func test_register_startsTheSessionWithAnIdFromThePid() {
@@ -144,9 +153,11 @@ final class ProbeTests: XCTestCase {
         for session in sessions { sut.register(session, slot: 0) }
         drain()
 
-        XCTAssertEqual(connections.sessionEvents.map(\.payload), ["4242-1", "4242-2", "4242-3"].map {
-            .sessionStarted(session: $0, model: "system", contextSize: nil)
-        })
+        XCTAssertEqual(
+            connections.sessionEvents.map(\.payload),
+            ["4242-1", "4242-2", "4242-3"].map {
+                .sessionStarted(session: $0, model: "system", contextSize: nil)
+            })
     }
 
     func test_register_sendsOnItsQueueNotTheCallers() {
@@ -183,10 +194,12 @@ final class ProbeTests: XCTestCase {
         session = nil
         drain()
 
-        XCTAssertEqual(connections.sessionEvents.map(\.payload), [
-            .sessionStarted(session: "4242-1", model: "system", contextSize: nil),
-            .sessionEnded(session: "4242-1"),
-        ])
+        XCTAssertEqual(
+            connections.sessionEvents.map(\.payload),
+            [
+                .sessionStarted(session: "4242-1", model: "system", contextSize: nil),
+                .sessionEnded(session: "4242-1"),
+            ])
     }
 
     func test_register_endsOnlyTheReleasedSessionLoggingThoseStillLive() {
@@ -212,10 +225,12 @@ final class ProbeTests: XCTestCase {
         queue.resume()
         drain()
 
-        XCTAssertEqual(connections.sessionEvents.map(\.payload), [
-            .sessionStarted(session: "4242-1", model: "system", contextSize: nil),
-            .sessionEnded(session: "4242-1"),
-        ])
+        XCTAssertEqual(
+            connections.sessionEvents.map(\.payload),
+            [
+                .sessionStarted(session: "4242-1", model: "system", contextSize: nil),
+                .sessionEnded(session: "4242-1"),
+            ])
     }
 
     func test_register_endsTheSessionAfterItsLastRequestIsCompleted() {
@@ -232,12 +247,14 @@ final class ProbeTests: XCTestCase {
         // The completion releases the session on the queue, so its end is queued behind the first drain.
         drain()
 
-        XCTAssertEqual(connections.sessionEvents.map(\.payload), [
-            .sessionStarted(session: "4242-1", model: "system", contextSize: nil),
-            .requestStarted(session: "4242-1", request: "4242-1-1"),
-            .requestCompleted(.init(session: "4242-1", request: "4242-1-1", durationMs: 0)),
-            .sessionEnded(session: "4242-1"),
-        ])
+        XCTAssertEqual(
+            connections.sessionEvents.map(\.payload),
+            [
+                .sessionStarted(session: "4242-1", model: "system", contextSize: nil),
+                .requestStarted(session: "4242-1", request: "4242-1-1"),
+                .requestCompleted(.init(session: "4242-1", request: "4242-1-1", durationMs: 0)),
+                .sessionEnded(session: "4242-1"),
+            ])
     }
 
     func test_isResponding_startsARequestAtTheChangeThatStartsIt() {
@@ -266,12 +283,14 @@ final class ProbeTests: XCTestCase {
         clock.advance(by: 5)
         drain()
 
-        XCTAssertEqual(connections.requestEvents.last, event(.requestCompleted(.init(session: "4242-1", request: "4242-1-1", durationMs: 250)), at: 1.25))
+        XCTAssertEqual(
+            connections.requestEvents.last, event(.requestCompleted(.init(session: "4242-1", request: "4242-1-1", durationMs: 250)), at: 1.25))
     }
 
     func test_isResponding_numbersEachRequestOfASessionInTurn() {
         let (sut, connections, _) = makeSUT(started: true)
-        let first = FakeSession(), second = FakeSession()
+        let first = FakeSession()
+        let second = FakeSession()
         sut.register(first, slot: 0)
         sut.register(second, slot: 0)
 
@@ -282,14 +301,16 @@ final class ProbeTests: XCTestCase {
         respond(first)
         drain()
 
-        XCTAssertEqual(connections.requestEvents.map(\.payload), [
-            .requestStarted(session: "4242-1", request: "4242-1-1"),
-            .requestCompleted(.init(session: "4242-1", request: "4242-1-1", durationMs: 0)),
-            .requestStarted(session: "4242-2", request: "4242-2-1"),
-            .requestCompleted(.init(session: "4242-2", request: "4242-2-1", durationMs: 0)),
-            .requestStarted(session: "4242-1", request: "4242-1-2"),
-            .requestCompleted(.init(session: "4242-1", request: "4242-1-2", durationMs: 0)),
-        ])
+        XCTAssertEqual(
+            connections.requestEvents.map(\.payload),
+            [
+                .requestStarted(session: "4242-1", request: "4242-1-1"),
+                .requestCompleted(.init(session: "4242-1", request: "4242-1-1", durationMs: 0)),
+                .requestStarted(session: "4242-2", request: "4242-2-1"),
+                .requestCompleted(.init(session: "4242-2", request: "4242-2-1", durationMs: 0)),
+                .requestStarted(session: "4242-1", request: "4242-1-2"),
+                .requestCompleted(.init(session: "4242-1", request: "4242-1-2", durationMs: 0)),
+            ])
     }
 
     func test_isResponding_isFollowedFromRegistrationWithTheTimeOfEachChange() {
@@ -306,10 +327,12 @@ final class ProbeTests: XCTestCase {
         queue.resume()
         drain()
 
-        XCTAssertEqual(connections.sessionEvents.map(\.payload), [
-            .sessionStarted(session: "4242-1", model: "system", contextSize: nil),
-            .requestStarted(session: "4242-1", request: "4242-1-1"),
-        ])
+        XCTAssertEqual(
+            connections.sessionEvents.map(\.payload),
+            [
+                .sessionStarted(session: "4242-1", model: "system", contextSize: nil),
+                .requestStarted(session: "4242-1", request: "4242-1-1"),
+            ])
         XCTAssertEqual(connections.requestEvents.map(\.time), [time(1)])
     }
 
@@ -333,7 +356,8 @@ final class ProbeTests: XCTestCase {
 
     func test_sawOverflow_logsItWithTheRequestsInFlight() {
         let (sut, _, log) = makeSUT(started: true)
-        let busy = FakeSession(), idle = FakeSession()
+        let busy = FakeSession()
+        let idle = FakeSession()
         sut.register(busy, slot: 0)
         sut.register(idle, slot: 0)
         busy.isResponding = true
@@ -368,10 +392,12 @@ final class ProbeTests: XCTestCase {
         queue.resume()
         drain()
 
-        XCTAssertEqual(log.lines(containing: "overflow"), [
-            "context overflow thrown: tokenCount=-1 contextSize=-1 (1 request(s) in flight)",
-            "context overflow thrown: tokenCount=-1 contextSize=-1 (0 request(s) in flight)",
-        ])
+        XCTAssertEqual(
+            log.lines(containing: "overflow"),
+            [
+                "context overflow thrown: tokenCount=-1 contextSize=-1 (1 request(s) in flight)",
+                "context overflow thrown: tokenCount=-1 contextSize=-1 (0 request(s) in flight)",
+            ])
     }
 
     func test_isResponding_completesEachRequestWithTheUsageItAdded() {
@@ -386,10 +412,12 @@ final class ProbeTests: XCTestCase {
         respond(session)
         drain()
 
-        XCTAssertEqual(connections.completedUsage, [
-            .init(input: 100, cached: 10, output: 20, total: 120, exactness: .exact),
-            .init(input: 150, cached: 30, output: 30, total: 180, exactness: .exact),
-        ])
+        XCTAssertEqual(
+            connections.completedUsage,
+            [
+                .init(input: 100, cached: 10, output: 20, total: 120, exactness: .exact),
+                .init(input: 150, cached: 30, output: 30, total: 180, exactness: .exact),
+            ])
     }
 
     func test_isResponding_readsUsageOnTheUsageQueue20msAfterTheRequestEnds() {
@@ -471,10 +499,12 @@ final class ProbeTests: XCTestCase {
         usageReads.run()
         queue.sync {}
 
-        XCTAssertEqual(log.lines(containing: "usage"), [
-            "4242-1-1 usage Δ input=100 output=20 exact (cumulative input=100 output=20; read +20 ms, queued 500 ms)",
-            "4242-1-2 usage unchanged (cumulative input=100 output=20; read +21 ms, queued 0 ms)",
-        ])
+        XCTAssertEqual(
+            log.lines(containing: "usage"),
+            [
+                "4242-1-1 usage Δ input=100 output=20 exact (cumulative input=100 output=20; read +20 ms, queued 500 ms)",
+                "4242-1-2 usage unchanged (cumulative input=100 output=20; read +21 ms, queued 0 ms)",
+            ])
     }
 
     func test_isResponding_logsAUsageReadAfterTheNextRequestEndedAsAnError() {
@@ -503,11 +533,13 @@ final class ProbeTests: XCTestCase {
         respond(session)
         drain()
 
-        XCTAssertEqual(connections.completedUsage, [
-            nil,
-            .init(input: 250, cached: 40, output: 50, total: 300, exactness: .estimated),
-            .init(input: 50, cached: 0, output: 10, total: 60, exactness: .exact),
-        ])
+        XCTAssertEqual(
+            connections.completedUsage,
+            [
+                nil,
+                .init(input: 250, cached: 40, output: 50, total: 300, exactness: .estimated),
+                .init(input: 50, cached: 0, output: 10, total: 60, exactness: .exact),
+            ])
     }
 
     func test_isResponding_givesEachRequestItsUsageWhileTheProbesQueueIsHeld() {
@@ -526,10 +558,12 @@ final class ProbeTests: XCTestCase {
         queue.resume()
         drain()
 
-        XCTAssertEqual(connections.completedUsage, [
-            .init(input: 100, cached: 0, output: 20, total: 120, exactness: .exact),
-            .init(input: 150, cached: 0, output: 30, total: 180, exactness: .exact),
-        ])
+        XCTAssertEqual(
+            connections.completedUsage,
+            [
+                .init(input: 100, cached: 0, output: 20, total: 120, exactness: .exact),
+                .init(input: 150, cached: 0, output: 30, total: 180, exactness: .exact),
+            ])
     }
 
     func test_isResponding_sendsAFailedRequestWithoutUsageNotZeros_markedFailed() {
@@ -564,10 +598,12 @@ final class ProbeTests: XCTestCase {
         respond(session)
         drain()
 
-        XCTAssertEqual(connections.requestEvents.compactMap(\.completedText), [
-            ProbeEvent.Text(prompt: "First", response: "One", truncated: false),
-            ProbeEvent.Text(prompt: "Third", response: "Three", truncated: false),
-        ])
+        XCTAssertEqual(
+            connections.requestEvents.compactMap(\.completedText),
+            [
+                ProbeEvent.Text(prompt: "First", response: "One", truncated: false),
+                ProbeEvent.Text(prompt: "Third", response: "Three", truncated: false),
+            ])
         XCTAssertEqual(session.transcriptReadQueues.count, 3, "Expected the failed request's transcript left unread")
     }
 
@@ -588,7 +624,7 @@ final class ProbeTests: XCTestCase {
         drain()
 
         let completed = connections.sent.compactMap { event -> String? in
-            guard case let .requestCompleted(completed) = event.payload else { return nil }
+            guard case .requestCompleted(let completed) = event.payload else { return nil }
             return completed.request
         }
         XCTAssertEqual(completed, ["4242-1-1", "4242-1-2"])
@@ -617,7 +653,7 @@ final class ProbeTests: XCTestCase {
 
         let order = connections.sent.compactMap { event -> String? in
             switch event.payload {
-            case let .requestCompleted(completed): "\(completed.request) completed"
+            case .requestCompleted(let completed): "\(completed.request) completed"
             case .contextExceeded: "overflow"
             default: nil
             }
@@ -634,10 +670,12 @@ final class ProbeTests: XCTestCase {
         lateRead(of: session)
         drain()
 
-        XCTAssertEqual(connections.requestEvents.compactMap(\.completedText), [
-            ProbeEvent.Text(prompt: "First", response: "One", truncated: false),
-            ProbeEvent.Text(prompt: "Second", response: "Two", truncated: false),
-        ])
+        XCTAssertEqual(
+            connections.requestEvents.compactMap(\.completedText),
+            [
+                ProbeEvent.Text(prompt: "First", response: "One", truncated: false),
+                ProbeEvent.Text(prompt: "Second", response: "Two", truncated: false),
+            ])
     }
 
     func test_isResponding_sendsAnOverflowBeforeTheRequestThatFailedWithIt() {
@@ -655,16 +693,19 @@ final class ProbeTests: XCTestCase {
         clock.advance(by: 5)
         drain()
 
-        XCTAssertEqual(connections.sessionEvents.suffix(2), [
-            event(.contextExceeded(session: "4242-1", tokenCount: 4_097, contextSize: 4_096), at: 2),
-            event(.requestCompleted(.init(session: "4242-1", request: "4242-1-1", durationMs: 1_000)), at: 2),
-        ])
+        XCTAssertEqual(
+            connections.sessionEvents.suffix(2),
+            [
+                event(.contextExceeded(session: "4242-1", tokenCount: 4_097, contextSize: 4_096), at: 2),
+                event(.requestCompleted(.init(session: "4242-1", request: "4242-1-1", durationMs: 1_000)), at: 2),
+            ])
         XCTAssertEqual(log.lines(containing: "ended with"), ["4242-1-1 ended with a context overflow"])
     }
 
     func test_isResponding_leavesAnOverflowForTheRequestWithoutUsageWhenAnotherSucceeds() {
         let (sut, connections, _) = makeSUT(started: true)
-        let succeeding = FakeSession(), failing = FakeSession()
+        let succeeding = FakeSession()
+        let failing = FakeSession()
         failing.usageSoFar = .init()
         sut.register(succeeding, slot: 0)
         sut.register(failing, slot: 0)
@@ -712,7 +753,8 @@ final class ProbeTests: XCTestCase {
     func test_isResponding_givesNoOverflowThrownBeforeTheRequestStarted() {
         let clock = TestClock()
         let (sut, connections, _) = makeSUT(clock: clock, started: true)
-        let earlier = FakeSession(), later = FakeSession()
+        let earlier = FakeSession()
+        let later = FakeSession()
         later.usageSoFar = .init()
         sut.register(earlier, slot: 0)
         sut.register(later, slot: 0)
@@ -790,7 +832,8 @@ final class ProbeTests: XCTestCase {
 
     func test_isResponding_putsTheKnownContextSizeOnWhatItSends() {
         let (sut, connections, _) = makeSUT(started: true)
-        let first = FakeSession(), second = FakeSession()
+        let first = FakeSession()
+        let second = FakeSession()
         sut.register(first, slot: 0)
         model.sizes = [4_096]
         first.isResponding = true
@@ -801,13 +844,15 @@ final class ProbeTests: XCTestCase {
         sut.register(second, slot: 0)
         drain()
 
-        XCTAssertEqual(connections.sessionEvents.map(\.payload), [
-            .sessionStarted(session: "4242-1", model: "system", contextSize: nil),
-            .requestStarted(session: "4242-1", request: "4242-1-1"),
-            .contextExceeded(session: "4242-1", tokenCount: 4_097, contextSize: 4_096),
-            .requestCompleted(.init(session: "4242-1", request: "4242-1-1", durationMs: 0, contextSize: 4_096)),
-            .sessionStarted(session: "4242-2", model: "system", contextSize: 4_096),
-        ])
+        XCTAssertEqual(
+            connections.sessionEvents.map(\.payload),
+            [
+                .sessionStarted(session: "4242-1", model: "system", contextSize: nil),
+                .requestStarted(session: "4242-1", request: "4242-1-1"),
+                .contextExceeded(session: "4242-1", tokenCount: 4_097, contextSize: 4_096),
+                .requestCompleted(.init(session: "4242-1", request: "4242-1-1", durationMs: 0, contextSize: 4_096)),
+                .sessionStarted(session: "4242-2", model: "system", contextSize: 4_096),
+            ])
     }
 
     func test_isResponding_keepsTheContextSizeAnOverflowCarries() {
@@ -863,7 +908,9 @@ final class ProbeTests: XCTestCase {
         let (sut, connections, _) = makeSUT(model: counting, started: true)
         let session = FakeSession()
         session.usageSoFar = .init(input: 100, cached: 0, output: 20)
-        session.transcript = Transcript(entries: [.instructions(.init(segments: [.text(.init(content: "Be brief."))], toolDefinitions: [])), prompt("Hi")])
+        session.transcript = Transcript(entries: [
+            .instructions(.init(segments: [.text(.init(content: "Be brief."))], toolDefinitions: [])), prompt("Hi"),
+        ])
         let registering = currentQueueLabel()
         sut.register(session, slot: 0)
 
@@ -872,11 +919,14 @@ final class ProbeTests: XCTestCase {
 
         let measured = eventually { connections.setupMeasurements == [.init(session: "4242-1", instructions: 0)] }
         XCTAssertTrue(measured, "Got \(connections.setupMeasurements)")
-        XCTAssertEqual(session.transcriptReadQueues, [registering, "ProbeTests.transcript", "ProbeTests.transcript"], "Expected the request's read, then the meter's")
+        XCTAssertEqual(
+            session.transcriptReadQueues, [registering, "ProbeTests.transcript", "ProbeTests.transcript"],
+            "Expected the request's read, then the meter's")
     }
 
     func test_isResponding_withSetupMeasurementOffMeasuresNone() {
-        let (sut, _, _) = makeSUT(environment: ["BRIM_SOCKET": "/tmp/probe.sock", "BRIM_PROBE_MEASURE_SETUP": "0"], model: FakeModel(), started: true)
+        let (sut, _, _) = makeSUT(
+            environment: ["BRIM_SOCKET": "/tmp/probe.sock", "BRIM_PROBE_MEASURE_SETUP": "0"], model: FakeModel(), started: true)
         let session = FakeSession()
         session.usageSoFar = .init(input: 100, cached: 0, output: 20)
         let registering = currentQueueLabel()
@@ -907,7 +957,12 @@ final class ProbeTests: XCTestCase {
         session.usageSoFar = .init(input: 100, cached: 0, output: 20)
         let slowFirstRead = Mutex(true)
         session.whileReadingUsage = {
-            if slowFirstRead.withLock({ defer { $0 = false }; return $0 }) { Thread.sleep(forTimeInterval: 0.2) }
+            if slowFirstRead.withLock({
+                defer { $0 = false }
+                return $0
+            }) {
+                Thread.sleep(forTimeInterval: 0.2)
+            }
         }
 
         respond(session)
@@ -951,7 +1006,9 @@ final class ProbeTests: XCTestCase {
         let counting = FakeModel()
         let (sut, connections, _) = makeSUT(model: counting, started: true)
         let session = FakeSession()
-        session.transcript = Transcript(entries: [.instructions(.init(segments: [.text(.init(content: "Be brief."))], toolDefinitions: [])), prompt("Hi")])
+        session.transcript = Transcript(entries: [
+            .instructions(.init(segments: [.text(.init(content: "Be brief."))], toolDefinitions: [])), prompt("Hi"),
+        ])
         sut.register(session, slot: 0)
 
         respond(session)
@@ -1007,7 +1064,8 @@ final class ProbeTests: XCTestCase {
 
         liveTwoRequestsOnTwoThreads(sut)
 
-        XCTAssertEqual(stopwatch.sections, ["register", "request boundary", "request boundary", "request boundary", "request boundary", "deallocation"])
+        XCTAssertEqual(
+            stopwatch.sections, ["register", "request boundary", "request boundary", "request boundary", "request boundary", "deallocation"])
     }
 
     func test_register_logsItsOverheadPerSectionAtTheSessionsEnd() {
@@ -1015,11 +1073,13 @@ final class ProbeTests: XCTestCase {
 
         liveTwoRequestsOnTwoThreads(sut)
 
-        XCTAssertEqual(log.lines(containing: "overhead"), [
-            "overhead register: n=1 wall p50/p95/max=0.080/0.080/0.080ms cpu=0.050/0.050/0.050ms main-thread=1",
-            "overhead request boundary: n=4 wall p50/p95/max=0.020/0.020/0.020ms cpu=0.010/0.010/0.010ms main-thread=2",
-            "overhead deallocation: n=1 wall p50/p95/max=0.012/0.012/0.012ms cpu=0.006/0.006/0.006ms main-thread=1",
-        ])
+        XCTAssertEqual(
+            log.lines(containing: "overhead"),
+            [
+                "overhead register: n=1 wall p50/p95/max=0.080/0.080/0.080ms cpu=0.050/0.050/0.050ms main-thread=1",
+                "overhead request boundary: n=4 wall p50/p95/max=0.020/0.020/0.020ms cpu=0.010/0.010/0.010ms main-thread=2",
+                "overhead deallocation: n=1 wall p50/p95/max=0.012/0.012/0.012ms cpu=0.006/0.006/0.006ms main-thread=1",
+            ])
     }
 
     func test_register_logsTheOverheadSinceTheProcessStartedAtEachSessionsEnd() {
@@ -1036,10 +1096,12 @@ final class ProbeTests: XCTestCase {
         drain()
         drain()
 
-        XCTAssertEqual(log.lines(containing: "overhead register"), [
-            "overhead register: n=2 wall p50/p95/max=0.080/0.080/0.080ms cpu=0.050/0.050/0.050ms main-thread=2",
-            "overhead register: n=2 wall p50/p95/max=0.080/0.080/0.080ms cpu=0.050/0.050/0.050ms main-thread=2",
-        ])
+        XCTAssertEqual(
+            log.lines(containing: "overhead register"),
+            [
+                "overhead register: n=2 wall p50/p95/max=0.080/0.080/0.080ms cpu=0.050/0.050/0.050ms main-thread=2",
+                "overhead register: n=2 wall p50/p95/max=0.080/0.080/0.080ms cpu=0.050/0.050/0.050ms main-thread=2",
+            ])
         XCTAssertEqual(log.lines(containing: "overhead deallocation").map { $0.contains("n=1") }, [true, false])
     }
 
@@ -1104,7 +1166,9 @@ final class ProbeTests: XCTestCase {
 
         let capturing = ProbeEvent.Status(state: .hooked, detail: "init (table 27.0); text capture on", runtime: "iOS 27.1")
         XCTAssertEqual(connections.sent.last, event(.status(capturing)))
-        XCTAssertEqual(try XCTUnwrap(connections.statusReport)(0).payload, .status(.init(state: .hooked, detail: capturing.detail, runtime: "iOS 27.1", dropped: 0)))
+        XCTAssertEqual(
+            try XCTUnwrap(connections.statusReport)(0).payload,
+            .status(.init(state: .hooked, detail: capturing.detail, runtime: "iOS 27.1", dropped: 0)))
         XCTAssertEqual(bareConnections.sent.last?.payload, .status(.init(state: .hooked, detail: "text capture on", runtime: "iOS 27.1")))
     }
 
@@ -1134,10 +1198,12 @@ final class ProbeTests: XCTestCase {
         session.isResponding = false
         drain()
 
-        XCTAssertEqual(connections.requestEvents.compactMap(\.completedText), [
-            ProbeEvent.Text(prompt: "First", response: "One", truncated: false),
-            ProbeEvent.Text(prompt: "Second", response: "Two", truncated: false),
-        ])
+        XCTAssertEqual(
+            connections.requestEvents.compactMap(\.completedText),
+            [
+                ProbeEvent.Text(prompt: "First", response: "One", truncated: false),
+                ProbeEvent.Text(prompt: "Second", response: "Two", truncated: false),
+            ])
     }
 
     func test_isResponding_withTextCaptureSkipsTheTranscriptASessionStartedFrom() {
@@ -1229,7 +1295,8 @@ final class ProbeTests: XCTestCase {
         respond(session)
         drain()
 
-        XCTAssertEqual(session.transcriptReadQueues.count, 2, "Expected the transcript read as the session's registered and after the first request only")
+        XCTAssertEqual(
+            session.transcriptReadQueues.count, 2, "Expected the transcript read as the session's registered and after the first request only")
     }
 
     func test_isResponding_withTextCaptureOffCompletesAFailedRequestAfterTheOneBeforeItWhereTheSessionHasUsage() {
@@ -1249,7 +1316,7 @@ final class ProbeTests: XCTestCase {
         drain()
 
         let completed = connections.sent.compactMap { event -> String? in
-            guard case let .requestCompleted(completed) = event.payload else { return nil }
+            guard case .requestCompleted(let completed) = event.payload else { return nil }
             return completed.request
         }
         XCTAssertEqual(completed, ["4242-1-1", "4242-1-2"])
@@ -1271,10 +1338,14 @@ final class ProbeTests: XCTestCase {
         drain()
 
         XCTAssertTrue(eventually { connections.completedUsage.count == 2 })
-        XCTAssertEqual(connections.requestEvents.filter(\.isCompletion), [
-            event(.requestCompleted(.init(session: "4242-1", request: "4242-1-1", usage: estimatedSum, durationMs: 500)), at: 1.5),
-            event(.requestCompleted(.init(session: "4242-1", request: "4242-1-1", usage: counted(input: 300, output: 100), durationMs: 500)), at: 1.5),
-        ])
+        XCTAssertEqual(
+            connections.requestEvents.filter(\.isCompletion),
+            [
+                event(.requestCompleted(.init(session: "4242-1", request: "4242-1-1", usage: estimatedSum, durationMs: 500)), at: 1.5),
+                event(
+                    .requestCompleted(.init(session: "4242-1", request: "4242-1-1", usage: counted(input: 300, output: 100), durationMs: 500)),
+                    at: 1.5),
+            ])
         XCTAssertEqual(log.lines(containing: "tool loop").first, "4242-1-1 tool loop: counting what's held")
     }
 
@@ -1290,7 +1361,8 @@ final class ProbeTests: XCTestCase {
 
         XCTAssertTrue(eventually { connections.completedUsage.count == 2 })
         XCTAssertEqual(connections.completedUsage, [estimatedSum, counted(input: 300, output: 100)])
-        XCTAssertEqual(connections.requestEvents.compactMap(\.completedText), [ProbeEvent.Text(prompt: "Weather?", response: "Sunny.", truncated: false)])
+        XCTAssertEqual(
+            connections.requestEvents.compactMap(\.completedText), [ProbeEvent.Text(prompt: "Weather?", response: "Sunny.", truncated: false)])
     }
 
     func test_isResponding_findsAToolLoopInTheRequestAfterOneWithoutByPosition() {
@@ -1307,7 +1379,9 @@ final class ProbeTests: XCTestCase {
         drain()
 
         XCTAssertTrue(eventually { connections.completedUsage.count == 3 })
-        XCTAssertEqual(connections.completedUsage, [.init(input: 100, cached: 0, output: 20, total: 120, exactness: .exact), estimatedSum, counted(input: 500, output: 100)])
+        XCTAssertEqual(
+            connections.completedUsage,
+            [.init(input: 100, cached: 0, output: 20, total: 120, exactness: .exact), estimatedSum, counted(input: 500, output: 100)])
     }
 
     func test_isResponding_givesTheRequestAfterAToolLoopOnlyItsOwnUsage() {
@@ -1320,11 +1394,15 @@ final class ProbeTests: XCTestCase {
         drain()
         XCTAssertTrue(eventually { connections.completedUsage.count == 2 })
         session.usageSoFar = .init(input: 1_727, cached: 0, output: 102)
-        session.transcript = Transcript(entries: [prompt("Weather?"), toolCalls(), toolOutput(), response("Sunny."), prompt("Thanks"), response("Bye.")])
+        session.transcript = Transcript(entries: [
+            prompt("Weather?"), toolCalls(), toolOutput(), response("Sunny."), prompt("Thanks"), response("Bye."),
+        ])
         respond(session)
         drain()
 
-        XCTAssertEqual(connections.completedUsage, [estimatedSum, counted(input: 300, output: 100), .init(input: 500, cached: 0, output: 30, total: 530, exactness: .exact)])
+        XCTAssertEqual(
+            connections.completedUsage,
+            [estimatedSum, counted(input: 300, output: 100), .init(input: 500, cached: 0, output: 30, total: 530, exactness: .exact)])
     }
 
     func test_isResponding_leavesAToolLoopWithTheSumWhereTheSessionIsRespondingAgainBeforeItsCount() {
@@ -1359,7 +1437,9 @@ final class ProbeTests: XCTestCase {
         drain()
 
         XCTAssertTrue(eventually { connections.completedUsage.count == 3 })
-        XCTAssertEqual(connections.completedUsage, [.init(input: 272, cached: 0, output: 19, total: 291, exactness: .exact), estimatedSum, counted(input: 300, output: 100)])
+        XCTAssertEqual(
+            connections.completedUsage,
+            [.init(input: 272, cached: 0, output: 19, total: 291, exactness: .exact), estimatedSum, counted(input: 300, output: 100)])
     }
 
     func test_isResponding_withTextCaptureCapturesNoTextForARequestThatLeftNoAnswer() {
@@ -1375,7 +1455,9 @@ final class ProbeTests: XCTestCase {
         respond(session)
         drain()
 
-        XCTAssertEqual(connections.requestEvents.filter(\.isCompletion).map(\.completedText), [nil, ProbeEvent.Text(prompt: "Next", response: "Done.", truncated: false)])
+        XCTAssertEqual(
+            connections.requestEvents.filter(\.isCompletion).map(\.completedText),
+            [nil, ProbeEvent.Text(prompt: "Next", response: "Done.", truncated: false)])
     }
 
     func test_isResponding_completesAToolLoopWithTheSystemsSumAsEstimatedWhereTheModelCantCount() {
@@ -1404,12 +1486,15 @@ final class ProbeTests: XCTestCase {
         drain()
         drain()
 
-        XCTAssertEqual(connections.sessionEvents.map(\.payload), [
-            .sessionStarted(session: "4242-1", model: "system", contextSize: nil),
-            .requestStarted(session: "4242-1", request: "4242-1-1"),
-            .requestCompleted(.init(session: "4242-1", request: "4242-1-1", durationMs: 0, text: .init(prompt: "Hi", response: "Hello", truncated: false))),
-            .sessionEnded(session: "4242-1"),
-        ])
+        XCTAssertEqual(
+            connections.sessionEvents.map(\.payload),
+            [
+                .sessionStarted(session: "4242-1", model: "system", contextSize: nil),
+                .requestStarted(session: "4242-1", request: "4242-1-1"),
+                .requestCompleted(
+                    .init(session: "4242-1", request: "4242-1-1", durationMs: 0, text: .init(prompt: "Hi", response: "Hello", truncated: false))),
+                .sessionEnded(session: "4242-1"),
+            ])
     }
 
     // MARK: - Helpers
@@ -1417,7 +1502,6 @@ final class ProbeTests: XCTestCase {
     private let capturing = ["BRIM_SOCKET": "/tmp/probe.sock", "BRIM_CAPTURE_TEXT": "1"]
     private let notMeasuringSetup = ["BRIM_SOCKET": "/tmp/probe.sock", "BRIM_PROBE_MEASURE_SETUP": "0"]
     private let transcriptQueue = DispatchQueue(label: "ProbeTests.transcript")
-
 
     private func prompt(_ text: String) -> Transcript.Entry {
         .prompt(Transcript.Prompt(segments: [.text(.init(content: text))]))
@@ -1462,7 +1546,8 @@ final class ProbeTests: XCTestCase {
         let now = now
         let sut = Probe(
             environment: environment, origin: origin ?? self.origin, model: model ?? self.model, queue: queue, transcriptQueue: transcriptQueue,
-            contextSizeQueue: contextSizeQueue, clock: { clock.now(from: now) }, connect: connections.connect, readUsage: readingUsageOnItsOwnQueue ? nil : usageReads.schedule, stopwatch: stopwatch, log: log)
+            contextSizeQueue: contextSizeQueue, clock: { clock.now(from: now) }, connect: connections.connect,
+            readUsage: readingUsageOnItsOwnQueue ? nil : usageReads.schedule, stopwatch: stopwatch, log: log)
         trackForMemoryLeaks(sut)
         if started {
             sut.start(.init(state: .hooked, runtime: "iOS 27.1"))
@@ -1593,19 +1678,19 @@ final class ProbeTests: XCTestCase {
             sent.filter { if case .status = $0.payload { false } else { true } }
         }
         var setupMeasurements: [ProbeEvent.SetupMeasured] {
-            sent.compactMap { if case let .setupMeasured(measured) = $0.payload { measured } else { nil } }
+            sent.compactMap { if case .setupMeasured(let measured) = $0.payload { measured } else { nil } }
         }
         var overflows: [ProbeEvent.Payload] {
             sent.map(\.payload).filter { if case .contextExceeded = $0 { true } else { false } }
         }
         var completedFailed: [Bool] {
             sent.compactMap { event in
-                if case let .requestCompleted(completed) = event.payload { completed.failed } else { nil }
+                if case .requestCompleted(let completed) = event.payload { completed.failed } else { nil }
             }
         }
         var completedUsage: [ProbeEvent.Usage?] {
             sent.compactMap { event -> ProbeEvent.Usage?? in
-                if case let .requestCompleted(completed) = event.payload { .some(completed.usage) } else { nil }
+                if case .requestCompleted(let completed) = event.payload { .some(completed.usage) } else { nil }
             }
         }
         var requestEvents: [ProbeEvent] {
@@ -1617,7 +1702,9 @@ final class ProbeTests: XCTestCase {
             }
         }
 
-        func connect(path: String, statusReport: @escaping ProbeClient.StatusReport, stateHandler: @escaping ProbeClient.StateHandler) -> any ProbeEventSink {
+        func connect(path: String, statusReport: @escaping ProbeClient.StatusReport, stateHandler: @escaping ProbeClient.StateHandler)
+            -> any ProbeEventSink
+        {
             state.withLock {
                 $0.paths.append(path)
                 $0.report = statusReport
@@ -1634,12 +1721,12 @@ final class ProbeTests: XCTestCase {
     }
 }
 
-private extension ProbeEvent {
-    var isCompletion: Bool {
+extension ProbeEvent {
+    fileprivate var isCompletion: Bool {
         if case .requestCompleted = payload { true } else { false }
     }
 
-    var completedText: ProbeEvent.Text? {
-        if case let .requestCompleted(completed) = payload { completed.text } else { nil }
+    fileprivate var completedText: ProbeEvent.Text? {
+        if case .requestCompleted(let completed) = payload { completed.text } else { nil }
     }
 }

@@ -1,11 +1,14 @@
-@testable import BrimApp
 import AppKit
 import BrimCore
 import Testing
 
+@testable import BrimApp
+
 @MainActor
 struct PopoverCompareUIIntegrationTests {
-    @Test("Compare Runs… grows the popover to 900, as it animates, on the most recently active run and the one started before it, and Back returns it to its own size")
+    @Test(
+        "Compare Runs… grows the popover to 900, as it animates, on the most recently active run and the one started before it, and Back returns it to its own size"
+    )
     func compareRunsAndBack() async throws {
         let (sut, popover, tracking, open, cleanup) = makeSUT()
         defer { cleanup() }
@@ -163,15 +166,18 @@ struct PopoverCompareUIIntegrationTests {
             let button = try #require(statusItem.button)
             if !sut.isShown { sut.toggle(under: button) }
         }
-        return (sut, sut.content as! PopoverViewController, tracking, open, {
-            // The panel holds the tracking weakly, as the app delegate owns it.
-            withExtendedLifetime(tracking) { sut.close() }
-            NSStatusBar.system.removeStatusItem(statusItem)
-        })
+        return (
+            sut, sut.content as! PopoverViewController, tracking, open,
+            {
+                // The panel holds the tracking weakly, as the app delegate owns it.
+                withExtendedLifetime(tracking) { sut.close() }
+                NSStatusBar.system.removeStatusItem(statusItem)
+            }
+        )
     }
 }
 
-private extension PopoverViewController {
+extension PopoverViewController {
     /// Compare's bar shows in the grown popover and the inspector's doesn't.
-    var showsCompare: Bool { isGrown && !compareBar.isHidden && inspectorBar.isHidden }
+    fileprivate var showsCompare: Bool { isGrown && !compareBar.isHidden && inspectorBar.isHidden }
 }

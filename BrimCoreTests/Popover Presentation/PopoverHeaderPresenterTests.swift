@@ -19,7 +19,8 @@ final class PopoverHeaderPresenterTests: XCTestCase {
         for (reason, wording) in cases {
             let sut = map(host: HostModel(majorVersion: 27, minorVersion: 1, availability: .unavailable(reason)))
 
-            XCTAssertEqual(sut.hostModelToolTip, "Simulator requests run on this Mac's model. Apple Intelligence unavailable: \(wording)", "For \(reason)")
+            XCTAssertEqual(
+                sut.hostModelToolTip, "Simulator requests run on this Mac's model. Apple Intelligence unavailable: \(wording)", "For \(reason)")
         }
     }
 
@@ -60,10 +61,14 @@ final class PopoverHeaderPresenterTests: XCTestCase {
 
         let sut = map(health: [.probe: .failed(unreadable), .log: .degraded(unknownFormat)])
 
-        XCTAssertEqual(sut.problems, [
-            SourceProblemViewModel(severity: .degraded, text: "Log degraded: \(SourceProblemWording.description(of: unknownFormat, locale: locale, home: home))"),
-            SourceProblemViewModel(severity: .failed, text: "Probe failed: \(SourceProblemWording.description(of: unreadable, locale: locale, home: home))"),
-        ])
+        XCTAssertEqual(
+            sut.problems,
+            [
+                SourceProblemViewModel(
+                    severity: .degraded, text: "Log degraded: \(SourceProblemWording.description(of: unknownFormat, locale: locale, home: home))"),
+                SourceProblemViewModel(
+                    severity: .failed, text: "Probe failed: \(SourceProblemWording.description(of: unreadable, locale: locale, home: home))"),
+            ])
     }
 
     func test_announcements_tellOfASourceFailingWhenItStartsToFail() {
@@ -90,8 +95,11 @@ final class PopoverHeaderPresenterTests: XCTestCase {
     }
 
     func test_map_offersToPauseWhileTrackingAndToResumeWhilePaused() {
-        XCTAssertEqual(map(isPaused: false).pauseButton, PauseButtonViewModel(action: .pause, toolTip: "Pause tracking: numbers freeze until you resume", accessibilityLabel: "Pause tracking"))
-        XCTAssertEqual(map(isPaused: true).pauseButton, PauseButtonViewModel(action: .resume, toolTip: "Resume tracking", accessibilityLabel: "Resume tracking"))
+        XCTAssertEqual(
+            map(isPaused: false).pauseButton,
+            PauseButtonViewModel(action: .pause, toolTip: "Pause tracking: numbers freeze until you resume", accessibilityLabel: "Pause tracking"))
+        XCTAssertEqual(
+            map(isPaused: true).pauseButton, PauseButtonViewModel(action: .resume, toolTip: "Resume tracking", accessibilityLabel: "Resume tracking"))
     }
 
     // MARK: - Helpers

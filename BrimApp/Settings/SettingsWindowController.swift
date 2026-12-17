@@ -11,11 +11,15 @@ final class SettingsWindowController: NSWindowController, SettingsView {
     private var shownBefore = false
 
     init() {
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: SettingsFormPage.width, height: 300), styleMask: [.titled, .closable], backing: .buffered, defer: true)
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: SettingsFormPage.width, height: 300), styleMask: [.titled, .closable], backing: .buffered,
+            defer: true)
         window.isReleasedWhenClosed = false
         super.init(window: window)
         tabs.tabStyle = .toolbar
-        for (view, symbol) in [(budget, "gauge.with.dots.needle.67percent"), (sources, "antenna.radiowaves.left.and.right"), (data, "hand.raised")] as [(NSView, String)] {
+        for (view, symbol) in [(budget, "gauge.with.dots.needle.67percent"), (sources, "antenna.radiowaves.left.and.right"), (data, "hand.raised")]
+            as [(NSView, String)]
+        {
             let controller = NSViewController()
             controller.view = view
             let item = NSTabViewItem(viewController: controller)
@@ -95,6 +99,7 @@ final class SettingsTabViewController: NSTabViewController {
         let size = NSSize(width: SettingsFormPage.width, height: content.fittingSize.height)
         let frame = window.frameRect(forContentRect: NSRect(origin: .zero, size: size))
         let top = window.frame.maxY
-        window.setFrame(NSRect(x: window.frame.minX, y: top - frame.height, width: frame.width, height: frame.height), display: true, animate: window.isVisible)
+        window.setFrame(
+            NSRect(x: window.frame.minX, y: top - frame.height, width: frame.width, height: frame.height), display: true, animate: window.isVisible)
     }
 }

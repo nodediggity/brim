@@ -1,7 +1,8 @@
-@testable import BrimApp
 import BrimCore
 import Cocoa
 import Testing
+
+@testable import BrimApp
 
 @MainActor
 struct BudgetSettingsViewTests {
@@ -90,7 +91,8 @@ struct SourcesSettingsViewTests {
     @Test("Shows the log's and the probe's switches and fills the editor with the predicate in use") func display() {
         let sut = SourcesSettingsView()
 
-        sut.display(makeSettingsViewModel(Settings(logSourceEnabled: false, probeSourceEnabled: false, predicateOverride: "subsystem == \"x\"")).sources)
+        sut.display(
+            makeSettingsViewModel(Settings(logSourceEnabled: false, probeSourceEnabled: false, predicateOverride: "subsystem == \"x\"")).sources)
 
         #expect(sut.logSwitch.state == .off)
         #expect(sut.probeSwitch.state == .off)

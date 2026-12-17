@@ -93,7 +93,11 @@ final class SettingsPresenterTests: XCTestCase {
     }
 
     func test_map_wordsTheDataTab() {
-        let data = map(Settings(retentionDays: 1), storeDirectory: URL(fileURLWithPath: "/Users/me/Library/Containers/sh.brim.BrimApp/Data/Library/Application Support/Brim/events"), home: URL(fileURLWithPath: "/Users/me")).data
+        let data = map(
+            Settings(retentionDays: 1),
+            storeDirectory: URL(fileURLWithPath: "/Users/me/Library/Containers/sh.brim.BrimApp/Data/Library/Application Support/Brim/events"),
+            home: URL(fileURLWithPath: "/Users/me")
+        ).data
 
         XCTAssertEqual(data.title, "Data")
         XCTAssertEqual(data.retention, .init(title: "Keep history for", days: 1, range: 1...90, value: "1 day"))
@@ -102,9 +106,11 @@ final class SettingsPresenterTests: XCTestCase {
         XCTAssertEqual(data.storedAt, "~/Library/Containers/sh.brim.BrimApp/Data/Library/Application Support/Brim/events")
         XCTAssertEqual(data.storedAtHelp, "Show in Finder")
         XCTAssertEqual(data.deleteTitle, "Delete all data…")
-        XCTAssertEqual(data.confirmation, .init(
-            title: "Delete all stored events?", message: "Removes every stored event and the sessions shown from them. This can't be undone.",
-            deleteTitle: "Delete all data", cancelTitle: "Cancel"))
+        XCTAssertEqual(
+            data.confirmation,
+            .init(
+                title: "Delete all stored events?", message: "Removes every stored event and the sessions shown from them. This can't be undone.",
+                deleteTitle: "Delete all data", cancelTitle: "Cancel"))
         XCTAssertEqual(data.footer, "Brim makes no network connections. Everything stays on this Mac.")
     }
 
@@ -115,7 +121,8 @@ final class SettingsPresenterTests: XCTestCase {
         XCTAssertEqual(data.captureTitle, "Capture prompt and response text")
         XCTAssertEqual(
             data.captureDescription,
-            "Off by default. Apps relaunched with the probe from now on send each request's prompt and response; Brim shows and stores them. Turning this off removes captured text, including stored history.")
+            "Off by default. Apps relaunched with the probe from now on send each request's prompt and response; Brim shows and stores them. Turning this off removes captured text, including stored history."
+        )
         XCTAssertFalse(data.captureEnabled)
         XCTAssertTrue(map(Settings(captureText: true)).data.captureEnabled)
     }
@@ -134,7 +141,9 @@ final class SettingsPresenterTests: XCTestCase {
 
     func test_present_displaysOnlyWhenTheViewModelChanges() {
         let view = SettingsViewSpy()
-        let sut = SettingsPresenter(view: view, storeDirectory: URL(fileURLWithPath: "/tmp/events"), home: URL(fileURLWithPath: "/Users/me"), locale: Locale(identifier: "en_US"))
+        let sut = SettingsPresenter(
+            view: view, storeDirectory: URL(fileURLWithPath: "/tmp/events"), home: URL(fileURLWithPath: "/Users/me"),
+            locale: Locale(identifier: "en_US"))
 
         sut.present(settings: Settings(), notificationAuthorization: nil, isChecking: false, predicateProblem: nil, restored: (0, 0))
         sut.present(settings: Settings(), notificationAuthorization: nil, isChecking: false, predicateProblem: nil, restored: (0, 0))
@@ -179,7 +188,8 @@ final class SettingsPresenterTests: XCTestCase {
 
     private func map(
         _ settings: Settings = Settings(), notificationAuthorization: NotificationAuthorization? = nil, isChecking: Bool = false,
-        predicateProblem: LogPredicateEditor.Problem? = nil, restored: (events: Int, unreadable: Int) = (0, 0), storeDirectory: URL = URL(fileURLWithPath: "/tmp/events"),
+        predicateProblem: LogPredicateEditor.Problem? = nil, restored: (events: Int, unreadable: Int) = (0, 0),
+        storeDirectory: URL = URL(fileURLWithPath: "/tmp/events"),
         home: URL = URL(fileURLWithPath: "/Users/me"), locale: Locale = Locale(identifier: "en_US")
     ) -> SettingsViewModel {
         SettingsPresenter.map(

@@ -1,104 +1,108 @@
+import BrimCore
 import Foundation
 import XCTest
-import BrimCore
 
 final class SessionSummaryTests: XCTestCase {
     func test_encoded_writesEveryKnownFieldPrettyPrintedWithSortedKeysAndATrailingNewline() throws {
         let data = try encoded(makeFullSession(), foldedKeys: [Session.Key(udid: "SIM-A", pid: 4242, session: "log-s1")], device: iPhone)
 
-        XCTAssertEqual(String(decoding: data, as: UTF8.self), """
-        {
-          "app" : {
-            "bundleID" : "com.example.RecipeRemix",
-            "name" : "RecipeRemix",
-            "pid" : 4242
-          },
-          "capturedText" : true,
-          "contextExactness" : "counted",
-          "contextSize" : 4096,
-          "contextUsed" : 900,
-          "device" : {
-            "name" : "iPhone 17 Pro",
-            "runtime" : "iOS 27.1",
-            "udid" : "SIM-A"
-          },
-          "endedAt" : "2027-01-15T08:01:00Z",
-          "exportedAt" : "2027-01-15T08:02:00Z",
-          "fill" : 0.22,
-          "format" : "brim-session-summary",
-          "level" : "ok",
-          "mergedSessions" : [
-            "log-s1"
-          ],
-          "model" : "apple-foundation",
-          "requests" : [
+        XCTAssertEqual(
+            String(decoding: data, as: UTF8.self),
+            """
             {
-              "cached" : 100,
-              "durationMs" : 1500,
-              "exactness" : "exact",
-              "growth" : 500,
-              "input" : 400,
-              "number" : 1,
-              "output" : 100,
+              "app" : {
+                "bundleID" : "com.example.RecipeRemix",
+                "name" : "RecipeRemix",
+                "pid" : 4242
+              },
+              "capturedText" : true,
+              "contextExactness" : "counted",
+              "contextSize" : 4096,
+              "contextUsed" : 900,
+              "device" : {
+                "name" : "iPhone 17 Pro",
+                "runtime" : "iOS 27.1",
+                "udid" : "SIM-A"
+              },
+              "endedAt" : "2027-01-15T08:01:00Z",
+              "exportedAt" : "2027-01-15T08:02:00Z",
+              "fill" : 0.22,
+              "format" : "brim-session-summary",
+              "level" : "ok",
+              "mergedSessions" : [
+                "log-s1"
+              ],
+              "model" : "apple-foundation",
+              "requests" : [
+                {
+                  "cached" : 100,
+                  "durationMs" : 1500,
+                  "exactness" : "exact",
+                  "growth" : 500,
+                  "input" : 400,
+                  "number" : 1,
+                  "output" : 100,
+                  "sources" : [
+                    "log",
+                    "probe"
+                  ],
+                  "total" : 500,
+                  "ttftMs" : 300
+                },
+                {
+                  "durationMs" : 2000,
+                  "exactness" : "counted",
+                  "growth" : 400,
+                  "input" : 700,
+                  "number" : 2,
+                  "output" : 200,
+                  "prompt" : "Hi",
+                  "response" : "Hello",
+                  "sources" : [
+                    "log"
+                  ],
+                  "total" : 900
+                }
+              ],
+              "session" : "s1",
+              "setup" : {
+                "exactness" : "counted",
+                "instructions" : 120,
+                "toolCount" : 2,
+                "toolDefinitions" : 80
+              },
               "sources" : [
                 "log",
                 "probe"
               ],
-              "total" : 500,
-              "ttftMs" : 300
-            },
-            {
-              "durationMs" : 2000,
-              "exactness" : "counted",
-              "growth" : 400,
-              "input" : 700,
-              "number" : 2,
-              "output" : 200,
-              "prompt" : "Hi",
-              "response" : "Hello",
-              "sources" : [
-                "log"
-              ],
-              "total" : 900
+              "startedAt" : "2027-01-15T08:00:00Z",
+              "title" : "Trip planner chat",
+              "version" : 1
             }
-          ],
-          "session" : "s1",
-          "setup" : {
-            "exactness" : "counted",
-            "instructions" : 120,
-            "toolCount" : 2,
-            "toolDefinitions" : 80
-          },
-          "sources" : [
-            "log",
-            "probe"
-          ],
-          "startedAt" : "2027-01-15T08:00:00Z",
-          "title" : "Trip planner chat",
-          "version" : 1
-        }
 
-        """)
+            """)
     }
 
     func test_encoded_leavesOutWhatIsUnknown() throws {
         let session = Session(key: Session.Key(pid: 7, session: "s1"), isImplicit: true, startedAt: startMs, lastActivity: startMs)
 
-        XCTAssertEqual(try json(session), [
-            "app": ["pid": 7] as [String: Any],
-            "capturedText": false,
-            "device": [String: Any](),
-            "exportedAt": "2027-01-15T08:02:00Z",
-            "format": "brim-session-summary",
-            "level": "unknown",
-            "mergedSessions": [String](),
-            "requests": [Any](),
-            "session": "s1",
-            "sources": [String](),
-            "startedAt": "2027-01-15T08:00:00Z",
-            "title": "Session 1",
-            "version": 1,
-        ] as NSDictionary)
+        XCTAssertEqual(
+            try json(session),
+            [
+                "app": ["pid": 7] as [String: Any],
+                "capturedText": false,
+                "device": [String: Any](),
+                "exportedAt": "2027-01-15T08:02:00Z",
+                "format": "brim-session-summary",
+                "level": "unknown",
+                "mergedSessions": [String](),
+                "requests": [Any](),
+                "session": "s1",
+                "sources": [String](),
+                "startedAt": "2027-01-15T08:00:00Z",
+                "title": "Session 1",
+                "version": 1,
+            ] as NSDictionary)
     }
 
     func test_encoded_givesOnlyTheSimulatorsIdWhenItIsNotListed() throws {

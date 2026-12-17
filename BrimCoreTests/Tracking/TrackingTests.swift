@@ -86,10 +86,13 @@ final class TrackingTests: XCTestCase {
         let settings = SettingsStoreSpy()
         settings.stubbedSettings = Settings(captureText: true)
         let (sut, store, _, _, _) = makeSUT(settings: settings, policy: StoragePolicy(captureText: true))
-        store.stub { $0.retrieval = .success(StoredEvents(events: [
-            self.event(makeSessionStarted("s1")), self.event(makeRequestStarted("s1", "r1")),
-            self.event(makeRequestCompleted("s1", "r1", text: .init(prompt: "Hi"))),
-        ])) }
+        store.stub {
+            $0.retrieval = .success(
+                StoredEvents(events: [
+                    self.event(makeSessionStarted("s1")), self.event(makeRequestStarted("s1", "r1")),
+                    self.event(makeRequestCompleted("s1", "r1", text: .init(prompt: "Hi"))),
+                ]))
+        }
         let release = store.holdRetrievals()
         let restoring = Task { await sut.restore() }
         await assertEventually { store.messages.contains { if case .retrieve = $0 { true } else { false } } }
@@ -250,7 +253,9 @@ final class TrackingTests: XCTestCase {
 
     func test_launch_consumesNoSourceUntilTheHistoryIsRestored() async throws {
         let archive = HeldRestoreArchive()
-        let sut = Tracking(menuBar: MenuBarGlyphViewSpy(), history: archive, names: SessionNamesStoreSpy(), settings: SettingsStoreSpy(), inspectorView: InspectorViewStoreSpy(), exportFiles: ExportFileWriterSpy(), storeFailed: { _ in })
+        let sut = Tracking(
+            menuBar: MenuBarGlyphViewSpy(), history: archive, names: SessionNamesStoreSpy(), settings: SettingsStoreSpy(),
+            inspectorView: InspectorViewStoreSpy(), exportFiles: ExportFileWriterSpy(), storeFailed: { _ in })
         let source = EventSourceSpy(kind: .log)
         let launching = Task { await sut.launch(makeSources: { [source] }) }
         await assertEventually { archive.isRestoring }
@@ -364,7 +369,10 @@ final class TrackingTests: XCTestCase {
         settings.stubbedSettings = Settings(warningPercent: 30, criticalPercent: 35)
         let (sut, _, glyphs, _, _) = makeSUT(settings: settings)
 
-        sut.apply(event(makeRequestCompleted("s1", "r1", usage: Event.TokenUsage(input: 1_200, output: 300, total: 1_500, exactness: .exact), contextSize: 4096)))
+        sut.apply(
+            event(
+                makeRequestCompleted(
+                    "s1", "r1", usage: Event.TokenUsage(input: 1_200, output: 300, total: 1_500, exactness: .exact), contextSize: 4096)))
 
         XCTAssertEqual(sut.settings, settings.stubbedSettings)
         XCTAssertEqual(glyphs.glyphs.last?.style, .critical)
@@ -376,7 +384,10 @@ final class TrackingTests: XCTestCase {
         let (sut, _, glyphs, _, _) = makeSUT(settings: settings)
         var changes = 0
         sut.onChange = { changes += 1 }
-        sut.apply(event(makeRequestCompleted("s1", "r1", usage: Event.TokenUsage(input: 1_200, output: 300, total: 1_500, exactness: .exact), contextSize: 4096)))
+        sut.apply(
+            event(
+                makeRequestCompleted(
+                    "s1", "r1", usage: Event.TokenUsage(input: 1_200, output: 300, total: 1_500, exactness: .exact), contextSize: 4096)))
         changes = 0
 
         sut.updateSettings { $0.setWarning(30) }
@@ -454,7 +465,10 @@ final class TrackingTests: XCTestCase {
     func test_apply_alertsAgainstTheThresholdsInUse() {
         let (sut, _, _, _, _) = makeSUT()
         let alerts = alerts(from: sut)
-        sut.updateSettings { $0.setWarning(30); $0.setCritical(35) }
+        sut.updateSettings {
+            $0.setWarning(30)
+            $0.setCritical(35)
+        }
 
         sut.apply(event(completed("s1", "r1", tokens: 1_500)))
 
@@ -914,7 +928,8 @@ final class TrackingTests: XCTestCase {
     }
 
     func makeSUT(
-        names: SessionNamesStoreSpy = SessionNamesStoreSpy(), settings: SettingsStoreSpy = SettingsStoreSpy(), policy: StoragePolicy = StoragePolicy(),
+        names: SessionNamesStoreSpy = SessionNamesStoreSpy(), settings: SettingsStoreSpy = SettingsStoreSpy(),
+        policy: StoragePolicy = StoragePolicy(),
         exportFiles: ExportFileWriterSpy = ExportFileWriterSpy(), relaunching: ProbeRelaunchConfiguration = .unavailable,
         file: StaticString = #filePath, line: UInt = #line
     ) -> (sut: Tracking, store: EventStoreSpy, glyphs: MenuBarGlyphViewSpy, time: TimeSpy, history: EventHistory) {
@@ -943,6 +958,6 @@ final class TrackingTests: XCTestCase {
     }
 
     private func deletions(in store: EventStoreSpy) -> [Double] {
-        store.messages.compactMap { if case let .deleteEvents(before) = $0 { before } else { nil } }
+        store.messages.compactMap { if case .deleteEvents(let before) = $0 { before } else { nil } }
     }
 }

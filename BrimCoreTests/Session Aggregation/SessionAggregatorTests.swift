@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 final class SessionAggregatorTests: XCTestCase {
     func test_apply_ignoresEventsThatTargetNoSession() {
@@ -16,18 +16,20 @@ final class SessionAggregatorTests: XCTestCase {
         let key = Session.Key(udid: "SIM-A", pid: 100, session: "100-1")
 
         XCTAssertEqual(sut.apply(event), key)
-        XCTAssertEqual(sut.session(key), Session(
-            key: key,
-            bundleID: "com.example.App",
-            process: "App",
-            sources: [.probe],
-            model: "system",
-            contextSize: 4096,
-            toolCount: 2,
-            instructionsTokens: 120,
-            isImplicit: false,
-            startedAt: event.timestamp,
-            lastActivity: event.timestamp))
+        XCTAssertEqual(
+            sut.session(key),
+            Session(
+                key: key,
+                bundleID: "com.example.App",
+                process: "App",
+                sources: [.probe],
+                model: "system",
+                contextSize: 4096,
+                toolCount: 2,
+                instructionsTokens: 120,
+                isImplicit: false,
+                startedAt: event.timestamp,
+                lastActivity: event.timestamp))
     }
 
     func test_apply_sessionStarted_keepsTheSameSessionIDUnderAnotherProcessApart() {
@@ -49,9 +51,13 @@ final class SessionAggregatorTests: XCTestCase {
 
     func test_apply_refreshesTheSessionFromEveryEventThatTargetsIt() {
         for payload in [started()] + otherPayloads {
-            var sut = makeAggregator(applying: [makeEvent(started(), origin: .init(pid: 4242, bundleID: "com.example.Old", process: "Old"), timestamp: 10)])
+            var sut = makeAggregator(applying: [
+                makeEvent(started(), origin: .init(pid: 4242, bundleID: "com.example.Old", process: "Old"), timestamp: 10)
+            ])
 
-            XCTAssertEqual(sut.apply(makeEvent(payload, origin: .init(pid: 4242, bundleID: "com.example.New", process: "New"), source: .log, timestamp: 20)), key, payload.type)
+            XCTAssertEqual(
+                sut.apply(makeEvent(payload, origin: .init(pid: 4242, bundleID: "com.example.New", process: "New"), source: .log, timestamp: 20)),
+                key, payload.type)
 
             let session = sut.session(key)
             XCTAssertEqual(session?.bundleID, "com.example.New", payload.type)
@@ -78,7 +84,9 @@ final class SessionAggregatorTests: XCTestCase {
         for payload in otherPayloads {
             var sut = SessionAggregator()
 
-            XCTAssertEqual(sut.apply(makeEvent(payload, origin: .init(pid: 4242, bundleID: "com.example.App", process: "App"), timestamp: 10)), key, payload.type)
+            XCTAssertEqual(
+                sut.apply(makeEvent(payload, origin: .init(pid: 4242, bundleID: "com.example.App", process: "App"), timestamp: 10)), key, payload.type
+            )
 
             let session = sut.session(key)
             XCTAssertEqual(session?.isImplicit, true, payload.type)
@@ -233,7 +241,9 @@ final class SessionAggregatorTests: XCTestCase {
         ])
 
         let session = sut.session(key)
-        XCTAssertEqual(session?.requests, [Session.Request(id: "4242-1-1", startedAt: 20, completedAt: 30, usage: usage, timing: timing, text: text, sources: [.probe])])
+        XCTAssertEqual(
+            session?.requests,
+            [Session.Request(id: "4242-1-1", startedAt: 20, completedAt: 30, usage: usage, timing: timing, text: text, sources: [.probe])])
         XCTAssertEqual(session?.isResponding, false)
     }
 
@@ -243,14 +253,19 @@ final class SessionAggregatorTests: XCTestCase {
 
         let sut = makeAggregator(applying: [makeEvent(requestCompleted(usage: usage, timing: timing), source: .log, timestamp: 30_000)])
 
-        XCTAssertEqual(sut.session(key)?.requests, [Session.Request(id: "4242-1-1", startedAt: 28_170, completedAt: 30_000, usage: usage, timing: timing, sources: [.log])])
+        XCTAssertEqual(
+            sut.session(key)?.requests,
+            [Session.Request(id: "4242-1-1", startedAt: 28_170, completedAt: 30_000, usage: usage, timing: timing, sources: [.log])])
     }
 
     func test_apply_requestCompletedWithoutAStartOrAUsableDurationAddsTheRequestStartedWhenItCompleted() {
         for timing in [nil, Event.RequestTiming(ttftMs: 420), Event.RequestTiming(durationMs: -5_000)] {
             let sut = makeAggregator(applying: [makeEvent(requestCompleted(timing: timing), timestamp: 30_000)])
 
-            XCTAssertEqual(sut.session(key)?.requests, [Session.Request(id: "4242-1-1", startedAt: 30_000, completedAt: 30_000, timing: timing, sources: [.probe])], "\(String(describing: timing))")
+            XCTAssertEqual(
+                sut.session(key)?.requests,
+                [Session.Request(id: "4242-1-1", startedAt: 30_000, completedAt: 30_000, timing: timing, sources: [.probe])],
+                "\(String(describing: timing))")
         }
     }
 
@@ -282,8 +297,10 @@ final class SessionAggregatorTests: XCTestCase {
     func test_apply_aLaterCompletionFromTheSameSourceRunsTheDurationToItKeepingTheFirstTimeToFirstToken() {
         let sut = makeAggregator(applying: [
             makeEvent(requestStarted(), source: .log, timestamp: 20),
-            makeEvent(requestCompleted(usage: .init(total: 378, exactness: .exact), timing: .init(durationMs: 10, ttftMs: 4)), source: .log, timestamp: 30),
-            makeEvent(requestCompleted(usage: .init(total: 481, exactness: .exact), timing: .init(durationMs: 5, ttftMs: 2)), source: .log, timestamp: 50),
+            makeEvent(
+                requestCompleted(usage: .init(total: 378, exactness: .exact), timing: .init(durationMs: 10, ttftMs: 4)), source: .log, timestamp: 30),
+            makeEvent(
+                requestCompleted(usage: .init(total: 481, exactness: .exact), timing: .init(durationMs: 5, ttftMs: 2)), source: .log, timestamp: 50),
         ])
 
         XCTAssertEqual(sut.session(key)?.requests.first?.timing, Event.RequestTiming(durationMs: 30, ttftMs: 4))
@@ -452,7 +469,8 @@ final class SessionAggregatorTests: XCTestCase {
         ])
 
         let session = sut.session(key)
-        XCTAssertEqual(session?.contextMeasurement, Session.ContextMeasurement(tokens: 900, exactness: .exact, basis: .request("4242-1-1"), timestamp: 30))
+        XCTAssertEqual(
+            session?.contextMeasurement, Session.ContextMeasurement(tokens: 900, exactness: .exact, basis: .request("4242-1-1"), timestamp: 30))
         XCTAssertEqual(session?.contextTokens, 900)
     }
 
@@ -464,7 +482,8 @@ final class SessionAggregatorTests: XCTestCase {
 
         let session = sut.session(key)
         XCTAssertEqual(session?.requests.first?.usage?.total, 100)
-        XCTAssertEqual(session?.contextMeasurement, Session.ContextMeasurement(tokens: 100, exactness: .counted, basis: .request("4242-1-1"), timestamp: 40))
+        XCTAssertEqual(
+            session?.contextMeasurement, Session.ContextMeasurement(tokens: 100, exactness: .counted, basis: .request("4242-1-1"), timestamp: 40))
     }
 
     func test_apply_requestCompletedOffersTheMergedRequestAsOfItsLatestCompletionInEitherOrder() {
@@ -474,7 +493,9 @@ final class SessionAggregatorTests: XCTestCase {
         for events in [[logs, probes], [probes, logs]] {
             let sut = makeAggregator(applying: events)
 
-            XCTAssertEqual(sut.session(key)?.contextMeasurement, Session.ContextMeasurement(tokens: 481, exactness: .exact, basis: .request("4242-1-1"), timestamp: 31), "\(events.map(\.source))")
+            XCTAssertEqual(
+                sut.session(key)?.contextMeasurement,
+                Session.ContextMeasurement(tokens: 481, exactness: .exact, basis: .request("4242-1-1"), timestamp: 31), "\(events.map(\.source))")
         }
     }
 
@@ -493,7 +514,8 @@ final class SessionAggregatorTests: XCTestCase {
         XCTAssertEqual(session.requests.first?.usage, counted)
         XCTAssertEqual(session.requests.first?.completedAt, 30)
         XCTAssertEqual(session.requests.first?.timing, Event.RequestTiming(durationMs: 10))
-        XCTAssertEqual(session.contextMeasurement, Session.ContextMeasurement(tokens: 400, exactness: .counted, basis: .request("4242-1-1"), timestamp: 30))
+        XCTAssertEqual(
+            session.contextMeasurement, Session.ContextMeasurement(tokens: 400, exactness: .counted, basis: .request("4242-1-1"), timestamp: 30))
     }
 
     func test_apply_aProbeToolLoopsCountedCompletionLeavesTheLogsExactUsageInEitherOrder() {
@@ -504,15 +526,21 @@ final class SessionAggregatorTests: XCTestCase {
         ]
         let probes = [
             makeEvent(requestStarted(), source: .probe, timestamp: 20),
-            makeEvent(requestCompleted(usage: .init(input: 1227, cached: 0, output: 72, total: 1299, exactness: .estimated), timing: .init(durationMs: 10)), source: .probe, timestamp: 30),
-            makeEvent(requestCompleted(usage: .init(input: 370, cached: 0, output: 100, total: 470, exactness: .counted), timing: .init(durationMs: 10)), source: .probe, timestamp: 30),
+            makeEvent(
+                requestCompleted(usage: .init(input: 1227, cached: 0, output: 72, total: 1299, exactness: .estimated), timing: .init(durationMs: 10)),
+                source: .probe, timestamp: 30),
+            makeEvent(
+                requestCompleted(usage: .init(input: 370, cached: 0, output: 100, total: 470, exactness: .counted), timing: .init(durationMs: 10)),
+                source: .probe, timestamp: 30),
         ]
 
         for events in [logs + probes, probes + logs] {
             let sut = makeAggregator(applying: events)
 
             XCTAssertEqual(sut.session(key)?.requests.map(\.usage), [.init(total: 481, exactness: .exact)], "\(events.map(\.source))")
-            XCTAssertEqual(sut.session(key)?.contextMeasurement, Session.ContextMeasurement(tokens: 481, exactness: .exact, basis: .request("4242-1-1"), timestamp: 30), "\(events.map(\.source))")
+            XCTAssertEqual(
+                sut.session(key)?.contextMeasurement,
+                Session.ContextMeasurement(tokens: 481, exactness: .exact, basis: .request("4242-1-1"), timestamp: 30), "\(events.map(\.source))")
         }
     }
 
@@ -523,7 +551,9 @@ final class SessionAggregatorTests: XCTestCase {
                 makeEvent(requestCompleted(usage: usage), timestamp: 20),
             ])
 
-            XCTAssertEqual(sut.session(key)?.contextMeasurement, Session.ContextMeasurement(tokens: 500, exactness: .counted, basis: .transcript, timestamp: 10), "\(String(describing: usage))")
+            XCTAssertEqual(
+                sut.session(key)?.contextMeasurement, Session.ContextMeasurement(tokens: 500, exactness: .counted, basis: .transcript, timestamp: 10),
+                "\(String(describing: usage))")
         }
     }
 
@@ -534,27 +564,35 @@ final class SessionAggregatorTests: XCTestCase {
             makeEvent(requestCompleted(), timestamp: 30),
         ])
 
-        XCTAssertEqual(sut.session(key)?.contextMeasurement, Session.ContextMeasurement(tokens: 500, exactness: .counted, basis: .transcript, timestamp: 20))
+        XCTAssertEqual(
+            sut.session(key)?.contextMeasurement, Session.ContextMeasurement(tokens: 500, exactness: .counted, basis: .transcript, timestamp: 20))
     }
 
     func test_apply_requestCompletedOffersInputPlusOutputWhenTheUsageHasNoTotal() {
         let sut = makeAggregator(applying: [makeEvent(requestCompleted(usage: .init(input: 700, output: 50, exactness: .estimated)), timestamp: 20)])
 
-        XCTAssertEqual(sut.session(key)?.contextMeasurement, Session.ContextMeasurement(tokens: 750, exactness: .estimated, basis: .request("4242-1-1"), timestamp: 20))
+        XCTAssertEqual(
+            sut.session(key)?.contextMeasurement,
+            Session.ContextMeasurement(tokens: 750, exactness: .estimated, basis: .request("4242-1-1"), timestamp: 20))
     }
 
     func test_apply_transcriptMeasuredOffersItsTokensAsTheContext() {
         let sut = makeAggregator(applying: [makeEvent(transcriptMeasured(tokens: 870, exactness: .estimated), timestamp: 20)])
 
-        XCTAssertEqual(sut.session(key)?.contextMeasurement, Session.ContextMeasurement(tokens: 870, exactness: .estimated, basis: .transcript, timestamp: 20))
+        XCTAssertEqual(
+            sut.session(key)?.contextMeasurement, Session.ContextMeasurement(tokens: 870, exactness: .estimated, basis: .transcript, timestamp: 20))
     }
 
     func test_apply_keepsTheNewestContextMeasurementWhateverItsExactnessOrBasis() {
         let cases: [(events: [Event], context: Session.ContextMeasurement)] = [
-            ([makeEvent(completedWithTotal(900), timestamp: 10), makeEvent(transcriptMeasured(tokens: 870), timestamp: 20)],
-             Session.ContextMeasurement(tokens: 870, exactness: .counted, basis: .transcript, timestamp: 20)),
-            ([makeEvent(completedWithTotal(900), timestamp: 10), makeEvent(transcriptMeasured(tokens: 880), timestamp: 10)],
-             Session.ContextMeasurement(tokens: 880, exactness: .counted, basis: .transcript, timestamp: 10)),
+            (
+                [makeEvent(completedWithTotal(900), timestamp: 10), makeEvent(transcriptMeasured(tokens: 870), timestamp: 20)],
+                Session.ContextMeasurement(tokens: 870, exactness: .counted, basis: .transcript, timestamp: 20)
+            ),
+            (
+                [makeEvent(completedWithTotal(900), timestamp: 10), makeEvent(transcriptMeasured(tokens: 880), timestamp: 10)],
+                Session.ContextMeasurement(tokens: 880, exactness: .counted, basis: .transcript, timestamp: 10)
+            ),
         ]
 
         for (index, (events, context)) in cases.enumerated() {
@@ -640,7 +678,8 @@ final class SessionAggregatorTests: XCTestCase {
             makeEvent(requestCompleted(), timestamp: 20),
         ])
 
-        XCTAssertEqual(sut.session(key)?.contextMeasurement, Session.ContextMeasurement(tokens: 4099, exactness: .exact, basis: .overflow, timestamp: 20))
+        XCTAssertEqual(
+            sut.session(key)?.contextMeasurement, Session.ContextMeasurement(tokens: 4099, exactness: .exact, basis: .overflow, timestamp: 20))
     }
 
     func test_apply_unattributedContextExceededGoesToTheMostRecentlyActiveSessionOfItsProcess() {
@@ -726,8 +765,13 @@ final class SessionAggregatorTests: XCTestCase {
         ]
     }
 
-    private func started(session: SessionID? = nil, model: String? = nil, contextSize: Int? = nil, toolCount: Int? = nil, instructionsTokens: Int? = nil) -> Event.Payload {
-        .sessionStarted(.init(session: session ?? key.session, model: model, contextSize: contextSize, toolCount: toolCount, instructionsTokens: instructionsTokens))
+    private func started(
+        session: SessionID? = nil, model: String? = nil, contextSize: Int? = nil, toolCount: Int? = nil, instructionsTokens: Int? = nil
+    ) -> Event.Payload {
+        .sessionStarted(
+            .init(
+                session: session ?? key.session, model: model, contextSize: contextSize, toolCount: toolCount, instructionsTokens: instructionsTokens)
+        )
     }
 
     private func ended() -> Event.Payload {
@@ -738,7 +782,10 @@ final class SessionAggregatorTests: XCTestCase {
         .requestStarted(.init(session: key.session, request: request))
     }
 
-    private func requestCompleted(_ request: RequestID = "4242-1-1", usage: Event.TokenUsage? = nil, timing: Event.RequestTiming? = nil, contextSize: Int? = nil, text: Event.RequestText? = nil) -> Event.Payload {
+    private func requestCompleted(
+        _ request: RequestID = "4242-1-1", usage: Event.TokenUsage? = nil, timing: Event.RequestTiming? = nil, contextSize: Int? = nil,
+        text: Event.RequestText? = nil
+    ) -> Event.Payload {
         .requestCompleted(.init(session: key.session, request: request, usage: usage, timing: timing, contextSize: contextSize, text: text))
     }
 
@@ -758,7 +805,12 @@ final class SessionAggregatorTests: XCTestCase {
         requestCompleted(usage: .init(total: total, exactness: exactness))
     }
 
-    private func setupMeasured(instructions: Int? = nil, toolDefinitions: Int? = nil, toolCount: Int? = nil, outputFormat: Int? = nil) -> Event.Payload {
-        .setupMeasured(.init(session: key.session, instructions: instructions, toolDefinitions: toolDefinitions, toolCount: toolCount, outputFormat: outputFormat, exactness: .counted))
+    private func setupMeasured(instructions: Int? = nil, toolDefinitions: Int? = nil, toolCount: Int? = nil, outputFormat: Int? = nil)
+        -> Event.Payload
+    {
+        .setupMeasured(
+            .init(
+                session: key.session, instructions: instructions, toolDefinitions: toolDefinitions, toolCount: toolCount, outputFormat: outputFormat,
+                exactness: .counted))
     }
 }

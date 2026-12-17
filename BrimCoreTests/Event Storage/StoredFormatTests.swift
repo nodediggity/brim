@@ -28,11 +28,19 @@ final class StoredFormatTests: XCTestCase {
             (.probe, .sessionStarted(.init(session: "4242-1", model: "system", contextSize: 4096, toolCount: 1, instructionsTokens: 118))),
             (.log, .sessionEnded(.init(session: "4242-1"))),
             (.log, .requestStarted(.init(session: "4242-1", request: "4242-1-3"))),
-            (.probe, .requestCompleted(.init(
-                session: "4242-1", request: "4242-1-3", usage: .init(input: 812, cached: 512, output: 140, total: 952, exactness: .exact),
-                timing: .init(durationMs: 1830, ttftMs: 420), contextSize: 4096))),
+            (
+                .probe,
+                .requestCompleted(
+                    .init(
+                        session: "4242-1", request: "4242-1-3", usage: .init(input: 812, cached: 512, output: 140, total: 952, exactness: .exact),
+                        timing: .init(durationMs: 1830, ttftMs: 420), contextSize: 4096))
+            ),
             (.probe, .transcriptMeasured(.init(session: "4242-1", tokens: 1234, entries: 7, exactness: .counted))),
-            (.probe, .setupMeasured(.init(session: "4242-1", instructions: 412, toolDefinitions: 286, toolCount: 1, outputFormat: 341, exactness: .counted))),
+            (
+                .probe,
+                .setupMeasured(
+                    .init(session: "4242-1", instructions: 412, toolDefinitions: 286, toolCount: 1, outputFormat: 341, exactness: .counted))
+            ),
             (.log, .contextExceeded(.init(session: "4242-1", tokenCount: 4102, contextSize: 4096))),
             (.probe, .probeStatus(.init(state: .hooked, detail: "symbol not found", runtime: "iOS 27.1", dropped: 2))),
         ]

@@ -13,7 +13,10 @@ extension Session {
         /// The completion that reported `usage`, so a later one from the same source can replace it.
         var usageReport: UsageReport?
 
-        public init(id: RequestID, startedAt: Double, completedAt: Double? = nil, usage: Event.TokenUsage? = nil, timing: Event.RequestTiming? = nil, text: Event.RequestText? = nil, sources: Set<Event.SourceKind> = []) {
+        public init(
+            id: RequestID, startedAt: Double, completedAt: Double? = nil, usage: Event.TokenUsage? = nil, timing: Event.RequestTiming? = nil,
+            text: Event.RequestText? = nil, sources: Set<Event.SourceKind> = []
+        ) {
             self.id = id
             self.startedAt = startedAt
             self.completedAt = completedAt
@@ -83,7 +86,8 @@ extension Session.Request {
     private func prefers(_ offered: Event.TokenUsage, from offeredReport: UsageReport?) -> Bool {
         guard let usage else { return true }
         guard offered.exactness == usage.exactness else { return offered.exactness > usage.exactness }
-        let offersTotal = offered.effectiveTotal != nil, holdsTotal = usage.effectiveTotal != nil
+        let offersTotal = offered.effectiveTotal != nil
+        let holdsTotal = usage.effectiveTotal != nil
         guard offersTotal == holdsTotal else { return offersTotal }
         return offeredReport?.source == .log && usageReport?.source != .log
     }

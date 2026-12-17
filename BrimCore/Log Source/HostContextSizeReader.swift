@@ -6,7 +6,9 @@ public struct HostContextSizeReader: Sendable {
     private let size: @Sendable () async -> Int
     private let wait: @Sendable () async -> Void
 
-    public init(isAvailable: @escaping @Sendable () async -> Bool, size: @escaping @Sendable () async -> Int, wait: @escaping @Sendable () async -> Void) {
+    public init(
+        isAvailable: @escaping @Sendable () async -> Bool, size: @escaping @Sendable () async -> Int, wait: @escaping @Sendable () async -> Void
+    ) {
         self.isAvailable = isAvailable
         self.size = size
         self.wait = wait

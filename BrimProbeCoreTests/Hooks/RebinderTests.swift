@@ -43,7 +43,8 @@ final class RebinderTests: XCTestCase {
         XCTAssertEqual(brim_probe_is_app_image("/apps/Notes.app2/Notes", "/apps/Notes.app", nil), 0, "A sibling")
         XCTAssertEqual(brim_probe_is_app_image("/apps/Notes.app", "/apps/Notes.app", nil), 0, "The bundle itself")
         XCTAssertEqual(brim_probe_is_app_image("/usr/lib/libSystem.B.dylib", "/apps/Notes.app", nil), 0, "A system image")
-        XCTAssertEqual(brim_probe_is_app_image("/apps/Notes.app/libBrimProbe.dylib", "/apps/Notes.app", "/apps/Notes.app/libBrimProbe.dylib"), 0, "The probe")
+        XCTAssertEqual(
+            brim_probe_is_app_image("/apps/Notes.app/libBrimProbe.dylib", "/apps/Notes.app", "/apps/Notes.app/libBrimProbe.dylib"), 0, "The probe")
         XCTAssertEqual(brim_probe_is_app_image(nil, "/apps/Notes.app", nil), 0, "No path")
     }
 

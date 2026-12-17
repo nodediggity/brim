@@ -7,10 +7,10 @@ public enum LogTimestamp {
     public static func milliseconds(_ text: String) -> Double? {
         let bytes = Array(text.utf8)
         guard bytes.count >= 24, bytes[4] == UInt8(ascii: "-"), bytes[7] == UInt8(ascii: "-"), bytes[10] == UInt8(ascii: " "),
-              bytes[13] == UInt8(ascii: ":"), bytes[16] == UInt8(ascii: ":"),
-              let year = number(bytes, 0..<4), let month = number(bytes, 5..<7), let day = number(bytes, 8..<10),
-              let hour = number(bytes, 11..<13), let minute = number(bytes, 14..<16), let second = number(bytes, 17..<19),
-              (1...12).contains(month), (1...31).contains(day), hour < 24, minute < 60, second <= 60
+            bytes[13] == UInt8(ascii: ":"), bytes[16] == UInt8(ascii: ":"),
+            let year = number(bytes, 0..<4), let month = number(bytes, 5..<7), let day = number(bytes, 8..<10),
+            let hour = number(bytes, 11..<13), let minute = number(bytes, 14..<16), let second = number(bytes, 17..<19),
+            (1...12).contains(month), (1...31).contains(day), hour < 24, minute < 60, second <= 60
         else { return nil }
 
         var index = 19
@@ -27,8 +27,8 @@ public enum LogTimestamp {
             guard index > fractionStart else { return nil }
         }
         guard bytes.count - index == 5, bytes[index] == UInt8(ascii: "+") || bytes[index] == UInt8(ascii: "-"),
-              let offsetHours = number(bytes, index + 1..<index + 3), let offsetMinutes = number(bytes, index + 3..<index + 5),
-              offsetHours < 24, offsetMinutes < 60
+            let offsetHours = number(bytes, index + 1..<index + 3), let offsetMinutes = number(bytes, index + 3..<index + 5),
+            offsetHours < 24, offsetMinutes < 60
         else { return nil }
         let offset = (bytes[index] == UInt8(ascii: "+") ? 1 : -1) * (offsetHours * 3600 + offsetMinutes * 60)
 

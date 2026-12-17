@@ -1,7 +1,8 @@
-@testable import BrimApp
 import BrimCore
 import Cocoa
 import Testing
+
+@testable import BrimApp
 
 @MainActor
 struct PopoverHeaderBarTests {
@@ -29,9 +30,11 @@ struct PopoverHeaderBarTests {
         }
 
         sut.display(header())
-        sut.display(header(sourceHealth: [
-            .log: .failed(.simulatorsNotListed(reason: "simctl failed")), .probe: .failed(.anotherBrimListening(path: "/Users/someone/Brim/probe.sock")),
-        ]))
+        sut.display(
+            header(sourceHealth: [
+                .log: .failed(.simulatorsNotListed(reason: "simctl failed")),
+                .probe: .failed(.anotherBrimListening(path: "/Users/someone/Brim/probe.sock")),
+            ]))
 
         #expect(announced.count == 1)
         #expect(announced.first?.components(separatedBy: "\n").count == 2)
@@ -117,7 +120,9 @@ struct PopoverHeaderBarTests {
 
     @Test("Each source with a problem gets a line with its reason, in red when it failed; none hides the lines") func problems() {
         let sut = PopoverHeaderBar()
-        let failing = header(sourceHealth: [.log: .degraded(.logFormatNotUnderstood), .probe: .failed(.unreadableFile(name: "a.jsonl", reason: "Gone."))])
+        let failing = header(sourceHealth: [
+            .log: .degraded(.logFormatNotUnderstood), .probe: .failed(.unreadableFile(name: "a.jsonl", reason: "Gone.")),
+        ])
 
         sut.display(failing)
         let lines = sut.problems.arrangedSubviews.compactMap { $0 as? NSTextField }
@@ -197,6 +202,8 @@ struct PopoverHeaderBarTests {
         host: HostModel = HostModel(majorVersion: 27, minorVersion: 1, availability: .available),
         sourceHealth: [Event.SourceKind: SourceHealth] = [:], isPaused: Bool = false
     ) -> PopoverHeaderViewModel {
-        PopoverHeaderPresenter.map(host: host, sourceHealth: sourceHealth, isPaused: isPaused, locale: Locale(identifier: "en_US"), home: URL(fileURLWithPath: "/Users/someone", isDirectory: true))
+        PopoverHeaderPresenter.map(
+            host: host, sourceHealth: sourceHealth, isPaused: isPaused, locale: Locale(identifier: "en_US"),
+            home: URL(fileURLWithPath: "/Users/someone", isDirectory: true))
     }
 }

@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 final class ExportedEventsTests: XCTestCase {
     func test_chosen_takesTheSessionsEventsOfItsProcessOnly() {
@@ -69,7 +69,9 @@ final class ExportedEventsTests: XCTestCase {
         ExportedEvents.chosen(for: session ?? makeSession(), foldedKeys: foldedKeys, from: stored)
     }
 
-    private func event(_ payload: Event.Payload, origin: Event.Origin = Event.Origin(udid: "SIM", pid: 7), source: Event.SourceKind = .probe, at timestamp: Double) -> Event {
+    private func event(
+        _ payload: Event.Payload, origin: Event.Origin = Event.Origin(udid: "SIM", pid: 7), source: Event.SourceKind = .probe, at timestamp: Double
+    ) -> Event {
         makeEvent(payload, origin: origin, source: source, timestamp: timestamp)
     }
 }

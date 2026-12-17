@@ -118,7 +118,8 @@ final class MenuBarPresenterMapTests: XCTestCase {
     }
 
     func test_accessibilityLabel_endsItsSessionsWithHowManyMoreThereAre() {
-        let notes = makeMeasuredSession(process: "Notes", tokens: 2621), remix = makeMeasuredSession(process: "Recipe Remix", tokens: 1556)
+        let notes = makeMeasuredSession(process: "Notes", tokens: 2621)
+        let remix = makeMeasuredSession(process: "Recipe Remix", tokens: 1556)
 
         XCTAssertEqual(
             makeSUT(sessions: [notes, remix, remix]).accessibilityLabel,
@@ -137,7 +138,8 @@ final class MenuBarPresenterMapTests: XCTestCase {
     private let ok = 1000, warning = 2600, critical = 3600, exceeded = 5000
 
     private func makeSUT(sessions: [Session], isPaused: Bool = false, sourceProblem: Bool = false) -> MenuBarGlyph {
-        MenuBarPresenter.map(sessions: sessions, budget: .default, isPaused: isPaused, sourceProblem: sourceProblem, locale: Locale(identifier: "en_GB"))
+        MenuBarPresenter.map(
+            sessions: sessions, budget: .default, isPaused: isPaused, sourceProblem: sourceProblem, locale: Locale(identifier: "en_GB"))
     }
 
     private func label(_ session: Session) -> String {

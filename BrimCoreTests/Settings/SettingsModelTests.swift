@@ -42,7 +42,8 @@ final class SettingsModelTests: XCTestCase {
         var count = 0
     }
 
-    private func makeSUT(store: SettingsStoreSpy = SettingsStoreSpy(), file: StaticString = #filePath, line: UInt = #line) -> (SettingsModel, Changes) {
+    private func makeSUT(store: SettingsStoreSpy = SettingsStoreSpy(), file: StaticString = #filePath, line: UInt = #line) -> (SettingsModel, Changes)
+    {
         let changes = Changes()
         let sut = SettingsModel(store: store) { changes.count += 1 }
         trackForMemoryLeaks(sut, file: file, line: line)

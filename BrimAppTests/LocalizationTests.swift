@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import BrimApp
 
 final class LocalizationTests: XCTestCase {

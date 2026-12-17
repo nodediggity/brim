@@ -67,9 +67,10 @@ private struct DecodedEvent: Decodable {
             payload = .transcriptMeasured(session: measured.session, tokens: measured.tokens, entries: measured.entries)
         case "setup.measured":
             let measured = try container.decode(SetupMeasured.self, forKey: .data)
-            payload = .setupMeasured(.init(
-                session: measured.session, instructions: measured.instructions, toolDefinitions: measured.toolDefinitions,
-                toolCount: measured.toolCount, outputFormat: measured.outputFormat))
+            payload = .setupMeasured(
+                .init(
+                    session: measured.session, instructions: measured.instructions, toolDefinitions: measured.toolDefinitions,
+                    toolCount: measured.toolCount, outputFormat: measured.outputFormat))
         case "session.ended":
             payload = .sessionEnded(session: try container.decode(SessionEnded.self, forKey: .data).session)
         default:

@@ -9,8 +9,13 @@ final class InspectorPresenterTests: XCTestCase {
 
         sut.present(state(nil))
 
-        XCTAssertEqual(window.displayed, [.empty(InspectorPlaceholderViewModel(
-            windowTitle: "Inspector", title: "No session", text: "Pick a session in Brim's menu, then choose Open Inspector."))])
+        XCTAssertEqual(
+            window.displayed,
+            [
+                .empty(
+                    InspectorPlaceholderViewModel(
+                        windowTitle: "Inspector", title: "No session", text: "Pick a session in Brim's menu, then choose Open Inspector."))
+            ])
     }
 
     func test_present_showsTheInspectedSessionByItsNameInItsView() {
@@ -22,9 +27,15 @@ final class InspectorPresenterTests: XCTestCase {
         let header = InspectorHeaderPresenter.map(
             session: session, number: 3, name: "Trip planner", simulators: [], host: host, budget: .default, locale: locale, calendar: calendar)
         XCTAssertTrue(header.title.hasSuffix("— Trip planner"), header.title)
-        XCTAssertEqual(window.displayed, [.session(InspectorPaneViewModel(
-            header: header, view: .timing, content: InspectorContentPresenter.map(session: session, view: .timing, captureText: false, budget: .default, locale: locale),
-            canCompare: false))])
+        XCTAssertEqual(
+            window.displayed,
+            [
+                .session(
+                    InspectorPaneViewModel(
+                        header: header, view: .timing,
+                        content: InspectorContentPresenter.map(session: session, view: .timing, captureText: false, budget: .default, locale: locale),
+                        canCompare: false))
+            ])
     }
 
     func test_present_showsTheCapturedTextAsTheInspectedSessionsSettingSays() {
@@ -32,7 +43,9 @@ final class InspectorPresenterTests: XCTestCase {
 
         sut.present(state(InspectedSession(session: session(tokens: 1_277), view: .tokens, captureText: true)))
 
-        guard case let .session(pane) = window.displayed.last else { return XCTFail("Expected the session, got \(String(describing: window.displayed.last))") }
+        guard case .session(let pane) = window.displayed.last else {
+            return XCTFail("Expected the session, got \(String(describing: window.displayed.last))")
+        }
         guard case .on = pane.content.capturedText else { return XCTFail("Expected capture on, got \(pane.content.capturedText)") }
     }
 
@@ -41,7 +54,9 @@ final class InspectorPresenterTests: XCTestCase {
 
         sut.present(state(InspectedSession(session: session(tokens: 1_277), view: .tokens), canCompare: true))
 
-        guard case let .session(pane) = window.displayed.last else { return XCTFail("Expected the session, got \(String(describing: window.displayed.last))") }
+        guard case .session(let pane) = window.displayed.last else {
+            return XCTFail("Expected the session, got \(String(describing: window.displayed.last))")
+        }
         XCTAssertTrue(pane.canCompare)
     }
 
@@ -89,9 +104,12 @@ final class InspectorPresenterTests: XCTestCase {
     }
 
     private func session(tokens totals: Int...) -> Session {
-        makeMeasuredSession(tokens: totals.last, exactness: .exact, requests: makeCompletedRequests(totals.map {
-            Event.TokenUsage(input: $0 - 100, output: 100, total: $0, exactness: .exact)
-        }))
+        makeMeasuredSession(
+            tokens: totals.last, exactness: .exact,
+            requests: makeCompletedRequests(
+                totals.map {
+                    Event.TokenUsage(input: $0 - 100, output: 100, total: $0, exactness: .exact)
+                }))
     }
 
     private final class WindowViewSpy: InspectorWindowView {

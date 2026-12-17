@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 final class SessionAggregatorRemovalTests: XCTestCase {
     func test_removeSessions_deletesTheMatchingSessionsAndKeepsTheOthers() {
@@ -49,11 +49,13 @@ final class SessionAggregatorRemovalTests: XCTestCase {
             makeEvent(makeRequestCompleted(second.session, "r3", text: text), origin: Event.Origin(pid: 200), timestamp: 30),
         ])
         let keys = sut.sessionsByRecentActivity.map(\.key)
-        let expected = sut.sessionsByRecentActivity.map { $0.requests.map { request in
-            var request = request
-            request.text = nil
-            return request
-        } }
+        let expected = sut.sessionsByRecentActivity.map {
+            $0.requests.map { request in
+                var request = request
+                request.text = nil
+                return request
+            }
+        }
 
         sut.removeCapturedText()
 

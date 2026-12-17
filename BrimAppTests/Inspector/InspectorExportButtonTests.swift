@@ -1,7 +1,8 @@
-@testable import BrimApp
 import BrimCore
 import Cocoa
 import Testing
+
+@testable import BrimApp
 
 @MainActor
 struct InspectorExportButtonTests {
@@ -24,9 +25,13 @@ struct InspectorExportButtonTests {
         let sut = InspectorWindowController()
         let header = header()
 
-        sut.display(.session(InspectorPaneViewModel(
-            header: header, view: .tokens, content: InspectorContentPresenter.map(session: session, view: .tokens, captureText: false, budget: .default, locale: inputs.locale),
-            canCompare: true)))
+        sut.display(
+            .session(
+                InspectorPaneViewModel(
+                    header: header, view: .tokens,
+                    content: InspectorContentPresenter.map(
+                        session: session, view: .tokens, captureText: false, budget: .default, locale: inputs.locale),
+                    canCompare: true)))
 
         #expect(sut.export.accessibilityLabel() == "Export Session")
         #expect(sut.export.toolTip == "Save this session's events and a readable summary.")

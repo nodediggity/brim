@@ -12,7 +12,8 @@ public final class UserDefaultsSettingsStore: SettingsStore {
 
     public func load() -> Settings {
         guard let data = defaults.data(forKey: Self.key),
-              let stored = try? JSONDecoder().decode(StoredSettings.self, from: data) else { return Settings() }
+            let stored = try? JSONDecoder().decode(StoredSettings.self, from: data)
+        else { return Settings() }
         return stored.settings
     }
 

@@ -1,7 +1,8 @@
-@testable import BrimApp
 import BrimCore
 import Cocoa
 import XCTest
+
+@testable import BrimApp
 
 /// The focus layout: a named chat answering, renamed, a session that ran out of context, and one whose latest request failed.
 @MainActor

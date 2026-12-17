@@ -28,7 +28,7 @@ extension Session {
 
     /// A measurement from one of the copy's requests is offered through the request it merged into.
     private mutating func offerFolded(_ measurement: ContextMeasurement) {
-        guard case let .request(id) = measurement.basis, let request = request(id) else { return offer(measurement) }
+        guard case .request(let id) = measurement.basis, let request = request(id) else { return offer(measurement) }
         offerMeasurement(of: request)
     }
 }

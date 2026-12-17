@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 final class EventTokenUsageTests: XCTestCase {
     func test_effectiveTotal_isTotalWhenPresent() {

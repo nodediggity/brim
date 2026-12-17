@@ -36,13 +36,16 @@ struct DesignTones {
 
     static let amber = DesignTones(
         light: MenuBarGlyphPalette.Tones.light.amber, dark: MenuBarGlyphPalette.Tones.dark.amber,
-        highContrastLight: NSColor(srgbRed: 0.45, green: 0.23, blue: 0, alpha: 1), highContrastDark: NSColor(srgbRed: 1, green: 0.82, blue: 0.5, alpha: 1))
+        highContrastLight: NSColor(srgbRed: 0.45, green: 0.23, blue: 0, alpha: 1),
+        highContrastDark: NSColor(srgbRed: 1, green: 0.82, blue: 0.5, alpha: 1))
     static let red = DesignTones(
         light: MenuBarGlyphPalette.Tones.light.red, dark: MenuBarGlyphPalette.Tones.dark.red,
-        highContrastLight: NSColor(srgbRed: 0.58, green: 0.1, blue: 0.02, alpha: 1), highContrastDark: NSColor(srgbRed: 1, green: 0.68, blue: 0.6, alpha: 1))
+        highContrastLight: NSColor(srgbRed: 0.58, green: 0.1, blue: 0.02, alpha: 1),
+        highContrastDark: NSColor(srgbRed: 1, green: 0.68, blue: 0.6, alpha: 1))
     static let blue = DesignTones(
         light: NSColor(srgbRed: 0.23, green: 0.36, blue: 0.86, alpha: 1), dark: NSColor(srgbRed: 0.48, green: 0.64, blue: 1.0, alpha: 1),
-        highContrastLight: NSColor(srgbRed: 0.1, green: 0.2, blue: 0.62, alpha: 1), highContrastDark: NSColor(srgbRed: 0.7, green: 0.8, blue: 1, alpha: 1))
+        highContrastLight: NSColor(srgbRed: 0.1, green: 0.2, blue: 0.62, alpha: 1),
+        highContrastDark: NSColor(srgbRed: 0.7, green: 0.8, blue: 1, alpha: 1))
 }
 
 /// A rounded rectangle filled in `draw(_:)`, so snapshots, which draw views without their layers, show it.
@@ -111,8 +114,8 @@ extension NSColor {
     }
 }
 
-private extension NSAppearance {
-    var withoutVibrancy: NSAppearance {
+extension NSAppearance {
+    fileprivate var withoutVibrancy: NSAppearance {
         let plain: [NSAppearance.Name: NSAppearance.Name] = [
             .vibrantDark: .darkAqua, .vibrantLight: .aqua,
             .accessibilityHighContrastVibrantDark: .accessibilityHighContrastDarkAqua,

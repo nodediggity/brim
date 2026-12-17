@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 /// A tool call recorded on iOS 27.2 with the log and the probe: one request whose model ran three times.
 /// The log reported each inference under one request id; the probe reported the request once, with their sum.
@@ -17,7 +17,9 @@ final class SessionAggregatorRecordedToolCallTests: XCTestCase {
 
             let session = try XCTUnwrap(sut.session(logKey), label)
             XCTAssertEqual(session.requests.map(\.usage), [Event.TokenUsage(input: 454, cached: 0, output: 27, total: 481, exactness: .exact)], label)
-            XCTAssertEqual(session.contextMeasurement, Session.ContextMeasurement(tokens: 481, exactness: .exact, basis: .request("72069-1-1"), timestamp: probeCompletion), label)
+            XCTAssertEqual(
+                session.contextMeasurement,
+                Session.ContextMeasurement(tokens: 481, exactness: .exact, basis: .request("72069-1-1"), timestamp: probeCompletion), label)
         }
     }
 

@@ -305,6 +305,6 @@ extension TrackingTests {
     }
 
     private func data(writtenTo url: URL, by files: ExportFileWriterSpy) -> Data? {
-        files.actions.lazy.compactMap { if case let .write(data, written) = $0, written == url { data } else { nil } }.first
+        files.actions.lazy.compactMap { if case .write(let data, let written) = $0, written == url { data } else { nil } }.first
     }
 }

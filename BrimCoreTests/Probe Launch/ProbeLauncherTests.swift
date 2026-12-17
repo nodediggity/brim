@@ -8,7 +8,8 @@ final class ProbeLauncherTests: XCTestCase {
         for bundleID in ["", "-app", ".app", "com.example app", "com.example/app", "com.example_app", "com.exämple", tooLong] {
             let (sut, runs) = try makeSUT()
 
-            await assertThrows(try await sut.relaunch(bundleID: bundleID, udid: anyUDID(), captureText: false), ProbeLauncher.Failure.invalidBundleID(bundleID))
+            await assertThrows(
+                try await sut.relaunch(bundleID: bundleID, udid: anyUDID(), captureText: false), ProbeLauncher.Failure.invalidBundleID(bundleID))
             XCTAssertEqual(runs.count, 0, "Expected nothing run for \(bundleID)")
         }
     }
@@ -27,7 +28,8 @@ final class ProbeLauncherTests: XCTestCase {
         for udid in ["", "booted", "3AC75E3C-D6ED-4E8E-B42E"] {
             let (sut, runs) = try makeSUT()
 
-            await assertThrows(try await sut.relaunch(bundleID: anyBundleID(), udid: udid, captureText: false), ProbeLauncher.Failure.invalidUDID(udid))
+            await assertThrows(
+                try await sut.relaunch(bundleID: anyBundleID(), udid: udid, captureText: false), ProbeLauncher.Failure.invalidUDID(udid))
             XCTAssertEqual(runs.count, 0, "Expected nothing run for \(udid)")
         }
     }
@@ -37,7 +39,8 @@ final class ProbeLauncherTests: XCTestCase {
         for probePath in [nil, missing] {
             let (sut, runs) = try makeSUT(probePath: .some(probePath))
 
-            await assertThrows(try await sut.relaunch(bundleID: anyBundleID(), udid: anyUDID(), captureText: false), ProbeLauncher.Failure.probeMissing)
+            await assertThrows(
+                try await sut.relaunch(bundleID: anyBundleID(), udid: anyUDID(), captureText: false), ProbeLauncher.Failure.probeMissing)
             XCTAssertEqual(runs.count, 0)
         }
     }
@@ -46,7 +49,9 @@ final class ProbeLauncherTests: XCTestCase {
         for (socketPath, bytes) in [("/" + String(repeating: "s", count: 103), 104), ("/" + String(repeating: "é", count: 60), 121)] {
             let (sut, runs) = try makeSUT(socketPath: socketPath)
 
-            await assertThrows(try await sut.relaunch(bundleID: anyBundleID(), udid: anyUDID(), captureText: false), ProbeLauncher.Failure.socketPathTooLong(bytes: bytes))
+            await assertThrows(
+                try await sut.relaunch(bundleID: anyBundleID(), udid: anyUDID(), captureText: false),
+                ProbeLauncher.Failure.socketPathTooLong(bytes: bytes))
             XCTAssertEqual(runs.count, 0)
         }
     }
@@ -62,9 +67,15 @@ final class ProbeLauncherTests: XCTestCase {
     func test_relaunch_checksTheBundleIDThenTheUDIDThenTheProbeThenTheSocketPath() async throws {
         let longSocket = "/" + String(repeating: "s", count: 103)
 
-        await assertThrows(try await makeSUT(probePath: .some(nil), socketPath: longSocket).sut.relaunch(bundleID: "", udid: "booted", captureText: false), ProbeLauncher.Failure.invalidBundleID(""))
-        await assertThrows(try await makeSUT(probePath: .some(nil), socketPath: longSocket).sut.relaunch(bundleID: anyBundleID(), udid: "booted", captureText: false), ProbeLauncher.Failure.invalidUDID("booted"))
-        await assertThrows(try await makeSUT(probePath: .some(nil), socketPath: longSocket).sut.relaunch(bundleID: anyBundleID(), udid: anyUDID(), captureText: false), ProbeLauncher.Failure.probeMissing)
+        await assertThrows(
+            try await makeSUT(probePath: .some(nil), socketPath: longSocket).sut.relaunch(bundleID: "", udid: "booted", captureText: false),
+            ProbeLauncher.Failure.invalidBundleID(""))
+        await assertThrows(
+            try await makeSUT(probePath: .some(nil), socketPath: longSocket).sut.relaunch(
+                bundleID: anyBundleID(), udid: "booted", captureText: false), ProbeLauncher.Failure.invalidUDID("booted"))
+        await assertThrows(
+            try await makeSUT(probePath: .some(nil), socketPath: longSocket).sut.relaunch(
+                bundleID: anyBundleID(), udid: anyUDID(), captureText: false), ProbeLauncher.Failure.probeMissing)
     }
 
     func test_relaunch_launchesTheAppWithTheProbeTerminatingTheRunningOne() async throws {
@@ -73,14 +84,18 @@ final class ProbeLauncherTests: XCTestCase {
 
         _ = try await sut.relaunch(bundleID: "com.example.App", udid: anyUDID(), captureText: false)
 
-        XCTAssertEqual(runs.calls, [Run(
-            executable: CoreSimulator.simctl,
-            arguments: ["launch", "--terminate-running-process", anyUDID(), "com.example.App"],
-            environment: [
-                "SIMCTL_CHILD_DYLD_INSERT_LIBRARIES": probePath, "SIMCTL_CHILD_BRIM_SOCKET": "/tmp/brim/probe.sock",
-                "SIMCTL_CHILD_BRIM_CAPTURE_TEXT": "0",
-            ],
-            timeout: .seconds(30))])
+        XCTAssertEqual(
+            runs.calls,
+            [
+                Run(
+                    executable: CoreSimulator.simctl,
+                    arguments: ["launch", "--terminate-running-process", anyUDID(), "com.example.App"],
+                    environment: [
+                        "SIMCTL_CHILD_DYLD_INSERT_LIBRARIES": probePath, "SIMCTL_CHILD_BRIM_SOCKET": "/tmp/brim/probe.sock",
+                        "SIMCTL_CHILD_BRIM_CAPTURE_TEXT": "0",
+                    ],
+                    timeout: .seconds(30))
+            ])
     }
 
     func test_relaunch_tellsTheProbeWhetherToCaptureText() async throws {
@@ -111,10 +126,14 @@ final class ProbeLauncherTests: XCTestCase {
     }
 
     func test_relaunch_failsOnOutputWithoutAPid() async throws {
-        for output in ["", "\n", "com.example.App: 0", "com.example.App: -3", "com.example.App: 42x", "com.example.App 4242", "4242", "com.example.App: 4242\nlater"] {
+        for output in [
+            "", "\n", "com.example.App: 0", "com.example.App: -3", "com.example.App: 42x", "com.example.App 4242", "4242",
+            "com.example.App: 4242\nlater",
+        ] {
             let (sut, _) = try makeSUT(output: .success(Data(output.utf8)))
 
-            await assertThrows(try await sut.relaunch(bundleID: anyBundleID(), udid: anyUDID(), captureText: false), ProbeLauncher.Failure.unexpectedOutput(output))
+            await assertThrows(
+                try await sut.relaunch(bundleID: anyBundleID(), udid: anyUDID(), captureText: false), ProbeLauncher.Failure.unexpectedOutput(output))
         }
     }
 
@@ -122,7 +141,9 @@ final class ProbeLauncherTests: XCTestCase {
         let output = String(repeating: "é", count: 199) + "xy"
         let (sut, _) = try makeSUT(output: .success(Data(output.utf8)))
 
-        await assertThrows(try await sut.relaunch(bundleID: anyBundleID(), udid: anyUDID(), captureText: false), ProbeLauncher.Failure.unexpectedOutput(String(repeating: "é", count: 199) + "x"))
+        await assertThrows(
+            try await sut.relaunch(bundleID: anyBundleID(), udid: anyUDID(), captureText: false),
+            ProbeLauncher.Failure.unexpectedOutput(String(repeating: "é", count: 199) + "x"))
     }
 
     func test_relaunch_passesOnTheRunsFailure() async throws {
@@ -141,7 +162,8 @@ final class ProbeLauncherTests: XCTestCase {
         let runs = RunSpy(output: output)
         let probePath = try probePath ?? makeProbe()
         let run: ProbeLauncher.Run = { try await runs.run($0, $1, environment: $2, timeout: $3) }
-        let sut = timeout.map { ProbeLauncher(probePath: probePath, socketPath: socketPath, timeout: $0, run: run) }
+        let sut =
+            timeout.map { ProbeLauncher(probePath: probePath, socketPath: socketPath, timeout: $0, run: run) }
             ?? ProbeLauncher(probePath: probePath, socketPath: socketPath, run: run)
         return (sut, runs)
     }

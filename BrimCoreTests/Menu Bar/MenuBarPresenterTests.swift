@@ -61,7 +61,9 @@ final class MenuBarPresenterTests: XCTestCase {
     }
 
     func test_present_marksASourceProblemFromAnySource() {
-        let problems: [SourceHealth] = [.reconnecting(attempt: 1), .degraded(.undecodableLines(count: 1, firstLine: 3)), .failed(.unreadableFile(name: "f", reason: "r"))]
+        let problems: [SourceHealth] = [
+            .reconnecting(attempt: 1), .degraded(.undecodableLines(count: 1, firstLine: 3)), .failed(.unreadableFile(name: "f", reason: "r")),
+        ]
         for kind in [Event.SourceKind.probe, .log, .trace] {
             for problem in problems {
                 let (sut, view) = makeSUT()

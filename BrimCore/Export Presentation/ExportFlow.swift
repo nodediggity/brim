@@ -15,7 +15,8 @@ public enum ExportFlow {
     /// Prepares before asking where to save, so a session with nothing stored fails without a panel. Does nothing without a
     /// session, or when the panel is cancelled.
     public static func run(
-        prepare: () async throws -> PreparedExport?, write: (PreparedExport, ExportDestination) async throws -> [URL], view: any ExportView, locale: Locale
+        prepare: () async throws -> PreparedExport?, write: (PreparedExport, ExportDestination) async throws -> [URL], view: any ExportView,
+        locale: Locale
     ) async {
         do {
             guard let prepared = try await prepare(), let destination = await view.chooseDestination(prepared.panel) else { return }

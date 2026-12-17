@@ -1,6 +1,6 @@
+import BrimCore
 import Foundation
 import XCTest
-import BrimCore
 
 @MainActor
 final class ExportFlowTests: XCTestCase {
@@ -8,7 +8,12 @@ final class ExportFlowTests: XCTestCase {
         let view = ExportViewSpy()
         var writes = 0
 
-        await ExportFlow.run(prepare: { nil }, write: { _, _ in writes += 1; return [] }, view: view, locale: english)
+        await ExportFlow.run(
+            prepare: { nil },
+            write: { _, _ in
+                writes += 1
+                return []
+            }, view: view, locale: english)
 
         XCTAssertEqual(view.messages, [])
         XCTAssertEqual(writes, 0)
@@ -26,7 +31,12 @@ final class ExportFlowTests: XCTestCase {
         let view = ExportViewSpy()
         var writes = 0
 
-        await ExportFlow.run(prepare: { prepared }, write: { _, _ in writes += 1; return [] }, view: view, locale: english)
+        await ExportFlow.run(
+            prepare: { prepared },
+            write: { _, _ in
+                writes += 1
+                return []
+            }, view: view, locale: english)
 
         XCTAssertEqual(view.messages, [.chooseDestination(prepared.panel)])
         XCTAssertEqual(writes, 0)
@@ -38,7 +48,12 @@ final class ExportFlowTests: XCTestCase {
         var written: [(PreparedExport, ExportDestination)] = []
         let files = [URL(fileURLWithPath: "/tmp/Run/Run.ndjson"), URL(fileURLWithPath: "/tmp/Run/Run.summary.json")]
 
-        await ExportFlow.run(prepare: { prepared }, write: { written.append(($0, $1)); return files }, view: view, locale: english)
+        await ExportFlow.run(
+            prepare: { prepared },
+            write: {
+                written.append(($0, $1))
+                return files
+            }, view: view, locale: english)
 
         XCTAssertEqual(written.map(\.0), [prepared])
         XCTAssertEqual(written.map(\.1), [ExportDestination(folder: URL(fileURLWithPath: "/tmp/Run"), includeText: true)])

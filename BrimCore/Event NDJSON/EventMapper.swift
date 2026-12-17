@@ -27,9 +27,9 @@ public enum EventMapper {
 
     private static func detail(of error: DecodingError) -> String {
         switch error {
-        case let .keyNotFound(key, context):
+        case .keyNotFound(let key, let context):
             return "missing key '\(key.stringValue)'" + location(context.codingPath)
-        case let .typeMismatch(_, context), let .valueNotFound(_, context), let .dataCorrupted(context):
+        case .typeMismatch(_, let context), .valueNotFound(_, let context), .dataCorrupted(let context):
             return context.debugDescription + location(context.codingPath)
         @unknown default:
             return String(describing: error)

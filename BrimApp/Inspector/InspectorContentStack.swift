@@ -54,8 +54,8 @@ final class InspectorContentStack: NSView {
         shown = (viewModel.session, viewModel.chart.isTiming)
         let elements = sameSession ? ShownElementsMotion.read(in: self, motion: motion) : nil
         switch viewModel.chart {
-        case let .tokens(chart): tokens.display(chart, updating: updating, motion: motion)
-        case let .timing(chart): timingChart.display(chart, updating: updating, motion: motion)
+        case .tokens(let chart): tokens.display(chart, updating: updating, motion: motion)
+        case .timing(let chart): timingChart.display(chart, updating: updating, motion: motion)
         }
         tokens.isHidden = viewModel.chart.isTiming
         timingChart.isHidden = !viewModel.chart.isTiming
@@ -77,8 +77,8 @@ extension InspectorContentStack {
     }
 }
 
-private extension InspectorContentViewModel.Chart {
-    var isTiming: Bool {
+extension InspectorContentViewModel.Chart {
+    fileprivate var isTiming: Bool {
         if case .timing = self { return true }
         return false
     }

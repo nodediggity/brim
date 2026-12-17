@@ -1,5 +1,6 @@
 import AppKit
 import Testing
+
 @testable import BrimApp
 
 @MainActor
@@ -38,10 +39,11 @@ struct MainMenuTests {
         #expect(items.map(\.title) == ["Undo", "Redo", "Cut", "Copy", "Paste", "Select All"])
         #expect(items.map(\.keyEquivalent) == ["z", "z", "x", "c", "v", "a"])
         #expect(items.map(\.keyEquivalentModifierMask) == [.command, [.command, .shift], .command, .command, .command, .command])
-        #expect(items.map(\.action) == [
-            Selector(("undo:")), Selector(("redo:")), #selector(NSText.cut(_:)), #selector(NSText.copy(_:)),
-            #selector(NSText.paste(_:)), #selector(NSText.selectAll(_:)),
-        ])
+        #expect(
+            items.map(\.action) == [
+                Selector(("undo:")), Selector(("redo:")), #selector(NSText.cut(_:)), #selector(NSText.copy(_:)),
+                #selector(NSText.paste(_:)), #selector(NSText.selectAll(_:)),
+            ])
     }
 
     @Test("The Window menu closes the key window with Command-W")

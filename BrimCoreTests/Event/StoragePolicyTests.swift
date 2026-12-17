@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 final class StoragePolicyTests: XCTestCase {
     func test_storable_dropsUnknownTypesWhateverTheCaptureSetting() {
@@ -43,7 +43,8 @@ final class StoragePolicyTests: XCTestCase {
         for text in texts {
             let event = makeEvent(.requestCompleted(completedWith(text: text)), origin: origin)
 
-            XCTAssertEqual(StoragePolicy(captureText: false).storable(event), makeEvent(.requestCompleted(completedWith(text: nil)), origin: origin), "\(text)")
+            XCTAssertEqual(
+                StoragePolicy(captureText: false).storable(event), makeEvent(.requestCompleted(completedWith(text: nil)), origin: origin), "\(text)")
         }
     }
 

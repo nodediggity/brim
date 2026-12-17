@@ -1,7 +1,8 @@
-@testable import BrimApp
 import BrimCore
 import Cocoa
 import XCTest
+
+@testable import BrimApp
 
 @MainActor
 final class PopoverContentSnapshotTests: XCTestCase {
@@ -18,7 +19,9 @@ final class PopoverContentSnapshotTests: XCTestCase {
     }
 
     func test_overviewFilteredToTheCriticalSessions() {
-        assert(content(.live(.overview(PopoverSamples.overview(filter: .critical)), endedToday: endedToday)), width: 340, named: "content-overview-filtered")
+        assert(
+            content(.live(.overview(PopoverSamples.overview(filter: .critical)), endedToday: endedToday)), width: 340,
+            named: "content-overview-filtered")
     }
 
     func test_endedScreen() {
@@ -43,7 +46,8 @@ final class PopoverContentSnapshotTests: XCTestCase {
 
     func test_menuRows() {
         let menu = PopoverMenuRows()
-        menu.display(PopoverMenuPresenter.map(latency: LatencyStatistics(), canOpenInspector: true, canCompare: true, locale: Locale(identifier: "en_US")))
+        menu.display(
+            PopoverMenuPresenter.map(latency: LatencyStatistics(), canOpenInspector: true, canCompare: true, locale: Locale(identifier: "en_US")))
         assert(menu, width: 360, named: "menu-rows")
     }
 
@@ -62,7 +66,10 @@ final class PopoverContentSnapshotTests: XCTestCase {
         return content
     }
 
-    private func assert(_ view: @autoclosure () -> NSView, width: CGFloat, named name: String, record: Bool = false, file: StaticString = #filePath, line: UInt = #line) {
+    private func assert(
+        _ view: @autoclosure () -> NSView, width: CGFloat, named name: String, record: Bool = false, file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
         assertSnapshots(of: view, width: width, named: name, record: record, file: file, line: line)
     }
 }

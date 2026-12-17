@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 final class ProcessRunnerEscalationTests: XCTestCase {
     func test_lines_killsAChildIgnoringSIGTERMOnceTheGracePeriodPasses() async throws {
@@ -19,7 +19,8 @@ final class ProcessRunnerEscalationTests: XCTestCase {
         let pidFile = try makeTemporaryDirectory().appendingPathComponent("pid").path
         let runner = ProcessRunner(gracePeriod: .milliseconds(100))
 
-        _ = try? await runner.output("/bin/sh", ["-c", pidWritingScript(pidFile, then: ignoringSIGTERM("exec sleep 30"))], timeout: .milliseconds(300))
+        _ = try? await runner.output(
+            "/bin/sh", ["-c", pidWritingScript(pidFile, then: ignoringSIGTERM("exec sleep 30"))], timeout: .milliseconds(300))
 
         try await assertEnds(pidIn: pidFile)
     }

@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 @MainActor
 final class EventHistoryReadingTests: XCTestCase {
@@ -14,7 +14,9 @@ final class EventHistoryReadingTests: XCTestCase {
     func test_stored_deliversTheStoredEventsThroughThePolicy() async throws {
         let (sut, store) = makeEventHistory(policy: StoragePolicy(captureText: false))
         let plain = makeEvent(makeSessionStarted("4242-1"))
-        store.stub { $0.retrieval = .success(StoredEvents(events: [plain, makeEvent(.unknown(type: "session.paused")), requestWithText()], unreadable: 3)) }
+        store.stub {
+            $0.retrieval = .success(StoredEvents(events: [plain, makeEvent(.unknown(type: "session.paused")), requestWithText()], unreadable: 3))
+        }
 
         let stored = try await sut.stored(since: 1_000)
 

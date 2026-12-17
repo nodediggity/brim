@@ -76,10 +76,12 @@ final class ProbeClientConnectionLossTests: XCTestCase {
     func test_send_buildsAReportCutOffByBrimClosingAgain() throws {
         let path = try makeSocketPath()
         let reported = Mutex<[Int]>([])
-        let sut = makeSUT(path: path, capacity: 2, statusReport: { dropped in
-            reported.withLock { $0.append(dropped) }
-            return makeLargeReport(dropped: dropped)
-        })
+        let sut = makeSUT(
+            path: path, capacity: 2,
+            statusReport: { dropped in
+                reported.withLock { $0.append(dropped) }
+                return makeLargeReport(dropped: dropped)
+            })
         (1...5).map(makeEvent).forEach(sut.send)
         XCTAssertEqual(sut.statistics().droppedSinceReport, 3)
         let listener = try TestListener(path: path)
@@ -95,10 +97,12 @@ final class ProbeClientConnectionLossTests: XCTestCase {
     func test_send_countsTheAttemptsAgainAfterACompleteWrite() throws {
         let path = try makeSocketPath()
         let attempts = Mutex<[Int]>([])
-        let sut = makeSUT(path: path, backoff: { attempt in
-            attempts.withLock { $0.append(attempt) }
-            return .milliseconds(10)
-        })
+        let sut = makeSUT(
+            path: path,
+            backoff: { attempt in
+                attempts.withLock { $0.append(attempt) }
+                return .milliseconds(10)
+            })
         sut.send(makeEvent(1))
         XCTAssertTrue(eventually { attempts.withLock { $0.count } >= 2 })
         var listener: TestListener? = try TestListener(path: path)
@@ -115,10 +119,12 @@ final class ProbeClientConnectionLossTests: XCTestCase {
     func test_send_keepsCountingTheAttemptsWhileBrimClosesBeforeALineIsWhole() throws {
         let path = try makeSocketPath()
         let attempts = Mutex<[Int]>([])
-        let sut = makeSUT(path: path, capacity: 1, backoff: { attempt in
-            attempts.withLock { $0.append(attempt) }
-            return .milliseconds(10)
-        }, statusReport: { makeLargeReport(dropped: $0) })
+        let sut = makeSUT(
+            path: path, capacity: 1,
+            backoff: { attempt in
+                attempts.withLock { $0.append(attempt) }
+                return .milliseconds(10)
+            }, statusReport: { makeLargeReport(dropped: $0) })
         (1...2).map(makeEvent).forEach(sut.send)
         XCTAssertEqual(sut.statistics().droppedSinceReport, 1)
         let listener = try TestListener(path: path)
@@ -135,10 +141,12 @@ final class ProbeClientConnectionLossTests: XCTestCase {
         let path = try makeSocketPath()
         let listener = try TestListener(path: path)
         let attempts = Mutex<[Int]>([])
-        let sut = makeSUT(path: path, backoff: { attempt in
-            attempts.withLock { $0.append(attempt) }
-            return .milliseconds(10)
-        })
+        let sut = makeSUT(
+            path: path,
+            backoff: { attempt in
+                attempts.withLock { $0.append(attempt) }
+                return .milliseconds(10)
+            })
         sut.send(makeEvent(1))
         let first = try XCTUnwrap(listener.accept())
         XCTAssertEqual(first.readLines(1), [line(of: makeEvent(1))])

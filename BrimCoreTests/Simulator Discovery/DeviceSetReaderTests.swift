@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 final class DeviceSetReaderTests: XCTestCase {
     func test_devices_readsEachSimulatorsDevicePlistSorted() throws {

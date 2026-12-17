@@ -22,7 +22,9 @@ extension XCTestCase {
 
     /// A server already listening, for `<a socket directory>/Brim/probe.sock`.
     @MainActor
-    func makeListeningProbeServer(now: Date = Date(), file: StaticString = #filePath, line: UInt = #line) async throws -> (sut: ProbeServer, path: String) {
+    func makeListeningProbeServer(now: Date = Date(), file: StaticString = #filePath, line: UInt = #line) async throws -> (
+        sut: ProbeServer, path: String
+    ) {
         let (sut, path) = try makeProbeServer(now: now, file: file, line: line)
         await sut.start()
         return (sut, path)

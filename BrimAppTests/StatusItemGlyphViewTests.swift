@@ -1,7 +1,8 @@
-@testable import BrimApp
 import BrimCore
 import Cocoa
 import XCTest
+
+@testable import BrimApp
 
 @MainActor
 final class StatusItemGlyphViewTests: XCTestCase {
@@ -34,6 +35,7 @@ final class StatusItemGlyphViewTests: XCTestCase {
     }
 
     private func makeGlyph(tokens: Int) -> MenuBarGlyph {
-        MenuBarPresenter.map(sessions: [makeSession(tokens: tokens)], budget: .default, isPaused: false, sourceProblem: false, locale: Locale(identifier: "en_GB"))
+        MenuBarPresenter.map(
+            sessions: [makeSession(tokens: tokens)], budget: .default, isPaused: false, sourceProblem: false, locale: Locale(identifier: "en_GB"))
     }
 }

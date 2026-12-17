@@ -19,7 +19,8 @@ public final class PopoverModel {
     public var screen: PopoverScreen {
         let startOfDay = calendar.startOfDay(for: Date(timeIntervalSince1970: tracker.time / 1000)).millisecondsSince1970
         let aggregator = tracker.aggregator
-        return navigation.screen(sessions: aggregator.sessionsByRecentActivity, session: aggregator.session, now: tracker.time, startOfDay: startOfDay)
+        return navigation.screen(
+            sessions: aggregator.sessionsByRecentActivity, session: aggregator.session, now: tracker.time, startOfDay: startOfDay)
     }
 
     public var sessions: PopoverSessions {

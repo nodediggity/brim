@@ -42,15 +42,16 @@ final class PopoverContentStack: NSStackView, PopoverContentView {
         // Only an update of the same screen moves its elements.
         let elements = change == .updated ? ShownElementsMotion.read(in: self, motion: motion) : nil
         let focused = (window?.firstResponder as? PressableRow).flatMap { $0.isDescendant(of: self) ? $0.accessibilityIdentifier() : nil }
-        let views: [NSView] = switch viewModel {
-        case let .live(live, endedToday):
-            liveViews(live) + (endedToday.map { [endedTodayRow($0)] } ?? [])
-        case let .ended(back, groups, emptyText):
-            [backButton(back)] + (groups.isEmpty ? [] : [list(tiles: [], groups: groups)])
-                + (emptyText.map { [NSTextField.label($0, .callout, color: .secondaryLabelColor)] } ?? [])
-        case let .session(back, focus):
-            [backButton(back), focusView(focus)]
-        }
+        let views: [NSView] =
+            switch viewModel {
+            case .live(let live, let endedToday):
+                liveViews(live) + (endedToday.map { [endedTodayRow($0)] } ?? [])
+            case .ended(let back, let groups, let emptyText):
+                [backButton(back)] + (groups.isEmpty ? [] : [list(tiles: [], groups: groups)])
+                    + (emptyText.map { [NSTextField.label($0, .callout, color: .secondaryLabelColor)] } ?? [])
+            case .session(let back, let focus):
+                [backButton(back), focusView(focus)]
+            }
         setViews(views, in: .top)
         for view in views where !(view is NSButton) && !(view is NSTextField) {
             view.widthAnchor.constraint(equalTo: widthAnchor).isActive = true
@@ -69,7 +70,7 @@ final class PopoverContentStack: NSStackView, PopoverContentView {
 
     private func animate(_ views: [NSView], change: PopoverContentChange?, leaving picture: NSView?, elements: ShownElementsMotion.Shown?) {
         switch change {
-        case let .navigated(deeper):
+        case .navigated(let deeper):
             let side: CGFloat = deeper ? 14 : -14
             slide = (clock(), side)
             for view in views { motion.play(.appear(from: .init(x: side, y: 0)), on: view, as: .layout) }
@@ -103,8 +104,8 @@ final class PopoverContentStack: NSStackView, PopoverContentView {
 
     private func liveViews(_ live: PopoverContentViewModel.Live) -> [NSView] {
         switch live {
-        case let .empty(cards): cards.map { EmptyStateCardViews.make($0, actions: emptyStateActions) }
-        case let .overview(overview): [list(tiles: overview.tiles, groups: overview.groups)]
+        case .empty(let cards): cards.map { EmptyStateCardViews.make($0, actions: emptyStateActions) }
+        case .overview(let overview): [list(tiles: overview.tiles, groups: overview.groups)]
         }
     }
 

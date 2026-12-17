@@ -25,12 +25,14 @@ final class SessionCardPresenterTests: XCTestCase {
         XCTAssertEqual(header.namePlaceholder, "Session name")
         XCTAssertEqual(header.deviceLine, "iPhone 17 Pro · iOS 27.1")
         XCTAssertEqual(header.actionsAccessibilityLabel, "Session actions")
-        XCTAssertEqual(header.actions, [
-            SessionMenuItem(action: .rename, title: "Rename Session…"),
-            SessionMenuItem(
-                action: .relaunch(AppRelaunchTarget(process: session.key.processID, bundleID: "com.example.RecipeRemix")),
-                title: "Relaunch RecipeRemix with Probe", isEnabled: false),
-        ])
+        XCTAssertEqual(
+            header.actions,
+            [
+                SessionMenuItem(action: .rename, title: "Rename Session…"),
+                SessionMenuItem(
+                    action: .relaunch(AppRelaunchTarget(process: session.key.processID, bundleID: "com.example.RecipeRemix")),
+                    title: "Relaunch RecipeRemix with Probe", isEnabled: false),
+            ])
     }
 
     func test_header_ofANamedSessionShowsTheNameAndOffersToClearIt() {
@@ -50,9 +52,11 @@ final class SessionCardPresenterTests: XCTestCase {
 
         let relaunch = map(session, simulators: simulators, relaunches: ready).header.actions.last
 
-        XCTAssertEqual(relaunch, SessionMenuItem(
-            action: .relaunch(AppRelaunchTarget(process: session.key.processID, bundleID: "com.example.RecipeRemix")),
-            title: "Relaunch RecipeRemix with Probe"))
+        XCTAssertEqual(
+            relaunch,
+            SessionMenuItem(
+                action: .relaunch(AppRelaunchTarget(process: session.key.processID, bundleID: "com.example.RecipeRemix")),
+                title: "Relaunch RecipeRemix with Probe"))
         XCTAssertEqual(map(session, simulators: [], relaunches: ready).header.actions.last?.isEnabled, false)
         XCTAssertEqual(map(session, simulators: simulators, relaunches: running).header.actions.last?.isEnabled, false)
     }
@@ -96,10 +100,15 @@ final class SessionCardPresenterTests: XCTestCase {
         XCTAssertEqual(fill.level, .warning)
         XCTAssertEqual(fill.counts, "2,618 / 4,096 tokens")
         XCTAssertEqual(fill.countsEmphasis, "2,618")
-        XCTAssertEqual(fill.badge, ExactnessBadgeViewModel(
-            exactness: .exact, text: "EXACT", toolTip: "Reported by the Foundation Models framework.", accessibilityLabel: "Exactness: exact"))
-        XCTAssertEqual(fill.tokensLeft, NumberViewModel(
-            text: "1,478 tokens left", value: 1478, toolTip: "Exact: reported by the Foundation Models framework.", accessibilityLabel: "1,478 tokens left, exact"))
+        XCTAssertEqual(
+            fill.badge,
+            ExactnessBadgeViewModel(
+                exactness: .exact, text: "EXACT", toolTip: "Reported by the Foundation Models framework.", accessibilityLabel: "Exactness: exact"))
+        XCTAssertEqual(
+            fill.tokensLeft,
+            NumberViewModel(
+                text: "1,478 tokens left", value: 1478, toolTip: "Exact: reported by the Foundation Models framework.",
+                accessibilityLabel: "1,478 tokens left, exact"))
         XCTAssertEqual(fill.accessibilityLabel, "64% of context used, 2,618 of 4,096 tokens, exact, 1,478 tokens left")
     }
 
@@ -124,12 +133,16 @@ final class SessionCardPresenterTests: XCTestCase {
         let counted = map(makeMeasuredSession(exactness: .counted)).fill
         let estimated = map(makeMeasuredSession(exactness: .estimated)).fill
 
-        XCTAssertEqual(counted.badge, ExactnessBadgeViewModel(
-            exactness: .counted, text: "COUNTED", toolTip: "Measured with tokenCount(for:). May omit framework overhead.",
-            accessibilityLabel: "Exactness: counted"))
+        XCTAssertEqual(
+            counted.badge,
+            ExactnessBadgeViewModel(
+                exactness: .counted, text: "COUNTED", toolTip: "Measured with tokenCount(for:). May omit framework overhead.",
+                accessibilityLabel: "Exactness: counted"))
         XCTAssertEqual(counted.tokensLeft?.toolTip, "Counted: measured with tokenCount(for:). May omit framework overhead.")
-        XCTAssertEqual(estimated.badge, ExactnessBadgeViewModel(
-            exactness: .estimated, text: "~ EST.", toolTip: "Heuristic estimate.", accessibilityLabel: "Exactness: estimated"))
+        XCTAssertEqual(
+            estimated.badge,
+            ExactnessBadgeViewModel(
+                exactness: .estimated, text: "~ EST.", toolTip: "Heuristic estimate.", accessibilityLabel: "Exactness: estimated"))
         XCTAssertEqual(estimated.tokensLeft?.toolTip, "Estimated: a heuristic estimate.")
         XCTAssertEqual(estimated.tokensLeft?.accessibilityLabel, "1,478 tokens left, estimated")
     }
@@ -141,8 +154,10 @@ final class SessionCardPresenterTests: XCTestCase {
         XCTAssertEqual(fill.level, .unknown)
         XCTAssertEqual(fill.counts, "— / 4,096 tokens")
         XCTAssertEqual(fill.countsEmphasis, "—")
-        XCTAssertEqual(fill.badge, ExactnessBadgeViewModel(
-            exactness: nil, text: "NO DATA", toolTip: "No token count for this item.", accessibilityLabel: "Exactness: no data"))
+        XCTAssertEqual(
+            fill.badge,
+            ExactnessBadgeViewModel(
+                exactness: nil, text: "NO DATA", toolTip: "No token count for this item.", accessibilityLabel: "Exactness: no data"))
         XCTAssertNil(fill.tokensLeft)
         XCTAssertEqual(fill.accessibilityLabel, "Context use unknown, unknown of 4,096 tokens, no data")
     }
@@ -167,16 +182,20 @@ final class SessionCardPresenterTests: XCTestCase {
     func test_bar_showsThePartsAsSharesOfTheContextWithTheThresholdsMarked() {
         let bar = map(makeMeasuredSession()).bar
 
-        XCTAssertEqual(bar.fill, .parts([
-            .init(part: .instructions, fraction: 400.0 / 4096),
-            .init(part: .earlierTurns, fraction: 1918.0 / 4096),
-            .init(part: .latestResponse, fraction: 300.0 / 4096),
-        ]))
+        XCTAssertEqual(
+            bar.fill,
+            .parts([
+                .init(part: .instructions, fraction: 400.0 / 4096),
+                .init(part: .earlierTurns, fraction: 1918.0 / 4096),
+                .init(part: .latestResponse, fraction: 300.0 / 4096),
+            ]))
         XCTAssertEqual(bar.level, .warning)
-        XCTAssertEqual(bar.markers, [
-            .init(level: .warning, position: 0.6, label: "60"),
-            .init(level: .critical, position: 0.85, label: "85"),
-        ])
+        XCTAssertEqual(
+            bar.markers,
+            [
+                .init(level: .warning, position: 0.6, label: "60"),
+                .init(level: .critical, position: 0.85, label: "85"),
+            ])
         XCTAssertEqual(bar.accessibilityLabel, "Context 64%, warning")
     }
 
@@ -203,17 +222,30 @@ final class SessionCardPresenterTests: XCTestCase {
     func test_legend_listsThePartsWithTheirCountsAndHowTheSetupWasCounted() throws {
         let legend = try XCTUnwrap(map(makeMeasuredSession()).legend)
 
-        XCTAssertEqual(legend.entries, [
-            .init(part: .instructions, label: "Instructions", tokens: NumberViewModel(
-                text: "400", value: 400, toolTip: "Counted: measured with tokenCount(for:). May omit framework overhead.",
-                accessibilityLabel: "Instructions, 400 tokens, counted")),
-            .init(part: .earlierTurns, label: "Earlier turns", tokens: NumberViewModel(
-                text: "1,918", value: 1918, toolTip: "Exact: reported by the Foundation Models framework.", accessibilityLabel: "Earlier turns, 1,918 tokens, exact")),
-            .init(part: .latestResponse, label: "Latest response", tokens: NumberViewModel(
-                text: "300", value: 300, toolTip: "Exact: reported by the Foundation Models framework.", accessibilityLabel: "Latest response, 300 tokens, exact")),
-            .init(part: .free, label: "Free", tokens: NumberViewModel(
-                text: "1,478", value: 1478, toolTip: "Exact: reported by the Foundation Models framework.", accessibilityLabel: "Free, 1,478 tokens, exact")),
-        ])
+        XCTAssertEqual(
+            legend.entries,
+            [
+                .init(
+                    part: .instructions, label: "Instructions",
+                    tokens: NumberViewModel(
+                        text: "400", value: 400, toolTip: "Counted: measured with tokenCount(for:). May omit framework overhead.",
+                        accessibilityLabel: "Instructions, 400 tokens, counted")),
+                .init(
+                    part: .earlierTurns, label: "Earlier turns",
+                    tokens: NumberViewModel(
+                        text: "1,918", value: 1918, toolTip: "Exact: reported by the Foundation Models framework.",
+                        accessibilityLabel: "Earlier turns, 1,918 tokens, exact")),
+                .init(
+                    part: .latestResponse, label: "Latest response",
+                    tokens: NumberViewModel(
+                        text: "300", value: 300, toolTip: "Exact: reported by the Foundation Models framework.",
+                        accessibilityLabel: "Latest response, 300 tokens, exact")),
+                .init(
+                    part: .free, label: "Free",
+                    tokens: NumberViewModel(
+                        text: "1,478", value: 1478, toolTip: "Exact: reported by the Foundation Models framework.",
+                        accessibilityLabel: "Free, 1,478 tokens, exact")),
+            ])
         XCTAssertEqual(legend.note, "Parts counted by Brim with Apple's token counter")
     }
 
@@ -222,7 +254,8 @@ final class SessionCardPresenterTests: XCTestCase {
 
         let legend = try XCTUnwrap(map(session).legend)
 
-        XCTAssertEqual(legend.entries.map(\.label), ["Instructions", "Tool descriptions", "Output format", "Earlier turns", "Latest response", "Free"])
+        XCTAssertEqual(
+            legend.entries.map(\.label), ["Instructions", "Tool descriptions", "Output format", "Earlier turns", "Latest response", "Free"])
     }
 
     func test_legend_withoutSetupPartsHasNoNote() throws {
@@ -251,10 +284,12 @@ final class SessionCardPresenterTests: XCTestCase {
     ) -> SessionCardViewModel {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC")!
-        return SessionCardPresenter.map(session: session, inputs: PopoverInputs(
-            numbers: number.map { [session.key: $0] } ?? [:], names: name.map { [session.key: $0] } ?? [:], simulators: simulators,
-            host: HostModel(majorVersion: 27, minorVersion: 0, availability: .available), budget: budget, now: nowMs, locale: locale,
-            calendar: calendar, renaming: renaming, relaunches: relaunches))
+        return SessionCardPresenter.map(
+            session: session,
+            inputs: PopoverInputs(
+                numbers: number.map { [session.key: $0] } ?? [:], names: name.map { [session.key: $0] } ?? [:], simulators: simulators,
+                host: HostModel(majorVersion: 27, minorVersion: 0, availability: .available), budget: budget, now: nowMs, locale: locale,
+                calendar: calendar, renaming: renaming, relaunches: relaunches))
     }
 
     private let simulatorUDID = "3AC75E3C-D6ED-4E8E-B42E-09A1A9D63B0A"

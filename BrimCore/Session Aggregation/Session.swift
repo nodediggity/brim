@@ -110,7 +110,7 @@ extension Session {
         let reportedUnderOwnKey = event.sessionID == key.session
 
         switch event.payload {
-        case let .sessionStarted(payload):
+        case .sessionStarted(let payload):
             isImplicit = false
             startedAt = min(startedAt, event.timestamp)
             model = payload.model ?? model
@@ -119,23 +119,23 @@ extension Session {
             instructionsTokens = payload.instructionsTokens ?? instructionsTokens
         case .sessionEnded:
             endedAt = max(endedAt ?? event.timestamp, event.timestamp)
-        case let .setupMeasured(payload):
+        case .setupMeasured(let payload):
             setupMeasured = true
             instructionsTokens = payload.instructions ?? instructionsTokens
             toolDefinitionsTokens = payload.toolDefinitions ?? toolDefinitionsTokens
             toolCount = payload.toolCount ?? toolCount
             outputFormatTokens = payload.outputFormat ?? outputFormatTokens
-        case let .requestStarted(payload):
+        case .requestStarted(let payload):
             resolve(Request(reporting: payload, at: event.timestamp, from: event.source), reportedUnderOwnKey: reportedUnderOwnKey)
-        case let .requestCompleted(payload):
+        case .requestCompleted(let payload):
             resolve(Request(reporting: payload, at: event.timestamp, from: event.source), reportedUnderOwnKey: reportedUnderOwnKey)
             contextSize = contextSize ?? payload.contextSize
             if payload.usage?.effectiveTotal != nil, let request = request(payload.request) {
                 offerMeasurement(of: request)
             }
-        case let .transcriptMeasured(payload):
+        case .transcriptMeasured(let payload):
             offer(ContextMeasurement(tokens: payload.tokens, exactness: payload.exactness, basis: .transcript, timestamp: event.timestamp))
-        case let .contextExceeded(payload):
+        case .contextExceeded(let payload):
             overflow = Overflow(
                 tokenCount: payload.tokenCount ?? overflow?.tokenCount,
                 contextSize: payload.contextSize ?? overflow?.contextSize,

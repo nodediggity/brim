@@ -27,7 +27,10 @@ final class ExportFileWriterSpy: ExportFileWriter {
     }
 
     private func record(_ action: Action, at url: URL) throws {
-        let fails = state.withLock { $0.actions.append(action); return $0.failures.contains(url) }
+        let fails = state.withLock {
+            $0.actions.append(action)
+            return $0.failures.contains(url)
+        }
         if fails { throw anyError() }
     }
 }

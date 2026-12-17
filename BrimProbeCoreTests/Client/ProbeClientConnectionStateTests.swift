@@ -7,10 +7,12 @@ final class ProbeClientConnectionStateTests: XCTestCase {
     func test_send_withNobodyListeningTellsOnceOfTheFailedConnect() throws {
         let attempts = Mutex(0)
         let changes = Mutex<[ProbeClient.ConnectionChange]>([])
-        let sut = makeSUT(path: try makeSocketPath(), backoff: { _ in
-            attempts.withLock { $0 += 1 }
-            return .milliseconds(10)
-        }, stateHandler: { change in changes.withLock { $0.append(change) } })
+        let sut = makeSUT(
+            path: try makeSocketPath(),
+            backoff: { _ in
+                attempts.withLock { $0 += 1 }
+                return .milliseconds(10)
+            }, stateHandler: { change in changes.withLock { $0.append(change) } })
 
         sut.send(makeEvent(1))
 
@@ -56,10 +58,12 @@ final class ProbeClientConnectionStateTests: XCTestCase {
         sut.send(makeEvent(2))
 
         XCTAssertEqual(try XCTUnwrap(listener.accept()).readLines(2), [line(of: makeReport(dropped: 0)), line(of: makeEvent(2))])
-        XCTAssertEqual(changes.withLock { $0 }, [
-            .connected(dropped: 0),
-            .disconnected(reason: "write: Broken pipe (errno 32)"),
-            .connected(dropped: 0),
-        ])
+        XCTAssertEqual(
+            changes.withLock { $0 },
+            [
+                .connected(dropped: 0),
+                .disconnected(reason: "write: Broken pipe (errno 32)"),
+                .connected(dropped: 0),
+            ])
     }
 }

@@ -118,7 +118,8 @@ final class SetupMeterTests: XCTestCase {
 
         wait(reports, for: 1)
         XCTAssertEqual(reports.measured, [.init(session: "s1", instructions: 54, toolCount: 2)])
-        XCTAssertEqual(log.errors, ["tokenCount(instructions + tools) failed: \(CountFailed())", "tokenCount(prompt + format) failed: \(CountFailed())"])
+        XCTAssertEqual(
+            log.errors, ["tokenCount(instructions + tools) failed: \(CountFailed())", "tokenCount(prompt + format) failed: \(CountFailed())"])
     }
 
     func test_requestEnded_sendsNothingForALookWhoseInstructionsCountFailed() {
@@ -151,7 +152,8 @@ final class SetupMeterTests: XCTestCase {
 
     func test_requestEnded_countsOneAtATimeAcrossSessions() {
         let (sut, reports, _) = makeSUT()
-        let first = FakeSession(), second = FakeSession()
+        let first = FakeSession()
+        let second = FakeSession()
         first.transcript = Transcript(entries: [instructions(tools: 2), structuredPrompt(), response()])
         second.transcript = first.transcript
 
@@ -219,13 +221,13 @@ final class SetupMeterTests: XCTestCase {
     ) -> (SetupMeter, Reports, LogSpy) {
         model = FakeModel { entries in
             switch entries.first {
-            case let .instructions(instructions) where instructions.toolDefinitions.isEmpty:
+            case .instructions(let instructions) where instructions.toolDefinitions.isEmpty:
                 if failing.contains(.instructionsCounted) { throw CountFailed() }
                 return 54
             case .instructions:
                 if failing.contains(.toolsCounted) { throw CountFailed() }
                 return 323
-            case let .prompt(prompt) where prompt.responseFormat != nil:
+            case .prompt(let prompt) where prompt.responseFormat != nil:
                 if failing.contains(.formatCounted) { throw CountFailed() }
                 return 200
             default:
@@ -247,10 +249,13 @@ final class SetupMeterTests: XCTestCase {
     }
 
     private func instructions(tools: Int) -> Transcript.Entry {
-        .instructions(Transcript.Instructions(
-            segments: [.text(.init(content: "Be brief."))],
-            toolDefinitions: (0..<tools).map { Transcript.ToolDefinition(name: "tool\($0)", description: "A tool.", parameters: String.generationSchema) }
-        ))
+        .instructions(
+            Transcript.Instructions(
+                segments: [.text(.init(content: "Be brief."))],
+                toolDefinitions: (0..<tools).map {
+                    Transcript.ToolDefinition(name: "tool\($0)", description: "A tool.", parameters: String.generationSchema)
+                }
+            ))
     }
 
     private func prompt() -> Transcript.Entry {

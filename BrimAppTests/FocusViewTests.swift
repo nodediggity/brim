@@ -1,7 +1,8 @@
-@testable import BrimApp
 import BrimCore
 import Cocoa
 import Testing
+
+@testable import BrimApp
 
 @MainActor
 struct FocusViewTests {
@@ -16,7 +17,7 @@ struct FocusViewTests {
         for entry in focus.session.legend?.entries ?? [] {
             #expect(labels.contains(entry.tokens.accessibilityLabel))
         }
-        if case let .turnsLeft(turnsLeft) = focus.outlook {
+        if case .turnsLeft(let turnsLeft) = focus.outlook {
             #expect(labels.contains(turnsLeft.accessibilityLabel))
         } else {
             Issue.record("Expected the turns-left card, got \(String(describing: focus.outlook))")
@@ -48,7 +49,7 @@ struct FocusViewTests {
 
     @Test("The overflow card says what was needed, over by how much, and what to do") func overflow() throws {
         let focus = PopoverSamples.focus(.overflowed)
-        guard case let .overflow(overflow) = focus.outlook else { throw Expectation.failed("Got \(String(describing: focus.outlook))") }
+        guard case .overflow(let overflow) = focus.outlook else { throw Expectation.failed("Got \(String(describing: focus.outlook))") }
 
         let texts = descendants(of: FocusView(focus)).compactMap { ($0 as? NSTextField)?.stringValue }
 
@@ -85,7 +86,9 @@ struct FocusViewTests {
         #expect(menu.items.first?.isEnabled == true)
     }
 
-    @Test("The title has its own line under the app name, both whole at the popover's width, and the rename field takes that line") func titleLine() throws {
+    @Test("The title has its own line under the app name, both whole at the popover's width, and the rename field takes that line") func titleLine()
+        throws
+    {
         let focus = PopoverSamples.focus(.tripPlanner, name: "Trip planner chat")
         let view = laidOut(FocusView(focus), width: 340)
         let texts = descendants(of: view).compactMap { $0 as? NSTextField }

@@ -13,8 +13,8 @@ final class FocusView: NSStackView {
         let card = SessionCardView(viewModel.session)
         var views: [NSView] = [card]
         switch viewModel.outlook {
-        case let .overflow(overflow): views.append(OverflowCardView(overflow))
-        case let .turnsLeft(turnsLeft): views.append(TurnsLeftCardView(turnsLeft))
+        case .overflow(let overflow): views.append(OverflowCardView(overflow))
+        case .turnsLeft(let turnsLeft): views.append(TurnsLeftCardView(turnsLeft))
         case nil: break
         }
         if let requests = viewModel.requests { views.append(RecentRequestsCardView(requests)) }
@@ -56,7 +56,8 @@ private final class OverflowCardView: CardView {
         var lines: [NSView] = [NSTextField.label(viewModel.title, .headline)]
         if let needed = viewModel.needed {
             let line = SpokenTextView(
-                PopoverLayout.wrapping(NSAttributedString(needed.text, font: .preferredFont(forTextStyle: .callout))), label: needed.accessibilityLabel)
+                PopoverLayout.wrapping(NSAttributedString(needed.text, font: .preferredFont(forTextStyle: .callout))),
+                label: needed.accessibilityLabel)
             line.toolTip = needed.toolTip
             lines.append(line)
             if let over = needed.over {
@@ -146,10 +147,11 @@ private final class RequestRowView: NSView, ShownElement {
             return label
         }
         // The spinner and the duration are different elements, so the duration fades in as the spinner goes.
-        let time: NSView = switch viewModel.time {
-        case let .duration(text): cell(text, color: .secondaryLabelColor, key: "request-duration \(viewModel.number)")
-        case .responding: Self.spinner(key: "request-responding \(viewModel.number)")
-        }
+        let time: NSView =
+            switch viewModel.time {
+            case .duration(let text): cell(text, color: .secondaryLabelColor, key: "request-duration \(viewModel.number)")
+            case .responding: Self.spinner(key: "request-responding \(viewModel.number)")
+            }
         cells = [
             cell(viewModel.number, weight: .semibold), cell(viewModel.input), cell(viewModel.cached, color: .secondaryLabelColor),
             cell(viewModel.output), time, Self.growth(viewModel.growth) { cell($0, color: $1, weight: $2) },
@@ -178,7 +180,7 @@ private final class RequestRowView: NSView, ShownElement {
         _ growth: RecentRequestsViewModel.Row.Growth, cell: (String, NSColor, NSFont.Weight) -> NSTextField
     ) -> NSView {
         switch growth {
-        case let .setup(text, caption):
+        case .setup(let text, let caption):
             let caption = NSTextField.label(caption, .caption1, color: .secondaryLabelColor)
             caption.alignment = .right
             let stack = NSStackView(views: [cell(text, .secondaryLabelColor, .regular), caption])
@@ -186,13 +188,13 @@ private final class RequestRowView: NSView, ShownElement {
             stack.alignment = .trailing
             stack.spacing = 0
             return stack
-        case let .largest(text):
+        case .largest(let text):
             return LargestGrowthView(label: cell(text, .brimAmber, .semibold))
-        case let .plain(text):
+        case .plain(let text):
             return cell(text, .labelColor, .regular)
-        case let .unknown(text):
+        case .unknown(let text):
             return cell(text, .secondaryLabelColor, .regular)
-        case let .failed(text):
+        case .failed(let text):
             return cell(text, .brimRed, .semibold)
         }
     }

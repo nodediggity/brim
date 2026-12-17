@@ -1,6 +1,7 @@
-@testable import BrimApp
 import Cocoa
 import Testing
+
+@testable import BrimApp
 
 @MainActor
 struct IdleMotionTests {
@@ -54,7 +55,8 @@ struct IdleMotionTests {
         let runs = Runs()
         let screen = Screen()
         let window = NSWindow(contentRect: .zero, styleMask: [], backing: .buffered, defer: true)
-        let sut = IdleMotion(reduceMotion: { false }, isOnScreen: { _ in screen.showsTheWindow }, center: NotificationCenter(),
+        let sut = IdleMotion(
+            reduceMotion: { false }, isOnScreen: { _ in screen.showsTheWindow }, center: NotificationCenter(),
             start: { runs.log.append("start") }, stop: { runs.log.append("stop") })
 
         sut.follow(window)
@@ -72,7 +74,8 @@ struct IdleMotionTests {
         let runs = Runs()
         let screen = Screen()
         let window = NSWindow(contentRect: .zero, styleMask: [], backing: .buffered, defer: true)
-        let sut = IdleMotion(reduceMotion: { false }, isOnScreen: { _ in screen.showsTheWindow }, center: NotificationCenter(),
+        let sut = IdleMotion(
+            reduceMotion: { false }, isOnScreen: { _ in screen.showsTheWindow }, center: NotificationCenter(),
             start: { runs.log.append("start") }, stop: { runs.log.append("stop") })
         sut.follow(window)
 

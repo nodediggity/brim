@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 final class LogStreamProblemTests: XCTestCase {
     func test_linesThatAreFine_reportNothing() {

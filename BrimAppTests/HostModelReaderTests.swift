@@ -1,8 +1,9 @@
-@testable import BrimApp
 import BrimCore
 import Foundation
 import FoundationModels
 import Testing
+
+@testable import BrimApp
 
 struct HostModelReaderTests {
     @Test("The host model is the macOS version with the system model's availability")
@@ -15,7 +16,9 @@ struct HostModelReaderTests {
             (.unavailable(.deviceNotEligible), .unavailable(.deviceNotEligible)),
         ]
         for (availability, expected) in cases {
-            #expect(HostModelReader.map(version: version, availability: availability) == HostModel(majorVersion: 27, minorVersion: 1, availability: expected))
+            #expect(
+                HostModelReader.map(version: version, availability: availability)
+                    == HostModel(majorVersion: 27, minorVersion: 1, availability: expected))
         }
     }
 

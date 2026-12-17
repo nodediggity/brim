@@ -36,9 +36,9 @@ extension PopoverContentViewModel {
 
     private var relaunchFailures: [(key: String, failure: String)] {
         switch self {
-        case let .live(.overview(overview), _): Self.relaunchFailures(in: overview.groups)
-        case let .ended(_, groups, _): Self.relaunchFailures(in: groups)
-        case let .session(_, focus): focus.session.header.relaunchFailure.map { [("session", $0)] } ?? []
+        case .live(.overview(let overview), _): Self.relaunchFailures(in: overview.groups)
+        case .ended(_, let groups, _): Self.relaunchFailures(in: groups)
+        case .session(_, let focus): focus.session.header.relaunchFailure.map { [("session", $0)] } ?? []
         case .live(.empty, _): []
         }
     }
@@ -47,4 +47,3 @@ extension PopoverContentViewModel {
         groups.flatMap(\.apps).compactMap { app in app.relaunch.failure.map { (app.id, $0) } }
     }
 }
-

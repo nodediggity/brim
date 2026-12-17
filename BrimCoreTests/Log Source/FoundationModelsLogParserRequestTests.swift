@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 final class FoundationModelsLogParserRequestTests: XCTestCase {
     func test_requestStart_givesAStartedRequest() {
@@ -13,21 +13,33 @@ final class FoundationModelsLogParserRequestTests: XCTestCase {
     func test_responseComplete_givesACompletedRequestWithExactUsage() {
         var sut = makeLogParser()
 
-        let payloads = sut.parse(line: instrumentLine("response_complete", data: [
-            "consumedTokenCount": "45", "cachedTokenCount": "5", "generatedTokenCount": "39", "thoughtTokenCount": "0",
-            "deltasCount": "36", "assets": "com.apple.fm.language.instruct_3b,0",
-        ], session: "S", request: "R")).map(\.payload)
+        let payloads = sut.parse(
+            line: instrumentLine(
+                "response_complete",
+                data: [
+                    "consumedTokenCount": "45", "cachedTokenCount": "5", "generatedTokenCount": "39", "thoughtTokenCount": "0",
+                    "deltasCount": "36", "assets": "com.apple.fm.language.instruct_3b,0",
+                ], session: "S", request: "R")
+        ).map(\.payload)
 
-        XCTAssertEqual(payloads, [makeRequestCompleted(
-            "S", "R", usage: Event.TokenUsage(input: 45, cached: 5, output: 39, total: 84, exactness: .exact))])
+        XCTAssertEqual(
+            payloads,
+            [
+                makeRequestCompleted(
+                    "S", "R", usage: Event.TokenUsage(input: 45, cached: 5, output: 39, total: 84, exactness: .exact))
+            ])
     }
 
     func test_responseComplete_readsCountsAsStringsOrWholeNumbersOnly() {
         var sut = makeLogParser()
 
-        let usage = completedUsage(sut.parse(line: instrumentLine("response_complete", data: [
-            "consumedTokenCount": 45, "cachedTokenCount": 1.5, "generatedTokenCount": "4.0",
-        ])))
+        let usage = completedUsage(
+            sut.parse(
+                line: instrumentLine(
+                    "response_complete",
+                    data: [
+                        "consumedTokenCount": 45, "cachedTokenCount": 1.5, "generatedTokenCount": "4.0",
+                    ])))
 
         XCTAssertEqual(usage, Event.TokenUsage(input: 45, exactness: .exact))
         XCTAssertEqual(
@@ -39,7 +51,10 @@ final class FoundationModelsLogParserRequestTests: XCTestCase {
         var sut = makeLogParser()
 
         XCTAssertEqual(
-            completedUsage(sut.parse(line: instrumentLine("response_complete", data: ["consumedTokenCount": "-1", "cachedTokenCount": -2, "generatedTokenCount": "39"]))),
+            completedUsage(
+                sut.parse(
+                    line: instrumentLine(
+                        "response_complete", data: ["consumedTokenCount": "-1", "cachedTokenCount": -2, "generatedTokenCount": "39"]))),
             Event.TokenUsage(output: 39, exactness: .exact))
     }
 
@@ -58,7 +73,8 @@ final class FoundationModelsLogParserRequestTests: XCTestCase {
             completedUsage(sut.parse(line: instrumentLine("response_complete", data: ["generatedTokenCount": "39"]))),
             Event.TokenUsage(output: 39, exactness: .exact))
         XCTAssertEqual(
-            completedUsage(sut.parse(line: instrumentLine("response_complete", data: ["consumedTokenCount": "\(Int.max)", "generatedTokenCount": "1"]))),
+            completedUsage(
+                sut.parse(line: instrumentLine("response_complete", data: ["consumedTokenCount": "\(Int.max)", "generatedTokenCount": "1"]))),
             Event.TokenUsage(input: Int.max, output: 1, exactness: .exact))
     }
 
@@ -124,9 +140,15 @@ final class FoundationModelsLogParserRequestTests: XCTestCase {
         _ = sut.parse(line: instrumentLine("request_start", request: "R", pid: 2, at: 100))
         _ = sut.parse(line: instrumentLine("request_start", request: "Q", pid: 1, at: 200))
 
-        XCTAssertEqual(completedTiming(sut.parse(line: instrumentLine("response_complete", request: "R", pid: 2, at: 1000))), Event.RequestTiming(durationMs: 900))
-        XCTAssertEqual(completedTiming(sut.parse(line: instrumentLine("response_complete", request: "R", pid: 1, at: 1000))), Event.RequestTiming(durationMs: 1000))
-        XCTAssertEqual(completedTiming(sut.parse(line: instrumentLine("response_complete", request: "Q", pid: 1, at: 1000))), Event.RequestTiming(durationMs: 800))
+        XCTAssertEqual(
+            completedTiming(sut.parse(line: instrumentLine("response_complete", request: "R", pid: 2, at: 1000))),
+            Event.RequestTiming(durationMs: 900))
+        XCTAssertEqual(
+            completedTiming(sut.parse(line: instrumentLine("response_complete", request: "R", pid: 1, at: 1000))),
+            Event.RequestTiming(durationMs: 1000))
+        XCTAssertEqual(
+            completedTiming(sut.parse(line: instrumentLine("response_complete", request: "Q", pid: 1, at: 1000))),
+            Event.RequestTiming(durationMs: 800))
     }
 
     func test_requests_keepAtMost512StartsDroppingTheEarliest() {
@@ -142,9 +164,12 @@ final class FoundationModelsLogParserRequestTests: XCTestCase {
 
         XCTAssertNil(completedTiming(sut.parse(line: instrumentLine("response_complete", request: "UNSTARTED", at: 8000))))
         XCTAssertNil(completedTiming(sut.parse(line: instrumentLine("response_complete", request: "R0", at: 8000))))
-        XCTAssertEqual(completedTiming(sut.parse(line: instrumentLine("response_complete", request: "R1", at: 8000))), Event.RequestTiming(durationMs: 6999))
-        XCTAssertEqual(completedTiming(sut.parse(line: instrumentLine("response_complete", request: "LATE", at: 8000))), Event.RequestTiming(durationMs: 3000))
-        XCTAssertEqual(completedTiming(sut.parse(line: instrumentLine("response_complete", request: "NEWER", at: 8000))), Event.RequestTiming(durationMs: 999))
+        XCTAssertEqual(
+            completedTiming(sut.parse(line: instrumentLine("response_complete", request: "R1", at: 8000))), Event.RequestTiming(durationMs: 6999))
+        XCTAssertEqual(
+            completedTiming(sut.parse(line: instrumentLine("response_complete", request: "LATE", at: 8000))), Event.RequestTiming(durationMs: 3000))
+        XCTAssertEqual(
+            completedTiming(sut.parse(line: instrumentLine("response_complete", request: "NEWER", at: 8000))), Event.RequestTiming(durationMs: 999))
     }
 
     func test_otherEvents_giveNothingAndAreNotUsed() {

@@ -1,7 +1,8 @@
-@testable import BrimApp
 import BrimCore
 import CoreGraphics
 import Testing
+
+@testable import BrimApp
 
 struct ContentHeightTests {
     @Test("Before the first measurement the content is 300 high") func initial() {

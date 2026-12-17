@@ -1,5 +1,5 @@
-import XCTest
 import BrimCore
+import XCTest
 
 final class EventTests: XCTestCase {
     func test_typeAndIDs_comeFromEachKnownPayload() {

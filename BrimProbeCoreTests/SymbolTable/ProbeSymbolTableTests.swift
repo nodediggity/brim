@@ -3,19 +3,21 @@ import XCTest
 
 final class ProbeSymbolTableTests: XCTestCase {
     func test_init_decodesEachRuntimeAndItsSymbols() throws {
-        let sut = try ProbeSymbolTable(json: Data("""
-        {
-          "schema": 2,
-          "note": "Ignored.",
-          "runtimes": [{
-            "runtime": "27.0", "build": "24A5279h", "source": "runtime binary exports",
-            "symbols": [
-              {"name": "a", "mangled": "$sA", "demangled": "A()", "since": "26.0", "generic": false, "throws": true, "hook": true},
-              {"name": "b", "mangled": "$sB", "generic": true, "throws": false, "hook": false}
-            ]
-          }]
-        }
-        """.utf8))
+        let sut = try ProbeSymbolTable(
+            json: Data(
+                """
+                {
+                  "schema": 2,
+                  "note": "Ignored.",
+                  "runtimes": [{
+                    "runtime": "27.0", "build": "24A5279h", "source": "runtime binary exports",
+                    "symbols": [
+                      {"name": "a", "mangled": "$sA", "demangled": "A()", "since": "26.0", "generic": false, "throws": true, "hook": true},
+                      {"name": "b", "mangled": "$sB", "generic": true, "throws": false, "hook": false}
+                    ]
+                  }]
+                }
+                """.utf8))
 
         XCTAssertEqual(sut.schema, 2)
         XCTAssertEqual(sut.runtimes.count, 1)
@@ -23,20 +25,24 @@ final class ProbeSymbolTableTests: XCTestCase {
         XCTAssertEqual(runtime.runtime, "27.0")
         XCTAssertEqual(runtime.build, "24A5279h")
         XCTAssertEqual(runtime.source, "runtime binary exports")
-        XCTAssertEqual(runtime.symbols, [
-            .init(name: "a", mangled: "$sA", demangled: "A()", since: "26.0", generic: false, canThrow: true, hook: true),
-            .init(name: "b", mangled: "$sB", demangled: nil, since: nil, generic: true, canThrow: false, hook: false),
-        ])
+        XCTAssertEqual(
+            runtime.symbols,
+            [
+                .init(name: "a", mangled: "$sA", demangled: "A()", since: "26.0", generic: false, canThrow: true, hook: true),
+                .init(name: "b", mangled: "$sB", demangled: nil, since: nil, generic: true, canThrow: false, hook: false),
+            ])
     }
 
     func test_hooked_isTheSymbolsToRebindInTableOrder() throws {
-        let sut = try ProbeSymbolTable(json: Data("""
-        {"schema": 2, "runtimes": [{"runtime": "27.0", "symbols": [
-          {"name": "c", "mangled": "$sC", "generic": false, "throws": false, "hook": true},
-          {"name": "b", "mangled": "$sB", "generic": true, "throws": false, "hook": false},
-          {"name": "a", "mangled": "$sA", "generic": false, "throws": false, "hook": true}
-        ]}]}
-        """.utf8))
+        let sut = try ProbeSymbolTable(
+            json: Data(
+                """
+                {"schema": 2, "runtimes": [{"runtime": "27.0", "symbols": [
+                  {"name": "c", "mangled": "$sC", "generic": false, "throws": false, "hook": true},
+                  {"name": "b", "mangled": "$sB", "generic": true, "throws": false, "hook": false},
+                  {"name": "a", "mangled": "$sA", "generic": false, "throws": false, "hook": true}
+                ]}]}
+                """.utf8))
 
         XCTAssertEqual(sut.runtimes.first?.hooked.map(\.name), ["c", "a"])
     }

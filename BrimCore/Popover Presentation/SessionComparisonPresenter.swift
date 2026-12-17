@@ -17,12 +17,14 @@ extension SessionComparison.Banner {
 
     private func statementSentence(locale: Locale) -> String {
         switch statement {
-        case let .steadyChange(change, a, b):
+        case .steadyChange(let change, let a, let b):
             Self.sentence(for: change, a: number(a.count, locale), b: number(b.count, locale), locale: locale)
-        case let .same(context, requests):
+        case .same(let context, let requests):
             localized("Both runs use \(number(context.count, locale)) tokens after \(requests) requests.", locale: locale)
-        case let .different(a, b, requests):
-            localized("Run B uses \(number(b.count, locale)) tokens after \(requests) requests, against \(number(a.count, locale)) for run A.", locale: locale)
+        case .different(let a, let b, let requests):
+            localized(
+                "Run B uses \(number(b.count, locale)) tokens after \(requests) requests, against \(number(a.count, locale)) for run A.",
+                locale: locale)
         }
     }
 
@@ -46,9 +48,13 @@ extension SessionComparison.Banner {
         case (true, false):
             localized("Every compared request in run B reads \(amount) more input tokens, so it ends at \(b) instead of \(a).", locale: locale)
         case (false, true):
-            localized("From request \(from) on, each compared request in run B reads \(amount) fewer input tokens, so it ends at \(b) instead of \(a).", locale: locale)
+            localized(
+                "From request \(from) on, each compared request in run B reads \(amount) fewer input tokens, so it ends at \(b) instead of \(a).",
+                locale: locale)
         case (false, false):
-            localized("From request \(from) on, each compared request in run B reads \(amount) more input tokens, so it ends at \(b) instead of \(a).", locale: locale)
+            localized(
+                "From request \(from) on, each compared request in run B reads \(amount) more input tokens, so it ends at \(b) instead of \(a).",
+                locale: locale)
         }
     }
 

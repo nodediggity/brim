@@ -5,16 +5,18 @@ public enum EmptyStatePresenter {
     public static func map(host: HostModel, simulators: [SimulatorDevice], sourcesOff: Bool = false, locale: Locale) -> [EmptyStateCard] {
         let booted = simulators.filter(\.isBooted).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         var cards: [EmptyStateCard] = []
-        if case let .unavailable(reason) = host.availability {
+        if case .unavailable(let reason) = host.availability {
             cards.append(.modelUnavailable(modelUnavailable(reason, locale: locale)))
         }
         if let mismatched = booted.first(where: { isMismatched($0, host: host) }) {
             cards.append(.versionMismatch(versionMismatch(mismatched, host: host, locale: locale)))
         }
         cards.append(
-            sourcesOff ? .sourcesOff(sourcesOffCard(locale: locale))
-                : booted.isEmpty ? .nothingToWatch(nothingToWatch(locale: locale))
-                : .listening(listening(on: booted, locale: locale)))
+            sourcesOff
+                ? .sourcesOff(sourcesOffCard(locale: locale))
+                : booted.isEmpty
+                    ? .nothingToWatch(nothingToWatch(locale: locale))
+                    : .listening(listening(on: booted, locale: locale)))
         return cards
     }
 
@@ -25,20 +27,29 @@ public enum EmptyStatePresenter {
     }
 
     private static func modelUnavailable(_ reason: HostModel.UnavailableReason, locale: Locale) -> ModelUnavailableViewModel {
-        let (title, detail) = switch reason {
-        case .modelNotReady: (
-            popoverLocalized("Apple Intelligence is still downloading", locale: locale),
-            popoverLocalized("The on-device model isn't ready on this Mac, so the Simulator can't use it yet.", locale: locale))
-        case .appleIntelligenceNotEnabled: (
-            popoverLocalized("Apple Intelligence is off", locale: locale),
-            popoverLocalized("Turn it on in System Settings: the Simulator uses this Mac's model.", locale: locale))
-        case .deviceNotEligible: (
-            popoverLocalized("This Mac can't run Apple Intelligence", locale: locale),
-            popoverLocalized("The Simulator uses this Mac's model, so model requests will fail here.", locale: locale))
-        case .other: (
-            popoverLocalized("The on-device model is unavailable", locale: locale),
-            popoverLocalized("The Simulator uses this Mac's model, so model requests will fail until it's available.", locale: locale))
-        }
+        let (title, detail) =
+            switch reason {
+            case .modelNotReady:
+                (
+                    popoverLocalized("Apple Intelligence is still downloading", locale: locale),
+                    popoverLocalized("The on-device model isn't ready on this Mac, so the Simulator can't use it yet.", locale: locale)
+                )
+            case .appleIntelligenceNotEnabled:
+                (
+                    popoverLocalized("Apple Intelligence is off", locale: locale),
+                    popoverLocalized("Turn it on in System Settings: the Simulator uses this Mac's model.", locale: locale)
+                )
+            case .deviceNotEligible:
+                (
+                    popoverLocalized("This Mac can't run Apple Intelligence", locale: locale),
+                    popoverLocalized("The Simulator uses this Mac's model, so model requests will fail here.", locale: locale)
+                )
+            case .other:
+                (
+                    popoverLocalized("The on-device model is unavailable", locale: locale),
+                    popoverLocalized("The Simulator uses this Mac's model, so model requests will fail until it's available.", locale: locale)
+                )
+            }
         return ModelUnavailableViewModel(
             title: title, detail: detail, settingsLinkTitle: popoverLocalized("Open Apple Intelligence & Siri Settings", locale: locale))
     }
@@ -52,7 +63,8 @@ public enum EmptyStatePresenter {
             simulatorCaption: device.name,
             simulatorValue: device.runtime.description,
             mismatchAccessibilityLabel: popoverLocalized("doesn't match", locale: locale),
-            advice: popoverLocalized("Install an iOS \(host.majorVersion) simulator runtime in Xcode, then boot a simulator that uses it.", locale: locale))
+            advice: popoverLocalized(
+                "Install an iOS \(host.majorVersion) simulator runtime in Xcode, then boot a simulator that uses it.", locale: locale))
     }
 
     private static func listening(on booted: [SimulatorDevice], locale: Locale) -> ListeningViewModel {

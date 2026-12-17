@@ -1,7 +1,8 @@
-@testable import BrimApp
 import AppKit
 import BrimCore
 import Testing
+
+@testable import BrimApp
 
 @MainActor
 struct PopoverInspectorUIIntegrationTests {
@@ -79,8 +80,11 @@ struct PopoverInspectorUIIntegrationTests {
         tracking.openInspector()
 
         tracking.apply(event(.requestStarted(.init(session: "s1", request: "r1"))))
-        tracking.apply(event(.requestCompleted(.init(
-            session: "s1", request: "r1", usage: .init(input: 900, output: 100, total: 1_000, exactness: .exact)))))
+        tracking.apply(
+            event(
+                .requestCompleted(
+                    .init(
+                        session: "s1", request: "r1", usage: .init(input: 900, output: 100, total: 1_000, exactness: .exact)))))
 
         #expect(labels(in: popover.inspectorBar).contains { $0.hasSuffix("1 request") })
     }
@@ -149,11 +153,14 @@ struct PopoverInspectorUIIntegrationTests {
             let button = try #require(statusItem.button)
             if !sut.isShown { sut.toggle(under: button) }
         }
-        return (sut, sut.content as! PopoverViewController, tracking, open, {
-            // The panel holds the tracking weakly, as the app delegate owns it.
-            withExtendedLifetime(tracking) { sut.close() }
-            NSStatusBar.system.removeStatusItem(statusItem)
-        })
+        return (
+            sut, sut.content as! PopoverViewController, tracking, open,
+            {
+                // The panel holds the tracking weakly, as the app delegate owns it.
+                withExtendedLifetime(tracking) { sut.close() }
+                NSStatusBar.system.removeStatusItem(statusItem)
+            }
+        )
     }
 
     private func event(_ payload: Event.Payload) -> Event {

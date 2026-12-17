@@ -193,8 +193,8 @@ final class SegmentedContextBarView: NSView, ShownElement {
     var elementKey: String? { if case .stripes = viewModel.fill { "focus-bar-stripes" } else { "focus-bar" } }
     var elementValue: Double? {
         switch viewModel.fill {
-        case let .parts(parts): parts.reduce(0) { $0 + $1.fraction }
-        case let .single(fill): fill
+        case .parts(let parts): parts.reduce(0) { $0 + $1.fraction }
+        case .single(let fill): fill
         case .stripes: nil
         }
     }
@@ -234,7 +234,7 @@ final class SegmentedContextBarView: NSView, ShownElement {
 
     /// The parts drawn, in proportion to the fill drawn.
     private var drawnParts: [SegmentedContextBarViewModel.Part] {
-        guard case let .parts(own) = viewModel.fill else { return [] }
+        guard case .parts(let own) = viewModel.fill else { return [] }
         return own.isEmpty || elementValue == 0 ? emptyingParts : own
     }
 

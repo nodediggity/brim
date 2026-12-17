@@ -1,6 +1,6 @@
-import XCTest
-import Synchronization
 import BrimCore
+import Synchronization
+import XCTest
 
 final class FoundationModelsLogParserLineTests: XCTestCase {
     func test_parse_stampsTheLogSourceTheLineTimeAndTheOrigin() {
@@ -8,10 +8,14 @@ final class FoundationModelsLogParserLineTests: XCTestCase {
 
         let events = sut.parse(line: logLine(pid: 42, timestamp: "2026-10-11 17:44:44.112215+0100"))
 
-        XCTAssertEqual(events, [Event(
-            timestamp: 1_791_737_084_112.215, source: .log,
-            origin: Event.Origin(udid: "SIM-A", pid: 42, bundleID: "com.example.Sample", process: "Sample"),
-            payload: .requestStarted(Event.RequestStarted(session: "SESSION-1", request: "TURN-1")))])
+        XCTAssertEqual(
+            events,
+            [
+                Event(
+                    timestamp: 1_791_737_084_112.215, source: .log,
+                    origin: Event.Origin(udid: "SIM-A", pid: 42, bundleID: "com.example.Sample", process: "Sample"),
+                    payload: .requestStarted(Event.RequestStarted(session: "SESSION-1", request: "TURN-1")))
+            ])
     }
 
     func test_parse_leavesOutWhatThePathDoesNotGive() {
