@@ -1,0 +1,32 @@
+{
+  "fill": {
+    "automatic-gradient": "extended-srgb:0.12157,0.12157,0.13333,1.00000"
+  },
+  "groups": [
+    {
+      "layers": [
+        {
+          "image-name": "level.svg",
+          "name": "level"
+        },
+        {
+          "image-name": "pane.svg",
+          "name": "pane"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.4
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "macOS"
+    ]
+  }
+}
