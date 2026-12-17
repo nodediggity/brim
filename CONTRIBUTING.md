@@ -41,11 +41,12 @@ Every pull request, and every push to `main`, runs `.github/workflows/ci.yml` on
 | Build and test | `CI_macOS` builds and its default test plan passes, with warnings as errors, with the machine's default Xcode. When a test fails, the result bundle is kept as the run's artifact. |
 | View snapshots | The `Snapshots` plan passes on a 2× display. GitHub's machines have only a 1× one, so the job first makes a 2× virtual display the main one (`scripts/virtual-display.sh`), then runs them (`scripts/view-snapshots.sh`). On a machine without a 2× display, that script passes saying it didn't run them, in the run's summary and as a notice on the job. |
 | Model integration | The golden runs match, each tried twice at most, when the machine can run the model (`scripts/model-integration.sh`). On a machine that can't it passes saying it didn't run them, and why. |
-| Docs | The DocC catalogues build with warnings as errors. |
+| Docs | The DocC catalogues build with warnings as errors, as one site (`scripts/docs-site.sh`), kept as the run's Pages artifact. |
 | Entitlements | Brim, built for release, is signed with exactly the entitlements it ships with (`scripts/check-entitlements.sh`). |
 | Probe on iOS … | On each iOS runtime from 27 the machine has, the probe loads into `BrimDemo`, connects and hooks the runtime (`scripts/probe-smoke.sh`). On a major newer than its symbol table, the probe turning itself off and saying so passes. |
 | Scripts | ShellCheck passes on `scripts/`. |
 | test | Every job above passed. It's the check a pull request needs. |
+| Pages | On `main`, once `test` passed and the repository is public, publishes the Docs job's site to GitHub Pages. Skipped otherwise; not part of `test`. |
 
 GitHub's machines are virtual Macs, which can't run the model, so on GitHub Model integration always says it was not run, and the golden runs are made on a Mac: run `scripts/model-integration.sh` before merging a change to the probe. A Mac with Apple Intelligence, added as a runner, would run the job as it is. The live runs, with Brim's window, stay by hand.
 
@@ -110,7 +111,7 @@ A new major version also needs the trampolines and the error hook checked on it,
 
 ### Documentation
 
-`BrimCore`'s documentation is a DocC catalogue, `BrimCore/BrimCore.docc`: how Brim is put together and why, area by area. The probe's framework has its own, `BrimProbeCore/BrimProbeCore.docc`. Build them with:
+`BrimCore`'s documentation is a DocC catalogue, `BrimCore/BrimCore.docc`: how Brim is put together and why, area by area. The probe's framework has its own, `BrimProbeCore/BrimProbeCore.docc`. Both are published together at [nodediggity.github.io/brim](https://nodediggity.github.io/brim/), from `main`. Build them with:
 
 ```sh
 xcodebuild docbuild -project BrimApp.xcodeproj -scheme CI_macOS -destination 'platform=macOS' -derivedDataPath .build \
@@ -119,7 +120,12 @@ open .build/Build/Products/Debug/BrimCore.doccarchive
 open .build/Build/Products/Debug/BrimProbeCore.doccarchive
 ```
 
-Or use Product > Build Documentation in Xcode.
+Or use Product > Build Documentation in Xcode. To see the site as it's published, served under `/brim`:
+
+```sh
+scripts/docs-site.sh .build/pages/brim
+python3 -m http.server --directory .build/pages 8000   # then open http://localhost:8000/brim/
+```
 
 Keep comments in the code few: a one-line summary on each public type, and otherwise only a reason or contract the code can't show. Explanations go in the catalogue.
 

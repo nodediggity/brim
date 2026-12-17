@@ -19,6 +19,7 @@ Apps that use Apple's Foundation Models share a context window of 4,096 tokens b
 - [How it works](docs/how-it-works.md): the simulator's log, the probe, and how exact each number is
 - [Troubleshooting](docs/troubleshooting.md): when sessions don't appear, or the model isn't available
 - [Privacy](docs/privacy.md): what Brim reads and stores, and that nothing leaves your Mac
+- [How Brim is built](https://nodediggity.github.io/brim/): its DocC catalogues, for contributors
 
 ## Getting Started
 
