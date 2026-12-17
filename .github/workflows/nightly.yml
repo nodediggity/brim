@@ -19,6 +19,11 @@ jobs:
       matrix:
         image: [xcode-27]
     uses: ./.github/workflows/ci.yml
+    # CI's Pages job asks for these, and a called workflow gets no more than its caller grants; it doesn't run here.
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     with:
       image: ${{ matrix.image }}
       every-xcode: true
