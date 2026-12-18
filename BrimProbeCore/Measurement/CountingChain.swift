@@ -7,13 +7,17 @@ public final class CountingChain: Sendable {
 
     public init() {}
 
-    public func run(_ count: @escaping @Sendable () async -> Void) {
+    /// The task returned ends once `count` and every count asked for before it have run.
+    @discardableResult
+    public func run(_ count: @escaping @Sendable () async -> Void) -> Task<Void, Never> {
         last.withLock { last in
             let previous = last
-            last = Task.detached(priority: .utility) {
+            let task = Task.detached(priority: .utility) {
                 await previous?.value
                 await count()
             }
+            last = task
+            return task
         }
     }
 }
