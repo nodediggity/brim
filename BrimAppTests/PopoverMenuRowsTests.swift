@@ -1,13 +1,13 @@
 import BrimCore
 import Cocoa
-import Testing
+import XCTest
 
 @testable import BrimApp
 
 @MainActor
-struct PopoverMenuRowsTests {
-    @Test("Settings… opens Settings, and Quit quits") func settingsAndQuit() {
-        let sut = PopoverMenuRows()
+final class PopoverMenuRowsTests: XCTestCase {
+    func test_press_onSettingsOpensSettingsAndOnQuitQuits() {
+        let sut = makeSUT()
         var pressed: [String] = []
         sut.onShowSettings = { pressed.append("settings") }
         sut.onQuit = { pressed.append("quit") }
@@ -16,26 +16,26 @@ struct PopoverMenuRowsTests {
         sut.rows[3].press()
         sut.rows[5].press()
 
-        #expect(pressed == ["settings", "quit"])
-        #expect(
-            sut.rows.map { $0.accessibilityLabel() } == ["Open Inspector", "Compare Runs…", "Export Session…", "Settings…", "Debug", "Quit Brim"])
+        XCTAssertEqual(pressed, ["settings", "quit"])
+        XCTAssertEqual(
+            sut.rows.map { $0.accessibilityLabel() }, ["Open Inspector", "Compare Runs…", "Export Session…", "Settings…", "Debug", "Quit Brim"])
     }
 
-    @Test("Open Inspector, pressed or by ⌘I, opens the inspector") func openInspector() {
-        let sut = PopoverMenuRows()
+    func test_openInspector_pressedOrByCommandIOpensTheInspector() {
+        let sut = makeSUT()
         var opened = 0
         sut.onOpenInspector = { opened += 1 }
         sut.display(menu())
 
         sut.rows[0].press()
-        #expect(sut.performKeyEquivalent(with: commandI()))
-        #expect(sut.performKeyEquivalent(with: commandI(modifierFlags: [.command, .capsLock])))
+        XCTAssertTrue(sut.performKeyEquivalent(with: commandI()))
+        XCTAssertTrue(sut.performKeyEquivalent(with: commandI(modifierFlags: [.command, .capsLock])))
 
-        #expect(opened == 3)
+        XCTAssertEqual(opened, 3)
     }
 
-    @Test("Without a session, Open Inspector is dimmed and does nothing") func openInspectorDisabled() {
-        let sut = PopoverMenuRows()
+    func test_openInspector_withoutASessionIsDimmedAndDoesNothing() {
+        let sut = makeSUT()
         var opened = 0
         sut.onOpenInspector = { opened += 1 }
         sut.display(menu(canOpenInspector: false))
@@ -43,26 +43,26 @@ struct PopoverMenuRowsTests {
         sut.rows[0].press()
         _ = sut.performKeyEquivalent(with: commandI())
 
-        #expect(opened == 0)
-        #expect(sut.rows[0].alphaValue == 0.45)
-        #expect(sut.rows[0].isAccessibilityEnabled() == false)
+        XCTAssertEqual(opened, 0)
+        XCTAssertEqual(sut.rows[0].alphaValue, 0.45)
+        XCTAssertFalse(sut.rows[0].isAccessibilityEnabled())
     }
 
-    @Test("Compare Runs…, pressed or by ⌘K, opens Compare") func compare() {
-        let sut = PopoverMenuRows()
+    func test_compareRuns_pressedOrByCommandKOpensCompare() {
+        let sut = makeSUT()
         var opened = 0
         sut.onCompare = { opened += 1 }
         sut.display(menu())
 
         sut.rows[1].press()
-        #expect(sut.performKeyEquivalent(with: command("k")))
+        XCTAssertTrue(sut.performKeyEquivalent(with: command("k")))
 
-        #expect(opened == 2)
-        #expect(sut.rows[1].toolTip == "Compare two runs, e.g. before and after a prompt change.")
+        XCTAssertEqual(opened, 2)
+        XCTAssertEqual(sut.rows[1].toolTip, "Compare two runs, e.g. before and after a prompt change.")
     }
 
-    @Test("Without two runs to compare, Compare Runs… is dimmed and does nothing") func compareDisabled() {
-        let sut = PopoverMenuRows()
+    func test_compareRuns_withoutTwoRunsToCompareIsDimmedAndDoesNothing() {
+        let sut = makeSUT()
         var opened = 0
         sut.onCompare = { opened += 1 }
         sut.display(menu(canCompare: false))
@@ -70,25 +70,25 @@ struct PopoverMenuRowsTests {
         sut.rows[1].press()
         _ = sut.performKeyEquivalent(with: command("k"))
 
-        #expect(opened == 0)
-        #expect(sut.rows[1].isAccessibilityEnabled() == false)
+        XCTAssertEqual(opened, 0)
+        XCTAssertFalse(sut.rows[1].isAccessibilityEnabled())
     }
 
-    @Test("Export Session…, pressed or by ⌘E, exports") func export() {
-        let sut = PopoverMenuRows()
+    func test_exportSession_pressedOrByCommandEExports() {
+        let sut = makeSUT()
         var exported = 0
         sut.onExport = { exported += 1 }
         sut.display(menu())
 
         sut.rows[2].press()
-        #expect(sut.performKeyEquivalent(with: command("e")))
+        XCTAssertTrue(sut.performKeyEquivalent(with: command("e")))
 
-        #expect(exported == 2)
-        #expect(sut.rows[2].toolTip == "Save this session's events and a readable summary.")
+        XCTAssertEqual(exported, 2)
+        XCTAssertEqual(sut.rows[2].toolTip, "Save this session's events and a readable summary.")
     }
 
-    @Test("Without a session, Export Session… is dimmed and does nothing") func exportDisabled() {
-        let sut = PopoverMenuRows()
+    func test_exportSession_withoutASessionIsDimmedAndDoesNothing() {
+        let sut = makeSUT()
         var exported = 0
         sut.onExport = { exported += 1 }
         sut.display(menu(canOpenInspector: false))
@@ -96,12 +96,12 @@ struct PopoverMenuRowsTests {
         sut.rows[2].press()
         _ = sut.performKeyEquivalent(with: command("e"))
 
-        #expect(exported == 0)
-        #expect(sut.rows[2].isAccessibilityEnabled() == false)
+        XCTAssertEqual(exported, 0)
+        XCTAssertFalse(sut.rows[2].isAccessibilityEnabled())
     }
 
-    @Test("⌘I does nothing while the rows are hidden, as when the popover has grown") func commandIWhileHidden() {
-        let sut = PopoverMenuRows()
+    func test_commandI_whileTheRowsAreHiddenAsWhenThePopoverHasGrownDoesNothing() {
+        let sut = makeSUT()
         var opened = 0
         sut.onOpenInspector = { opened += 1 }
         sut.display(menu())
@@ -109,27 +109,35 @@ struct PopoverMenuRowsTests {
 
         _ = sut.performKeyEquivalent(with: commandI())
 
-        #expect(opened == 0)
+        XCTAssertEqual(opened, 0)
     }
 
-    @Test("Debug shows the latency alone") func debugLatency() {
-        let sut = PopoverMenuRows()
+    func test_debugMenu_showsTheLatencyAlone() {
+        let sut = makeSUT()
 
         sut.display(menu())
 
-        #expect(sut.debugMenu.items.map(\.title) == ["Event latency: no live events yet"])
-        #expect(sut.debugMenu.items.first?.isEnabled == false)
+        XCTAssertEqual(sut.debugMenu.items.map(\.title), ["Event latency: no live events yet"])
+        XCTAssertEqual(sut.debugMenu.items.first?.isEnabled, false)
     }
 
-    @Test("A new latency replaces the one shown") func debugLatencyUpdates() {
-        let sut = PopoverMenuRows()
+    func test_debugMenu_replacesTheLatencyShownWithANewOne() {
+        let sut = makeSUT()
         var latency = LatencyStatistics()
         latency.add(12)
 
         sut.display(menu())
         sut.display(menu(latency: latency))
 
-        #expect(sut.debugMenu.items.map(\.title) == ["Event latency p50 12 ms · p95 12 ms (n=1)"])
+        XCTAssertEqual(sut.debugMenu.items.map(\.title), ["Event latency p50 12 ms · p95 12 ms (n=1)"])
+    }
+
+    // MARK: - Helpers
+
+    private func makeSUT(file: StaticString = #filePath, line: UInt = #line) -> PopoverMenuRows {
+        let sut = PopoverMenuRows()
+        trackForMemoryLeaks(sut, file: file, line: line)
+        return sut
     }
 
     private func menu(latency: LatencyStatistics = LatencyStatistics(), canOpenInspector: Bool = true, canCompare: Bool = true)

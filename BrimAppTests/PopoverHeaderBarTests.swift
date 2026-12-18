@@ -1,13 +1,13 @@
 import BrimCore
 import Cocoa
-import Testing
+import XCTest
 
 @testable import BrimApp
 
 @MainActor
-struct PopoverHeaderBarTests {
-    @Test("A source failing is announced as its line appears") func announcesFailure() {
-        let sut = PopoverHeaderBar()
+final class PopoverHeaderBarTests: XCTestCase {
+    func test_display_announcesASourceFailingAsItsLineAppears() {
+        let sut = makeSUT()
         var announced: [String] = []
         sut.postAccessibility = { _, notification, info in
             if notification == .announcementRequested, let text = info?[.announcement] as? String { announced.append(text) }
@@ -18,12 +18,11 @@ struct PopoverHeaderBarTests {
         sut.display(failed)
         sut.display(failed)
 
-        #expect(announced == ["Probe failed: Another Brim is already listening on ~/Brim/probe.sock."])
+        XCTAssertEqual(announced, ["Probe failed: Another Brim is already listening on ~/Brim/probe.sock."])
     }
 
-    @Test("Sources failing together are one announcement, as each would cut off the one before")
-    func announcesTogether() {
-        let sut = PopoverHeaderBar()
+    func test_display_announcesSourcesFailingTogetherOnceAsEachWouldCutOffTheOneBefore() {
+        let sut = makeSUT()
         var announced: [String] = []
         sut.postAccessibility = { _, notification, info in
             if notification == .announcementRequested, let text = info?[.announcement] as? String { announced.append(text) }
@@ -36,15 +35,14 @@ struct PopoverHeaderBarTests {
                 .probe: .failed(.anotherBrimListening(path: "/Users/someone/Brim/probe.sock")),
             ]))
 
-        #expect(announced.count == 1)
-        #expect(announced.first?.components(separatedBy: "\n").count == 2)
+        XCTAssertEqual(announced.count, 1)
+        XCTAssertEqual(announced.first?.components(separatedBy: "\n").count, 2)
     }
 
-    @Test("An announcement is posted to the window, as VoiceOver doesn't speak one posted to a view; outside a window, to the app")
-    func announcesThroughTheWindow() {
-        let sut = PopoverHeaderBar()
-        var elements: [AnyObject] = []
-        sut.postAccessibility = { element, _, _ in elements.append(element as AnyObject) }
+    func test_display_postsAnAnnouncementToTheWindowAsVoiceOverDoesntSpeakOnePostedToAViewAndOutsideAWindowToTheApp() {
+        let sut = makeSUT()
+        var elements: [ObjectIdentifier] = []
+        sut.postAccessibility = { element, _, _ in elements.append(ObjectIdentifier(element as AnyObject)) }
         let failed = header(sourceHealth: [.probe: .failed(.anotherBrimListening(path: "/Users/someone/Brim/probe.sock"))])
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 360, height: 60), styleMask: [.titled], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
@@ -55,71 +53,71 @@ struct PopoverHeaderBarTests {
         sut.display(header())
         sut.display(failed)
 
-        #expect(elements.count == 2)
-        #expect(elements.first === NSApp)
-        #expect(elements.last === window)
+        XCTAssertEqual(elements.count, 2)
+        XCTAssertEqual(elements.first, ObjectIdentifier(NSApp))
+        XCTAssertEqual(elements.last, ObjectIdentifier(window))
     }
 
-    @Test("The header shows the host model, with its availability as a tooltip") func hostModel() {
-        let sut = PopoverHeaderBar()
+    func test_display_showsTheHostModelWithItsAvailabilityAsATooltip() {
+        let sut = makeSUT()
 
         sut.display(header(host: HostModel(majorVersion: 27, minorVersion: 1, availability: .unavailable(.modelNotReady))))
 
-        #expect(sut.hostModel.stringValue == "macOS 27.1 model")
-        #expect(sut.hostModel.toolTip != nil)
+        XCTAssertEqual(sut.hostModel.stringValue, "macOS 27.1 model")
+        XCTAssertNotNil(sut.hostModel.toolTip)
     }
 
-    @Test("Each source reads as one element with its full status") func sources() {
-        let sut = PopoverHeaderBar()
+    func test_sources_readAsOneElementEachWithTheirFullStatus() {
+        let sut = makeSUT()
 
         sut.display(header(sourceHealth: [.log: .running, .probe: .reconnecting(attempt: 2)]))
 
         let labels = sut.sources.arrangedSubviews.map { $0.accessibilityLabel() }
-        #expect(labels == header(sourceHealth: [.log: .running, .probe: .reconnecting(attempt: 2)]).sources.map(\.accessibilityLabel))
-        #expect(sut.sources.arrangedSubviews.allSatisfy { $0.isAccessibilityElement() })
+        XCTAssertEqual(labels, header(sourceHealth: [.log: .running, .probe: .reconnecting(attempt: 2)]).sources.map(\.accessibilityLabel))
+        XCTAssertTrue(sut.sources.arrangedSubviews.allSatisfy { $0.isAccessibilityElement() })
     }
 
-    @Test("A source whose health changed fades in with live timing; one unchanged doesn't move") func sourceFades() throws {
-        let sut = PopoverHeaderBar()
+    func test_display_fadesInASourceWhoseHealthChangedWithLiveTimingAndLeavesOneUnchanged() {
+        let sut = makeSUT()
         sut.motion = MotionPlayer(reduceMotion: { false })
         sut.display(header(sourceHealth: [.log: .running, .probe: .running]))
 
         sut.display(header(sourceHealth: [.log: .running, .probe: .reconnecting(attempt: 1)]))
 
         let faded = sut.sources.arrangedSubviews.map { $0.layer?.animation(forKey: MotionPlayer.opacityKey) as? CABasicAnimation }
-        #expect(faded[0] == nil)
-        #expect(faded[1]?.duration == 0.2)
+        XCTAssertNil(faded[0])
+        XCTAssertEqual(faded[1]?.duration, 0.2)
     }
 
-    @Test("The sources come in without moving the first time the header shows") func firstShowing() {
-        let sut = PopoverHeaderBar()
+    func test_display_theFirstTimeBringsTheSourcesInWithoutMoving() {
+        let sut = makeSUT()
         sut.motion = MotionPlayer(reduceMotion: { false })
 
         sut.display(header(sourceHealth: [.log: .running, .probe: .running]))
 
-        #expect(sut.sources.arrangedSubviews.allSatisfy { $0.layer?.animation(forKey: MotionPlayer.opacityKey) == nil })
+        XCTAssertTrue(sut.sources.arrangedSubviews.allSatisfy { $0.layer?.animation(forKey: MotionPlayer.opacityKey) == nil })
     }
 
-    @Test("A source is known by which it is, not its place") func sourceKeys() {
-        let sut = PopoverHeaderBar()
+    func test_sources_areKnownByWhichTheyAreNotTheirPlace() {
+        let sut = makeSUT()
         sut.display(header(sourceHealth: [.log: .running, .probe: .running]))
 
         let keys = sut.sources.arrangedSubviews.compactMap { ($0 as? any ShownElement)?.elementKey }
 
-        #expect(keys == ["source log running", "source probe running"])
+        XCTAssertEqual(keys, ["source log running", "source probe running"])
     }
 
-    @Test("A new header replaces the sources shown before") func replacedSources() {
-        let sut = PopoverHeaderBar()
+    func test_display_ofANewHeaderReplacesTheSourcesShownBefore() {
+        let sut = makeSUT()
 
         sut.display(header(sourceHealth: [.probe: .reconnecting(attempt: 1)]))
         sut.display(header())
 
-        #expect(sut.sources.arrangedSubviews.count == header().sources.count)
+        XCTAssertEqual(sut.sources.arrangedSubviews.count, header().sources.count)
     }
 
-    @Test("Each source with a problem gets a line with its reason, in red when it failed; none hides the lines") func problems() {
-        let sut = PopoverHeaderBar()
+    func test_problems_giveEachSourceWithAProblemALineWithItsReasonInRedWhenItFailedAndNoneHidesTheLines() {
+        let sut = makeSUT()
         let failing = header(sourceHealth: [
             .log: .degraded(.logFormatNotUnderstood), .probe: .failed(.unreadableFile(name: "a.jsonl", reason: "Gone.")),
         ])
@@ -127,17 +125,18 @@ struct PopoverHeaderBarTests {
         sut.display(failing)
         let lines = sut.problems.arrangedSubviews.compactMap { $0 as? NSTextField }
 
-        #expect(lines.map(\.stringValue) == failing.problems.map(\.text))
-        #expect(lines.map { $0.attributedStringValue.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor } == [.brimAmber, .brimRed])
-        #expect(!sut.problems.isHidden)
+        XCTAssertEqual(lines.map(\.stringValue), failing.problems.map(\.text))
+        XCTAssertEqual(
+            lines.map { $0.attributedStringValue.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor }, [.brimAmber, .brimRed])
+        XCTAssertFalse(sut.problems.isHidden)
 
         sut.display(header())
-        #expect(sut.problems.arrangedSubviews.isEmpty)
-        #expect(sut.problems.isHidden)
+        XCTAssertTrue(sut.problems.arrangedSubviews.isEmpty)
+        XCTAssertTrue(sut.problems.isHidden)
     }
 
-    @Test("The pause button says what it does and asks to toggle") func pauseButton() {
-        let sut = PopoverHeaderBar()
+    func test_pauseButton_saysWhatItDoesAndAsksToToggle() {
+        let sut = makeSUT()
         var toggles = 0
         sut.onTogglePause = { toggles += 1 }
 
@@ -145,31 +144,31 @@ struct PopoverHeaderBarTests {
         sut.pauseButton.performClick(nil)
 
         let button = header(isPaused: true).pauseButton
-        #expect(sut.pauseButton.toolTip == button.toolTip)
-        #expect(sut.pauseButton.accessibilityLabel() == button.accessibilityLabel)
-        #expect(sut.pauseButton.image != nil)
-        #expect(toggles == 1)
+        XCTAssertEqual(sut.pauseButton.toolTip, button.toolTip)
+        XCTAssertEqual(sut.pauseButton.accessibilityLabel(), button.accessibilityLabel)
+        XCTAssertNotNil(sut.pauseButton.image)
+        XCTAssertEqual(toggles, 1)
     }
 
-    @Test("At 360 wide the host model shows beside two sources") func hostModelFits() {
+    func test_hostModel_at360WideShowsBesideTwoSources() {
         let sut = laidOut(header(), width: 360)
 
-        #expect(isShown(sut.hostModel))
+        XCTAssertTrue(isShown(sut.hostModel))
     }
 
-    @Test("With too many sources the host model gives way whole, and the sources keep their text") func hostModelGivesWay() {
+    func test_hostModel_withTooManySourcesGivesWayWholeAndTheSourcesKeepTheirText() {
         let crowded = header(sourceHealth: [.log: .reconnecting(attempt: 1), .probe: .reconnecting(attempt: 1)])
 
         let sut = laidOut(crowded, width: 360)
 
-        #expect(sut.hostModel.superview == nil || sut.hostModel.isHidden, "Expected it gone, not clipped")
+        XCTAssertTrue(sut.hostModel.superview == nil || sut.hostModel.isHidden, "Expected it gone, not clipped")
         for case let text as NSTextField in sut.sources.arrangedSubviews.flatMap(\.subviews) {
-            #expect(text.frame.width >= text.intrinsicContentSize.width, "Expected \(text.stringValue) whole")
+            XCTAssertGreaterThanOrEqual(text.frame.width, text.intrinsicContentSize.width, "Expected \(text.stringValue) whole")
         }
     }
 
-    @Test("In a window, the host model comes back once the sources take less room") func hostModelReturnsInAWindow() {
-        let sut = PopoverHeaderBar()
+    func test_hostModel_inAWindowComesBackOnceTheSourcesTakeLessRoom() {
+        let sut = makeSUT()
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 360, height: 60), styleMask: [.titled], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         let content = NSView()
@@ -177,16 +176,25 @@ struct PopoverHeaderBarTests {
         window.contentView = content
         sut.display(header(sourceHealth: [.log: .reconnecting(attempt: 1), .probe: .reconnecting(attempt: 1)]))
         window.layoutIfNeeded()
-        #expect(!isShown(sut.hostModel), "Expected it hidden beside two reconnecting sources")
+        XCTAssertFalse(isShown(sut.hostModel), "Expected it hidden beside two reconnecting sources")
 
         sut.display(header())
         window.layoutIfNeeded()
 
-        #expect(isShown(sut.hostModel))
+        XCTAssertTrue(isShown(sut.hostModel))
     }
 
-    private func laidOut(_ viewModel: PopoverHeaderViewModel, width: CGFloat) -> PopoverHeaderBar {
+    // MARK: - Helpers
+
+    private func makeSUT(file: StaticString = #filePath, line: UInt = #line) -> PopoverHeaderBar {
         let sut = PopoverHeaderBar()
+        trackForMemoryLeaks(sut, file: file, line: line)
+        return sut
+    }
+
+    private func laidOut(_ viewModel: PopoverHeaderViewModel, width: CGFloat, file: StaticString = #filePath, line: UInt = #line) -> PopoverHeaderBar
+    {
+        let sut = makeSUT(file: file, line: line)
         sut.display(viewModel)
         sut.frame = CGRect(x: 0, y: 0, width: width, height: sut.fittingSize.height)
         sut.layoutSubtreeIfNeeded()
