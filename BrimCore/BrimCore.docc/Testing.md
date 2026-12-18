@@ -81,6 +81,8 @@ A snapshot matches when each colour channel is within one level of the stored on
 
 The idle animations run only while their window is on screen. Their tests therefore host the views in a `ShownTestWindow`, which tells its views that it's on screen without ever being ordered in. The tests run whether or not the display is awake, and nothing appears.
 
+The VoiceOver tests are different. The accessibility API lists a window only while the display is awake, so they fail when it sleeps, and their failure says so. Keep the display awake for a full run, for example with `caffeinate -d`.
+
 A test never depends on the Mac's own Reduce Motion or screen size. GitHub's machines, which run Brim's CI, start with Reduce Motion on, and have a 1024 × 768 screen.
 
 - A test that expects something to animate gives it a motion player with Reduce Motion off.
