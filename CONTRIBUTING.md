@@ -23,57 +23,9 @@ xcodebuild test -project BrimApp.xcodeproj -scheme CI_macOS -destination 'platfo
 scripts/view-snapshots.sh
 ```
 
-Both must pass with no warnings. The `CI_macOS` scheme builds Brim, `BrimCore`, the probe (`BrimProbeCore`, `BrimProbeHooks` and its library, `BrimProbe`) and their tests; `BrimDemo` has its own scheme. Its tests are split into three test plans, in `TestPlans/`:
+Both must pass with no warnings. The `CI_macOS` scheme builds Brim, `BrimCore`, the probe (`BrimProbeCore`, `BrimProbeHooks` and its library, `BrimProbe`) and their tests; `BrimDemo` has its own scheme. Its tests are split into three test plans, described in [Testing](docs/development/testing.md).
 
-- **`CI_macOS`,** the default: every test that runs on any Mac.
-- **`Snapshots`:** the view snapshots, which need a 2× main display. `scripts/view-snapshots.sh` runs them, or says they were not run and why.
-- **`Golden`:** the golden test, which needs the model and is run by `scripts/probe-golden.sh`.
-
-A test that needs a 2× display, as a view snapshot does, goes in `Snapshots` and is skipped from `CI_macOS`; a test checks they agree.
-
-### Continuous integration
-
-Every pull request, and every push to `main`, runs `.github/workflows/ci.yml`. Three of its jobs run on GitHub's `xcode-27` machines (macOS 27, Apple silicon), and the rest on Linux:
-
-| Job | What it checks |
-|---|---|
-| Versions | Says which Xcode and iOS runtime the jobs use: the machine's default Xcode and its newest runtime. Runs on Linux; only the nightly asks a Mac for its full list. |
-| Build and test | `CI_macOS` builds and its default test plan passes, with warnings as errors, with the machine's default Xcode. When a test fails, the result bundle is kept as the run's artifact. |
-| Probe on the newest iOS | On the newest iOS 27 runtime the machine has (the nightly tries each from 27.1), the probe loads into `BrimDemo`, connects and hooks the runtime (`scripts/probe-smoke.sh`). On a major newer than its symbol table, the probe turning itself off and saying so passes. |
-| Checks | The short checks, as steps on one machine. Each runs even when one before it failed, and the job fails if any did. |
-| Scripts | ShellCheck passes on `scripts/`. Runs on Linux. |
-| test | Every job above passed. It's the check a pull request needs. |
-| Pages | On `main`, once `test` passed and the repository is public, publishes the site the Docs step built to GitHub Pages. Skipped otherwise; not part of `test`. |
-
-The Checks job's steps, in order:
-
-| Step | What it checks |
-|---|---|
-| Format | Every Swift file is formatted, by the machine's swift-format (`scripts/format.sh --check`). |
-| Docs | The DocC catalogues build with warnings as errors, as one site (`scripts/docs-site.sh`), kept as the run's Pages artifact when they do. |
-| Entitlements | Brim, built for release, is signed with exactly the entitlements it ships with (`scripts/check-entitlements.sh`). |
-| Model integration | The golden runs match, each tried twice at most, when the machine can run the model (`scripts/model-integration.sh`). On a machine that can't, it passes and says it didn't run them, and why. |
-| View snapshots | The `Snapshots` plan passes on a 2× display. GitHub's machines have only a 1× one, so the step before it makes a 2× virtual display the main one (`scripts/virtual-display.sh`); it goes last for that reason. On a machine without a 2× display, `scripts/view-snapshots.sh` passes and says it didn't run them, in the run's summary and as a notice. When a snapshot fails, the result bundle is kept as the run's artifact. |
-
-When GitHub finds no machine for a job within 15 minutes, it cancels the job with "not acquired by Runner", and `test` fails for want of it. `.github/workflows/retry.yml` then reruns the failed jobs, up to three attempts in all, when that is the only reason a CI or nightly run failed (`scripts/retry-cancelled.sh`); a run with any other failure is left for you. Otherwise, use Re-run failed jobs on the run's page.
-
-A pull request also runs `.github/workflows/pull-request.yml`, whose Title check holds its title to [the guide](#pull-requests-and-issues). It runs again when the title is edited.
-
-GitHub's machines are virtual Macs, which can't run the model, so on GitHub the Model integration step always says it was not run, and the golden runs are made on a Mac: run `scripts/model-integration.sh` before merging a change to the probe. A Mac with Apple Intelligence, added as a runner, could run them, with Model integration moved back into a job of its own on that runner. The live runs, with Brim's window, stay by hand.
-
-GitHub's machines have a 1024 × 768 screen at 1×, with no 2× mode, which is why Checks makes its own display before View snapshots. `scripts/virtual-display.sh` uses `CGVirtualDisplay`, a private API, only in CI; Brim doesn't use it. Don't run it on your own Mac, where the virtual display would become your main display. A snapshot matches when each colour channel is within one level of the stored one, as the virtual display's GPU rounds a few pixels differently, and views are drawn with overlay scroll bars, whatever the Mac's setting.
-
-The machines also start with Reduce Motion on, so Build and test turns it off first, for the idle animations, which skip with it on. A run's log says, under Display, the screen and Reduce Motion it ran with.
-
-#### Nightly
-
-`.github/workflows/nightly.yml` runs the same jobs on the newest image, with Versions on a Mac to list every Xcode it has, and builds and tests with each, not only the default, and the probe on every iOS runtime from 27.1, two at a time, so a new Xcode, iOS runtime or macOS update on GitHub's machines shows here before a pull request meets it. It also checks GitHub's list of images (`scripts/check-xcode-images.sh`) and fails when there's an Xcode image newer than the one it runs on: add that image to its `image` list, where it runs beside the current one. It runs daily, and by hand from the Actions tab. A failing run opens an issue labelled `nightly`, or comments on the one that's open, and the next passing run closes it (`scripts/report-nightly.sh`).
-
-A new iOS can change Foundation Models' log lines or the model's behaviour, which nothing on GitHub's machines can see. Run `scripts/model-integration.sh` on a Mac with each new iOS and Xcode.
-
-#### Releases
-
-`.github/workflows/release.yml` releases Brim when a `v<version>` tag is pushed; see [Releasing](#releasing).
+Maintainers' guides to [testing](docs/development/testing.md), [CI](docs/development/ci.md), [releasing](docs/development/releasing.md) and [the probe](docs/development/probe.md) are in `docs/development/`.
 
 ## Making changes
 
@@ -98,48 +50,6 @@ The code was formatted in one commit, listed in `.git-blame-ignore-revs`. GitHub
 ```sh
 git config blame.ignoreRevsFile .git-blame-ignore-revs
 ```
-
-### Running an app with the probe
-
-```sh
-scripts/launch-with-probe.sh <bundle-id> [udid|booted] [-- app arguments…]
-```
-
-It builds the probe's library if needed and launches the installed app on a booted simulator with the probe injected, for that launch only. With Brim running, its sessions appear there; the script's usage lists its options. Set `BRIM_CAPTURE_TEXT=1` to have the probe send each request's prompt and response; Brim shows and stores them only while its capture setting is on.
-
-An app already running can be relaunched with the probe from Brim's popover instead: the button on its app card, or Relaunch \<app\> with Probe in a session's ⋯ menu. Brim passes its capture setting as it is then. It can't pass the app's launch arguments, as the sandbox can't read them, so an app that needs them is launched with the script or from its scheme. Only simulator apps can be relaunched. `BrimCore`'s catalogue describes the relaunch and the capture in full, in *Relaunching with the probe and capturing text*.
-
-### The probe's golden test
-
-```sh
-scripts/probe-golden.sh [--record] [--stall <ms>] [--capture-text] <udid> <scenario>
-```
-
-It runs one of `BrimDemo`'s scenarios on a simulator with the probe, rebuilt first, sending to a private socket rather than to Brim, and compares the events with `BrimProbeCoreTests/Golden/Files/golden-<runtime>-<run>.ndjson`. It exits 1 when they differ, and prints each difference. The model can fail a scenario's request on its own; the script then says the scenario didn't end as expected in `BrimDemo`, compares nothing and exits 1, and the run is simply tried again. It installs `BrimDemo` when the simulator hasn't got it; set `BRIM_DEMO_REINSTALL=1` to install it again. A scenario takes from seconds to a few minutes.
-
-There are golden files for five runs on iOS 27.2: `multi-turn`, `overflow`, `tool-call`, `structured-schema-in-prompt`, and `multi-turn` with `--capture-text`, the run `multi-turn-captured`. Check a change to the probe against each, and `multi-turn` with `--stall 6000` too, which holds the probe's queue 6 s at each request's end. `scripts/model-integration.sh [udid]` runs all of them, trying a failed run once more, on the given simulator or an iPhone on that runtime, a booted one first, and says it didn't run them when this Mac can't run the model.
-
-When the probe's events change on purpose, re-record the runs it affects with `--record`, which writes the golden file and copies the raw capture beside it, as `capture-<runtime>-<run>.ndjson`. Check each new file by reading it, run the scenario again without `--record` to see that it matches, and commit both files. A new runtime gets its own files the same way.
-
-### The sanitizers
-
-```sh
-scripts/sanitize-with-probe.sh <udid> <scenario> [app arguments…]
-```
-
-It builds `BrimDemo` and the probe with Thread Sanitizer, installs that `BrimDemo`, runs the scenario with the probe and the Main Thread Checker, and prints the number of reports from each, exiting 1 on any. Have Brim running, or `nc -lkU <path>` with `BRIM_SOCKET=<path>`, to take the probe's events. Run it before merging a change to the probe, then put the normal `BrimDemo` back, as with `BRIM_DEMO_REINSTALL=1` on the next golden run.
-
-### Supporting a new runtime
-
-The probe rebinds `LanguageModelSession`'s initialisers by their mangled names, listed per runtime in `BrimProbe/SymbolTable.json`.
-
-1. Run `scripts/dump-fm-symbols.sh`. It writes Foundation Models' exported symbols, raw and demangled, to `traces/`: from each installed simulator runtime that has the framework as its own file, and from the Simulator SDK.
-2. Add the runtime's entry to the table, with each initialiser's mangled name, whether it throws, whether it's generic, and whether it's hooked.
-3. Extend `ShippedSymbolTableTests` so the new entry is selected.
-4. Check the probe hooks it with `scripts/probe-smoke.sh <udid>`, on a simulator of that runtime; CI does the same on each iOS 27 runtime its machines have.
-5. Record the golden runs on the new runtime.
-
-A new major version also needs the trampolines and the error hook checked on it, with a live run of `BrimDemo`, before the probe's guard lets it run there. `BrimProbeCore`'s catalogue explains why.
 
 ### Documentation
 
@@ -211,30 +121,6 @@ Apple can change Foundation Models' log lines, and the functions the probe hooks
 - the output of `sw_vers`, `uname -m`, `xcodebuild -version` and `xcrun simctl list runtimes`
 - what Brim shows, and what `scripts/probe-smoke.sh <udid>` prints on that runtime
 - the last version that worked
-
-## Releasing
-
-For maintainers. A release is a version tag on `main`:
-
-1. In a pull request, set `MARKETING_VERSION` in `Config/Base.xcconfig` to the new version, as `x.y.z`.
-2. Once it's merged, tag the merge and push the tag:
-
-   ```sh
-   git switch main && git pull
-   git tag v0.9.0 && git push origin v0.9.0
-   ```
-
-3. Approve the Release run on the Actions tab when it asks; its secrets are in the `release` environment, which waits for the owner's approval. Only admins can create `v*` tags.
-
-The workflow builds Brim with the Developer ID, runs `scripts/release.sh` to notarise and staple the app and its disk image, publishes the GitHub release with `Brim-<version>.dmg` and its checksum, and writes the cask with `scripts/cask.sh` to [nodediggity/homebrew-tap](https://github.com/nodediggity/homebrew-tap). The tag must match `MARKETING_VERSION`, or `release.sh` stops before building.
-
-To make a release on your own Mac without publishing it, with a Developer ID in the keychain and a `notarytool` profile named `brim-notary`:
-
-```sh
-BRIM_TEAM=<team id> scripts/release.sh 0.9.0 .build/release-0.9.0
-```
-
-The `release` environment holds `DEVELOPER_ID_P12` (the identity and its key, base64), `DEVELOPER_ID_P12_PASSWORD`, `NOTARY_KEY` (an App Store Connect API key's `.p8`), `NOTARY_KEY_ID`, `NOTARY_ISSUER` and `TAP_DEPLOY_KEY` (a deploy key that can write to the tap), and the variable `APPLE_TEAM_ID`.
 
 ## Pull requests
 

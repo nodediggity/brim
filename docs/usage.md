@@ -77,30 +77,6 @@ Click a session to see it on its own. With the session's title, device and statu
 
 When a request runs out of context, the session shows how many tokens it needed, how far over the window it went, and how much of the window the earlier turns take, with what to try: start a new session carrying a summary forward, or trim the earlier turns.
 
-## The Inspector
-
-**Open Inspector** (⌘I) shows the session you're on, or the latest, request by request. It opens in the popover; **Open in Window** gives it a window of its own, which stays open while you use the Simulator.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="images/inspector-dark.png">
-  <img src="images/inspector-light.png" alt="The Inspector's Tokens tab: the context after each request, up to an overflow" width="900">
-</picture>
-
-- **Tokens:** the context after each request, stacked by part, with up to eight projected requests and where the session would cross a level or overflow.
-- **Timing:** each request's time to its first token and to the end of its response. Time to first token comes from the log; the probe doesn't measure it.
-- **Conversation, in order:** the instructions, tool descriptions, output format, and each prompt and response with their tokens. A request that ran out of context or failed is in red.
-- **Captured text:** each request's prompt and response, when text capture is on in Settings and the app was relaunched with the probe. Each is cut to 4,096 characters.
-
-## Comparing runs
-
-**Compare Runs…** (⌘K), or **Compare…** in the Inspector, puts two sessions side by side, typically the same flow before and after a change to a prompt. Run A is the baseline and run B the change; pick each from its menu, or swap them. Brim suggests the session you're on as B and that app's previous run as A.
-
-A sentence sums up the difference: how many tokens run B uses after the same number of requests, whether it runs out of context or crosses a level where A didn't (a run's card also says when its latest request failed), and how its instructions, tool descriptions and output format changed. Below are both runs' context, the difference, and each request's input tokens. **Open in Window** gives Compare its own window.
-
-## Exporting a session
-
-**Export Session…** (⌘E), or the share button in the Inspector, saves a folder holding the session's events, `.ndjson`, and a readable summary, `.summary.json`, with each request's tokens, growth and timing. **Include captured text** appears when the session has some, and is off unless you tick it. Brim keeps a session's events only for the history period set in Settings.
-
 ## Settings
 
 ### Context budget
@@ -131,30 +107,4 @@ The menu bar shows **Full** once a session has run out of context, whatever the 
 
 See [Privacy](privacy.md) for where the data is kept.
 
-## The demo app
-
-`BrimDemo`, in this repository, is an iOS app that uses Foundation Models and never talks to Brim, so Brim sees it as it would see yours. Tap a scenario in it, or launch one from the command line; it prints each result with a `[BrimDemo]` prefix.
-
-| Scenario | What it shows |
-|---|---|
-| `single-turn` | A baseline request: instructions, prompt and response. |
-| `multi-turn` | The context growing across five turns. |
-| `structured-schema-in-prompt` | The overhead of a `@Generable` schema in the prompt. |
-| `structured-schema-omitted` | The saving from `includeSchemaInPrompt: false`. |
-| `tool-call` | A tool's definition, and its output in the transcript. |
-| `long-instructions` | Instructions taking most of the window. |
-| `overflow` | A session driven past its context size. |
-| `demo` | Three sessions at once: a chat, a tagging session that ends, and one that overflows. |
-
-```sh
-xcrun simctl launch --console-pty booted sh.brim.BrimDemo -scenario demo
-```
-
-| Launch argument | |
-|---|---|
-| `-scenario <name>` | Runs one scenario. |
-| `-runAllScenarios YES` | Runs them all, the demo last. |
-| `-scenarioDelay <seconds>` | Waits before starting, so a tool such as `xctrace` can attach first. |
-| `-measureTranscript YES` | Logs `tokenCount(for:)` of each session's transcript after the run. |
-
-To watch two simulators side by side, install and launch the app on each, giving its UDID (`xcrun simctl list devices booted`) in place of `booted`. The bundle identifier follows `BUNDLE_ID_PREFIX` in `Config/Local.xcconfig`.
+The Inspector, Compare and Export are in [their own page](inspector-and-compare.md).
