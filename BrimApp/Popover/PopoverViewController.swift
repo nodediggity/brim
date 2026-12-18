@@ -119,7 +119,7 @@ extension PopoverViewController: PopoverPaneView {
     func display(_ viewModel: PopoverPaneViewModel?) {
         switch viewModel {
         case .inspector(let inspector):
-            inspectorBar.display(inspector.header, view: inspector.view, canCompare: inspector.canCompare, session: inspector.content.session)
+            inspectorBar.display(inspector)
             inspectorContent.display(inspector.content)
         case .compare(let compare):
             compareBar.display(compare.bar)

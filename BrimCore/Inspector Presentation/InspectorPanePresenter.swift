@@ -12,7 +12,6 @@ enum InspectorPanePresenter {
             header: InspectorHeaderPresenter.map(
                 session: session, number: numbers[session.key], name: inspected.name, simulators: simulators, host: host, budget: budget,
                 locale: locale, calendar: calendar),
-            view: inspected.view,
             content: InspectorContentPresenter.map(
                 session: session, view: inspected.view, captureText: inspected.captureText, budget: budget, locale: locale),
             canCompare: canCompare)

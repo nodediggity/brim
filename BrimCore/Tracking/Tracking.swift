@@ -149,35 +149,22 @@ public final class Tracking {
         compare.choose(b: inspector.inspectedKey)
     }
 
-    /// Chooses the runs the Compare window shows: those chosen before, else the latest two.
-    public func compareInWindow() {
-        compare.choose(b: nil)
-    }
-
     /// The popover returns to its own size, out of the inspector too.
     public func moveCompareToWindow() {
         compare.closePane()
         inspector.closePane()
     }
 
-    /// Reads the session the popover's Export Session… saves: the one picked in it, else the most recently active.
-    /// None without a session.
-    public func prepareExport(locale: Locale) async throws -> PreparedExport? {
-        try await prepareExport(of: inspector.session(preferring: popover.navigation.selectedSession), locale: locale)
+    /// Reads the session the popover's Export Session… saves: the one picked in it, else the most recently active; or
+    /// the inspected one. None without a session.
+    public func prepareExport(inspected: Bool = false, locale: Locale) async throws -> PreparedExport? {
+        let session = inspected ? inspector.session : inspector.session(preferring: popover.navigation.selectedSession)
+        return try await prepareExport(of: session, locale: locale)
     }
 
-    public func prepareInspectedExport(locale: Locale) async throws -> PreparedExport? {
-        try await prepareExport(of: inspector.session, locale: locale)
-    }
-
-    /// Exports the session Export Session… saves, through `view`. Does nothing while an export is in progress.
-    public func export(view: any ExportView, locale: Locale) async {
-        await runExport(view: view, locale: locale) { try await self.prepareExport(locale: locale) }
-    }
-
-    /// Exports the inspected session, through `view`. Does nothing while an export is in progress.
-    public func exportInspected(view: any ExportView, locale: Locale) async {
-        await runExport(view: view, locale: locale) { try await self.prepareInspectedExport(locale: locale) }
+    /// Exports the session `prepareExport` reads, through `view`. Does nothing while an export is in progress.
+    public func export(inspected: Bool = false, view: any ExportView, locale: Locale) async {
+        await runExport(view: view, locale: locale) { try await self.prepareExport(inspected: inspected, locale: locale) }
     }
 
     /// Reads the session again, so what was removed while the panel was open stays out. Returns the files written.

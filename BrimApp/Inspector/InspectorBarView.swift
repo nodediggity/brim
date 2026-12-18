@@ -3,56 +3,35 @@ import Cocoa
 
 /// The inspector's bar in the grown popover: Back, the session, its fill, the Tokens/Timing switch, Compare…, Export and
 /// Open in Window.
-final class InspectorBarView: NSView {
-    var onBack: () -> Void = {}
-    var onCompare: () -> Void = {}
-    var onExport: () -> Void = {}
-    var onOpenInWindow: () -> Void = {}
-
-    let back = ActionButton.paneBack()
+final class InspectorBarView: PaneBarView {
     let viewSwitch = InspectorViewSwitch()
     let compare = ActionButton(title: "")
     let export = ActionButton.share()
-    let openInWindow = ActionButton.openInWindow()
     var motion = MotionPlayer()
-    private let row = NSStackView()
     private var shownSession: Session.Key?
 
-    init() {
-        super.init(frame: .zero)
-        back.onPress = { [weak self] in self?.onBack() }
-        compare.onPress = { [weak self] in self?.onCompare() }
+    override init() {
+        super.init()
         compare.bezelStyle = .push
-        export.onPress = { [weak self] in self?.onExport() }
-        openInWindow.onPress = { [weak self] in self?.onOpenInWindow() }
-        row.spacing = 12
-        row.alignment = .centerY
-        row.edgeInsets = NSEdgeInsets(top: 8, left: 14, bottom: 8, right: 14)
-        addPinned(row)
     }
 
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
-
-    /// The fill's counts roll as `session`, the one shown, updates.
-    func display(_ header: InspectorHeaderViewModel, view: InspectorView, canCompare: Bool, session: Session.Key) {
-        back.toolTip = header.backToolTip
-        back.setAccessibilityLabel(header.backTitle)
+    /// The fill's counts roll as the session shown updates.
+    func display(_ pane: InspectorPaneViewModel) {
+        let (header, session) = (pane.header, pane.content.session)
         compare.title = header.compareTitle
         compare.toolTip = header.compareToolTip
-        compare.isEnabled = canCompare
+        compare.isEnabled = pane.canCompare
         export.toolTip = header.exportToolTip
         export.setAccessibilityLabel(header.exportTitle)
-        openInWindow.toolTip = header.openInWindowToolTip
-        openInWindow.setAccessibilityLabel(header.openInWindowTitle)
-        viewSwitch.display(header, view: view)
+        viewSwitch.display(header, view: pane.content.chart.view)
         let elements = shownSession == session ? ShownElementsMotion.read(in: row, motion: motion) : nil
-        row.setViews(
+        show(
             [
-                back, AvatarView(header.avatar, size: 26), Self.titles(header), PopoverLayout.flexibleSpace(), InspectorFillView.make(header.fill),
-                viewSwitch, compare, export, openInWindow,
+                AvatarView(header.avatar, size: 26), Self.titles(header), PopoverLayout.flexibleSpace(), InspectorFillView.make(header.fill),
+                viewSwitch, compare, export,
             ],
-            in: .leading)
+            backTitle: header.backTitle, backToolTip: header.backToolTip, openTitle: header.openInWindowTitle,
+            openToolTip: header.openInWindowToolTip)
         if let elements {
             row.layoutSubtreeIfNeeded()
             ShownElementsMotion.play(from: elements, in: row, motion: motion)

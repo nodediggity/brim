@@ -90,7 +90,7 @@ final class PopoverPresenterTests: XCTestCase {
             locale: inputs.locale, calendar: inputs.calendar)
         let content = InspectorContentPresenter.map(
             session: session, view: .timing, captureText: false, budget: .default, locale: Locale(identifier: "en_GB"))
-        XCTAssertEqual(views.panes, [.inspector(InspectorPaneViewModel(header: header, view: .timing, content: content, canCompare: false))])
+        XCTAssertEqual(views.panes, [.inspector(InspectorPaneViewModel(header: header, content: content, canCompare: false))])
     }
 
     func test_present_namesTheInspectedSessionByTheNameItCarries() throws {

@@ -95,7 +95,6 @@ final class PopoverPaneMotionTests: XCTestCase {
                 header: InspectorHeaderPresenter.map(
                     session: session, number: 1, name: nil, simulators: inputs.simulators, host: inputs.host, budget: .default,
                     locale: locale, calendar: inputs.calendar),
-                view: .tokens,
                 content: InspectorContentPresenter.map(session: session, view: .tokens, captureText: false, budget: .default, locale: locale),
                 canCompare: true))
     }
@@ -110,7 +109,6 @@ final class PopoverPaneMotionTests: XCTestCase {
                 header: InspectorHeaderPresenter.map(
                     session: session, number: 1, name: nil, simulators: inputs.simulators, host: inputs.host, budget: .default,
                     locale: locale, calendar: inputs.calendar),
-                view: .tokens,
                 content: InspectorContentPresenter.map(session: session, view: .tokens, captureText: false, budget: .default, locale: locale),
                 canCompare: true))
     }

@@ -11,7 +11,7 @@ enum InspectorComposer {
         let window = InspectorWindowController()
         window.orderFront = dependencies.orderFront
         let presenter = InspectorPresenter(window: WeakRefVirtualProxy(window), host: dependencies.hostModel)
-        window.onWillShow = { [weak tracking] in
+        window.present = { [weak tracking] in
             if let tracking { presenter.present(tracking.inspectorState) }
         }
         window.viewSwitch.onView = { [weak tracking] in tracking?.inspector.setView($0) }
@@ -22,11 +22,8 @@ enum InspectorComposer {
         }
         window.export.onPress = { [weak tracking, weak window] in
             guard let tracking else { return }
-            ExportComposer.export(tracking.exportInspected, dependencies: dependencies, window: window?.window)
-        }
-        window.refresh = { [weak tracking, weak window] in
-            guard let tracking, window?.isShown == true else { return }
-            presenter.present(tracking.inspectorState)
+            ExportComposer.export(
+                { await tracking.export(inspected: true, view: $0, locale: $1) }, dependencies: dependencies, window: window?.window)
         }
         return window
     }

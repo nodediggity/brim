@@ -79,18 +79,12 @@ private final class SettingsPresentationAdapter {
     func setNotificationsEnabled(_ enabled: Bool) -> Task<Void, Never>? {
         update { $0.notificationsEnabled = enabled }
         guard enabled else { return nil }
-        return Task.immediate { [weak self] in
-            await self?.notifier?.requestAuthorization()
-            self?.present()
-        }
+        return Task.immediate { [weak self] in await self?.notifier?.requestAuthorization() }
     }
 
     @discardableResult
     func readNotificationAuthorization() -> Task<Void, Never> {
-        Task.immediate { [weak self] in
-            await self?.notifier?.refreshAuthorization()
-            self?.present()
-        }
+        Task.immediate { [weak self] in await self?.notifier?.refreshAuthorization() }
     }
 
     func deleteAllData() {

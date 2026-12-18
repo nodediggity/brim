@@ -10,9 +10,9 @@ final class InspectorExportButtonTests: XCTestCase {
         let sut = InspectorBarView()
         trackForMemoryLeaks(sut)
         var exported = 0
-        sut.onExport = { exported += 1 }
+        sut.export.onPress = { exported += 1 }
 
-        sut.display(header(), view: .tokens, canCompare: true, session: session.key)
+        sut.display(pane())
         sut.export.performClick(nil)
 
         XCTAssertEqual(exported, 1)
@@ -25,15 +25,8 @@ final class InspectorExportButtonTests: XCTestCase {
     func test_windowsExport_isALabelledExplainedShareIcon() {
         let sut = InspectorWindowController()
         trackForMemoryLeaks(sut)
-        let header = header()
 
-        sut.display(
-            .session(
-                InspectorPaneViewModel(
-                    header: header, view: .tokens,
-                    content: InspectorContentPresenter.map(
-                        session: session, view: .tokens, captureText: false, budget: .default, locale: inputs.locale),
-                    canCompare: true)))
+        sut.display(.session(pane()))
 
         XCTAssertEqual(sut.export.accessibilityLabel(), "Export Session")
         XCTAssertEqual(sut.export.toolTip, "Save this session's events and a readable summary.")
@@ -44,6 +37,13 @@ final class InspectorExportButtonTests: XCTestCase {
 
     private let inputs = PopoverSamples.inputs(numbers: [:])
     private let session = PopoverSamples.aggregator([.tripPlanner]).sessionsByRecentActivity[0]
+
+    private func pane() -> InspectorPaneViewModel {
+        InspectorPaneViewModel(
+            header: header(),
+            content: InspectorContentPresenter.map(session: session, view: .tokens, captureText: false, budget: .default, locale: inputs.locale),
+            canCompare: true)
+    }
 
     private func header() -> InspectorHeaderViewModel {
         InspectorHeaderPresenter.map(

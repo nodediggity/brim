@@ -9,16 +9,12 @@ enum CompareComposer {
         let window = CompareWindowController()
         window.orderFront = dependencies.orderFront
         let presenter = ComparePresenter(window: WeakRefVirtualProxy(window))
-        window.onWillShow = { [weak tracking] in
-            guard let tracking else { return }
-            tracking.compareInWindow()
-            presenter.present(tracking.compareState)
+        // Chooses the runs it shows: those chosen before, else the latest two.
+        window.onWillShow = { [weak compare = tracking.compare] in compare?.choose(b: nil) }
+        window.present = { [weak tracking] in
+            if let tracking { presenter.present(tracking.compareState) }
         }
         connect(window.content.pickers, to: tracking.compare)
-        window.refresh = { [weak tracking, weak window] in
-            guard let tracking, window?.isShown == true else { return }
-            presenter.present(tracking.compareState)
-        }
         return window
     }
 

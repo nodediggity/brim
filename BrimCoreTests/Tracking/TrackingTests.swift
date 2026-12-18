@@ -726,11 +726,11 @@ final class TrackingTests: XCTestCase {
         XCTAssertEqual(sut.compareState.compared.a?.key, second)
     }
 
-    func test_compareInWindow_comparesTheLatestTwoRunsWhenNoneWereChosen() throws {
+    func test_compareChoosingNoRun_comparesTheLatestTwoRunsWhenNoneWereChosen() throws {
         let (sut, _, _, _, _) = makeSUT()
         let (first, second) = try startTwoRuns(in: sut)
 
-        sut.compareInWindow()
+        sut.compare.choose(b: nil)
 
         XCTAssertNil(sut.popoverState.compared)
         XCTAssertEqual(sut.compareState.compared.b?.key, second)

@@ -8,7 +8,7 @@ final class InspectorContentStack: NSView {
     let timingChart = TimingChartView()
     var motion = MotionPlayer()
     /// The session and view shown, so what's displayed next is known as an update of them or not.
-    fileprivate var shown: (session: Session.Key, isTiming: Bool)?
+    fileprivate var shown: (session: Session.Key, view: InspectorView)?
     private let conversation = ConversationView()
     private let timing = TimingTableView()
     private let capturedText = CapturedTextView()
@@ -47,18 +47,18 @@ final class InspectorContentStack: NSView {
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     func display(_ viewModel: InspectorContentViewModel) {
-        let updating = shown.map { $0.session == viewModel.session && $0.isTiming == viewModel.chart.isTiming } ?? false
+        let updating = shown.map { $0.session == viewModel.session && $0.view == viewModel.chart.view } ?? false
         let sameSession = shown?.session == viewModel.session
         // Switching Tokens and Timing blends one into the other.
         if sameSession, !updating { motion.crossFade(self, as: .layout) }
-        shown = (viewModel.session, viewModel.chart.isTiming)
+        shown = (viewModel.session, viewModel.chart.view)
         let elements = sameSession ? ShownElementsMotion.read(in: self, motion: motion) : nil
         switch viewModel.chart {
         case .tokens(let chart): tokens.display(chart, updating: updating, motion: motion)
         case .timing(let chart): timingChart.display(chart, updating: updating, motion: motion)
         }
-        tokens.isHidden = viewModel.chart.isTiming
-        timingChart.isHidden = !viewModel.chart.isTiming
+        tokens.isHidden = viewModel.chart.view != .tokens
+        timingChart.isHidden = viewModel.chart.view != .timing
         conversation.display(viewModel.conversation)
         timing.display(viewModel.timing)
         capturedText.display(viewModel.capturedText)
@@ -74,13 +74,6 @@ extension InspectorContentStack {
     /// What's displayed next comes in without moving, as on a first showing.
     func forget() {
         shown = nil
-    }
-}
-
-extension InspectorContentViewModel.Chart {
-    fileprivate var isTiming: Bool {
-        if case .timing = self { return true }
-        return false
     }
 }
 
