@@ -80,27 +80,31 @@ final class ProcessRunnerLinesTests: XCTestCase {
     }
 
     func test_lines_terminatesTheChildWhenTheConsumerStops() async throws {
-        let pidFile = try makeTemporaryDirectory().appendingPathComponent("pid").path
+        let pid = try await firstLinePid(of: ProcessRunner().lines("/bin/sh", ["-c", "echo $$; exec sleep 5"]))
 
-        for try await line in ProcessRunner().lines("/bin/sh", ["-c", pidWritingScript(pidFile, then: "echo ready; exec sleep 5")]) {
-            XCTAssertEqual(line, "ready")
-            break
-        }
-
-        try await assertEnds(pidIn: pidFile)
+        await assertEnds(pid)
     }
 
     func test_lines_terminatesTheChildWithoutAnErrorWhenCancelled() async throws {
-        let pidFile = try makeTemporaryDirectory().appendingPathComponent("pid").path
-        let stream = ProcessRunner().lines("/bin/sh", ["-c", pidWritingScript(pidFile, then: "echo ready; exec sleep 5")])
-        let task = Task { try await collectLines(stream) }
-        try await waitForFile(pidFile)
+        let stream = ProcessRunner().lines("/bin/sh", ["-c", "echo $$; exec sleep 5"])
+        let (firstLine, firstLineArrived) = AsyncStream<String>.makeStream()
+        let task = Task {
+            var lines: [String] = []
+            for try await line in stream {
+                lines.append(line)
+                firstLineArrived.yield(line)
+            }
+            return lines
+        }
+        var arrived = firstLine.makeAsyncIterator()
+        let first = await arrived.next()
+        let pid = try XCTUnwrap(first.flatMap { pid_t($0) })
 
         task.cancel()
 
         let received = try await task.value
-        XCTAssertEqual(received, ["ready"])
-        try await assertEnds(pidIn: pidFile)
+        XCTAssertEqual(received, ["\(pid)"])
+        await assertEnds(pid)
     }
 
     // MARK: - Helpers

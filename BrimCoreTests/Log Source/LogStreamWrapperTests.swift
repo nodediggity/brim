@@ -1,5 +1,4 @@
 import BrimCore
-import Synchronization
 import XCTest
 
 /// Runs the shell script the stream command spawns in the simulator on the host, with a fake `log` first on the path.
@@ -15,16 +14,16 @@ final class LogStreamWrapperTests: XCTestCase {
     }
 
     func test_wrapper_endsLogWhenStandardInputCloses() async throws {
-        let wrapper = try makeWrapper(fakeLog: pidWritingScript("pid", then: "exec sleep 30"))
-        let pidFile = wrapper.directory.appendingPathComponent("pid").path
-        try await waitForFile(pidFile)
-        try await Task.sleep(for: .milliseconds(50))
-        XCTAssertEqual(kill(try pid(in: pidFile), 0), 0, "Expected log running while standard input is open")
+        let gate = try NamedPipe(in: makeTemporaryDirectory())
+        let wrapper = try makeWrapper(fakeLog: "echo $$; : < '\(gate.path)'; echo running; exec sleep 30")
+        let pid = try XCTUnwrap(wrapper.readLines(count: 1).first.flatMap { pid_t($0) })
+        await gate.open()
+        XCTAssertEqual(wrapper.readLines(count: 1), ["running"], "Expected log running while standard input is open")
 
         wrapper.closeStandardInput()
 
         XCTAssertTrue(wrapper.waitForExit(within: .seconds(10)), "Expected the wrapper to exit")
-        try await assertEnds(pidIn: pidFile)
+        await assertEnds(pid)
     }
 
     func test_wrapper_endsWithLogsStatusWhenLogExitsByItself() throws {
@@ -34,13 +33,15 @@ final class LogStreamWrapperTests: XCTestCase {
         XCTAssertEqual(wrapper.process.terminationStatus, 64)
     }
 
-    func test_wrapper_endsTheWatcherWhenLogExitsByItself() throws {
+    func test_wrapper_endsTheWatcherWhenLogExitsByItself() async throws {
         let predicate = "subsystem == \"\(UUID().uuidString)\""
         let wrapper = try makeWrapper(fakeLog: "exit 64", predicate: predicate)
 
         XCTAssertTrue(wrapper.waitForExit(within: .seconds(10)), "Expected the wrapper to exit while standard input is open")
 
-        XCTAssertTrue(waitUntilNoProcess(matching: predicate), "Expected no shell left waiting on standard input")
+        for pid in try processes(matching: predicate) {
+            await assertEnds(pid)
+        }
     }
 
     // MARK: - Helpers
@@ -50,6 +51,8 @@ final class LogStreamWrapperTests: XCTestCase {
         let directory: URL
         private let input = Pipe()
         private let output = Pipe()
+        private let exited = DispatchSemaphore(value: 0)
+        private var buffer = Data()
 
         init(arguments: [String], directory: URL) throws {
             self.directory = directory
@@ -59,26 +62,24 @@ final class LogStreamWrapperTests: XCTestCase {
             process.environment = ["PATH": "\(directory.path):/usr/bin:/bin"]
             process.standardInput = input
             process.standardOutput = output
+            process.terminationHandler = { [exited] _ in exited.signal() }
             try process.run()
         }
 
-        /// The first `count` lines, or fewer if they haven't all arrived within ten seconds.
+        /// The next `count` lines, or fewer if the output ends first.
         func readLines(count: Int) -> [String] {
-            let text = Mutex((received: "", ended: false))
-            output.fileHandleForReading.readabilityHandler = { handle in
-                let data = handle.availableData
-                text.withLock {
-                    $0.received += String(decoding: data, as: UTF8.self)
-                    $0.ended = data.isEmpty
+            var lines: [String] = []
+            while lines.count < count {
+                if let newline = buffer.firstIndex(of: UInt8(ascii: "\n")) {
+                    lines.append(String(decoding: buffer[..<newline], as: UTF8.self))
+                    buffer.removeSubrange(...newline)
+                    continue
                 }
-                if data.isEmpty { handle.readabilityHandler = nil }
+                let data = output.fileHandleForReading.availableData
+                guard !data.isEmpty else { break }
+                buffer.append(data)
             }
-            let deadline = ContinuousClock.now + .seconds(10)
-            while ContinuousClock.now < deadline, text.withLock({ !$0.ended && $0.received.filter { $0 == "\n" }.count < count }) {
-                Thread.sleep(forTimeInterval: 0.01)
-            }
-            output.fileHandleForReading.readabilityHandler = nil
-            return Array(text.withLock { $0.received }.split(separator: "\n", omittingEmptySubsequences: false).prefix(count).map(String.init))
+            return lines
         }
 
         func closeStandardInput() {
@@ -86,11 +87,7 @@ final class LogStreamWrapperTests: XCTestCase {
         }
 
         func waitForExit(within duration: Duration) -> Bool {
-            let deadline = ContinuousClock.now + duration
-            while process.isRunning && ContinuousClock.now < deadline {
-                Thread.sleep(forTimeInterval: 0.01)
-            }
-            return !process.isRunning
+            exited.wait(timeout: .now() + .seconds(Int(duration.components.seconds))) == .success
         }
 
         deinit {
@@ -108,19 +105,16 @@ final class LogStreamWrapperTests: XCTestCase {
         return try Wrapper(arguments: Array(arguments.dropFirst(3)), directory: directory)
     }
 
-    /// Whether, within ten seconds, no process has `text` in its arguments.
-    private func waitUntilNoProcess(matching text: String) -> Bool {
-        let deadline = ContinuousClock.now + .seconds(10)
-        while ContinuousClock.now < deadline {
-            let pgrep = Process()
-            pgrep.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep")
-            pgrep.arguments = ["-f", text]
-            pgrep.standardOutput = FileHandle.nullDevice
-            guard (try? pgrep.run()) != nil else { return false }
-            pgrep.waitUntilExit()
-            if pgrep.terminationStatus == 1 { return true }
-            Thread.sleep(forTimeInterval: 0.01)
-        }
-        return false
+    /// The pids of the processes with `text` in their arguments.
+    private func processes(matching text: String) throws -> [pid_t] {
+        let pgrep = Process()
+        let output = Pipe()
+        pgrep.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep")
+        pgrep.arguments = ["-f", text]
+        pgrep.standardOutput = output
+        try pgrep.run()
+        let data = output.fileHandleForReading.readDataToEndOfFile()
+        pgrep.waitUntilExit()
+        return String(decoding: data, as: UTF8.self).split(separator: "\n").compactMap { pid_t($0) }
     }
 }
