@@ -51,11 +51,11 @@ public final class SettingsPresenter {
         let defaults = Settings()
         return SettingsViewModel.Budget(
             warning: .init(
-                title: settingsLocalized("Warning (amber) from", locale: locale), percent: settings.warningPercent, range: Settings.warningRange,
-                value: percent(settings.warningPercent, locale: locale)),
+                title: settingsLocalized("Warning (amber) from", locale: locale), number: settings.warningPercent, range: Settings.warningRange,
+                text: percent(settings.warningPercent, locale: locale)),
             critical: .init(
-                title: settingsLocalized("Critical (red) from", locale: locale), percent: settings.criticalPercent, range: Settings.criticalRange,
-                value: percent(settings.criticalPercent, locale: locale)),
+                title: settingsLocalized("Critical (red) from", locale: locale), number: settings.criticalPercent, range: Settings.criticalRange,
+                text: percent(settings.criticalPercent, locale: locale)),
             restoreDefaultsTitle: settingsLocalized(
                 "Restore defaults (\(percent(defaults.warningPercent, locale: locale)) / \(percent(defaults.criticalPercent, locale: locale)))",
                 locale: locale),
@@ -113,8 +113,8 @@ public final class SettingsPresenter {
             captureEnabled: settings.captureText,
             title: settingsLocalized("Data", locale: locale),
             retention: .init(
-                title: settingsLocalized("Keep history for", locale: locale), days: settings.retentionDays, range: Settings.retentionRange,
-                value: settingsLocalized("\(settings.retentionDays) days", locale: locale)),
+                title: settingsLocalized("Keep history for", locale: locale), number: settings.retentionDays, range: Settings.retentionRange,
+                text: settingsLocalized("\(settings.retentionDays) days", locale: locale)),
             storedAtTitle: settingsLocalized("Stored at", locale: locale),
             storedAt: HomePathWording.path(storeDirectory.path, home: home),
             storedAtHelp: settingsLocalized("Show in Finder", locale: locale),

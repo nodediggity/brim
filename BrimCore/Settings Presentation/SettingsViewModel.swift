@@ -1,17 +1,17 @@
 /// The Settings window's three tabs, worded.
 public struct SettingsViewModel: Equatable, Sendable {
-    /// A slider's row.
-    public struct Threshold: Equatable, Sendable {
+    /// A threshold's slider or the retention's stepper, with its title and its number as text.
+    public struct Stepper: Equatable, Sendable {
         public let title: String
-        public let percent: Int
+        public let number: Int
         public let range: ClosedRange<Int>
-        public let value: String
+        public let text: String
 
-        public init(title: String, percent: Int, range: ClosedRange<Int>, value: String) {
+        public init(title: String, number: Int, range: ClosedRange<Int>, text: String) {
             self.title = title
-            self.percent = percent
+            self.number = number
             self.range = range
-            self.value = value
+            self.text = text
         }
     }
 
@@ -27,8 +27,8 @@ public struct SettingsViewModel: Equatable, Sendable {
 
     /// The Context budget tab.
     public struct Budget: Equatable, Sendable {
-        public let warning: Threshold
-        public let critical: Threshold
+        public let warning: Stepper
+        public let critical: Stepper
         public let restoreDefaultsTitle: String
         public let footer: String
         public let notifications: Notifications
@@ -64,21 +64,6 @@ public struct SettingsViewModel: Equatable, Sendable {
         public let predicate: Predicate
     }
 
-    /// The stepper's row.
-    public struct RetentionStepper: Equatable, Sendable {
-        public let title: String
-        public let days: Int
-        public let range: ClosedRange<Int>
-        public let value: String
-
-        public init(title: String, days: Int, range: ClosedRange<Int>, value: String) {
-            self.title = title
-            self.days = days
-            self.range = range
-            self.value = value
-        }
-    }
-
     /// A row with a title and its value.
     public struct Row: Equatable, Sendable {
         public let title: String
@@ -112,7 +97,7 @@ public struct SettingsViewModel: Equatable, Sendable {
         public let captureDescription: String
         public let captureEnabled: Bool
         public let title: String
-        public let retention: RetentionStepper
+        public let retention: Stepper
         public let storedAtTitle: String
         public let storedAt: String
         public let storedAtHelp: String

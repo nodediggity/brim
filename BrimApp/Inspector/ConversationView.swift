@@ -2,17 +2,7 @@ import BrimCore
 import Cocoa
 
 /// The conversation card: what fills the context, in order, then the total.
-final class ConversationView: NSView {
-    private let card = InspectorCardView()
-
-    init() {
-        super.init(frame: .zero)
-        addPinned(card)
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
-
+final class ConversationView: InspectorCardView {
     func display(_ viewModel: ConversationViewModel) {
         let header = NSStackView.inspectorHeader(title: viewModel.title, trailing: Self.key(viewModel.key))
         let rows = NSStackView(views: viewModel.rows.map { Self.row($0, longTag: viewModel.longTag) })
@@ -29,10 +19,10 @@ final class ConversationView: NSView {
             label.textColor = .secondaryLabelColor
             content.append(label)
         }
-        card.setRows(content)
-        card.stack.setCustomSpacing(4 + 7, after: rows)
-        card.stack.setCustomSpacing(4 + 7, after: divider)
-        card.stack.setCustomSpacing(7, after: content[3])
+        setRows(content)
+        stack.setCustomSpacing(4 + 7, after: rows)
+        stack.setCustomSpacing(4 + 7, after: divider)
+        stack.setCustomSpacing(7, after: content[3])
     }
 
     private static func key(_ entries: [ConversationViewModel.KeyEntry]) -> NSView {

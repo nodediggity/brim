@@ -74,10 +74,10 @@ final class DataSettingsView: NSView {
         captureSwitch.setAccessibilityLabel(viewModel.captureTitle)
         section.header.stringValue = viewModel.title
         retentionTitle.stringValue = viewModel.retention.title
-        retentionValue.stringValue = viewModel.retention.value
+        retentionValue.stringValue = viewModel.retention.text
         stepper.minValue = Double(viewModel.retention.range.lowerBound)
         stepper.maxValue = Double(viewModel.retention.range.upperBound)
-        stepper.integerValue = viewModel.retention.days
+        stepper.integerValue = viewModel.retention.number
         stepper.setAccessibilityLabel(viewModel.retention.title)
         storedAtTitle.stringValue = viewModel.storedAtTitle
         storedAt.stringValue = viewModel.storedAt

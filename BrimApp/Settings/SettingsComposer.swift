@@ -14,7 +14,7 @@ enum SettingsComposer {
         let adapter = SettingsPresentationAdapter(
             tracking: tracking, notifier: notifier, check: dependencies.checkPredicate,
             presenter: SettingsPresenter(
-                view: WeakSettingsView(window), storeDirectory: dependencies.storeDirectory, home: .homeDirectory, locale: locale))
+                view: WeakRefVirtualProxy(window), storeDirectory: dependencies.storeDirectory, home: .homeDirectory, locale: locale))
 
         window.onWillShow = {
             adapter.present()
@@ -103,19 +103,5 @@ private final class SettingsPresentationAdapter {
         presenter.present(
             settings: tracking.settings, notificationAuthorization: notifier?.authorization, isChecking: editor.isChecking,
             predicateProblem: editor.problem, restored: tracking.restored)
-    }
-}
-
-/// Lets the presenter reach the window without keeping it, since the window keeps the presenter through its actions.
-@MainActor
-private final class WeakSettingsView: SettingsView {
-    private weak var view: (any SettingsView)?
-
-    init(_ view: any SettingsView) {
-        self.view = view
-    }
-
-    func display(_ viewModel: SettingsViewModel) {
-        view?.display(viewModel)
     }
 }

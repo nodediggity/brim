@@ -2,17 +2,8 @@ import BrimCore
 import Cocoa
 
 /// The Tokens view's chart card: its title and legend, then the plot and its footnote, or what there is instead.
-final class ContextChartView: NSView {
+final class ContextChartView: InspectorCardView {
     let rise = BarRise()
-    private let card = InspectorCardView()
-
-    init() {
-        super.init(frame: .zero)
-        addPinned(card)
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     /// Updating what's shown, the bars that arrived rise.
     func display(_ viewModel: ContextChartViewModel, updating: Bool, motion: MotionPlayer) {
@@ -27,14 +18,14 @@ final class ContextChartView: NSView {
         switch viewModel.content {
         case .plot(let plot):
             let view = ContextPlotView(plot, rise: rise)
-            card.setRows([header, view] + (plot.footnote.map { [Self.footnote($0)] } ?? []))
+            setRows([header, view] + (plot.footnote.map { [Self.footnote($0)] } ?? []))
             // The plot's top inset holds what's drawn above it, so it replaces the gap under the header.
-            card.stack.setCustomSpacing(0, after: header)
+            stack.setCustomSpacing(0, after: header)
             rise.show(Set(plot.slots.compactMap(\.arrivedNumber)), updating: updating, on: view, with: motion)
         case .empty(let text):
             let label = NSTextField.label(text, .body, color: .secondaryLabelColor)
             label.heightAnchor.constraint(equalToConstant: 120).isActive = true
-            card.setRows([header, label])
+            setRows([header, label])
             rise.show([], updating: updating, on: label, with: motion)
         }
     }
