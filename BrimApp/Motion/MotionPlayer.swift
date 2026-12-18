@@ -22,6 +22,8 @@ struct MotionPlayer {
     static let crossFadeKey = kCATransition
 
     var reduceMotion: () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+    /// A hidden window, such as the panel before it opens, is shown at rest.
+    var windowIsShown: (NSWindow) -> Bool = { $0.isVisible }
 
     /// `startedAt`, a media time, plays it from there, as views rebuilt during it carry on.
     func play(_ effect: Effect, on view: NSView, as motion: Motion, startedAt: CFTimeInterval? = nil, completion: (() -> Void)? = nil) {
@@ -34,7 +36,7 @@ struct MotionPlayer {
             case .disappear(let to): (false, to)
             }
         layer.opacity = appearing ? 1 : 0
-        guard let timing = motion.timing(reduceMotion: reduceMotion), !Self.isInAHiddenWindow(view) else {
+        guard let timing = motion.timing(reduceMotion: reduceMotion), !isInAHiddenWindow(view) else {
             completion?()
             return
         }
@@ -63,7 +65,7 @@ struct MotionPlayer {
     /// Blends what `view` draws now into what it draws next.
     func crossFade(_ view: NSView, as motion: Motion) {
         view.wantsLayer = true
-        guard let layer = view.layer, let timing = timing(of: motion), !Self.isInAHiddenWindow(view) else { return }
+        guard let layer = view.layer, let timing = timing(of: motion), !isInAHiddenWindow(view) else { return }
         let fade = CATransition()
         fade.type = .fade
         fade.duration = timing.duration
@@ -77,9 +79,8 @@ struct MotionPlayer {
         layer.add(fade, forKey: Self.crossFadeKey)
     }
 
-    /// A hidden window, such as the panel before it opens, is shown at rest.
-    private static func isInAHiddenWindow(_ view: NSView) -> Bool {
-        view.window.map { !$0.isVisible } ?? false
+    private func isInAHiddenWindow(_ view: NSView) -> Bool {
+        view.window.map { !windowIsShown($0) } ?? false
     }
 
     /// A picture of `view` as it's drawn, to leave while what replaces it arrives.
@@ -103,7 +104,7 @@ struct MotionPlayer {
 
     /// Whether a change of `view` of this kind animates now, so a picture for it is worth drawing.
     func animates(_ view: NSView, as motion: Motion) -> Bool {
-        timing(of: motion) != nil && !Self.isInAHiddenWindow(view)
+        timing(of: motion) != nil && !isInAHiddenWindow(view)
     }
 
     /// The change's timing now, none where it shouldn't animate.

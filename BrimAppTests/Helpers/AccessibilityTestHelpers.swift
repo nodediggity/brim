@@ -16,15 +16,18 @@ struct SpokenElement: Sendable {
     var all: [SpokenElement] { [self] + children.flatMap(\.all) }
 }
 
-/// The elements VoiceOver reaches in `view`, hosted in a window placed off every screen.
+/// The elements VoiceOver reaches in `view`, hosted in a window ordered in but unseen.
 @MainActor
 func spokenElements(in view: NSView, size: NSSize = NSSize(width: 1040, height: 900)) async -> [SpokenElement] {
     let title = UUID().uuidString
-    let window = NSWindow(
-        contentRect: NSRect(origin: NSPoint(x: -20_000, y: -20_000), size: size), styleMask: [.titled], backing: .buffered, defer: false)
+    let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled], backing: .buffered, defer: false)
     window.title = title
     window.isReleasedWhenClosed = false
     window.contentView = view
+    // The accessibility API reaches only windows that are ordered in, so this one is, unseen and letting clicks through.
+    window.alphaValue = 0
+    window.ignoresMouseEvents = true
+    window.animationBehavior = .none
     window.orderFront(nil)
     defer { window.close() }
     let pid = getpid()
