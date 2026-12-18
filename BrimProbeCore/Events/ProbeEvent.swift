@@ -15,7 +15,7 @@ public struct ProbeEvent: Sendable, Equatable {
 
 extension ProbeEvent {
     /// The process the probe runs in.
-    public struct Origin: Sendable, Equatable {
+    public struct Origin: Sendable, Equatable, Encodable {
         public var udid: String?
         public var pid: Int
         public var bundleID: String?

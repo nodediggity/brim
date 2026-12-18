@@ -11,9 +11,13 @@ public struct AppRelaunches {
         self.states = states
     }
 
+    /// The first reason that applies, in the order of the cases, or `nil` when the app can be relaunched.
     public func unavailability(of process: ProcessID, bundleID: String?, simulators: [SimulatorDevice]) -> RelaunchUnavailable? {
-        RelaunchUnavailable.reason(
-            udid: process.udid, bundleID: bundleID, simulators: simulators, probeServerIsOn: probeServerIsOn,
-            probeIsBundled: probeIsBundled)
+        guard let udid = process.udid else { return .notOnASimulator }
+        guard let bundleID, !bundleID.isEmpty else { return .bundleIDUnknown }
+        guard simulators.device(udid: udid)?.isBooted == true else { return .simulatorNotRunning }
+        guard probeServerIsOn else { return .probeServerOff }
+        guard probeIsBundled else { return .probeNotBundled }
+        return nil
     }
 }

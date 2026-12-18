@@ -28,12 +28,12 @@ private struct WireEvent: Encodable {
         try container.encode(1, forKey: .v)
         try container.encode(event.time.timeIntervalSince1970 * 1_000, forKey: .ts)
         try container.encode("probe", forKey: .source)
-        try container.encode(WireOrigin(event.origin), forKey: .origin)
+        try container.encode(event.origin, forKey: .origin)
 
         switch event.payload {
         case .status(let status):
             try container.encode("probe.status", forKey: .type)
-            try container.encode(WireStatus(status), forKey: .data)
+            try container.encode(status, forKey: .data)
         case .sessionStarted(let session, let model, let contextSize):
             try container.encode("session.started", forKey: .type)
             try container.encode(WireSessionStarted(session: session, model: model, contextSize: contextSize), forKey: .data)
@@ -59,34 +59,6 @@ private struct WireEvent: Encodable {
     }
 }
 
-private struct WireOrigin: Encodable {
-    let udid: String?
-    let pid: Int
-    let bundleID: String?
-    let process: String
-
-    init(_ origin: ProbeEvent.Origin) {
-        udid = origin.udid
-        pid = origin.pid
-        bundleID = origin.bundleID
-        process = origin.process
-    }
-}
-
-private struct WireStatus: Encodable {
-    let state: String
-    let detail: String?
-    let runtime: String?
-    let dropped: Int?
-
-    init(_ status: ProbeEvent.Status) {
-        state = status.state.rawValue
-        detail = status.detail
-        runtime = status.runtime
-        dropped = status.dropped
-    }
-}
-
 private struct WireSessionStarted: Encodable {
     let session: String
     let model: String
@@ -105,14 +77,6 @@ private struct WireContextExceeded: Encodable {
 }
 
 private struct WireRequestCompleted: Encodable {
-    struct Usage: Encodable {
-        let input: Int
-        let cached: Int
-        let output: Int
-        let total: Int
-        let exactness: String
-    }
-
     struct Timing: Encodable {
         let durationMs: Double
     }
@@ -126,7 +90,7 @@ private struct WireRequestCompleted: Encodable {
 
     let session: String
     let request: String
-    let usage: Usage?
+    let usage: ProbeEvent.Usage?
     let timing: Timing
     let contextSize: Int?
     let text: Text?
@@ -136,9 +100,7 @@ private struct WireRequestCompleted: Encodable {
     init(_ completed: ProbeEvent.RequestCompleted) {
         session = completed.session
         request = completed.request
-        usage = completed.usage.map {
-            Usage(input: $0.input, cached: $0.cached, output: $0.output, total: $0.total, exactness: $0.exactness.rawValue)
-        }
+        usage = completed.usage
         timing = Timing(durationMs: completed.durationMs)
         contextSize = completed.contextSize
         text = completed.text.map { Text(prompt: $0.prompt, response: $0.response, truncated: $0.truncated ? true : nil) }

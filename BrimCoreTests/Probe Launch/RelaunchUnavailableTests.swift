@@ -45,9 +45,8 @@ final class RelaunchUnavailableTests: XCTestCase {
         simulators: [SimulatorDevice] = [makeDevice(udid: bootedUDID, state: "Booted")], probeServerIsOn: Bool = true,
         probeIsBundled: Bool = true
     ) -> RelaunchUnavailable? {
-        RelaunchUnavailable.reason(
-            udid: udid, bundleID: bundleID, simulators: simulators, probeServerIsOn: probeServerIsOn,
-            probeIsBundled: probeIsBundled)
+        AppRelaunches(probeServerIsOn: probeServerIsOn, probeIsBundled: probeIsBundled)
+            .unavailability(of: ProcessID(udid: udid, pid: 42), bundleID: bundleID, simulators: simulators)
     }
 }
 
