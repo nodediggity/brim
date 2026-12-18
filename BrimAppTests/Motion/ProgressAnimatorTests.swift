@@ -1,101 +1,106 @@
 import BrimCore
 import Cocoa
-import Testing
+import XCTest
 
 @testable import BrimApp
 
 @MainActor
-struct ProgressAnimatorTests {
-    @Test("It starts at 0 and, with no display drawing, lands on 1 once the timing's length has passed") func lands() async throws {
-        let sut = ProgressAnimator()
-        sut.makeLink = Self.pausedLink
-        var steps: [Double] = []
-
-        sut.run(on: NSView(), Motion.Timing(.easeOut, 0.1)) { steps.append($0) }
-
-        #expect(sut.progress == 0)
-        #expect(sut.isRunning)
-        try await Task.sleep(for: .milliseconds(300))
-        #expect(sut.progress == 1)
-        #expect(steps.last == 1)
-        #expect(!sut.isRunning)
-        let landed = steps.count
-        sut.stop()
-        #expect(steps.count == landed)
-    }
-
-    @Test("Carrying on a run that began earlier, it starts part-way and lands when that run would have") func carriesOn() async throws {
-        let sut = ProgressAnimator()
-        sut.makeLink = Self.pausedLink
+final class ProgressAnimatorTests: XCTestCase {
+    func test_run_startsAt0AndStepsAlongTheTimingEachFrame() {
+        let (sut, time) = makeSUT()
         var steps: [Double] = []
         let timing = Motion.Timing(.easeOut, 0.4)
 
-        sut.run(on: NSView(), timing, startedAt: CACurrentMediaTime() - 0.2) { steps.append($0) }
+        sut.run(on: NSView(), timing) { steps.append($0) }
+        time.advance(by: 0.1)
 
-        #expect(sut.progress > 0.6 && sut.progress < 0.9)
-        #expect(steps == [sut.progress])
-        try await Task.sleep(for: .milliseconds(320))
-        #expect(sut.progress == 1)
+        XCTAssertEqual(steps, [0, timing.progress(after: 0.1)])
+        XCTAssertTrue(sut.isRunning)
     }
 
-    @Test("Stopped, it goes to its end at once") func stop() {
-        let sut = ProgressAnimator()
-        sut.makeLink = Self.pausedLink
+    func test_run_endsOn1AtTheFrameAfterTheTimingsLength() {
+        let (sut, time) = makeSUT()
+        var steps: [Double] = []
+
+        sut.run(on: NSView(), Motion.Timing(.easeOut, 0.1)) { steps.append($0) }
+        time.advance(by: 0.1)
+
+        XCTAssertEqual(sut.progress, 1)
+        XCTAssertEqual(steps.last, 1)
+        XCTAssertFalse(sut.isRunning)
+        XCTAssertFalse(time.isTicking)
+    }
+
+    func test_run_withNoFrameDrawnLandsOn1OnceTheTimingsLengthHasPassed() {
+        let (sut, time) = makeSUT()
+        var steps: [Double] = []
+        sut.clock.frames = { _, _ in {} }
+
+        sut.run(on: NSView(), Motion.Timing(.easeOut, 0.1)) { steps.append($0) }
+        time.advance(by: 0.2)
+
+        XCTAssertEqual(steps, [0, 1])
+        XCTAssertFalse(sut.isRunning)
+    }
+
+    func test_run_carryingOnARunThatBeganEarlierStartsPartWay() {
+        let (sut, time) = makeSUT()
+        var steps: [Double] = []
+        let timing = Motion.Timing(.easeOut, 0.4)
+
+        sut.run(on: NSView(), timing, startedAt: time.time - 0.2) { steps.append($0) }
+
+        XCTAssertEqual(steps, [timing.progress(after: 0.2)])
+        time.advance(by: 0.2)
+        XCTAssertEqual(sut.progress, 1)
+    }
+
+    func test_stop_goesToTheEndAtOnce() {
+        let (sut, _) = makeSUT()
         var steps: [Double] = []
         sut.run(on: NSView(), Motion.Timing(.easeOut, 0.1)) { steps.append($0) }
 
         sut.stop()
 
-        #expect(sut.progress == 1)
-        #expect(steps == [0, 1])
-        #expect(!sut.isRunning)
+        XCTAssertEqual(sut.progress, 1)
+        XCTAssertEqual(steps, [0, 1])
+        XCTAssertFalse(sut.isRunning)
     }
 
-    @Test("Cancelled, it stops where it is, with no last step") func cancel() async throws {
-        let sut = ProgressAnimator()
-        sut.makeLink = Self.pausedLink
+    func test_cancel_stopsWhereItIsWithNoLastStep() {
+        let (sut, time) = makeSUT()
         var steps: [Double] = []
         sut.run(on: NSView(), Motion.Timing(.easeOut, 0.1)) { steps.append($0) }
 
         sut.cancel()
+        time.advance(by: 1)
 
-        try await Task.sleep(for: .milliseconds(300))
-        #expect(steps == [0])
-        #expect(!sut.isRunning)
+        XCTAssertEqual(steps, [0])
+        XCTAssertFalse(sut.isRunning)
     }
 
-    @Test("Run again, it leaves the run before where it was") func runAgain() {
-        let sut = ProgressAnimator()
-        sut.makeLink = Self.pausedLink
+    func test_run_againLeavesTheRunBeforeWhereItWas() {
+        let (sut, time) = makeSUT()
         var first: [Double] = []
         sut.run(on: NSView(), Motion.Timing(.easeOut, 0.1)) { first.append($0) }
 
-        sut.run(on: NSView(), Motion.Timing(.easeOut, 0.1)) { _ in }
-
-        #expect(first == [0])
-        sut.cancel()
-    }
-
-    @Test("A run cancelled doesn't end the next one at its own length") func cancelledLanding() async throws {
-        let sut = ProgressAnimator()
-        sut.makeLink = Self.pausedLink
-        sut.run(on: NSView(), Motion.Timing(.easeOut, 0.1)) { _ in }
-        sut.cancel()
-
         sut.run(on: NSView(), Motion.Timing(.easeOut, 1)) { _ in }
+        time.advance(by: 0.5)
 
-        try await Task.sleep(for: .milliseconds(300))
-        #expect(sut.isRunning)
-        sut.cancel()
+        XCTAssertEqual(first, [0])
+        XCTAssertTrue(sut.isRunning)
     }
 
-    @Test("Before it runs, it's at its end") func atRest() {
-        #expect(ProgressAnimator().progress == 1)
+    func test_init_isAtItsEnd() {
+        XCTAssertEqual(ProgressAnimator().progress, 1)
     }
 
-    private static func pausedLink(_ view: NSView, _ target: Any, _ selector: Selector) -> CADisplayLink {
-        let link = view.displayLink(target: target, selector: selector)
-        link.isPaused = true
-        return link
+    // MARK: - Helpers
+
+    private func makeSUT() -> (ProgressAnimator, ManualAnimationClock) {
+        let time = ManualAnimationClock()
+        let sut = ProgressAnimator()
+        sut.clock = time.clock
+        return (sut, time)
     }
 }

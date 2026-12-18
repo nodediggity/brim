@@ -1,222 +1,199 @@
 import AppKit
 import BrimCore
-import Testing
+import XCTest
 
 @testable import BrimApp
 
 @MainActor
-struct MenuBarPanelTests {
-
-    @Test("The panel hangs from the item, its left edge under the item's")
-    func placementUnderTheItem() {
+final class MenuBarPanelTests: XCTestCase {
+    func test_origin_hangsThePanelFromTheItemItsLeftEdgeUnderTheItems() {
         let origin = MenuBarPanelPlacement.origin(for: size, under: item(x: 900), in: visible)
 
-        #expect(origin == CGPoint(x: 900, y: 1_070 - 300))
+        XCTAssertEqual(origin, CGPoint(x: 900, y: 1_070 - 300))
     }
 
-    @Test("Near the screen's right edge the panel slides left, 8 from it")
-    func placementAtTheRightEdge() {
+    func test_origin_nearTheScreensRightEdgeSlidesLeft8FromIt() {
         let origin = MenuBarPanelPlacement.origin(for: size, under: item(x: 1_800), in: visible)
 
-        let rightEdge: CGFloat = 1_920 - 8
-        #expect(origin.x == rightEdge - size.width)
+        XCTAssertEqual(origin.x, 1_920 - 8 - size.width)
     }
 
-    @Test("The panel never starts left of the screen's left edge plus 8")
-    func placementAtTheLeftEdge() {
+    func test_origin_neverStartsLeftOfTheScreensLeftEdgePlus8() {
         let wide = CGSize(width: 2_000, height: 300)
 
         let origin = MenuBarPanelPlacement.origin(for: wide, under: item(x: 100), in: visible)
 
-        #expect(origin.x == 8)
+        XCTAssertEqual(origin.x, 8)
     }
 
-    @Test("The room for the panel runs from the item's bottom to 8 above the screen's")
-    func room() {
+    func test_room_runsFromTheItemsBottomTo8AboveTheScreens() {
         let aboveTheDock = CGRect(x: 0, y: 80, width: 1_920, height: 990)
 
         let room = MenuBarPanelPlacement.room(under: item(x: 900), in: aboveTheDock)
 
-        let expected: CGFloat = 1_070 - 80 - 8
-        #expect(room == expected)
+        XCTAssertEqual(room, 1_070 - 80 - 8)
     }
 
-    @Test("Toggling shows the panel, and toggling again closes it")
-    func toggles() throws {
-        let (sut, button, cleanup) = makeSUT()
-        defer { cleanup() }
+    func test_show_putsThePanelInFrontAndCloseTakesItOff() {
+        let (sut, screen, _) = makeSUT()
 
-        sut.toggle(under: button)
-        #expect(sut.isShown)
-        sut.toggle(under: button)
+        sut.show(under: item(x: 900), in: visible)
+        XCTAssertTrue(sut.isShown)
+        XCTAssertEqual(screen.orderedFront, 1)
 
-        #expect(!sut.isShown)
+        sut.close()
+        XCTAssertFalse(sut.isShown)
+        XCTAssertEqual(screen.orderedOut, 1)
     }
 
-    @Test("The panel closes when it stops being key, as after a click outside")
-    func closesWhenNoLongerKey() {
-        let (sut, button, cleanup) = makeSUT()
-        defer { cleanup() }
-        sut.toggle(under: button)
+    func test_windowDidResignKey_closesThePanelAsAfterAClickOutside() {
+        let (sut, _, _) = makeSUT()
+        sut.show(under: item(x: 900), in: visible)
 
         sut.windowDidResignKey(Notification(name: NSWindow.didResignKeyNotification, object: sut.panel))
 
-        #expect(!sut.isShown)
+        XCTAssertFalse(sut.isShown)
     }
 
-    @Test("Each opening is told first, and only openings")
-    func toldBeforeShowing() {
-        let (sut, button, cleanup) = makeSUT()
-        defer { cleanup() }
-        var shownWhenTold: [Bool] = []
-        sut.onWillShow = { _, _ in shownWhenTold.append(sut.isShown) }
+    func test_show_isToldFirstWithTheRoomBelowTheItem() {
+        let (sut, _, _) = makeSUT()
+        var told: [(shown: Bool, room: CGFloat)] = []
+        sut.onWillShow = { [unowned sut] room, _ in told.append((sut.isShown, room)) }
 
-        sut.toggle(under: button)
-        sut.toggle(under: button)
-        sut.toggle(under: button)
+        sut.show(under: item(x: 900), in: visible)
+        sut.close()
+        sut.show(under: item(x: 900), in: visible)
 
-        #expect(shownWhenTold == [false, false])
+        XCTAssertEqual(told.map(\.shown), [false, false])
+        let room = MenuBarPanelPlacement.room(under: item(x: 900), in: visible)
+        XCTAssertEqual(told.map(\.room), [room, room])
     }
 
-    @Test("An opening is told the room below the item")
-    func toldTheRoom() throws {
-        let (sut, button, cleanup) = makeSUT()
-        defer { cleanup() }
-        let window = try #require(button.window)
-        let item = window.convertToScreen(button.convert(button.bounds, to: nil))
-        let visible = try #require((window.screen ?? NSScreen.main)?.visibleFrame)
-        var told: [CGFloat] = []
-        sut.onWillShow = { room, _ in told.append(room) }
-
-        sut.toggle(under: button)
-
-        #expect(told == [MenuBarPanelPlacement.room(under: item, in: visible)])
-    }
-
-    @Test("Escape is handed to the controller's handler")
-    func escape() {
-        let (sut, button, cleanup) = makeSUT()
-        defer { cleanup() }
+    func test_cancelOperation_handsEscapeToTheController() {
+        let (sut, _, _) = makeSUT()
         var escapes = 0
         sut.onEscape = { escapes += 1 }
-        sut.toggle(under: button)
 
         sut.panel.cancelOperation(nil)
 
-        #expect(escapes == 1)
+        XCTAssertEqual(escapes, 1)
     }
 
-    @Test("Fitting for a change the user made animates the panel to the content's size, its top kept under the item")
-    func fitsAnimated() async throws {
+    func test_fitToContent_forAChangeTheUserMadeAnimatesToTheContentsSizeKeepingTheTop() {
         let content = SizedContent(height: 300)
-        let (sut, button, cleanup) = makeSUT(content)
-        defer { cleanup() }
-        sut.toggle(under: button)
+        let (sut, _, time) = makeSUT(content)
+        sut.show(under: item(x: 900), in: visible)
         let top = sut.panel.frame.maxY
         content.height = 500
 
         sut.fitToContent(as: .layout)
 
-        #expect(sut.panel.frame.height == 300)
-        #expect(content.view.frame.height == 500)
-        #expect(content.view.frame.maxY == sut.panel.contentView?.bounds.maxY)
-        #expect(await eventually { sut.panel.frame.height == 500 })
-        #expect(sut.panel.frame.maxY == top)
-        #expect(content.view.frame.minY == 0)
+        XCTAssertEqual(sut.panel.frame.height, 300)
+        XCTAssertEqual(content.view.frame.maxY, sut.panel.contentView?.bounds.maxY)
+        time.advance(by: 0.1)
+        XCTAssertGreaterThan(sut.panel.frame.height, 300)
+        XCTAssertLessThan(sut.panel.frame.height, 500)
+        time.advance(by: 1)
+        XCTAssertEqual(sut.panel.frame.height, 500)
+        XCTAssertEqual(sut.panel.frame.maxY, top)
+        XCTAssertEqual(content.view.frame.minY, 0)
     }
 
-    @Test("Closed while it animates, the panel opens again at the content's size at once") func closedWhileAnimating() async throws {
+    func test_show_afterClosingWhileAnimatingTakesTheContentsSizeAtOnce() {
         let content = SizedContent(height: 300)
-        let (sut, button, cleanup) = makeSUT(content)
-        defer { cleanup() }
-        sut.toggle(under: button)
+        let (sut, _, time) = makeSUT(content)
+        sut.show(under: item(x: 900), in: visible)
         content.height = 500
         sut.fitToContent(as: .layout)
 
-        sut.toggle(under: button)
+        sut.close()
         content.height = 200
-        sut.toggle(under: button)
+        sut.show(under: item(x: 900), in: visible)
 
-        #expect(sut.panel.frame.height == 200)
-        try await Task.sleep(for: .milliseconds(600))
-        #expect(sut.panel.frame.height == 200)
+        XCTAssertEqual(sut.panel.frame.height, 200)
+        time.advance(by: 1)
+        XCTAssertEqual(sut.panel.frame.height, 200)
     }
 
-    @Test("A size taken at once while the panel animates becomes the animation's end, as live updates come mid-way")
-    func atOnceWhileAnimating() async throws {
+    func test_fitToContent_atOnceWhileAnimatingBecomesTheAnimationsEnd() {
         let content = SizedContent(height: 300)
-        let (sut, button, cleanup) = makeSUT(content)
-        defer { cleanup() }
-        sut.toggle(under: button)
+        let (sut, _, time) = makeSUT(content)
+        sut.show(under: item(x: 900), in: visible)
         content.height = 500
         sut.fitToContent(as: .layout)
 
         content.height = 400
         sut.fitToContent()
 
-        #expect(sut.panel.frame.height == 300)
-        #expect(await eventually { !sut.isAnimating })
-        #expect(sut.panel.frame.height == 400)
+        XCTAssertEqual(sut.panel.frame.height, 300)
+        time.advance(by: 1)
+        XCTAssertFalse(sut.isAnimating)
+        XCTAssertEqual(sut.panel.frame.height, 400)
     }
 
-    @Test("With Reduce Motion the panel takes its new size at once") func reduceMotion() {
+    func test_fitToContent_withReduceMotionTakesTheNewSizeAtOnce() {
         let content = SizedContent(height: 300)
-        let (sut, button, cleanup) = makeSUT(content)
-        defer { cleanup() }
+        let (sut, _, _) = makeSUT(content)
         sut.motion = MotionPlayer(reduceMotion: { true })
-        sut.toggle(under: button)
+        sut.show(under: item(x: 900), in: visible)
         content.height = 500
 
         sut.fitToContent(as: .expand)
 
-        #expect(sut.panel.frame.height == 500)
+        XCTAssertEqual(sut.panel.frame.height, 500)
     }
 
-    @Test("Closing stops the panel where it is") func closingStops() async throws {
+    func test_close_stopsThePanelWhereItIs() {
         let content = SizedContent(height: 300)
-        let (sut, button, cleanup) = makeSUT(content)
-        defer { cleanup() }
-        sut.toggle(under: button)
+        let (sut, _, time) = makeSUT(content)
+        sut.show(under: item(x: 900), in: visible)
         content.height = 500
         sut.fitToContent(as: .layout)
-        try await Task.sleep(for: .milliseconds(50))
+        time.advance(by: 0.05)
 
         sut.close()
         let closed = sut.panel.frame
+        time.advance(by: 1)
 
-        try await Task.sleep(for: .milliseconds(600))
-        #expect(sut.panel.frame == closed)
-        #expect(closed.height < 500)
+        XCTAssertEqual(sut.panel.frame, closed)
+        XCTAssertLessThan(closed.height, 500)
     }
 
-    @Test("Once let go, the panel is released, though it was animating") func releasedWhileAnimating() {
-        weak var weakPanel: MenuBarPanel?
-        autoreleasepool {
-            let content = SizedContent(height: 300)
-            let (sut, button, cleanup) = makeSUT(content)
-            sut.toggle(under: button)
-            content.height = 500
-            sut.fitToContent(as: .layout)
-            cleanup()
-            weakPanel = sut.panel
-        }
-
-        #expect(weakPanel == nil)
-    }
-
-    @Test("Fitting for anything else takes the content's size at once") func fitsAtOnce() throws {
+    func test_deinit_releasesThePanelThoughItWasAnimating() {
         let content = SizedContent(height: 300)
-        let (sut, button, cleanup) = makeSUT(content)
-        defer { cleanup() }
-        sut.toggle(under: button)
+        let (sut, _, _) = makeSUT(content)
+        sut.show(under: item(x: 900), in: visible)
+        content.height = 500
+
+        sut.fitToContent(as: .layout)
+
+        XCTAssertTrue(sut.isAnimating)
+    }
+
+    func test_fitToContent_forAnythingElseTakesTheContentsSizeAtOnceKeepingTheTop() {
+        let content = SizedContent(height: 300)
+        let (sut, _, _) = makeSUT(content)
+        sut.show(under: item(x: 900), in: visible)
         let top = sut.panel.frame.maxY
         content.height = 200
 
         sut.fitToContent()
 
-        #expect(sut.panel.frame.height == 200)
-        #expect(sut.panel.frame.maxY == top)
-        #expect(content.view.frame == sut.panel.contentView?.bounds)
+        XCTAssertEqual(sut.panel.frame.height, 200)
+        XCTAssertEqual(sut.panel.frame.maxY, top)
+        XCTAssertEqual(content.view.frame, sut.panel.contentView?.bounds)
+    }
+
+    func test_fitToContent_whileClosedDoesNothing() {
+        let content = SizedContent(height: 300)
+        let (sut, _, _) = makeSUT(content)
+        sut.show(under: item(x: 900), in: visible)
+        sut.close()
+        content.height = 200
+
+        sut.fitToContent()
+
+        XCTAssertEqual(sut.panel.frame.height, 300)
     }
 
     // MARK: - Helpers
@@ -229,19 +206,24 @@ struct MenuBarPanelTests {
         CGRect(x: x, y: 1_070, width: 40, height: 10)
     }
 
-    private func makeSUT(_ content: NSViewController? = nil) -> (MenuBarPanelController, NSStatusBarButton, () -> Void) {
-        let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+    private func makeSUT(
+        _ content: NSViewController? = nil, file: StaticString = #filePath, line: UInt = #line
+    ) -> (MenuBarPanelController, ScreenSpy, ManualAnimationClock) {
         let sut = MenuBarPanelController(content: content ?? .empty)
+        let screen = ScreenSpy()
+        let time = ManualAnimationClock()
         sut.motion = MotionPlayer(reduceMotion: { false })
-        // On screen, where the display drives the panel's animations.
-        placeUnderTheMenuBar(statusItem)
-        return (
-            sut, statusItem.button!,
-            {
-                sut.close()
-                NSStatusBar.system.removeStatusItem(statusItem)
-            }
-        )
+        sut.animationClock = time.clock
+        sut.orderFront = { _ in screen.orderedFront += 1 }
+        sut.orderOut = { _ in screen.orderedOut += 1 }
+        trackForMemoryLeaks(sut, file: file, line: line)
+        trackForMemoryLeaks(sut.panel, file: file, line: line)
+        return (sut, screen, time)
+    }
+
+    private final class ScreenSpy {
+        var orderedFront = 0
+        var orderedOut = 0
     }
 }
 

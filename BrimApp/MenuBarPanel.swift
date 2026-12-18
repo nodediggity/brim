@@ -56,6 +56,17 @@ final class MenuBarPanelController: NSObject, NSWindowDelegate {
     var motion = MotionPlayer()
     private let frameAnimator = WindowFrameAnimator()
     var isAnimating: Bool { frameAnimator.isRunning }
+    var animationClock: AnimationClock {
+        get { frameAnimator.clock }
+        set { frameAnimator.clock = newValue }
+    }
+    /// Puts the panel on screen in front, with Brim active so it takes key.
+    var orderFront: (NSPanel) -> Void = { panel in
+        NSApp.activate()
+        panel.makeKeyAndOrderFront(nil)
+    }
+    var orderOut: (NSPanel) -> Void = { $0.orderOut(nil) }
+    private(set) var isShown = false
 
     init(content: NSViewController) {
         self.content = content
@@ -82,8 +93,6 @@ final class MenuBarPanelController: NSObject, NSWindowDelegate {
         panel.onCancel = { [weak self] in self?.onEscape() }
     }
 
-    var isShown: Bool { panel.isVisible }
-
     func toggle(under button: NSStatusBarButton) {
         isShown ? close() : show(under: button)
     }
@@ -91,14 +100,18 @@ final class MenuBarPanelController: NSObject, NSWindowDelegate {
     func show(under button: NSStatusBarButton) {
         guard let window = button.window else { return }
         let item = window.convertToScreen(button.convert(button.bounds, to: nil))
-        let visible = (window.screen ?? NSScreen.main)?.visibleFrame ?? item
+        self.button = button
+        button.highlight(true)
+        show(under: item, in: (window.screen ?? NSScreen.main)?.visibleFrame ?? item)
+    }
+
+    /// Hangs the panel from `item`, on a screen whose visible frame is `visible`.
+    func show(under item: CGRect, in visible: CGRect) {
         onWillShow(MenuBarPanelPlacement.room(under: item, in: visible), visible.height)
         placement = (item, visible)
         fit()
-        self.button = button
-        button.highlight(true)
-        NSApp.activate()
-        panel.makeKeyAndOrderFront(nil)
+        isShown = true
+        orderFront(panel)
     }
 
     /// Takes the content's size, still under the item, sliding left as it grows past the screen's edge.
@@ -129,7 +142,8 @@ final class MenuBarPanelController: NSObject, NSWindowDelegate {
 
     func close() {
         frameAnimator.stop()
-        panel.orderOut(nil)
+        isShown = false
+        orderOut(panel)
         button?.highlight(false)
         button = nil
     }
