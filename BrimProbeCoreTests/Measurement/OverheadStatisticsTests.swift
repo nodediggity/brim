@@ -42,31 +42,17 @@ final class OverheadStatisticsTests: XCTestCase {
         XCTAssertNil(OverheadStatistics().percentile(50))
     }
 
-    func test_add_keepsOnlyTheMostRecentSamples() {
-        var sut = makeStatistics([1_000, 1, 2, 3], capacity: 3)
-        XCTAssertEqual(sut.count, 3)
+    func test_add_keepsOnlyTheThousandMostRecentSamples() {
+        var sut = makeStatistics([10_000] + (1...1_000).map(Double.init))
+        XCTAssertEqual(sut.count, 1_000)
         XCTAssertEqual(sut.percentile(0), 1)
-        XCTAssertEqual(sut.percentile(100), 3)
+        XCTAssertEqual(sut.percentile(100), 1_000)
 
-        for value: Double in [4, 5, 6, 7] { sut.add(value) }
-
-        XCTAssertEqual(sut.count, 3)
-        XCTAssertEqual(sut.percentile(0), 5)
-        XCTAssertEqual(sut.percentile(100), 7)
-    }
-
-    func test_init_keepsAThousandSamplesByDefault() {
-        let sut = makeStatistics((1...1_001).map(Double.init))
+        for value: Double in [1_001, 1_002] { sut.add(value) }
 
         XCTAssertEqual(sut.count, 1_000)
-        XCTAssertEqual(sut.percentile(0), 2)
-    }
-
-    func test_init_keepsAtLeastOneSample() {
-        let sut = makeStatistics([1, 2], capacity: 0)
-
-        XCTAssertEqual(sut.count, 1)
-        XCTAssertEqual(sut.percentile(50), 2)
+        XCTAssertEqual(sut.percentile(0), 3)
+        XCTAssertEqual(sut.percentile(100), 1_002)
     }
 
     func test_add_ignoresValuesThatAreNotFinite() {
@@ -78,8 +64,8 @@ final class OverheadStatisticsTests: XCTestCase {
 
     // MARK: - Helpers
 
-    private func makeStatistics(_ samples: [Double], capacity: Int? = nil) -> OverheadStatistics {
-        var statistics = capacity.map(OverheadStatistics.init) ?? OverheadStatistics()
+    private func makeStatistics(_ samples: [Double]) -> OverheadStatistics {
+        var statistics = OverheadStatistics()
         for sample in samples { statistics.add(sample) }
         return statistics
     }

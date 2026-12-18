@@ -20,7 +20,7 @@ public final class EventRecorder {
     private enum Job {
         case save(Event)
         case setRetention(Retention)
-        case setCaptureText(Bool)
+        case removeCapturedText
         case applyRetention
         case deleteAll
         case read(since: Double, CheckedContinuation<[Event], any Error>)
@@ -42,8 +42,8 @@ public final class EventRecorder {
                     case .setRetention(let retention):
                         await history?.setRetention(retention)
                         try await history?.applyRetention()
-                    case .setCaptureText(let captureText):
-                        try await history?.setCaptureText(captureText)
+                    case .removeCapturedText:
+                        try await history?.removeCapturedText()
                     case .applyRetention:
                         try await history?.applyRetention()
                     case .deleteAll:
@@ -81,8 +81,7 @@ public final class EventRecorder {
         let deletionsBefore = deletions
         do {
             await history.setRetention(retention)
-            if history.storagePolicy.captureText != captureText { try await history.setCaptureText(captureText) }
-            let stored = try await history.restore()
+            let stored = try await history.restore(captureText: captureText)
             guard deletions == deletionsBefore else { return nil }
             restored = (stored.events.count, stored.unreadable)
             return stored
@@ -102,9 +101,9 @@ public final class EventRecorder {
         await withCheckedContinuation { jobs.yield(.settled($0)) }
     }
 
-    /// Switches the history's policy after the saves already asked for; off also removes the stored text.
-    public func setCaptureText(_ captureText: Bool) {
-        jobs.yield(.setCaptureText(captureText))
+    /// Removes the stored text after the saves already asked for, which keep the text captured before it went off.
+    public func removeCapturedText() {
+        jobs.yield(.removeCapturedText)
     }
 
     /// Deletes what the new retention no longer keeps, after the saves already asked for.

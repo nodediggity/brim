@@ -53,15 +53,15 @@ final class EventRecorderTests: XCTestCase {
         XCTAssertEqual(restored, stored)
         XCTAssertEqual(sut.restored.events, 1)
         XCTAssertEqual(sut.restored.unreadable, 3)
-        XCTAssertEqual(archive.messages, [.setRetention(Retention(days: 3)), .restore])
+        XCTAssertEqual(archive.messages, [.setRetention(Retention(days: 3)), .restore(captureText: false)])
     }
 
-    func test_restore_switchesTheHistoryToTheCaptureSettingFirstWhenItDiffers() async {
+    func test_restore_givesTheHistoryTheCaptureSetting() async {
         let (sut, archive, _, _) = makeSUT()
 
         _ = await sut.restore(retention: Retention(days: 3), captureText: true)
 
-        XCTAssertEqual(archive.messages, [.setRetention(Retention(days: 3)), .setCaptureText(true), .restore])
+        XCTAssertEqual(archive.messages, [.setRetention(Retention(days: 3)), .restore(captureText: true)])
     }
 
     func test_restore_whenItFailsReportsTheFailureAndGivesNothing() async {
@@ -84,7 +84,7 @@ final class EventRecorderTests: XCTestCase {
         let second = await sut.restore(retention: Retention(), captureText: false)
 
         XCTAssertNil(second)
-        XCTAssertEqual(archive.messages, [.setRetention(Retention()), .restore])
+        XCTAssertEqual(archive.messages, [.setRetention(Retention()), .restore(captureText: false)])
     }
 
     func test_applyRetentionIfDue_appliesItOnceADayFromLaunch() async {
@@ -133,25 +133,24 @@ final class EventRecorderTests: XCTestCase {
             [.save(first), .setRetention(Retention(days: 3)), .applyRetention, .setRetention(Retention(days: 2)), .applyRetention, .save(second)])
     }
 
-    func test_setCaptureText_switchesTheHistoryInOrderWithTheSaves() async {
+    func test_removeCapturedText_removesItInOrderWithTheSaves() async {
         let (sut, archive, _, _) = makeSUT()
         let first = makeEvent(makeSessionStarted("s1"), timestamp: nowMs)
         let second = makeEvent(makeSessionStarted("s2"), timestamp: nowMs)
 
         sut.save(first)
-        sut.setCaptureText(true)
-        sut.setCaptureText(false)
+        sut.removeCapturedText()
         sut.save(second)
 
         await sut.settled()
-        XCTAssertEqual(archive.writes, [.save(first), .setCaptureText(true), .setCaptureText(false), .save(second)])
+        XCTAssertEqual(archive.writes, [.save(first), .removeCapturedText, .save(second)])
     }
 
-    func test_setCaptureText_whenItFailsReportsTheFailure() async {
+    func test_removeCapturedText_whenItFailsReportsTheFailure() async {
         let (sut, archive, failures, _) = makeSUT()
         archive.captureError = anyError()
 
-        sut.setCaptureText(false)
+        sut.removeCapturedText()
 
         await sut.settled()
         XCTAssertEqual(failures.errors.count, 1)
@@ -183,7 +182,7 @@ final class EventRecorderTests: XCTestCase {
         XCTAssertEqual(sut.restored.events, 0)
         XCTAssertEqual(sut.restored.unreadable, 0)
         await sut.settled()
-        XCTAssertEqual(archive.writes, [.setRetention(Retention()), .restore, .save(before), .deleteAll, .save(after)])
+        XCTAssertEqual(archive.writes, [.setRetention(Retention()), .restore(captureText: false), .save(before), .deleteAll, .save(after)])
     }
 
     func test_stored_readsAfterTheSavesAlreadyAskedFor() async throws {
@@ -257,10 +256,10 @@ final class EventRecorderTests: XCTestCase {
     private final class ArchiveSpy: EventArchive {
         enum Message: Equatable {
             case save(Event)
-            case restore
+            case restore(captureText: Bool)
             case applyRetention
             case setRetention(Retention)
-            case setCaptureText(Bool)
+            case removeCapturedText
             case deleteAll
             case stored(since: Double)
         }
@@ -271,14 +270,12 @@ final class EventRecorderTests: XCTestCase {
             var restoreResult: Result<StoredEvents, AnyError> = .success(StoredEvents(events: []))
             var retentionError: AnyError?
             var captureError: AnyError?
-            var captureText = false
             var holdsRestore = false
             var storedResult: Result<[Event], AnyError> = .success([])
         }
 
         private let state = Mutex(State())
         private let heldRestore = SpyRecord<CheckedContinuation<Void, Never>?>(nil)
-        var storagePolicy: StoragePolicy { StoragePolicy(captureText: state.withLock { $0.captureText }) }
 
         var messages: [Message] { state.withLock { $0.messages } }
         /// The messages other than reads.
@@ -330,10 +327,9 @@ final class EventRecorderTests: XCTestCase {
             }
         }
 
-        func setCaptureText(_ captureText: Bool) throws -> Int {
+        func removeCapturedText() throws -> Int {
             try state.withLock {
-                $0.messages.append(.setCaptureText(captureText))
-                $0.captureText = captureText
+                $0.messages.append(.removeCapturedText)
                 if let error = $0.captureError { throw error }
                 return 0
             }
@@ -346,9 +342,9 @@ final class EventRecorderTests: XCTestCase {
             }
         }
 
-        func restore() async throws -> StoredEvents {
+        func restore(captureText: Bool) async throws -> StoredEvents {
             let holds = state.withLock {
-                $0.messages.append(.restore)
+                $0.messages.append(.restore(captureText: captureText))
                 defer { $0.holdsRestore = false }
                 return $0.holdsRestore
             }

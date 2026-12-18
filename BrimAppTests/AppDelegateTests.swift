@@ -419,8 +419,8 @@ final class AppDelegateTests: XCTestCase {
     }
 
     func test_relaunching_needsTheProbeServerWhichBRIM_PROBE_SERVER0LeavesOutAndTheProbeInBrimsBundle() {
-        let on = AppComposer.relaunching(environment: [:], runner: ProcessRunner(), probePath: "/Probe/libBrimProbe.dylib") { _, _ in }
-        let off = AppComposer.relaunching(environment: ["BRIM_PROBE_SERVER": "0"], runner: ProcessRunner(), probePath: nil) { _, _ in }
+        let on = AppComposer.relaunching(environment: [:], runner: ProcessRunner(), probePath: "/Probe/libBrimProbe.dylib")
+        let off = AppComposer.relaunching(environment: ["BRIM_PROBE_SERVER": "0"], runner: ProcessRunner(), probePath: nil)
 
         XCTAssertTrue(on.probeServerIsOn && on.probeIsBundled)
         XCTAssertTrue(!off.probeServerIsOn && !off.probeIsBundled)
@@ -436,16 +436,15 @@ final class AppDelegateTests: XCTestCase {
     func test_relaunch_isCheckedByTheLauncherWithTheProbeAndTheServersSocket() async {
         let socket = "/tmp/" + String(repeating: "s", count: 100) + ".sock"
         let relaunching = AppComposer.relaunching(
-            environment: ["BRIM_SOCKET": socket], runner: ProcessRunner(), probePath: AppComposer.bundledProbePath()
-        ) { _, _ in }
-        let missing = AppComposer.relaunching(environment: [:], runner: ProcessRunner(), probePath: "/nowhere/libBrimProbe.dylib") { _, _ in }
+            environment: ["BRIM_SOCKET": socket], runner: ProcessRunner(), probePath: AppComposer.bundledProbePath())
+        let missing = AppComposer.relaunching(environment: [:], runner: ProcessRunner(), probePath: "/nowhere/libBrimProbe.dylib")
 
         await assertLaunch(relaunching, failsWith: .socketPathTooLong(bytes: socket.utf8.count))
         await assertLaunch(missing, failsWith: .probeMissing)
     }
 
     func test_tracking_relaunchesWithWhatTheDependenciesGive() {
-        let relaunching = ProbeRelaunchConfiguration(probeServerIsOn: true, probeIsBundled: true, launch: { _, _, _ in 1 }, relaunched: { _, _ in })
+        let relaunching = ProbeRelaunchConfiguration(probeServerIsOn: true, probeIsBundled: true, launch: { _, _, _ in 1 })
         let (sut, _) = makeSUT(dependencies: AppDependencies(relaunching: relaunching))
 
         XCTAssertEqual(sut.tracking?.popoverState.relaunches.probeServerIsOn, true)

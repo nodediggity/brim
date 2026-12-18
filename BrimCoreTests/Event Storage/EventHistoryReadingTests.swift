@@ -11,16 +11,14 @@ final class EventHistoryReadingTests: XCTestCase {
         XCTAssertEqual(store.messages, [.retrieve(since: 1_000)])
     }
 
-    func test_stored_deliversTheStoredEventsThroughThePolicy() async throws {
-        let (sut, store) = makeEventHistory(policy: StoragePolicy(captureText: false))
-        let plain = makeEvent(makeSessionStarted("4242-1"))
-        store.stub {
-            $0.retrieval = .success(StoredEvents(events: [plain, makeEvent(.unknown(type: "session.paused")), requestWithText()], unreadable: 3))
-        }
+    func test_stored_deliversTheStoredEvents() async throws {
+        let (sut, store) = makeEventHistory()
+        let events = [makeEvent(makeSessionStarted("4242-1")), requestWithText()]
+        store.stub { $0.retrieval = .success(StoredEvents(events: events, unreadable: 3)) }
 
         let stored = try await sut.stored(since: 1_000)
 
-        XCTAssertEqual(stored, [plain, requestWithoutText()])
+        XCTAssertEqual(stored, events)
     }
 
     func test_stored_deliversTheRetrievalError() async {

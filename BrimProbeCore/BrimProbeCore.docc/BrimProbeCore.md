@@ -52,6 +52,7 @@ A ``ProbeEvent`` is what the probe sends: a payload, the time, and its origin (t
 - ``SetupMeter``
 - ``TranscriptMeter``
 - ``ToolLoopMeter``
+- ``MeterContext``
 - ``CountingChain``
 - ``MeasurementQueue``
 - ``DeallocationObserver``

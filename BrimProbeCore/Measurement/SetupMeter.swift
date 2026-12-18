@@ -13,25 +13,12 @@ public final class SetupMeter: @unchecked Sendable {
         var outputFormat = true
     }
 
-    private let queue: DispatchQueue
-    private let transcriptQueue: DispatchQueue
-    private let chain: CountingChain
-    private let model: any ProbeModel
-    private let clock: @Sendable () -> Date
-    private let log: any ProbeLog
+    private let context: MeterContext
     private let report: Report
     private var pending: [String: Pending] = [:]
 
-    public init(
-        queue: DispatchQueue, transcriptQueue: DispatchQueue, chain: CountingChain, model: any ProbeModel, clock: @escaping @Sendable () -> Date,
-        log: any ProbeLog, report: @escaping Report
-    ) {
-        self.queue = queue
-        self.transcriptQueue = transcriptQueue
-        self.chain = chain
-        self.model = model
-        self.clock = clock
-        self.log = log
+    public init(context: MeterContext, report: @escaping Report) {
+        self.context = context
         self.report = report
     }
 
@@ -42,8 +29,8 @@ public final class SetupMeter: @unchecked Sendable {
         pending[id] = state
         nonisolated(unsafe) let session = session
         // The transcript can take seconds to read; reading it holds the session, so its end comes after.
-        transcriptQueue.async { [self] in
-            let began = clock()
+        context.transcriptQueue.async { [self] in
+            let began = context.clock()
             var instructions: Transcript.Instructions?
             var structured: Transcript.Prompt?
             for entry in session.transcript {
@@ -53,10 +40,10 @@ public final class SetupMeter: @unchecked Sendable {
                 default: break
                 }
             }
-            let took = clock().timeIntervalSince(began)
+            let took = context.clock().timeIntervalSince(began)
             let found = (instructions, structured)
-            queue.async { [self] in
-                if took > 0.25 { log.notice("session \(id) transcript read took \(Int((took * 1_000).rounded())) ms") }
+            context.queue.async { [self] in
+                if took > 0.25 { context.log.notice("session \(id) transcript read took \(Int((took * 1_000).rounded())) ms") }
                 measure(id, instructions: found.0, structured: found.1)
             }
         }
@@ -80,12 +67,12 @@ public final class SetupMeter: @unchecked Sendable {
             if lookedForInstructions { report(.init(session: id)) }
             return
         }
-        chain.run { [self] in
-            let began = clock()
+        context.chain.run { [self] in
+            let began = context.clock()
             guard let measured = await count(id, instructions: instructions, prompt: prompt) else { return }
-            let took = clock().timeIntervalSince(began)
-            queue.async { [self] in
-                log.notice(
+            let took = context.clock().timeIntervalSince(began)
+            context.queue.async { [self] in
+                context.log.notice(
                     "session \(id) setup: instructions=\(measured.instructions ?? -1) tools=\(measured.toolDefinitions ?? -1) (\(measured.toolCount ?? -1)) outputFormat=\(measured.outputFormat ?? -1) took \(String(format: "%.1f", took))s"
                 )
                 report(measured)
@@ -123,11 +110,11 @@ public final class SetupMeter: @unchecked Sendable {
     /// `failing` runs on the queue before the failure is logged.
     private func count(_ entry: Transcript.Entry, _ what: String, failing: (@Sendable () -> Void)? = nil) async -> Int? {
         do {
-            return try await model.tokenCount(for: [entry])
+            return try await context.model.tokenCount(for: [entry])
         } catch {
-            queue.async { [log] in
+            context.queue.async { [context] in
                 failing?()
-                log.error("tokenCount(\(what)) failed: \(error)")
+                context.log.error("tokenCount(\(what)) failed: \(error)")
             }
             return nil
         }

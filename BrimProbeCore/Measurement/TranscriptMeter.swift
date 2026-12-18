@@ -20,25 +20,12 @@ public final class TranscriptMeter: @unchecked Sendable {
         var request: String
     }
 
-    private let queue: DispatchQueue
-    private let transcriptQueue: DispatchQueue
-    private let chain: CountingChain
-    private let model: any ProbeModel
-    private let clock: @Sendable () -> Date
-    private let log: any ProbeLog
+    private let context: MeterContext
     private let report: Report
     private var jobs = MeasurementQueue<String, Snapshot, Fingerprint>()
 
-    public init(
-        queue: DispatchQueue, transcriptQueue: DispatchQueue, chain: CountingChain, model: any ProbeModel, clock: @escaping @Sendable () -> Date,
-        log: any ProbeLog, report: @escaping Report
-    ) {
-        self.queue = queue
-        self.transcriptQueue = transcriptQueue
-        self.chain = chain
-        self.model = model
-        self.clock = clock
-        self.log = log
+    public init(context: MeterContext, report: @escaping Report) {
+        self.context = context
         self.report = report
     }
 
@@ -46,13 +33,13 @@ public final class TranscriptMeter: @unchecked Sendable {
     public func requestEnded(_ id: String, session: any ProbeSession, request: String) {
         nonisolated(unsafe) let session = session
         // Reading it holds the session, so its end comes after.
-        transcriptQueue.async { [self] in
+        context.transcriptQueue.async { [self] in
             let transcript = session.transcript
-            queue.async { [self] in
+            context.queue.async { [self] in
                 let snapshot = Snapshot(session: session, transcript: transcript, request: request)
                 let fingerprint = Fingerprint(entries: transcript.count, lastEntryID: transcript.last?.id)
                 guard let job = jobs.submit(id, item: snapshot, fingerprint: fingerprint) else {
-                    log.debug("\(request) transcript queued or unchanged (\(jobs.waitingCount) waiting)")
+                    context.log.debug("\(request) transcript queued or unchanged (\(jobs.waitingCount) waiting)")
                     return
                 }
                 start(job)
@@ -69,23 +56,24 @@ public final class TranscriptMeter: @unchecked Sendable {
         let (id, request, transcript) = (job.key, job.item.request, job.item.transcript)
         // A request that started since is measured when it ends.
         guard job.item.session?.isResponding != true else {
-            log.notice("\(request) measurement skipped: the session is responding again")
+            context.log.notice("\(request) measurement skipped: the session is responding again")
             if let next = jobs.finish(measured: false) { start(next) }
             return
         }
-        chain.run { [self] in
-            let began = clock()
+        context.chain.run { [self] in
+            let began = context.clock()
             let tokens: Int?
             do {
-                tokens = try await model.tokenCount(for: Array(transcript))
+                tokens = try await context.model.tokenCount(for: Array(transcript))
             } catch {
                 tokens = nil
-                queue.async { [log] in log.error("\(request) tokenCount failed: \(error)") }
+                context.queue.async { [context] in context.log.error("\(request) tokenCount failed: \(error)") }
             }
-            let took = clock().timeIntervalSince(began)
-            queue.async { [self] in
+            let took = context.clock().timeIntervalSince(began)
+            context.queue.async { [self] in
                 if let tokens {
-                    log.notice("\(request) tokenCount(transcript)=\(tokens) entries=\(transcript.count) took \(String(format: "%.1f", took))s")
+                    context.log.notice(
+                        "\(request) tokenCount(transcript)=\(tokens) entries=\(transcript.count) took \(String(format: "%.1f", took))s")
                     report(id, tokens, transcript.count)
                 }
                 if let next = jobs.finish(measured: tokens != nil) { start(next) }

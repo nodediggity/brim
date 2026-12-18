@@ -30,12 +30,22 @@ final class LogPredicateCheckerTests: XCTestCase {
 
     func test_check_rejectsAPredicateLogShowExitsNonZeroFor() async throws {
         let sut = makeSUT(devices: [makeDevice(udid: "A", state: "Booted")]) { _ in
-            throw LogPredicateChecker.Rejected(reason: "log: Invalid predicate: nonsense\n")
+            throw ProcessRunner.NonZeroExit(
+                command: ["simctl"], status: 64, endedBySignal: false, standardError: "log: Invalid predicate: nonsense\n")
         }
 
         let outcome = try await sut.check("nonsense")
 
         XCTAssertEqual(outcome, .rejected(reason: "log: Invalid predicate: nonsense"))
+    }
+
+    func test_check_isNotCheckedWhenLogShowEndsBySignal() async throws {
+        let killed = ProcessRunner.NonZeroExit(command: ["simctl"], status: 9, endedBySignal: true, standardError: "log: Invalid predicate")
+        let sut = makeSUT(devices: [makeDevice(udid: "A", state: "Booted")]) { _ in throw killed }
+
+        let outcome = try await sut.check("category == \"x\"")
+
+        XCTAssertEqual(outcome, .notChecked(reason: killed.localizedDescription))
     }
 
     func test_check_needsABootedSimulator() async throws {
@@ -81,7 +91,7 @@ final class LogPredicateCheckerTests: XCTestCase {
         let sut = makeSUT(devices: [makeDevice(udid: "A", state: "Booted")]) { _ in
             started.fulfill()
             await suspendUntilCancelled()
-            throw LogPredicateChecker.Rejected(reason: "")
+            throw ProcessRunner.NonZeroExit(command: ["simctl"], status: 15, endedBySignal: true, standardError: "")
         }
 
         await assertCancelled(sut, onceStarted: started)

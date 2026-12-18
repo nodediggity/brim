@@ -91,7 +91,7 @@ final class TrackingTests: XCTestCase {
     func test_restore_leavesTextOutWhenCaptureIsTurnedOffWhileItReads() async {
         let settings = SettingsStoreSpy()
         settings.stubbedSettings = Settings(captureText: true)
-        let (sut, store, _, _, _) = makeSUT(settings: settings, policy: StoragePolicy(captureText: true))
+        let (sut, store, _, _, _) = makeSUT(settings: settings)
         store.stub {
             $0.retrieval = .success(
                 StoredEvents(events: [
@@ -829,7 +829,6 @@ final class TrackingTests: XCTestCase {
 
     /// Holds a restore open until the test finishes it.
     private final class HeldRestoreArchive: EventArchive {
-        let storagePolicy = StoragePolicy()
         private let state = SpyRecord<(saved: [Event], restore: CheckedContinuation<Void, Never>?)>(([], nil))
 
         var saved: [Event] { state.value.saved }
@@ -843,13 +842,13 @@ final class TrackingTests: XCTestCase {
         }
 
         func save(_ event: Event) { state.update { $0.saved.append(event) } }
-        func setCaptureText(_ captureText: Bool) -> Int { 0 }
+        func removeCapturedText() -> Int { 0 }
         func stored(since timestamp: Double) -> [Event] { [] }
         func setRetention(_ retention: Retention) {}
         func deleteAll() {}
         func applyRetention() {}
 
-        func restore() async -> StoredEvents {
+        func restore(captureText: Bool) async -> StoredEvents {
             await withCheckedContinuation { continuation in state.update { $0.restore = continuation } }
             return StoredEvents(events: [])
         }
@@ -890,14 +889,13 @@ final class TrackingTests: XCTestCase {
 
     func makeSUT(
         names: SessionNamesStoreSpy = SessionNamesStoreSpy(), settings: SettingsStoreSpy = SettingsStoreSpy(),
-        policy: StoragePolicy = StoragePolicy(),
         exportFiles: ExportFileWriterSpy = ExportFileWriterSpy(), relaunching: ProbeRelaunchConfiguration = .unavailable,
         file: StaticString = #filePath, line: UInt = #line
     ) -> (sut: Tracking, store: EventStoreSpy, glyphs: MenuBarGlyphViewSpy, time: TimeSpy, history: EventHistory) {
         let time = TimeSpy(now: Date(timeIntervalSince1970: nowMs / 1000))
         let store = EventStoreSpy()
         let glyphs = MenuBarGlyphViewSpy()
-        let history = EventHistory(store: store, policy: policy, now: { time.now() })
+        let history = EventHistory(store: store, now: { time.now() })
         let sut = Tracking(
             menuBar: glyphs, history: history, names: names, settings: settings, inspectorView: InspectorViewStoreSpy(), exportFiles: exportFiles,
             relaunching: relaunching, now: { time.now() }, calendar: utcCalendar, storeFailed: { _ in })

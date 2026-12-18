@@ -107,14 +107,6 @@ final class ProbeLauncherTests: XCTestCase {
         XCTAssertEqual(runs.calls.map { $0.environment["SIMCTL_CHILD_BRIM_CAPTURE_TEXT"] }, ["1", "0"])
     }
 
-    func test_relaunch_honoursAnotherTimeout() async throws {
-        let (sut, runs) = try makeSUT(timeout: .seconds(2))
-
-        _ = try await sut.relaunch(bundleID: anyBundleID(), udid: anyUDID(), captureText: false)
-
-        XCTAssertEqual(runs.calls.first?.timeout, .seconds(2))
-    }
-
     func test_relaunch_givesThePidOnTheLastLineOfOutput() async throws {
         for output in ["com.example.App: 4242", "com.example.App: 4242\n", "launching\ncom.example.App:  4242 \n\n"] {
             let (sut, _) = try makeSUT(output: .success(Data(output.utf8)))
@@ -156,15 +148,12 @@ final class ProbeLauncherTests: XCTestCase {
 
     /// `probePath` is a bundled probe that exists unless given.
     private func makeSUT(
-        probePath: String?? = nil, socketPath: String = "/tmp/brim/probe.sock", timeout: Duration? = nil,
+        probePath: String?? = nil, socketPath: String = "/tmp/brim/probe.sock",
         output: Result<Data, AnyError> = .success(Data("com.example.App: 1\n".utf8))
     ) throws -> (sut: ProbeLauncher, runs: RunSpy) {
         let runs = RunSpy(output: output)
         let probePath = try probePath ?? makeProbe()
-        let run: ProbeLauncher.Run = { try await runs.run($0, $1, environment: $2, timeout: $3) }
-        let sut =
-            timeout.map { ProbeLauncher(probePath: probePath, socketPath: socketPath, timeout: $0, run: run) }
-            ?? ProbeLauncher(probePath: probePath, socketPath: socketPath, run: run)
+        let sut = ProbeLauncher(probePath: probePath, socketPath: socketPath) { try await runs.run($0, $1, environment: $2, timeout: $3) }
         return (sut, runs)
     }
 

@@ -207,7 +207,7 @@ extension XCTestCase {
     /// later ones wait until cancelled.
     @MainActor
     func makeLogStreamSource(
-        predicate: String? = nil, backoffsReturningAtOnce: Int = 0, file: StaticString = #filePath, line: UInt = #line
+        backoffsReturningAtOnce: Int = 0, file: StaticString = #filePath, line: UInt = #line
     ) -> (source: LogStreamSource, updates: DeviceUpdatesStub, lines: LogLinesStub, backoff: BackoffSpy, clock: ClockStub) {
         let updates = DeviceUpdatesStub()
         let lines = LogLinesStub()
@@ -215,7 +215,7 @@ extension XCTestCase {
         let clock = ClockStub()
         let source = LogStreamSource(
             deviceUpdates: updates.updates, lines: lines.lines, bundleIdentifier: { _ in nil },
-            predicateOverride: predicate, wait: backoff.wait, now: { clock.now })
+            wait: backoff.wait, now: { clock.now })
         trackForMemoryLeaks(source, file: file, line: line)
         return (source, updates, lines, backoff, clock)
     }

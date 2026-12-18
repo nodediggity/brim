@@ -198,18 +198,18 @@ private struct RemoteTokenUsage: Codable {
     let cached: Count?
     let output: Count?
     let total: Count?
-    let exactness: RemoteExactness
+    let exactness: Event.Exactness
 
     init(_ usage: Event.TokenUsage) {
         input = usage.input.map(Count.init)
         cached = usage.cached.map(Count.init)
         output = usage.output.map(Count.init)
         total = usage.total.map(Count.init)
-        exactness = RemoteExactness(usage.exactness)
+        exactness = usage.exactness
     }
 
     var mapped: Event.TokenUsage {
-        Event.TokenUsage(input: input?.value, cached: cached?.value, output: output?.value, total: total?.value, exactness: exactness.mapped)
+        Event.TokenUsage(input: input?.value, cached: cached?.value, output: output?.value, total: total?.value, exactness: exactness)
     }
 }
 
@@ -250,17 +250,17 @@ private struct RemoteTranscriptMeasured: Codable {
     let session: String
     let tokens: Count
     let entries: Count?
-    let exactness: RemoteExactness
+    let exactness: Event.Exactness
 
     init(_ payload: Event.TranscriptMeasured) {
         session = payload.session.rawValue
         tokens = Count(payload.tokens)
         entries = payload.entries.map(Count.init)
-        exactness = RemoteExactness(payload.exactness)
+        exactness = payload.exactness
     }
 
     var mapped: Event.TranscriptMeasured {
-        Event.TranscriptMeasured(session: SessionID(rawValue: session), tokens: tokens.value, entries: entries?.value, exactness: exactness.mapped)
+        Event.TranscriptMeasured(session: SessionID(rawValue: session), tokens: tokens.value, entries: entries?.value, exactness: exactness)
     }
 }
 
@@ -270,7 +270,7 @@ private struct RemoteSetupMeasured: Codable {
     let toolDefinitions: Count?
     let toolCount: Count?
     let outputFormat: Count?
-    let exactness: RemoteExactness
+    let exactness: Event.Exactness
 
     init(_ payload: Event.SetupMeasured) {
         session = payload.session.rawValue
@@ -278,7 +278,7 @@ private struct RemoteSetupMeasured: Codable {
         toolDefinitions = payload.toolDefinitions.map(Count.init)
         toolCount = payload.toolCount.map(Count.init)
         outputFormat = payload.outputFormat.map(Count.init)
-        exactness = RemoteExactness(payload.exactness)
+        exactness = payload.exactness
     }
 
     var mapped: Event.SetupMeasured {
@@ -288,7 +288,7 @@ private struct RemoteSetupMeasured: Codable {
             toolDefinitions: toolDefinitions?.value,
             toolCount: toolCount?.value,
             outputFormat: outputFormat?.value,
-            exactness: exactness.mapped)
+            exactness: exactness)
     }
 }
 
@@ -309,43 +309,20 @@ private struct RemoteContextExceeded: Codable {
 }
 
 private struct RemoteProbeStatus: Codable {
-    /// A closed set: an unknown state makes the line malformed.
-    enum State: String, Codable {
-        case loaded, hooked, degraded, disabled
-
-        init(_ state: Event.ProbeStatus.State) {
-            switch state {
-            case .loaded: self = .loaded
-            case .hooked: self = .hooked
-            case .degraded: self = .degraded
-            case .disabled: self = .disabled
-            }
-        }
-
-        var mapped: Event.ProbeStatus.State {
-            switch self {
-            case .loaded: .loaded
-            case .hooked: .hooked
-            case .degraded: .degraded
-            case .disabled: .disabled
-            }
-        }
-    }
-
-    let state: State
+    let state: Event.ProbeStatus.State
     let detail: String?
     let runtime: String?
     let dropped: Count?
 
     init(_ payload: Event.ProbeStatus) {
-        state = State(payload.state)
+        state = payload.state
         detail = payload.detail
         runtime = payload.runtime
         dropped = payload.dropped.map(Count.init)
     }
 
     var mapped: Event.ProbeStatus {
-        Event.ProbeStatus(state: state.mapped, detail: detail, runtime: runtime, dropped: dropped?.value)
+        Event.ProbeStatus(state: state, detail: detail, runtime: runtime, dropped: dropped?.value)
     }
 }
 
@@ -370,23 +347,6 @@ private struct Count: Codable {
     }
 }
 
-/// A closed set: an unknown value makes the line malformed.
-enum RemoteExactness: String, Codable {
-    case estimated, counted, exact
-
-    init(_ exactness: Event.Exactness) {
-        switch exactness {
-        case .estimated: self = .estimated
-        case .counted: self = .counted
-        case .exact: self = .exact
-        }
-    }
-
-    var mapped: Event.Exactness {
-        switch self {
-        case .estimated: .estimated
-        case .counted: .counted
-        case .exact: .exact
-        }
-    }
-}
+// Closed sets on the wire: an unknown value makes the line malformed.
+extension Event.Exactness: Codable {}
+extension Event.ProbeStatus.State: Codable {}

@@ -127,7 +127,8 @@ final class TranscriptMeterTests: XCTestCase {
         let clock = TestClock()
         let start = Date(timeIntervalSince1970: 1_760_178_000)
         let sut = TranscriptMeter(
-            queue: queue, transcriptQueue: transcriptQueue, chain: chain, model: model, clock: { clock.now(from: start) }, log: log,
+            context: MeterContext(
+                queue: queue, transcriptQueue: transcriptQueue, chain: chain, model: model, clock: { clock.now(from: start) }, log: log),
             report: reports.report)
         trackForMemoryLeaks(sut, file: file, line: line)
         return (sut, reports, log)

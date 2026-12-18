@@ -8,12 +8,11 @@ Brim keeps five things: the events it received, in the event history, the names 
 
 ### The event history
 
-``EventHistory`` is an actor over an ``EventStore``. It holds the one ``StoragePolicy`` and the ``Retention``, and the app sees it through the ``EventArchive`` port.
+``EventHistory`` is an actor over an ``EventStore``. It holds the ``Retention``, and the app sees it through the ``EventArchive`` port.
 
-- **Saving.** Each event is stored as the policy allows it. ``EventRecorder`` saves events one at a time in the order they arrived, off the main actor.
-- **The policy.** The intake makes its policy from the capture setting as each event arrives, and the history follows the setting in order with its saves, so what is shown and what is stored follow the same rules. The history applies its own policy again on save, so any caller gets the privacy gate.
-- **Turning capture off.** Switching the policy and removing the stored text are one ordered operation: after any save already made and before any later one. Afterwards the text is in none of the store's files.
-- **Restoring.** A launch restores once, before any source starts, so restored events are never saved again. It applies retention, removes any stored text left while capture is off (in case an earlier removal failed), and gives back the events of the retention's restored days as the current policy allows them. A stored event that no longer decodes, or that the policy now drops, counts as unreadable.
+- **Saving.** Each event is stored as the intake gives it, after the ``StoragePolicy`` made from the capture setting as it arrived, so what is shown and what is stored follow the same rules. ``EventRecorder`` saves events one at a time in the order they arrived, off the main actor.
+- **Turning capture off.** Removing the stored text is queued with the saves: after any save already asked for, which may carry text captured before, and before any later one. Afterwards the text is in none of the store's files.
+- **Restoring.** A launch restores once, before any source starts, so restored events are never saved again. It applies retention, removes any stored text left while capture is off (in case an earlier removal failed), and gives back the events of the retention's restored days as the capture setting's policy allows them. A stored event that no longer decodes, or that the policy now drops, counts as unreadable.
 - **Retention.** Events older than the retention's days are deleted, by exact age; less than a day counts as one. It runs at launch and then once every 24 hours while Brim runs. The history keeps 7 days unless the settings say otherwise, from 1 to 90, and a launch gives back 1. A new retention is applied at once, in order with the saves, and kept for later restores and retention runs.
 - **Deleting everything.** Removes every stored event, after the saves already asked for and before any later one, and clears the counts of what the launch restored. A launch restore still reading when it's asked gives back nothing, so deleted sessions don't return.
 - **Failures.** A failed save, restore or retention is written to the unified log and Brim carries on. When the store can't be opened at all, the app hands over a null archive and Brim runs without a history.
