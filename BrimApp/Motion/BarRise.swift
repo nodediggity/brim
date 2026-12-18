@@ -14,16 +14,17 @@ final class BarRise {
 
     var rising: Set<String> { Set(began.keys) }
     private var shown: Set<String> = []
-    /// When each rising bar began, as a media time.
+    /// When each rising bar began, on the motion's clock.
     private var began: [String: CFTimeInterval] = [:]
     private var timing: Motion.Timing?
     private var fades = false
     private let animator = ProgressAnimator()
     private weak var view: NSView?
+    private var clock = AnimationClock.system
 
     func drawn(_ key: String) -> Drawn {
         guard let began = began[key], let timing else { return Drawn(height: 1, opacity: 1) }
-        let progress = timing.progress(after: CACurrentMediaTime() - began)
+        let progress = timing.progress(after: clock.now() - began)
         return fades ? Drawn(height: 1, opacity: progress) : Drawn(height: progress, opacity: 1)
     }
 
@@ -36,9 +37,10 @@ final class BarRise {
         let fades = motion.timing(of: .data) == nil
         let kind: Motion = fades ? .live : .data
         guard !arrived.isEmpty, motion.animates(view, as: kind), let timing = motion.timing(of: kind) else { return }
-        (self.timing, self.fades) = (timing, fades)
-        let now = CACurrentMediaTime()
+        (self.timing, self.fades, clock) = (timing, fades, motion.clock)
+        let now = clock.now()
         for key in arrived { began[key] = now }
+        animator.clock = clock
         animator.run(on: view, timing) { [weak self] _ in self?.view?.needsDisplay = true }
     }
 

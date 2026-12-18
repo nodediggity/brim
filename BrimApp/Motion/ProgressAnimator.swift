@@ -11,12 +11,12 @@ final class ProgressAnimator {
     var clock = AnimationClock.system
     private var stopFrames: (() -> Void)?
     private var cancelLanding: (() -> Void)?
-    /// When the run began, as a media time.
+    /// When the run began, on its clock.
     private(set) var began: CFTimeInterval = 0
     private(set) var timing = Motion.Timing(.spring, 0)
     private var step: (Double) -> Void = { _ in }
 
-    /// `startedAt`, a media time, carries on a run that began then.
+    /// `startedAt`, a time on its clock, carries on a run that began then.
     func run(on view: NSView, _ timing: Motion.Timing, startedAt: CFTimeInterval? = nil, step: @escaping (Double) -> Void) {
         cancel()
         let now = clock.now()

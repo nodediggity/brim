@@ -7,7 +7,7 @@ final class RollingNumberLabel: NSTextField, ShownElement {
     let elementValue: Double?
 
     private let wraps: Bool
-    /// The roll under way: the old value as it was drawn, which way it goes and when it began, as a media time.
+    /// The roll under way: the old value as it was drawn, which way it goes and when it began, on the motion's clock.
     private var roll: (leaving: NSTextField, rise: CGFloat, began: CFTimeInterval)?
 
     convenience init(_ text: String, style: NSFont.TextStyle, color: NSColor = .labelColor, value: Double?, key: String?) {
@@ -53,12 +53,12 @@ final class RollingNumberLabel: NSTextField, ShownElement {
 
     func ease(_ value: EasedValue, from old: any ShownElement, with motion: MotionPlayer) {
         guard let old = old as? NSTextField, motion.animates(self, as: .data) else { return }
-        play((Self.copy(of: old), value.roll == .up ? 8 : -8, CACurrentMediaTime()), startedAt: nil, with: motion)
+        play((Self.copy(of: old), value.roll == .up ? 8 : -8, motion.clock.now()), startedAt: nil, with: motion)
     }
 
     func carryOn(from old: any ShownElement, with motion: MotionPlayer) {
         guard let roll = (old as? RollingNumberLabel)?.roll, let timing = motion.timing(of: .data),
-            CACurrentMediaTime() - roll.began < timing.length, motion.animates(self, as: .data)
+            motion.clock.now() - roll.began < timing.length, motion.animates(self, as: .data)
         else { return }
         play((Self.copy(of: roll.leaving), roll.rise, roll.began), startedAt: roll.began, with: motion)
     }

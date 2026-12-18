@@ -102,7 +102,7 @@ enum ShownElementsMotion {
         }
     }
 
-    /// When an element began to enter, as a media time, kept on its layer while it does.
+    /// When an element began to enter, on the motion's clock, kept on its layer while it does.
     static let enteredKey = "brim.motion.entered"
 
     private static func enter(_ view: any ShownElement, startedAt: CFTimeInterval?, motion: MotionPlayer) {
@@ -111,8 +111,8 @@ enum ShownElementsMotion {
             case .fade(let kind): (nil, kind)
             case .reveal(let kind): (ElementEntrance.revealOffset, kind)
             }
-        let began = startedAt ?? CACurrentMediaTime()
-        guard let timing = motion.timing(of: kind), CACurrentMediaTime() - began < timing.length else { return }
+        let began = startedAt ?? motion.clock.now()
+        guard let timing = motion.timing(of: kind), motion.clock.now() - began < timing.length else { return }
         motion.play(.appear(from: offset), on: view, as: kind, startedAt: startedAt) { [weak view] in
             view?.layer?.setValue(nil, forKey: enteredKey)
         }
@@ -151,6 +151,7 @@ final class FillEasing {
     func ease(from shown: Double, on view: NSView, with motion: MotionPlayer) {
         guard motion.animates(view, as: .data), let timing = motion.timing(of: .data) else { return }
         from = shown
+        animator.clock = motion.clock
         animator.run(on: view, timing) { [weak view] _ in view?.needsDisplay = true }
     }
 
@@ -160,6 +161,7 @@ final class FillEasing {
         let (timing, began) = (old.animator.timing, old.animator.began)
         old.animator.cancel()
         self.from = from
+        animator.clock = old.animator.clock
         animator.run(on: view, timing, startedAt: began) { [weak view] _ in view?.needsDisplay = true }
     }
 }
