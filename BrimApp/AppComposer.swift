@@ -43,7 +43,7 @@ enum AppComposer {
                 notificationLogger.notice(
                     "Notification \(notification.identifier, privacy: .public) not shown: \(String(describing: drop), privacy: .public)")
             },
-            repeating: repeating,
+            repeating: { interval, action in repeating(every: interval, action) },
             orderFront: AppDependencies.orderFrontActive,
             listenForNotificationClicks: { notifications.onOpen = $0 })
     }
