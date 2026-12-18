@@ -29,14 +29,6 @@ public struct TimingChartViewModel: Equatable, Sendable {
     public let content: Content
     /// Why no bar shows its first token.
     public let note: String?
-
-    public init(title: String, firstTokenTitle: String, restTitle: String, content: Content, note: String?) {
-        self.title = title
-        self.firstTokenTitle = firstTokenTitle
-        self.restTitle = restTitle
-        self.content = content
-        self.note = note
-    }
 }
 
 /// The timing card: one row per completed request, newest first.
@@ -66,13 +58,4 @@ public struct TimingTableViewModel: Equatable, Sendable {
     public let firstTokenHeader: String
     public let cachedHeader: String
     public let rows: [Row]
-
-    public init(title: String, numberHeader: String, durationHeader: String, firstTokenHeader: String, cachedHeader: String, rows: [Row]) {
-        self.title = title
-        self.numberHeader = numberHeader
-        self.durationHeader = durationHeader
-        self.firstTokenHeader = firstTokenHeader
-        self.cachedHeader = cachedHeader
-        self.rows = rows
-    }
 }

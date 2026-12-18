@@ -5,13 +5,6 @@ public struct SessionCardViewModel: Equatable, Sendable {
     public let bar: SegmentedContextBarViewModel
     /// None while the parts are unknown, and once the session has overflowed.
     public let legend: PartsLegendViewModel?
-
-    public init(header: SessionHeaderViewModel, fill: FillViewModel, bar: SegmentedContextBarViewModel, legend: PartsLegendViewModel?) {
-        self.header = header
-        self.fill = fill
-        self.bar = bar
-        self.legend = legend
-    }
 }
 
 /// Responding, shown as a pill on the card and with a dot in the list, or the status as text.
@@ -38,26 +31,6 @@ public struct SessionHeaderViewModel: Equatable, Sendable {
     public let actions: [SessionMenuItem]
     /// Why relaunching the app from the actions menu failed, for VoiceOver to announce; the lists show it.
     public let relaunchFailure: String?
-
-    public init(
-        key: Session.Key, appName: String, avatar: AvatarViewModel, title: String, titleToolTip: String, name: String, namePlaceholder: String,
-        isRenaming: Bool, deviceLine: String, status: SessionStatus, actionsAccessibilityLabel: String, actions: [SessionMenuItem],
-        relaunchFailure: String? = nil
-    ) {
-        self.key = key
-        self.appName = appName
-        self.avatar = avatar
-        self.title = title
-        self.titleToolTip = titleToolTip
-        self.name = name
-        self.namePlaceholder = namePlaceholder
-        self.isRenaming = isRenaming
-        self.deviceLine = deviceLine
-        self.status = status
-        self.actionsAccessibilityLabel = actionsAccessibilityLabel
-        self.actions = actions
-        self.relaunchFailure = relaunchFailure
-    }
 }
 
 /// An item of a session's actions menu or context menu.
@@ -116,21 +89,6 @@ public struct FillViewModel: Equatable, Sendable {
     public let badge: ExactnessBadgeViewModel
     public let tokensLeft: NumberViewModel?
     public let accessibilityLabel: String
-
-    public init(
-        amount: Amount, percent: Int?, level: ContextBudget.Level, counts: String, countsEmphasis: String, tokens: Int?,
-        badge: ExactnessBadgeViewModel, tokensLeft: NumberViewModel?, accessibilityLabel: String
-    ) {
-        self.amount = amount
-        self.percent = percent
-        self.tokens = tokens
-        self.level = level
-        self.counts = counts
-        self.countsEmphasis = countsEmphasis
-        self.badge = badge
-        self.tokensLeft = tokensLeft
-        self.accessibilityLabel = accessibilityLabel
-    }
 }
 
 /// How a token number was obtained, as a small capsule.
@@ -234,9 +192,4 @@ public struct PartsLegendViewModel: Equatable, Sendable {
     public let entries: [Entry]
     /// Shown when a setup part is listed.
     public let note: String?
-
-    public init(entries: [Entry], note: String?) {
-        self.entries = entries
-        self.note = note
-    }
 }

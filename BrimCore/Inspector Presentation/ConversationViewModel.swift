@@ -67,13 +67,4 @@ public struct ConversationViewModel: Equatable, Sendable {
     public let total: Total
     /// Shown while a prompt still carries the session's setup.
     public let caption: String?
-
-    public init(title: String, key: [KeyEntry], longTag: String, rows: [Row], total: Total, caption: String?) {
-        self.title = title
-        self.key = key
-        self.longTag = longTag
-        self.rows = rows
-        self.total = total
-        self.caption = caption
-    }
 }

@@ -33,13 +33,4 @@ public struct MenuBarGlyph: Sendable, Hashable {
     /// Failing or reconnecting.
     public let sourceProblem: Bool
     public let accessibilityLabel: String
-
-    public init(style: Style, fill: Double?, rows: [Row], moreSessions: Int, sourceProblem: Bool, accessibilityLabel: String) {
-        self.style = style
-        self.fill = fill
-        self.rows = rows
-        self.moreSessions = moreSessions
-        self.sourceProblem = sourceProblem
-        self.accessibilityLabel = accessibilityLabel
-    }
 }

@@ -11,14 +11,4 @@ public struct InspectorContentViewModel: Equatable, Sendable {
     public let conversation: ConversationViewModel
     public let timing: TimingTableViewModel
     public let capturedText: CapturedTextViewModel
-
-    public init(
-        session: Session.Key, chart: Chart, conversation: ConversationViewModel, timing: TimingTableViewModel, capturedText: CapturedTextViewModel
-    ) {
-        self.session = session
-        self.chart = chart
-        self.conversation = conversation
-        self.timing = timing
-        self.capturedText = capturedText
-    }
 }
