@@ -15,10 +15,12 @@ extension TrackingTests {
     func test_relaunches_relaunchAnAppOnAWatchedSimulatorShowingItInThePopover() async {
         let launched = Mutex<[String]>([])
         var relaunched: [String] = []
+        let (answer, answering) = AsyncStream<Void>.makeStream()
         let relaunching = ProbeRelaunchConfiguration(
             probeServerIsOn: true, probeIsBundled: true,
             launch: { bundleID, udid, captureText in
                 launched.withLock { $0.append("\(bundleID) \(udid) \(captureText)") }
+                for await _ in answer { break }
                 return 4242
             },
             relaunched: { relaunched.append("\($0) \($1)") })
@@ -35,6 +37,7 @@ extension TrackingTests {
         XCTAssertEqual(sut.popoverState.relaunches.states.keys.map(\.self), [app])
         XCTAssertEqual(changes, 1)
 
+        answering.yield()
         await task?.value
 
         XCTAssertTrue(sut.popoverState.relaunches.states.isEmpty)
