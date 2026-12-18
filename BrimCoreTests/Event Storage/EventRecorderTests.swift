@@ -11,7 +11,8 @@ final class EventRecorderTests: XCTestCase {
 
         events.forEach(sut.save)
 
-        await assertEventually { archive.messages == events.map(ArchiveSpy.Message.save) }
+        await finishQueuedWork(of: sut)
+        XCTAssertEqual(archive.writes, events.map(ArchiveSpy.Message.save))
     }
 
     func test_save_whenASaveFailsReportsItAndSavesLaterEvents() async {
@@ -21,11 +22,13 @@ final class EventRecorderTests: XCTestCase {
         archive.saveError = anyError()
 
         sut.save(first)
-        await assertEventually { failures.errors.count == 1 }
+        await finishQueuedWork(of: sut)
+        XCTAssertEqual(failures.errors.count, 1)
         archive.saveError = nil
         sut.save(second)
 
-        await assertEventually { archive.messages == [.save(first), .save(second)] }
+        await finishQueuedWork(of: sut)
+        XCTAssertEqual(archive.writes, [.save(first), .save(second)])
         XCTAssertEqual(failures.errors.map { $0 as? AnyError }, [anyError()])
     }
 
@@ -80,14 +83,15 @@ final class EventRecorderTests: XCTestCase {
         sut.applyRetentionIfDue()
         time.advance(by: .seconds(1))
         sut.applyRetentionIfDue()
-        await assertEventually { archive.messages.count == 1 }
+        await finishQueuedWork(of: sut)
+        XCTAssertEqual(archive.writes.count, 1)
         time.advance(by: .seconds(86_399))
         sut.applyRetentionIfDue()
         time.advance(by: .seconds(1))
         sut.applyRetentionIfDue()
 
-        await assertEventually { archive.messages.count == 2 }
-        XCTAssertEqual(archive.messages, [.applyRetention, .applyRetention])
+        await finishQueuedWork(of: sut)
+        XCTAssertEqual(archive.writes, [.applyRetention, .applyRetention])
     }
 
     func test_applyRetentionIfDue_whenItFailsReportsTheFailure() async {
@@ -97,7 +101,8 @@ final class EventRecorderTests: XCTestCase {
         time.advance(by: .seconds(86_400))
         sut.applyRetentionIfDue()
 
-        await assertEventually { failures.errors.count == 1 }
+        await finishQueuedWork(of: sut)
+        XCTAssertEqual(failures.errors.count, 1)
         XCTAssertEqual(failures.errors.map { $0 as? AnyError }, [anyError()])
     }
 
@@ -111,11 +116,10 @@ final class EventRecorderTests: XCTestCase {
         sut.setRetention(Retention(days: 2))
         sut.save(second)
 
-        await assertEventually {
-            archive.messages == [
-                .save(first), .setRetention(Retention(days: 3)), .applyRetention, .setRetention(Retention(days: 2)), .applyRetention, .save(second),
-            ]
-        }
+        await finishQueuedWork(of: sut)
+        XCTAssertEqual(
+            archive.writes,
+            [.save(first), .setRetention(Retention(days: 3)), .applyRetention, .setRetention(Retention(days: 2)), .applyRetention, .save(second)])
     }
 
     func test_setCaptureText_switchesTheHistoryInOrderWithTheSaves() async {
@@ -128,7 +132,8 @@ final class EventRecorderTests: XCTestCase {
         sut.setCaptureText(false)
         sut.save(second)
 
-        await assertEventually { archive.messages == [.save(first), .setCaptureText(true), .setCaptureText(false), .save(second)] }
+        await finishQueuedWork(of: sut)
+        XCTAssertEqual(archive.writes, [.save(first), .setCaptureText(true), .setCaptureText(false), .save(second)])
     }
 
     func test_setCaptureText_whenItFailsReportsTheFailure() async {
@@ -137,7 +142,8 @@ final class EventRecorderTests: XCTestCase {
 
         sut.setCaptureText(false)
 
-        await assertEventually { failures.errors.count == 1 }
+        await finishQueuedWork(of: sut)
+        XCTAssertEqual(failures.errors.count, 1)
         XCTAssertEqual(failures.errors.map { $0 as? AnyError }, [anyError()])
     }
 
@@ -147,7 +153,8 @@ final class EventRecorderTests: XCTestCase {
 
         sut.setRetention(Retention(days: 3))
 
-        await assertEventually { failures.errors.count == 1 }
+        await finishQueuedWork(of: sut)
+        XCTAssertEqual(failures.errors.count, 1)
         XCTAssertEqual(failures.errors.map { $0 as? AnyError }, [anyError()])
     }
 
@@ -164,7 +171,8 @@ final class EventRecorderTests: XCTestCase {
 
         XCTAssertEqual(sut.restored.events, 0)
         XCTAssertEqual(sut.restored.unreadable, 0)
-        await assertEventually { archive.messages == [.setRetention(Retention()), .restore, .save(before), .deleteAll, .save(after)] }
+        await finishQueuedWork(of: sut)
+        XCTAssertEqual(archive.writes, [.setRetention(Retention()), .restore, .save(before), .deleteAll, .save(after)])
     }
 
     func test_stored_readsAfterTheSavesAlreadyAskedFor() async throws {
@@ -197,7 +205,7 @@ final class EventRecorderTests: XCTestCase {
         archive.restoreResult = .success(StoredEvents(events: [makeEvent(makeSessionStarted("s1"), timestamp: nowMs)], unreadable: 2))
         archive.holdsRestore = true
         let restoring = Task { await sut.restore(retention: Retention(), captureText: false) }
-        await assertEventually { archive.isRestoreHeld }
+        await archive.waitUntilRestoreHeld()
 
         sut.deleteAll()
         archive.releaseRestore()
@@ -214,10 +222,16 @@ final class EventRecorderTests: XCTestCase {
 
         sut.deleteAll()
 
-        await assertEventually { failures.errors.count == 1 }
+        await finishQueuedWork(of: sut)
+        XCTAssertEqual(failures.errors.count, 1)
     }
 
     // MARK: - Helpers
+
+    /// A read comes after the work already asked for, so once it returns that work is done and its failures told.
+    private func finishQueuedWork(of sut: EventRecorder) async {
+        _ = try? await sut.stored(since: 0)
+    }
 
     private let nowMs: Double = 1_800_000_000_000
 
@@ -256,10 +270,16 @@ final class EventRecorderTests: XCTestCase {
         }
 
         private let state = Mutex(State())
-        private let heldRestore = Mutex<CheckedContinuation<Void, Never>?>(nil)
+        private let heldRestore = SpyRecord<CheckedContinuation<Void, Never>?>(nil)
         var storagePolicy: StoragePolicy { StoragePolicy(captureText: state.withLock { $0.captureText }) }
 
         var messages: [Message] { state.withLock { $0.messages } }
+        /// The messages other than reads.
+        var writes: [Message] {
+            messages.filter {
+                if case .stored = $0 { false } else { true }
+            }
+        }
         var saveError: AnyError? {
             get { state.withLock { $0.saveError } }
             set { state.withLock { $0.saveError = newValue } }
@@ -285,10 +305,12 @@ final class EventRecorderTests: XCTestCase {
             get { state.withLock { $0.holdsRestore } }
             set { state.withLock { $0.holdsRestore = newValue } }
         }
-        var isRestoreHeld: Bool { heldRestore.withLock { $0 != nil } }
+        func waitUntilRestoreHeld(file: StaticString = #filePath, line: UInt = #line) async {
+            await heldRestore.wait(until: { $0 != nil }, "the restore held", file: file, line: line)
+        }
 
         func releaseRestore() {
-            heldRestore.withLock {
+            heldRestore.update {
                 $0?.resume()
                 $0 = nil
             }
@@ -324,7 +346,7 @@ final class EventRecorderTests: XCTestCase {
                 return $0.holdsRestore
             }
             if holds {
-                await withCheckedContinuation { continuation in heldRestore.withLock { $0 = continuation } }
+                await withCheckedContinuation { continuation in heldRestore.update { $0 = continuation } }
             }
             return try state.withLock { try $0.restoreResult.get() }
         }

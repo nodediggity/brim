@@ -4,7 +4,7 @@ import XCTest
 
 @MainActor
 final class EventIntakeTests: XCTestCase {
-    func test_consume_startsTheSourceAndKeepsItAlive() async throws {
+    func test_consume_startsTheSourceAndKeepsItAlive() async {
         let (sut, _, _) = makeSUT()
         weak var weakSource: EventSourceSpy?
 
@@ -12,14 +12,13 @@ final class EventIntakeTests: XCTestCase {
             let source = EventSourceSpy()
             weakSource = source
             sut.consume(source)
-            await assertEventually { source.startCount == 1 }
+            await source.waitUntilControls([.start])
         }
-        try await Task.sleep(for: .milliseconds(50))
 
         XCTAssertNotNil(weakSource, "Expected the intake to keep the source it consumes")
     }
 
-    func test_consume_leavesASourceOfAKindTurnedOffUnstarted() async throws {
+    func test_consume_leavesASourceOfAKindTurnedOffUnstarted() async {
         let (sut, _, _) = makeSUT()
         let log = EventSourceSpy(kind: .log)
         let probe = EventSourceSpy(kind: .probe)
@@ -28,9 +27,8 @@ final class EventIntakeTests: XCTestCase {
         sut.consume(log)
         sut.consume(probe)
 
-        await assertEventually { probe.startCount == 1 }
-        try await Task.sleep(for: .milliseconds(50))
-        XCTAssertEqual(log.controls, [])
+        await probe.waitUntilControls([.start])
+        XCTAssertEqual(log.controls, [], "Expected nothing, the sources being controlled in the order asked")
     }
 
     func test_setEnabled_stopsAndStartsTheSourcesOfThatKindInTheOrderAsked() async {
@@ -45,7 +43,7 @@ final class EventIntakeTests: XCTestCase {
         sut.setEnabled(true, for: .log)
         sut.setEnabled(false, for: .log)
 
-        await assertEventually { log.controls == [.start, .stop, .start, .stop] }
+        await log.waitUntilControls([.start, .stop, .start, .stop])
         XCTAssertEqual(probe.controls, [.start])
     }
 
@@ -56,7 +54,7 @@ final class EventIntakeTests: XCTestCase {
         sut.setLogPredicateOverride("subsystem == \"x\"")
         sut.consume(source)
 
-        await assertEventually { source.controls == [.predicate("subsystem == \"x\""), .start] }
+        await source.waitUntilControls([.predicate("subsystem == \"x\""), .start])
     }
 
     func test_setLogPredicateOverride_reachesTheSourcesInOrderWithTheirStartsAndStops() async {
@@ -70,7 +68,7 @@ final class EventIntakeTests: XCTestCase {
         sut.setEnabled(true, for: .log)
         sut.setLogPredicateOverride(nil)
 
-        await assertEventually { source.controls == [.start, .stop, .predicate("a"), .start, .predicate(nil)] }
+        await source.waitUntilControls([.start, .stop, .predicate("a"), .start, .predicate(nil)])
     }
 
     func test_consume_readsThePolicyAsEachEventArrives() async {
@@ -80,11 +78,13 @@ final class EventIntakeTests: XCTestCase {
         sut.consume(source)
 
         source.send(requestWithText())
-        await assertEventually { output.recorded == [requestWithoutText()] }
+        await source.waitUntilEventsTaken(1)
+        XCTAssertEqual(output.recorded, [requestWithoutText()])
         policy.captureText = true
         source.send(requestWithText())
 
-        await assertEventually { output.recorded == [requestWithoutText(), requestWithText()] }
+        await source.waitUntilEventsTaken(2)
+        XCTAssertEqual(output.recorded, [requestWithoutText(), requestWithText()])
         XCTAssertEqual(output.applied, [requestWithoutText(), requestWithText()])
     }
 
@@ -97,7 +97,8 @@ final class EventIntakeTests: XCTestCase {
         source.send(makeEvent(.unknown(type: "x"), source: .log, timestamp: nowMs - 500))
         source.send(kept)
 
-        await assertEventually { output.recorded == [kept] }
+        await source.waitUntilEventsTaken(2)
+        XCTAssertEqual(output.recorded, [kept])
         XCTAssertEqual(output.applied, [kept])
         XCTAssertEqual(sut.latency.count, 1)
         XCTAssertEqual(sut.latency.percentile(50), 120)
@@ -120,7 +121,7 @@ final class EventIntakeTests: XCTestCase {
         XCTAssertFalse(sut.setPaused(false))
     }
 
-    func test_consume_whilePausedDropsEventsWithoutTimingThem() async throws {
+    func test_consume_whilePausedDropsEventsWithoutTimingThem() async {
         let (sut, output, _) = makeSUT()
         let source = EventSourceSpy()
         let kept = makeEvent(makeSessionStarted("s2"), timestamp: nowMs)
@@ -128,11 +129,12 @@ final class EventIntakeTests: XCTestCase {
 
         sut.setPaused(true)
         source.send(makeEvent(makeSessionStarted("s1"), timestamp: nowMs))
-        try await Task.sleep(for: .milliseconds(50))
+        await source.waitUntilEventsTaken(1)
         sut.setPaused(false)
         source.send(kept)
 
-        await assertEventually { output.recorded == [kept] }
+        await source.waitUntilEventsTaken(2)
+        XCTAssertEqual(output.recorded, [kept])
         XCTAssertEqual(output.applied, [kept])
         XCTAssertEqual(sut.latency.count, 1)
     }
@@ -148,7 +150,9 @@ final class EventIntakeTests: XCTestCase {
         probe.send(.reconnecting(attempt: 2))
         log.send(.finished)
 
-        await assertEventually { sut.sourceHealth == [.probe: .reconnecting(attempt: 2), .log: .finished] }
+        await probe.waitUntilHealthTaken(2)
+        await log.waitUntilHealthTaken(1)
+        XCTAssertEqual(sut.sourceHealth, [.probe: .reconnecting(attempt: 2), .log: .finished])
         XCTAssertEqual(output.healthChanges, 3)
     }
 
@@ -160,7 +164,8 @@ final class EventIntakeTests: XCTestCase {
         sut.setPaused(true)
         source.send(.reconnecting(attempt: 1))
 
-        await assertEventually { sut.sourceHealth[.probe] == .reconnecting(attempt: 1) }
+        await source.waitUntilHealthTaken(1)
+        XCTAssertEqual(sut.sourceHealth[.probe], .reconnecting(attempt: 1))
     }
 
     // MARK: - Helpers

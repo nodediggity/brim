@@ -52,9 +52,8 @@ final class AlertNotifierTests: XCTestCase {
         let other = AlertNotification(identifier: "other", title: "T", body: "B", session: Session.Key(pid: 2, session: "s2"))
 
         let first = Task { await sut.post(notification) }
-        await assertEventually { delivery.isRequestHeld }
-        let second = Task { await sut.post(other) }
-        await Task.yield()
+        await delivery.waitUntilRequestHeld()
+        let second = Task.immediate { await sut.post(other) }
         delivery.releaseRequest()
         await first.value
         await second.value
@@ -70,7 +69,7 @@ final class AlertNotifierTests: XCTestCase {
         var isDue = true
 
         let posting = Task { await sut.post(notification) { isDue } }
-        await assertEventually { delivery.isRequestHeld }
+        await delivery.waitUntilRequestHeld()
         isDue = false
         delivery.releaseRequest()
         await posting.value
@@ -168,11 +167,16 @@ private final class NotificationDeliverySpy: NotificationDelivery {
         self.granted = granted
     }
 
-    var isRequestHeld: Bool { !heldRequests.isEmpty }
+    private let held = SpyRecord(false)
+
+    func waitUntilRequestHeld(file: StaticString = #filePath, line: UInt = #line) async {
+        await held.wait(until: { $0 }, "the request held", file: file, line: line)
+    }
 
     func releaseRequest() {
         for request in heldRequests { request.resume() }
         heldRequests = []
+        held.update { $0 = false }
     }
 
     func currentAuthorization() async -> NotificationAuthorization {
@@ -182,7 +186,12 @@ private final class NotificationDeliverySpy: NotificationDelivery {
     func requestAuthorization() async -> Bool {
         requests += 1
         if let authorizationWhileAsking { authorization = authorizationWhileAsking }
-        if holdsRequest { await withCheckedContinuation { heldRequests.append($0) } }
+        if holdsRequest {
+            await withCheckedContinuation {
+                heldRequests.append($0)
+                held.update { $0 = true }
+            }
+        }
         if authorizationWhileAsking == nil { authorization = granted ? .authorized : .denied }
         return granted
     }

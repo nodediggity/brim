@@ -57,8 +57,8 @@ final class LogPredicateEditorTests: XCTestCase {
     func test_apply_whileCheckingDoesNothing() async {
         let (sut, check, applied, _) = makeSUT()
         check.holds = true
-        let first = Task { await sut.apply("first") }
-        await assertEventually { check.checked == ["first"] }
+        let first = Task.immediate { await sut.apply("first") }
+        XCTAssertEqual(check.checked, ["first"], "Expected the check started at once")
 
         await sut.apply("second")
         check.release()
@@ -71,8 +71,8 @@ final class LogPredicateEditorTests: XCTestCase {
     func test_useDefault_whileCheckingWinsOverTheCheckWhenItEnds() async {
         let (sut, check, applied, _) = makeSUT()
         check.holds = true
-        let checking = Task { await sut.apply("subsystem == \"x\"") }
-        await assertEventually { check.checked.count == 1 }
+        let checking = Task.immediate { await sut.apply("subsystem == \"x\"") }
+        XCTAssertEqual(check.checked.count, 1, "Expected the check started at once")
 
         sut.useDefault()
         check.release()
