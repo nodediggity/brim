@@ -30,8 +30,6 @@ final class SessionAggregatorRecordedToolCallTests: XCTestCase {
     private var logKey: Session.Key { Session.Key(udid: simulator, pid: 72069, session: "CEF3616E-3399-4D22-A27D-3FAE8828E076") }
 
     private func recordedEvents(file: StaticString = #filePath, line: UInt = #line) throws -> [Event] {
-        let decoded = EventStreamMapper.map(try fixture("reconcile-ios27.2-tool-call", file: file, line: line))
-        XCTAssertEqual(decoded.errors, [], file: file, line: line)
-        return decoded.events
+        try fixtureEvents("reconcile-ios27.2-tool-call", file: file, line: line)
     }
 }

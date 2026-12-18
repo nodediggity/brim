@@ -177,7 +177,6 @@ final class FoundationModelsLogParserRequestTests: XCTestCase {
 
         XCTAssertEqual(sut.parse(line: instrumentLine("response_start")), [])
         XCTAssertEqual(sut.parse(line: instrumentLine("tool_call_start")), [])
-        XCTAssertEqual(sut.diagnostics.linesUsed, 0)
     }
 
     // MARK: - Helpers

@@ -7,12 +7,11 @@ final class EventNDJSONFixtureTests: XCTestCase {
         for name in ["probe-ios27.1-multi-turn", "probe-ios27.1-overflow"] {
             let ndjson = try fixture(name)
 
-            let decoded = EventStreamMapper.map(ndjson)
+            let events = try fixtureEvents(name)
 
-            XCTAssertEqual(decoded.errors, [], "for \(name)")
-            XCTAssertFalse(decoded.events.isEmpty, "for \(name)")
+            XCTAssertFalse(events.isEmpty, "for \(name)")
             XCTAssertEqual(
-                String(decoding: try EventEncoder.encode(decoded.events), as: UTF8.self),
+                String(decoding: try EventEncoder.encode(events), as: UTF8.self),
                 String(decoding: ndjson, as: UTF8.self),
                 "for \(name)")
         }

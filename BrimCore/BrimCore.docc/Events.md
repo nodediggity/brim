@@ -9,7 +9,7 @@ Every source reports what it sees as ``Event`` values. An event is an envelope (
 ### The envelope
 
 - `timestamp` is in milliseconds since the Unix epoch, and may be fractional.
-- `source` is an ``Event/SourceKind``: `probe` for a probe injected into the app under test, received by ``ProbeServer``, `log` for the unified log, and `trace`, kept for an Instruments trace import. The set is open, so a kind this build doesn't know is kept as it is.
+- `source` is an ``Event/SourceKind``: `probe` for a probe injected into the app under test, received by ``ProbeServer``, or `log` for the unified log. The set is open, so a kind this build doesn't know is kept as it is.
 - `origin` is the process the event is about: its pid, the simulator's UDID (absent for a process on the Mac itself), and the executable's name when known. ``ProcessID`` identifies a process the same way, and describes itself as `<udid>/<pid>`, or `host/<pid>` on the Mac.
 - `sessionID` is the session the payload names, if any. A process's implicit session, `<pid>-implicit`, takes what can't be put in a named one.
 
@@ -44,6 +44,5 @@ Events travel and are stored as NDJSON: one JSON object per line, with the keys 
 - The schema version `v` is `1`, the only version this build reads and writes. It is read first, so a line at another version is reported as unsupported even if the rest is malformed.
 - ``EventEncoder`` writes keys sorted, slashes unescaped, and absent values left out, and ends every line with `\n`, the last included. An unknown type is written without `data`, since its payload was never kept. `truncated` and `failed` are written only when true, so lines written before `failed` existed read as they did.
 - ``EventMapper`` reads one line. It rejects text that isn't UTF-8, including UTF-16 and UTF-32, whose NUL bytes would otherwise pass as UTF-8. A negative count, or an unknown probe state or exactness, makes the line malformed; the error names the missing or bad key and its path.
-- ``EventStreamMapper`` reads a whole file, numbering lines from 1. Lines holding only whitespace are skipped but still counted, and a bad line becomes an error while the rest are read.
 
 The domain types aren't `Codable`. One internal set of wire types, shared by the mapper and the encoder, spells each key once. The history stores this same JSON, so a change to the wire format changes what is stored; fixtures pin one stored line per payload, and such a change is made on purpose, with a migration.

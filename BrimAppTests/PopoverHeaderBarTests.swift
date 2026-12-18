@@ -119,7 +119,7 @@ final class PopoverHeaderBarTests: XCTestCase {
     func test_problems_giveEachSourceWithAProblemALineWithItsReasonInRedWhenItFailedAndNoneHidesTheLines() {
         let sut = makeSUT()
         let failing = header(sourceHealth: [
-            .log: .degraded(.logFormatNotUnderstood), .probe: .failed(.unreadableFile(name: "a.jsonl", reason: "Gone.")),
+            .log: .degraded(.logFormatNotUnderstood), .probe: .failed(.socketPathTaken(path: "/tmp/probe.sock")),
         ])
 
         sut.display(failing)

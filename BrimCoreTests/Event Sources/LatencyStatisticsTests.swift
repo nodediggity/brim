@@ -5,7 +5,7 @@ final class LatencyStatisticsTests: XCTestCase {
     func test_percentile_givesNoneWithoutSamples() {
         let sut = LatencyStatistics()
 
-        XCTAssertNil(sut.percentile(50))
+        XCTAssertNil(sut.percentiles([50])?.first)
         XCTAssertEqual(sut.count, 0)
     }
 
@@ -14,10 +14,10 @@ final class LatencyStatisticsTests: XCTestCase {
 
         for value in (1...10).shuffled() { sut.add(Double(value)) }
 
-        XCTAssertEqual(sut.percentile(50), 5)
-        XCTAssertEqual(sut.percentile(95), 10)
-        XCTAssertEqual(sut.percentile(0), 1)
-        XCTAssertEqual(sut.percentile(100), 10)
+        XCTAssertEqual(sut.percentiles([50])?.first, 5)
+        XCTAssertEqual(sut.percentiles([95])?.first, 10)
+        XCTAssertEqual(sut.percentiles([0])?.first, 1)
+        XCTAssertEqual(sut.percentiles([100])?.first, 10)
     }
 
     func test_add_keepsOnlyTheLatestSamples() {
@@ -26,8 +26,8 @@ final class LatencyStatisticsTests: XCTestCase {
         for value in 1...600 { sut.add(Double(value)) }
 
         XCTAssertEqual(sut.count, 500)
-        XCTAssertEqual(sut.percentile(0), 101)
-        XCTAssertEqual(sut.percentile(100), 600)
+        XCTAssertEqual(sut.percentiles([0])?.first, 101)
+        XCTAssertEqual(sut.percentiles([100])?.first, 600)
     }
 
     func test_percentiles_giveEachAsPercentileDoes() {

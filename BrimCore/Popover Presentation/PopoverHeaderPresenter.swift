@@ -58,7 +58,7 @@ public enum PopoverHeaderPresenter {
                 severity: .degraded,
                 text: popoverLocalized(
                     "\(label) degraded: \(SourceProblemWording.description(of: problem, locale: locale, home: home))", locale: locale))
-        case .idle, .running, .reconnecting, .finished, nil:
+        case .idle, .running, .reconnecting, nil:
             nil
         }
     }
@@ -86,8 +86,6 @@ public enum PopoverHeaderPresenter {
                     .problem, label,
                     popoverLocalized("failed: \(SourceProblemWording.description(of: problem, locale: locale, home: home))", locale: locale)
                 )
-            case .finished:
-                (.off, label, popoverLocalized("finished", locale: locale))
             case .idle, nil:
                 (.off, label, popoverLocalized("off", locale: locale))
             }

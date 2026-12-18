@@ -60,7 +60,6 @@ final class FoundationModelsLogParserErrorTests: XCTestCase {
         XCTAssertEqual(contextSizes(sut.parse(line: instrumentLine("response_complete", pid: 1))), [4096])
         XCTAssertEqual(contextSizes(sut.parse(line: instrumentLine("response_error", data: ["errorMessage": "context size"], pid: 2))), [2048, 2048])
         XCTAssertEqual(contextSizes(sut.parse(line: instrumentLine("response_complete", pid: 3))), [nil])
-        XCTAssertEqual(sut.diagnostics.linesUsed, 3)
     }
 
     func test_contextSize_ignoresOtherMessages() {

@@ -4,10 +4,6 @@ import Foundation
 public enum SourceProblemWording {
     public static func description(of problem: SourceHealth.Problem, locale: Locale, home: URL) -> String {
         switch problem {
-        case .unreadableFile(let name, let reason):
-            popoverLocalized("Can't read \(name): \(reason)", locale: locale)
-        case .undecodableLines(let count, let firstLine):
-            popoverLocalized("Skipped \(count) lines that didn't decode, starting at line \(firstLine).", locale: locale)
         case .simulatorsNotListed(let reason):
             popoverLocalized("Can't list simulators: \(reason)", locale: locale)
         case .unrecognisedLogLines(let count, let last):

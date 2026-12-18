@@ -35,7 +35,7 @@ final class PopoverSnapshotTests: XCTestCase {
         sut.header.display(
             PopoverHeaderPresenter.map(
                 host: HostModel(majorVersion: 27, minorVersion: 0, availability: .available),
-                sourceHealth: [.log: .running, .probe: .failed(.unreadableFile(name: "counts.jsonl", reason: "The file doesn't exist."))],
+                sourceHealth: [.log: .running, .probe: .failed(.anotherBrimListening(path: "/Users/someone/Brim/probe.sock"))],
                 isPaused: false, locale: locale, home: URL(fileURLWithPath: "/Users/someone", isDirectory: true)))
         assert(sut, named: "popover-overview")
     }

@@ -18,13 +18,12 @@ public final class SimulatorMonitor: Sendable {
     }
 
     /// The latest result at once, then a result whenever the devices or their states change, or after a failure.
-    /// A run of failed polls emits one failure. With `bootedOnly`, devices that aren't booted are left out first,
-    /// so only boots and shutdowns cause an emission. Polling starts with the first subscriber and stops when the
-    /// last one does.
-    public func updates(bootedOnly: Bool = true) -> AsyncStream<Update> {
+    /// A run of failed polls emits one failure. Devices that aren't booted are left out first, so only boots and
+    /// shutdowns cause an emission. Polling starts with the first subscriber and stops when the last one does.
+    public func updates() -> AsyncStream<Update> {
         let (stream, continuation) = AsyncStream<Update>.makeStream()
         let id = subscribers.add(
-            Subscriber(bootedOnly: bootedOnly, continuation: continuation),
+            Subscriber(continuation: continuation),
             poll: { [list, wait, subscribers] run in
                 Task { await Self.poll(list: list, wait: wait, run: run, publishingTo: subscribers) }
             })
@@ -55,16 +54,15 @@ public final class SimulatorMonitor: Sendable {
         subscribers.finishAll(from: run)
     }
 
-    /// A subscriber's filter, and the last devices it was given so it hears only of changes.
+    /// A subscriber, and the last devices it was given so it hears only of changes.
     private struct Subscriber {
-        let bootedOnly: Bool
         let continuation: AsyncStream<Update>.Continuation
         var lastKey: Set<String>?
 
         mutating func send(_ update: Update) {
             switch update {
             case .success(let listed):
-                let devices = bootedOnly ? listed.filter(\.isBooted) : listed
+                let devices = listed.filter(\.isBooted)
                 let key = Set(devices.map { "\($0.udid)|\($0.state)" })
                 guard key != lastKey else { return }
                 lastKey = key

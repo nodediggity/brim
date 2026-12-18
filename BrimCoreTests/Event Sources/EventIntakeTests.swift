@@ -101,7 +101,7 @@ final class EventIntakeTests: XCTestCase {
         XCTAssertEqual(output.recorded, [kept])
         XCTAssertEqual(output.applied, [kept])
         XCTAssertEqual(sut.latency.count, 1)
-        XCTAssertEqual(sut.latency.percentile(50), 120)
+        XCTAssertEqual(sut.latency.percentiles([50])?.first, 120)
     }
 
     func test_setPaused_keepsWhenItPausedAndSaysWhetherItChanged() {
@@ -148,11 +148,11 @@ final class EventIntakeTests: XCTestCase {
 
         probe.send(.running)
         probe.send(.reconnecting(attempt: 2))
-        log.send(.finished)
+        log.send(.reconnecting(attempt: 1))
 
         await probe.waitUntilHealthTaken(2)
         await log.waitUntilHealthTaken(1)
-        XCTAssertEqual(sut.sourceHealth, [.probe: .reconnecting(attempt: 2), .log: .finished])
+        XCTAssertEqual(sut.sourceHealth, [.probe: .reconnecting(attempt: 2), .log: .reconnecting(attempt: 1)])
         XCTAssertEqual(output.healthChanges, 3)
     }
 

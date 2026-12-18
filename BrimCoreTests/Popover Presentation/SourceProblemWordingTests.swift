@@ -2,22 +2,6 @@ import BrimCore
 import XCTest
 
 final class SourceProblemWordingTests: XCTestCase {
-    func test_description_namesTheUnreadableFileAndWhy() {
-        let problem = SourceHealth.Problem.unreadableFile(name: "events.ndjson", reason: "The file doesn't exist.")
-
-        XCTAssertEqual(
-            SourceProblemWording.description(of: problem, locale: english, home: home), "Can't read events.ndjson: The file doesn't exist.")
-    }
-
-    func test_description_countsTheLinesThatDidNotDecodeAndWhereTheyStart() {
-        XCTAssertEqual(
-            SourceProblemWording.description(of: SourceHealth.Problem.undecodableLines(count: 3, firstLine: 2), locale: english, home: home),
-            "Skipped 3 lines that didn't decode, starting at line 2.")
-        XCTAssertEqual(
-            SourceProblemWording.description(of: SourceHealth.Problem.undecodableLines(count: 1, firstLine: 7), locale: english, home: home),
-            "Skipped 1 line that didn't decode, starting at line 7.")
-    }
-
     func test_description_saysTheSimulatorsCouldNotBeListedAndWhy() {
         XCTAssertEqual(
             SourceProblemWording.description(of: SourceHealth.Problem.simulatorsNotListed(reason: "simctl timed out"), locale: english, home: home),

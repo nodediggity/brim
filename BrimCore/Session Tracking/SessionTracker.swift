@@ -28,7 +28,7 @@ public final class SessionTracker {
     }
 
     public func removeAllSessions() {
-        aggregator.removeSessions { _ in true }
+        aggregator.removeAll()
     }
 
     /// The clock wins over a later event's time, so sessions go idle and ended ones stop lingering.

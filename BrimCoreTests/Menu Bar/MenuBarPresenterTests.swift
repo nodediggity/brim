@@ -53,9 +53,9 @@ final class MenuBarPresenterTests: XCTestCase {
 
     func test_present_marksASourceProblemFromAnySource() {
         let problems: [SourceHealth] = [
-            .reconnecting(attempt: 1), .degraded(.undecodableLines(count: 1, firstLine: 3)), .failed(.unreadableFile(name: "f", reason: "r")),
+            .reconnecting(attempt: 1), .degraded(.logFormatNotUnderstood), .failed(.socketPathTaken(path: "p")),
         ]
-        for kind in [Event.SourceKind.probe, .log, .trace] {
+        for kind in [Event.SourceKind.probe, .log, Event.SourceKind(rawValue: "trace")] {
             for problem in problems {
                 let (sut, view) = makeSUT()
 
@@ -69,7 +69,7 @@ final class MenuBarPresenterTests: XCTestCase {
     func test_present_marksNoProblemWhileEverySourceIsWell() {
         let (sut, view) = makeSUT()
 
-        sut.present(sessions: [], budget: .default, isPaused: false, sourceHealth: [.probe: .idle, .log: .running, .trace: .finished])
+        sut.present(sessions: [], budget: .default, isPaused: false, sourceHealth: [.probe: .idle, .log: .running])
 
         XCTAssertEqual(view.glyphs.map(\.sourceProblem), [false])
     }

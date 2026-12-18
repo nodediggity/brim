@@ -156,7 +156,7 @@ public final class Tracking {
 
     /// The popover returns to its own size, out of the inspector too.
     public func moveCompareToWindow() {
-        compare.moveToWindow()
+        compare.closePane()
         inspector.closePane()
     }
 
@@ -278,7 +278,7 @@ public final class Tracking {
     public func deleteAllData() {
         recorder.deleteAll()
         tracker.removeAllSessions()
-        alerts.retain(only: [])
+        alerts.removeAll()
         changed()
     }
 

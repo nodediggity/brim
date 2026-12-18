@@ -69,9 +69,9 @@ public struct ThresholdAlerts: Sendable {
             needed: session.overflow?.tokenCount)
     }
 
-    /// Forgets the sessions not in `keys`, so a key that comes back alerts again.
-    public mutating func retain(only keys: Set<Session.Key>) {
-        notified = notified.filter { keys.contains($0.key) }
+    /// Forgets every session, so a key that comes back alerts again.
+    public mutating func removeAll() {
+        notified = [:]
     }
 
     private static func reached(_ level: ContextBudget.Level) -> Set<Kind> {

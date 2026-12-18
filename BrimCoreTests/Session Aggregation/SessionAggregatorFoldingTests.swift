@@ -343,7 +343,7 @@ final class SessionAggregatorFoldingTests: XCTestCase {
         let session = sut.session(traceKey)
         XCTAssertEqual(session?.key, probeKey)
         XCTAssertEqual(session?.requests.map(\.completedAt), [9000])
-        XCTAssertEqual(session?.requests.map(\.sources), [[.log, .probe, .trace]])
+        XCTAssertEqual(session?.requests.map(\.sources), [[.log, .probe, traceKind]])
         XCTAssertEqual(sut.foldedKeys(into: probeKey), [logKey, traceKey])
         XCTAssertEqual(sut.foldedKeys(into: logKey), [logKey, traceKey])
     }
@@ -418,6 +418,9 @@ final class SessionAggregatorFoldingTests: XCTestCase {
     }
 
     private func trace(_ payload: Event.Payload, at timestamp: Double) -> Event {
-        makeEvent(payload, origin: process, source: .trace, timestamp: timestamp)
+        makeEvent(payload, origin: process, source: traceKind, timestamp: timestamp)
     }
+
+    /// A kind no source of Brim's has, as another tool might send.
+    private let traceKind = Event.SourceKind(rawValue: "trace")
 }

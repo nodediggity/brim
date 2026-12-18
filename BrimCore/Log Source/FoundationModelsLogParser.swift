@@ -4,8 +4,6 @@ import Foundation
 public struct FoundationModelsLogParser: Sendable {
     /// What the parser has seen, for the source's health.
     public struct Diagnostics: Sendable, Hashable {
-        public var linesRead = 0
-        public var linesUsed = 0
         /// `Instrument` messages outside their format, and `PromptCompletion` signposts without both ids.
         public var unrecognisedLines = 0
         /// At most 200 characters.
@@ -45,7 +43,6 @@ public struct FoundationModelsLogParser: Sendable {
     }
 
     public mutating func parse(line: String) -> [Event] {
-        diagnostics.linesRead += 1
         let namesModels = line.contains(Self.foundationModels)
         let isModelLine = namesModels && (line.contains(#""Instrument""#) || line.contains(#""session""#))
         if isModelLine {
@@ -71,7 +68,6 @@ public struct FoundationModelsLogParser: Sendable {
             default: [Event.Payload]()
             }
         guard !payloads.isEmpty else { return [] }
-        diagnostics.linesUsed += 1
 
         let origin = Event.Origin(
             udid: udid, pid: pid,

@@ -24,7 +24,6 @@ final class FoundationModelsLogParserDiagnosticsTests: XCTestCase {
 
         XCTAssertEqual(sut.diagnostics.unrecognisedLines, malformed.count)
         XCTAssertEqual(sut.diagnostics.lastUnrecognised, malformed.last)
-        XCTAssertEqual(sut.diagnostics.linesUsed, 0)
     }
 
     func test_instrumentMessages_mayLeaveTheEventIDEmptyAndUseEitherPrefix() {
@@ -88,7 +87,6 @@ final class FoundationModelsLogParserDiagnosticsTests: XCTestCase {
         _ = sut.parse(line: instrumentLine("request_start").replacingOccurrences(of: "{", with: "[", options: .anchored))
 
         XCTAssertEqual(sut.diagnostics.modelLinesRead, 4)
-        XCTAssertEqual(sut.diagnostics.linesUsed, 0)
     }
 
     func test_modelLinesRead_leavesOutContextSizeAndOtherLines() {
@@ -102,7 +100,6 @@ final class FoundationModelsLogParserDiagnosticsTests: XCTestCase {
         _ = sut.parse(line: "")
 
         XCTAssertEqual(sut.diagnostics.modelLinesRead, 0)
-        XCTAssertEqual(sut.diagnostics.linesRead, 6)
     }
 
     func test_modelLinesDecoded_countsTheModelLinesThatDecodeWhetherOrNotTheyGiveEvents() {

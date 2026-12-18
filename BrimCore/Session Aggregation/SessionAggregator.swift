@@ -77,9 +77,9 @@ public struct SessionAggregator: Sendable {
             .newestFirst(appearedAt: \.firstStart, id: \.id)
     }
 
-    public mutating func removeSessions(where shouldRemove: (Session) -> Bool) {
-        entries = entries.filter { !shouldRemove($0.value.session) }
-        folds = folds.filter { entries[$0.value] != nil }
+    public mutating func removeAll() {
+        entries = [:]
+        folds = [:]
     }
 
     public mutating func removeCapturedText() {
