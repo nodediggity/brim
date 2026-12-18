@@ -1,279 +1,259 @@
 import AppKit
 import BrimCore
 import Synchronization
-import Testing
+import XCTest
 
 @testable import BrimApp
 
 @MainActor
-struct AppDelegateTests {
-
-    @Test("Once started, cleaned up and let go, the delegate, its panel, its windows and its tracking are released")
-    func releasedOnceLetGo() async {
+final class AppDelegateTests: XCTestCase {
+    func test_letGoOnceStartedAndCleanedUp_releasesTheDelegateItsPanelItsWindowsAndItsTracking() async {
         weak var weakDelegate: AppDelegate?
         weak var weakPanel: MenuBarPanelController?
         weak var weakTracking: Tracking?
         weak var weakSettings: SettingsWindowController?
         weak var weakInspector: InspectorWindowController?
         weak var weakCompare: CompareWindowController?
+
+        // AppKit keeps the windows' controllers in the autorelease pool as they're shown and closed, so each step drains
+        // its own pool rather than leave them to whenever the main thread next drains.
         await {
-            let (sut, _, cleanup) = makeSUT()
-            sut.start()
-            sut.showSettings(nil)
-            sut.showInspectorWindow()
-            sut.showCompareWindow()
+            let sut = autoreleasepool {
+                let (sut, _) = makeSUT()
+                sut.start()
+                sut.showSettings(nil)
+                sut.showInspectorWindow()
+                sut.showCompareWindow()
+                return sut
+            }
             await sut.launching?.value
-            cleanup()
-            (weakDelegate, weakPanel, weakTracking, weakSettings, weakInspector, weakCompare) =
-                (sut, sut.panel, sut.tracking, sut.settingsWindow, sut.inspectorWindow, sut.compareWindow)
+            XCTAssertEqual(sut.notifier?.authorization, .denied, "Expected Settings' read of the permission done")
+            autoreleasepool {
+                sut.settingsWindow?.close()
+                sut.inspectorWindow?.close()
+                sut.compareWindow?.close()
+                sut.panel?.close()
+                (weakDelegate, weakPanel, weakTracking, weakSettings, weakInspector, weakCompare) =
+                    (sut, sut.panel, sut.tracking, sut.settingsWindow, sut.inspectorWindow, sut.compareWindow)
+            }
         }()
 
-        let alive = {
-            [
-                ("delegate", weakDelegate != nil), ("panel", weakPanel != nil), ("tracking", weakTracking != nil),
-                ("settings", weakSettings != nil), ("inspector", weakInspector != nil), ("compare", weakCompare != nil),
-            ].filter(\.1).map(\.0)
-        }
-        #expect(await eventually { alive().isEmpty }, "Still alive: \(alive().joined(separator: ", "))")
+        XCTAssertNil(weakDelegate, "Expected the delegate released")
+        XCTAssertNil(weakPanel, "Expected the panel released")
+        XCTAssertNil(weakTracking, "Expected the tracking released")
+        XCTAssertNil(weakSettings, "Expected the Settings window released")
+        XCTAssertNil(weakInspector, "Expected the inspector window released")
+        XCTAssertNil(weakCompare, "Expected the Compare window released")
     }
 
-    @Test("Started, it ticks the tracking every 5 seconds, set up once however often it starts")
-    func ticks() {
+    func test_start_ticksTheTrackingEvery5SecondsSetUpOnceHoweverOftenItStarts() {
         var intervals: [TimeInterval] = []
-        let (sut, _, cleanup) = makeSUT(dependencies: AppDependencies(repeating: { interval, _ in intervals.append(interval) }))
-        defer { cleanup() }
+        let (sut, _) = makeSUT(dependencies: AppDependencies(repeating: { interval, _ in intervals.append(interval) }))
 
         sut.start()
         sut.start()
 
-        #expect(intervals == [5])
+        XCTAssertEqual(intervals, [5])
     }
 
-    @Test("Configure status item wires the button action to the delegate")
-    func configuresStatusItemAction() throws {
-        let (sut, statusItem, cleanup) = makeSUT()
-        defer { cleanup() }
+    func test_configureStatusItem_wiresTheButtonActionToTheDelegate() throws {
+        let (sut, statusItem) = makeSUT()
 
-        let button = try #require(statusItem.button, "Expected a status item button")
+        let button = try XCTUnwrap(statusItem.button, "Expected a status item button")
 
-        #expect(button.target === sut, "Expected the delegate to be the button target")
-        #expect(button.action == #selector(AppDelegate.togglePanel(_:)), "Expected the button to toggle the panel")
+        XCTAssertTrue(button.target === sut, "Expected the delegate to be the button target")
+        XCTAssertEqual(button.action, #selector(AppDelegate.togglePanel(_:)), "Expected the button to toggle the panel")
     }
 
-    @Test("Settings opens one window, kept for the run")
-    func settingsWindow() throws {
-        let (sut, _, cleanup) = makeSUT()
-        defer { cleanup() }
+    func test_showSettings_opensOneWindowKeptForTheRun() throws {
+        let (sut, _) = makeSUT()
 
         sut.showSettings(nil)
-        let window = try #require(sut.settingsWindow)
+        let window = try XCTUnwrap(sut.settingsWindow)
         sut.showSettings(nil)
 
-        #expect(sut.settingsWindow === window)
-        #expect(window.isShown)
+        XCTAssertTrue(sut.settingsWindow === window)
+        XCTAssertTrue(window.isShown)
     }
 
-    @Test("The popover's Settings… row opens Settings")
-    func settingsFromThePopover() throws {
-        let (sut, _, cleanup) = makeSUT()
-        defer { cleanup() }
-        let popover = try #require(sut.panel?.content as? PopoverViewController)
+    func test_popoversSettingsRow_opensSettings() throws {
+        let (sut, _) = makeSUT()
+        let popover = try XCTUnwrap(sut.panel?.content as? PopoverViewController)
 
         popover.menuRows.rows[3].press()
 
-        #expect(sut.settingsWindow?.isShown == true)
+        XCTAssertEqual(sut.settingsWindow?.isShown, true)
     }
 
-    @Test("With every source off, the popover's Open Sources Settings… opens Settings on its Sources tab")
-    func sourcesSettingsFromThePopover() throws {
-        let (sut, statusItem, cleanup) = makeSUT()
-        defer { cleanup() }
+    func test_popoversOpenSourcesSettingsWithEverySourceOff_opensSettingsOnItsSourcesTab() throws {
+        let (sut, statusItem) = makeSUT()
         sut.tracking?.updateSettings {
             $0.setLogSourceEnabled(false)
             $0.setProbeSourceEnabled(false)
         }
-        let popover = try #require(sut.panel?.content as? PopoverViewController)
-        sut.togglePanel(try #require(statusItem.button))
+        let popover = try XCTUnwrap(sut.panel?.content as? PopoverViewController)
+        sut.togglePanel(try XCTUnwrap(statusItem.button))
 
-        try #require(button(titled: "Open Sources Settings…", in: popover.content)).performClick(nil)
+        try XCTUnwrap(button(titled: "Open Sources Settings…", in: popover.content)).performClick(nil)
 
-        let settings = try #require(sut.settingsWindow)
-        #expect(settings.isShown)
-        #expect(settings.tabs.selectedTabViewItemIndex == 1)
+        let settings = try XCTUnwrap(sut.settingsWindow)
+        XCTAssertTrue(settings.isShown)
+        XCTAssertEqual(settings.tabs.selectedTabViewItemIndex, 1)
     }
 
-    @Test("The inspector window's Open Privacy Settings opens Settings on Privacy & data")
-    func privacySettingsFromTheInspectorWindow() throws {
-        let (sut, _, cleanup) = makeSUT()
-        defer { cleanup() }
-        let tracking = try #require(sut.tracking)
+    func test_inspectorWindowsOpenPrivacySettings_opensSettingsOnPrivacyAndData() throws {
+        let (sut, _) = makeSUT()
+        let tracking = try XCTUnwrap(sut.tracking)
         tracking.apply(makeSessionStarted("s1"))
         tracking.openInspector()
         tracking.inspector.moveToWindow()
         sut.showInspectorWindow()
-        let inspector = try #require(sut.inspectorWindow)
+        let inspector = try XCTUnwrap(sut.inspectorWindow)
 
-        try #require(button(titled: "Open Privacy Settings", in: inspector.content)).performClick(nil)
+        try XCTUnwrap(button(titled: "Open Privacy Settings", in: inspector.content)).performClick(nil)
 
-        let settings = try #require(sut.settingsWindow)
-        #expect(settings.isShown)
-        #expect(settings.tabs.selectedTabViewItemIndex == 2)
+        let settings = try XCTUnwrap(sut.settingsWindow)
+        XCTAssertTrue(settings.isShown)
+        XCTAssertEqual(settings.tabs.selectedTabViewItemIndex, 2)
     }
 
-    @Test("The popover's inspector's Open Privacy Settings opens Settings on Privacy & data")
-    func privacySettingsFromThePopover() throws {
-        let (sut, statusItem, cleanup) = makeSUT()
-        defer { cleanup() }
-        let tracking = try #require(sut.tracking)
-        let popover = try #require(sut.panel?.content as? PopoverViewController)
-        sut.togglePanel(try #require(statusItem.button))
+    func test_popoversInspectorsOpenPrivacySettings_opensSettingsOnPrivacyAndData() throws {
+        let (sut, statusItem) = makeSUT()
+        let tracking = try XCTUnwrap(sut.tracking)
+        let popover = try XCTUnwrap(sut.panel?.content as? PopoverViewController)
+        sut.togglePanel(try XCTUnwrap(statusItem.button))
         tracking.apply(makeSessionStarted("s1"))
         tracking.openInspector()
 
-        try #require(button(titled: "Open Privacy Settings", in: popover.inspectorContent)).performClick(nil)
+        try XCTUnwrap(button(titled: "Open Privacy Settings", in: popover.inspectorContent)).performClick(nil)
 
-        let settings = try #require(sut.settingsWindow)
-        #expect(settings.isShown)
-        #expect(settings.tabs.selectedTabViewItemIndex == 2)
+        let settings = try XCTUnwrap(sut.settingsWindow)
+        XCTAssertTrue(settings.isShown)
+        XCTAssertEqual(settings.tabs.selectedTabViewItemIndex, 2)
     }
 
-    @Test("A session reaching critical is posted as a notification")
-    func postsANotification() async {
+    func test_sessionReachingCritical_isPostedAsANotification() {
         let delivery = NotificationDeliverySpy(authorization: .authorized)
-        let (sut, _, cleanup) = makeSUT(dependencies: AppDependencies(notifications: delivery))
-        defer { cleanup() }
+        let (sut, _) = makeSUT(dependencies: AppDependencies(notifications: delivery))
 
         sut.tracking?.apply(makeCritical("s1"))
 
-        #expect(await eventually { delivery.delivered.map(\.identifier) == ["host/4242/s1-critical"] })
+        XCTAssertEqual(delivery.delivered.map(\.identifier), ["host/4242/s1-critical"])
     }
 
-    @Test("A notification the user hasn't allowed is handed on to be logged")
-    func dropsANotification() async {
+    func test_notificationTheUserHasNotAllowed_isHandedOnToBeLogged() {
         let dropped = DroppedSpy()
-        let (sut, _, cleanup) = makeSUT(
+        let (sut, _) = makeSUT(
             dependencies: AppDependencies(
                 notifications: NotificationDeliverySpy(authorization: .denied),
                 notificationDropped: { [dropped] in dropped.received.append(($0.identifier, $1)) }))
-        defer { cleanup() }
 
         sut.tracking?.apply(makeCritical("s1"))
 
-        #expect(await eventually { dropped.received.map { $0.identifier } == ["host/4242/s1-critical"] })
-        #expect(dropped.received.map { $0.drop } == [.notAuthorized])
+        XCTAssertEqual(dropped.received.map { $0.identifier }, ["host/4242/s1-critical"])
+        XCTAssertEqual(dropped.received.map { $0.drop }, [.notAuthorized])
     }
 
-    @Test("Clicking a notification opens the popover on its session")
-    func clickOpensTheSession() async throws {
-        let clicks = ClickListener()
-        let (sut, _, cleanup) = makeSUT(dependencies: AppDependencies(listenForNotificationClicks: { [clicks] in clicks.open = $0 }))
-        defer { cleanup() }
+    func test_clickingANotification_opensThePopoverOnItsSession() async throws {
+        let (clicks, shown) = (ClickListener(), expectation(description: "Wait for the panel to be shown"))
+        let (sut, _) = makeSUT(dependencies: AppDependencies(orderFront: { _ in shown.fulfill() }, listenForNotificationClicks: { clicks.open = $0 }))
         sut.start()
         sut.tracking?.apply(makeSessionStarted("s1"))
         sut.tracking?.apply(makeSessionStarted("s2"))
         let key = Session.Key(pid: 4242, session: "s1")
 
-        let open = try #require(clicks.open)
+        let open = try XCTUnwrap(clicks.open)
         open(key)
 
-        #expect(await eventually { sut.panel?.isShown == true })
-        #expect(sut.tracking?.popover.navigation.selectedSession == key)
+        await fulfillment(of: [shown], timeout: 5)
+        XCTAssertEqual(sut.panel?.isShown, true)
+        XCTAssertEqual(sut.tracking?.popover.navigation.selectedSession, key)
     }
 
-    @Test("Clicking a notification while the popover shows the inspector opens the popover on its session at its own size")
-    func clickLeavesTheInspector() async throws {
-        let clicks = ClickListener()
-        let (sut, _, cleanup) = makeSUT(dependencies: AppDependencies(listenForNotificationClicks: { [clicks] in clicks.open = $0 }))
-        defer { cleanup() }
+    func test_clickingANotificationWhileThePopoverShowsTheInspector_opensThePopoverOnItsSessionAtItsOwnSize() async throws {
+        let (clicks, shown) = (ClickListener(), expectation(description: "Wait for the panel to be shown"))
+        let (sut, _) = makeSUT(dependencies: AppDependencies(orderFront: { _ in shown.fulfill() }, listenForNotificationClicks: { clicks.open = $0 }))
         sut.start()
         sut.tracking?.apply(makeSessionStarted("s1"))
         sut.tracking?.apply(makeSessionStarted("s2"))
         sut.tracking?.openInspector()
         let key = Session.Key(pid: 4242, session: "s1")
 
-        let open = try #require(clicks.open)
+        let open = try XCTUnwrap(clicks.open)
         open(key)
 
-        #expect(await eventually { sut.panel?.isShown == true })
-        #expect(sut.tracking?.popoverState.inspected == nil)
-        #expect((sut.panel?.content as? PopoverViewController)?.isGrown == false)
+        await fulfillment(of: [shown], timeout: 5)
+        XCTAssertEqual(sut.panel?.isShown, true)
+        XCTAssertNil(sut.tracking?.popoverState.inspected)
+        XCTAssertEqual((sut.panel?.content as? PopoverViewController)?.isGrown, false)
     }
 
-    @Test("A click that arrives while the launch restores the history opens its session once it's restored")
-    func clickDuringTheRestore() async throws {
-        let clicks = ClickListener()
+    func test_clickArrivingWhileTheLaunchRestoresTheHistory_opensItsSessionOnceRestored() async throws {
+        let (clicks, shown) = (ClickListener(), expectation(description: "Wait for the panel to be shown"))
         let archive = EventArchiveStub(restored: [makeSessionStarted("s1"), makeSessionStarted("s2")], holdsRestore: true)
-        let (sut, _, cleanup) = makeSUT(
-            dependencies: AppDependencies(history: archive, listenForNotificationClicks: { [clicks] in clicks.open = $0 }))
-        defer { cleanup() }
+        let (sut, _) = makeSUT(
+            dependencies: AppDependencies(
+                history: archive, orderFront: { _ in shown.fulfill() }, listenForNotificationClicks: { clicks.open = $0 }))
         let key = Session.Key(pid: 4242, session: "s1")
         sut.start()
-        #expect(await eventually { archive.isRestoring })
+        await fulfillment(of: [archive.restoring], timeout: 5)
 
-        let open = try #require(clicks.open)
+        let open = try XCTUnwrap(clicks.open)
         open(key)
         archive.finishRestoring()
 
-        #expect(await eventually { sut.tracking?.popover.navigation.selectedSession == key })
-        #expect(sut.panel?.isShown == true)
+        await fulfillment(of: [shown], timeout: 5)
+        XCTAssertEqual(sut.tracking?.popover.navigation.selectedSession, key)
+        XCTAssertEqual(sut.panel?.isShown, true)
     }
 
-    @Test("Clicking a notification whose session is gone opens the popover as it was")
-    func clickForAGoneSession() async throws {
-        let clicks = ClickListener()
-        let (sut, _, cleanup) = makeSUT(dependencies: AppDependencies(listenForNotificationClicks: { [clicks] in clicks.open = $0 }))
-        defer { cleanup() }
+    func test_clickingANotificationWhoseSessionIsGone_opensThePopoverAsItWas() async throws {
+        let (clicks, shown) = (ClickListener(), expectation(description: "Wait for the panel to be shown"))
+        let (sut, _) = makeSUT(dependencies: AppDependencies(orderFront: { _ in shown.fulfill() }, listenForNotificationClicks: { clicks.open = $0 }))
         sut.start()
 
-        let open = try #require(clicks.open)
+        let open = try XCTUnwrap(clicks.open)
         open(Session.Key(pid: 4242, session: "gone"))
 
-        #expect(await eventually { sut.panel?.isShown == true })
-        #expect(sut.tracking?.popover.navigation.selectedSession == nil)
+        await fulfillment(of: [shown], timeout: 5)
+        XCTAssertEqual(sut.panel?.isShown, true)
+        XCTAssertNil(sut.tracking?.popover.navigation.selectedSession)
     }
 
-    @Test("The status item shows the glyph's image and label as sessions arrive")
-    func showsGlyphImageAndLabel() throws {
-        let (sut, statusItem, cleanup) = makeSUT()
-        defer { cleanup() }
-        let button = try #require(statusItem.button)
+    func test_sessionsArriving_showTheGlyphsImageAndLabelOnTheStatusItem() throws {
+        let (sut, statusItem) = makeSUT()
+        let button = try XCTUnwrap(statusItem.button)
         sut.start()
-        let idle = try #require(button.image)
+        let idle = try XCTUnwrap(button.image)
 
         sut.tracking?.apply(makeSessionStarted("s1"))
 
-        #expect(button.image !== idle, "Expected a new image for the new glyph")
-        #expect(button.accessibilityLabel() == "Notes, context use unknown.")
+        XCTAssertFalse(button.image === idle, "Expected a new image for the new glyph")
+        XCTAssertEqual(button.accessibilityLabel(), "Notes, context use unknown.")
     }
 
-    @Test("Start restores the history, then makes the sources once")
-    func startRestoresThenMakesTheSources() async {
+    func test_start_restoresTheHistoryThenMakesTheSourcesOnce() async {
         let recorder = Recorder()
-        let (sut, _, cleanup) = makeSUT(recorder: recorder)
-        defer { cleanup() }
+        let (sut, _) = makeSUT(recorder: recorder)
 
         sut.start()
         sut.start()
         await sut.launching?.value
 
-        #expect(recorder.calls == ["retrieve", "make sources"])
+        XCTAssertEqual(recorder.calls, ["retrieve", "make sources"])
     }
 
-    @Test("The log source is handed the host's context size once it's read, and nothing when it can't be")
-    func logSourceGetsTheHostContextSize() async {
+    func test_setHostContextSize_handsTheLogSourceTheSizeOnceReadAndNothingWhenItCannotBe() async {
         for (size, expected) in [(4096, ["host context size 4096"]), (nil, [])] as [(Int?, [String])] {
             let recorder = Recorder()
 
-            _ = AppComposer.withHostContextSize(LogSourceSpy(recorder: recorder), read: { size })
+            await AppComposer.setHostContextSize(of: LogSourceSpy(recorder: recorder), read: { size }).value
 
-            #expect(await eventually { recorder.calls == expected }, "For \(String(describing: size))")
-            try? await Task.sleep(for: .milliseconds(20))
-            #expect(recorder.calls == expected, "For \(String(describing: size))")
+            XCTAssertEqual(recorder.calls, expected, "For \(String(describing: size))")
         }
     }
 
-    @Test("The simulator updates are the monitor's lists, a failed poll leaving the last one standing")
-    func simulatorUpdatesAreTheMonitorsLists() async {
+    func test_simulatorUpdates_areTheMonitorsListsAFailedPollLeavingTheLastOneStanding() async {
         let (updates, monitor) = AsyncStream<SimulatorMonitor.Update>.makeStream()
         let first = [device("iPhone")]
         let second = [device("iPad")]
@@ -284,48 +264,55 @@ struct AppDelegateTests {
         monitor.yield(.success(second))
         monitor.finish()
 
-        #expect(await lists.next() == first)
-        #expect(await lists.next() == second)
-        #expect(await lists.next() == nil)
+        let received = [await lists.next(), await lists.next(), await lists.next()]
+        XCTAssertEqual(received, [first, second, nil])
     }
 
-    @Test("Start loads the session names its store kept, and renaming saves to it")
-    func startLoadsTheSessionNames() {
+    func test_start_loadsTheSessionNamesItsStoreKeptAndRenamingSavesToIt() {
         let key = Session.Key(pid: 1, session: "s1")
         let store = SessionNamesStoreStub()
         store.names.setName("Checkout", for: key, at: Date().timeIntervalSince1970 * 1000)
-        let (sut, _, cleanup) = makeSUT(dependencies: AppDependencies(sessionNames: store))
-        defer { cleanup() }
+        let (sut, _) = makeSUT(dependencies: AppDependencies(sessionNames: store))
 
         sut.start()
-        #expect(sut.tracking?.popover.name(for: key) == "Checkout")
+        XCTAssertEqual(sut.tracking?.popover.name(for: key), "Checkout")
         sut.tracking?.popover.rename(key, to: "Payments")
 
-        #expect(store.names.name(for: key) == "Payments")
+        XCTAssertEqual(store.names.name(for: key), "Payments")
     }
 
-    @Test("Start watches the simulators once")
-    func startWatchesTheSimulators() async {
-        let (updates, monitor) = AsyncStream<[SimulatorDevice]>.makeStream()
-        let watched = Mutex(0)
-        let dependencies = AppDependencies(simulatorUpdates: {
-            watched.withLock { $0 += 1 }
-            return updates
-        })
-        let (sut, _, cleanup) = makeSUT(dependencies: dependencies)
-        defer { cleanup() }
+    func test_start_watchesTheSimulatorsOnce() async {
         let devices = [device("iPhone")]
+        let read = expectation(description: "Wait for the first list to be read")
+        let watched = Mutex(0)
+        let asked = Mutex(0)
+        // A stream is asked for its next list only once the last is handled.
+        let updates = AsyncStream<[SimulatorDevice]> {
+            let count = asked.withLock {
+                $0 += 1
+                return $0
+            }
+            guard count == 1 else {
+                read.fulfill()
+                return nil
+            }
+            return devices
+        }
+        let (sut, _) = makeSUT(
+            dependencies: AppDependencies(simulatorUpdates: {
+                watched.withLock { $0 += 1 }
+                return updates
+            }))
 
         sut.start()
         sut.start()
-        monitor.yield(devices)
 
-        #expect(await eventually { sut.tracking?.popoverState.simulators == devices })
-        #expect(watched.withLock { $0 } == 1)
+        await fulfillment(of: [read], timeout: 5)
+        XCTAssertEqual(sut.tracking?.popoverState.simulators, devices)
+        XCTAssertEqual(watched.withLock { $0 }, 1)
     }
 
-    @Test("BRIM_LOG_SOURCE=0 leaves the log source out and BRIM_PROBE_SERVER=0 the probe server, and nothing else does")
-    func sourcesLeftOutFromEnvironment() {
+    func test_sourcesFactory_leavesTheLogSourceOutForBRIM_LOG_SOURCE0AndTheProbeServerForBRIM_PROBE_SERVER0AndNothingElse() {
         let cases: [([String: String], [Event.SourceKind])] = [
             ([:], [.log, .probe]), (["BRIM_LOG_SOURCE": "0"], [.probe]), (["BRIM_PROBE_SERVER": "0"], [.log]),
             (["BRIM_LOG_SOURCE": "0", "BRIM_PROBE_SERVER": "0"], []), (["BRIM_LOG_SOURCE": "1", "BRIM_PROBE_SERVER": "1"], [.log, .probe]),
@@ -334,12 +321,11 @@ struct AppDelegateTests {
         for (environment, kinds) in cases {
             let makeSources = AppComposer.sourcesFactory(
                 environment: environment, runner: ProcessRunner(), monitor: SimulatorMonitor(list: { [] }), readHostContextSize: { nil })
-            #expect(makeSources().map(\.kind) == kinds, "For \(environment)")
+            XCTAssertEqual(makeSources().map(\.kind), kinds, "For \(environment)")
         }
     }
 
-    @Test("The host's context size is read once for both sources, and the probe server's requests get it")
-    func hostContextSizeReadOnce() async throws {
+    func test_sourcesFactory_readsTheHostsContextSizeOnceForBothSourcesAndTheProbeServersRequestsGetIt() async throws {
         let relative = "brim-\(UUID().uuidString.prefix(8))/probe.sock"
         let path = AppComposer.probeSocketPath(environment: ["BRIM_SOCKET": relative])
         defer { try? FileManager.default.removeItem(atPath: (path as NSString).deletingLastPathComponent) }
@@ -351,9 +337,9 @@ struct AppDelegateTests {
                 return 4096
             })
         let sources = makeSources()
-        let probe = try #require(sources.last as? ProbeServer)
+        let probe = try XCTUnwrap(sources.last as? ProbeServer)
         await probe.start()
-        let connection = try #require(ProbeConnection(path: path))
+        let connection = try XCTUnwrap(ProbeConnection(path: path))
         var events = probe.events.makeAsyncIterator()
 
         let completed = Event(
@@ -367,14 +353,13 @@ struct AppDelegateTests {
             contextSize = received.contextSize
         }
 
-        #expect(contextSize == 4096)
-        #expect(recorder.calls == ["read host context size"])
-        #expect(sources.count == 2)
+        XCTAssertEqual(contextSize, 4096)
+        XCTAssertEqual(recorder.calls, ["read host context size"])
+        XCTAssertEqual(sources.count, 2)
         await probe.stop()
     }
 
-    @Test("With both sources left out, the host's context size isn't read")
-    func hostContextSizeNotReadWithoutSources() async {
+    func test_sourcesFactoryWithBothSourcesLeftOut_doesNotReadTheHostsContextSize() {
         let recorder = Recorder()
         let makeSources = AppComposer.sourcesFactory(
             environment: ["BRIM_LOG_SOURCE": "0", "BRIM_PROBE_SERVER": "0"], runner: ProcessRunner(), monitor: SimulatorMonitor(list: { [] }),
@@ -385,28 +370,26 @@ struct AppDelegateTests {
 
         let sources = makeSources()
 
-        #expect(sources.isEmpty)
-        #expect(await !eventually(timeout: .seconds(1)) { !recorder.calls.isEmpty })
+        XCTAssertTrue(sources.isEmpty)
+        XCTAssertEqual(recorder.calls, [], "Expected no read started, as there's no source to hand the size to")
     }
 
-    @Test("The probe server listens at the socket path")
-    func probeServerAtTheSocketPath() async throws {
+    func test_probeServer_listensAtTheSocketPath() async throws {
         let relative = "brim-\(UUID().uuidString.prefix(8))/probe.sock"
         let path = AppComposer.probeSocketPath(environment: ["BRIM_SOCKET": relative])
         defer { try? FileManager.default.removeItem(atPath: (path as NSString).deletingLastPathComponent) }
         let makeSources = AppComposer.sourcesFactory(
             environment: ["BRIM_SOCKET": relative, "BRIM_LOG_SOURCE": "0"], runner: ProcessRunner(), monitor: SimulatorMonitor(list: { [] }),
             readHostContextSize: { nil })
-        let probe = try #require(makeSources().first)
+        let probe = try XCTUnwrap(makeSources().first)
 
         await probe.start()
 
-        #expect(ProbeConnection(path: path) != nil)
+        XCTAssertNotNil(ProbeConnection(path: path))
         await probe.stop()
     }
 
-    @Test("A directory BRIM_SOCKET names is used as it is, not made private")
-    func probeServerLeavesTheNamedDirectory() async throws {
+    func test_probeServer_usesADirectoryBRIM_SOCKETNamesAsItIsNotMadePrivate() async throws {
         let relative = "brim-\(UUID().uuidString.prefix(8))/probe.sock"
         let directory = (AppComposer.probeSocketPath(environment: ["BRIM_SOCKET": relative]) as NSString).deletingLastPathComponent
         try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o755])
@@ -414,116 +397,106 @@ struct AppDelegateTests {
         let makeSources = AppComposer.sourcesFactory(
             environment: ["BRIM_SOCKET": relative, "BRIM_LOG_SOURCE": "0"], runner: ProcessRunner(), monitor: SimulatorMonitor(list: { [] }),
             readHostContextSize: { nil })
-        let probe = try #require(makeSources().first)
+        let probe = try XCTUnwrap(makeSources().first)
 
         await probe.start()
 
-        #expect(try FileManager.default.attributesOfItem(atPath: directory)[.posixPermissions] as? Int == 0o755)
+        XCTAssertEqual(try FileManager.default.attributesOfItem(atPath: directory)[.posixPermissions] as? Int, 0o755)
         await probe.stop()
     }
 
-    @Test("The probe's socket is Brim/probe.sock in the home directory, the app's container in the sandbox, or BRIM_SOCKET when set")
-    func probeSocketLocation() {
+    func test_probeSocketPath_isBrimProbeSockInTheHomeDirectoryTheAppsContainerInTheSandboxOrBRIM_SOCKETWhenSet() {
         let home = URL(fileURLWithPath: "/Users/someone/Library/Containers/sh.brim.app/Data", isDirectory: true)
 
-        #expect(AppComposer.probeSocketPath(environment: [:], home: home) == "/Users/someone/Library/Containers/sh.brim.app/Data/Brim/probe.sock")
-        #expect(AppComposer.probeSocketPath(environment: ["BRIM_SOCKET": "/tmp/p.sock"], home: home) == "/tmp/p.sock")
-        #expect(
-            AppComposer.probeSocketPath(environment: ["BRIM_SOCKET": "tmp/p.sock"], home: home)
-                == "/Users/someone/Library/Containers/sh.brim.app/Data/tmp/p.sock")
-        #expect(
-            AppComposer.probeSocketPath(environment: ["SIGNAL_SOCKET": "/tmp/p.sock"], home: home)
-                == "/Users/someone/Library/Containers/sh.brim.app/Data/Brim/probe.sock")
+        XCTAssertEqual(
+            AppComposer.probeSocketPath(environment: [:], home: home), "/Users/someone/Library/Containers/sh.brim.app/Data/Brim/probe.sock")
+        XCTAssertEqual(AppComposer.probeSocketPath(environment: ["BRIM_SOCKET": "/tmp/p.sock"], home: home), "/tmp/p.sock")
+        XCTAssertEqual(
+            AppComposer.probeSocketPath(environment: ["BRIM_SOCKET": "tmp/p.sock"], home: home),
+            "/Users/someone/Library/Containers/sh.brim.app/Data/tmp/p.sock")
+        XCTAssertEqual(
+            AppComposer.probeSocketPath(environment: ["SIGNAL_SOCKET": "/tmp/p.sock"], home: home),
+            "/Users/someone/Library/Containers/sh.brim.app/Data/Brim/probe.sock")
     }
 
-    @Test("Relaunching needs the probe server, which BRIM_PROBE_SERVER=0 leaves out, and the probe in Brim's bundle")
-    func relaunchingNeedsTheServerAndTheProbe() {
+    func test_relaunching_needsTheProbeServerWhichBRIM_PROBE_SERVER0LeavesOutAndTheProbeInBrimsBundle() {
         let on = AppComposer.relaunching(environment: [:], runner: ProcessRunner(), probePath: "/Probe/libBrimProbe.dylib") { _, _ in }
         let off = AppComposer.relaunching(environment: ["BRIM_PROBE_SERVER": "0"], runner: ProcessRunner(), probePath: nil) { _, _ in }
 
-        #expect(on.probeServerIsOn && on.probeIsBundled)
-        #expect(!off.probeServerIsOn && !off.probeIsBundled)
+        XCTAssertTrue(on.probeServerIsOn && on.probeIsBundled)
+        XCTAssertTrue(!off.probeServerIsOn && !off.probeIsBundled)
     }
 
-    @Test("The bundled probe is Brim's resource Probe/libBrimProbe.dylib")
-    func bundledProbe() throws {
-        let path = try #require(AppComposer.bundledProbePath())
+    func test_bundledProbePath_isBrimsResourceProbeLibBrimProbeDylib() throws {
+        let path = try XCTUnwrap(AppComposer.bundledProbePath())
 
-        #expect(path.hasSuffix(".app/Contents/Resources/Probe/libBrimProbe.dylib"))
-        #expect(FileManager.default.fileExists(atPath: path))
+        XCTAssertTrue(path.hasSuffix(".app/Contents/Resources/Probe/libBrimProbe.dylib"))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: path))
     }
 
-    @Test("A relaunch is checked by the launcher, with the probe and the server's socket")
-    func relaunchingLaunchesWithTheLauncher() async {
+    func test_relaunch_isCheckedByTheLauncherWithTheProbeAndTheServersSocket() async {
         let socket = "/tmp/" + String(repeating: "s", count: 100) + ".sock"
         let relaunching = AppComposer.relaunching(
             environment: ["BRIM_SOCKET": socket], runner: ProcessRunner(), probePath: AppComposer.bundledProbePath()
         ) { _, _ in }
         let missing = AppComposer.relaunching(environment: [:], runner: ProcessRunner(), probePath: "/nowhere/libBrimProbe.dylib") { _, _ in }
 
-        await #expect(throws: ProbeLauncher.Failure.socketPathTooLong(bytes: socket.utf8.count)) {
-            try await relaunching.launch("com.example.App", "3AC75E3C-D6ED-4E8E-B42E-09A1A9D63B0A", false)
-        }
-        await #expect(throws: ProbeLauncher.Failure.probeMissing) {
-            try await missing.launch("com.example.App", "3AC75E3C-D6ED-4E8E-B42E-09A1A9D63B0A", false)
-        }
+        await assertLaunch(relaunching, failsWith: .socketPathTooLong(bytes: socket.utf8.count))
+        await assertLaunch(missing, failsWith: .probeMissing)
     }
 
-    @Test("The tracking relaunches with what the dependencies give")
-    func trackingRelaunchesWithTheDependencies() {
+    func test_tracking_relaunchesWithWhatTheDependenciesGive() {
         let relaunching = ProbeRelaunchConfiguration(probeServerIsOn: true, probeIsBundled: true, launch: { _, _, _ in 1 }, relaunched: { _, _ in })
-        let (sut, _, cleanup) = makeSUT(dependencies: AppDependencies(relaunching: relaunching))
-        defer { cleanup() }
+        let (sut, _) = makeSUT(dependencies: AppDependencies(relaunching: relaunching))
 
-        #expect(sut.tracking?.popoverState.relaunches.probeServerIsOn == true)
-        #expect(sut.tracking?.popoverState.relaunches.probeIsBundled == true)
+        XCTAssertEqual(sut.tracking?.popoverState.relaunches.probeServerIsOn, true)
+        XCTAssertEqual(sut.tracking?.popoverState.relaunches.probeIsBundled, true)
     }
 
-    @Test("Quitting sends every running child SIGTERM")
-    func quittingTerminatesChildren() async {
+    func test_quitting_sendsEveryRunningChildSIGTERM() {
         let runner = ProcessRunner()
         let sut = AppDelegate(runner: runner)
         let child = runner.lines("/bin/sleep", ["30"])
         defer { withExtendedLifetime(child) {} }
-        #expect(runner.runningCount == 1)
+        XCTAssertEqual(runner.runningCount, 1)
 
         sut.applicationWillTerminate(Notification(name: NSApplication.willTerminateNotification))
 
-        #expect(await eventually { runner.runningCount == 0 }, "Expected the child ended")
+        XCTAssertEqual(runner.runningCount, 0, "Expected the child ended, as quitting waits for it")
     }
 
-    @Test("Quitting stops the sources at once")
-    func quittingStopsTheSources() {
+    func test_quitting_stopsTheSourcesAtOnce() {
         let recorder = Recorder()
-        let (sut, _, cleanup) = makeSUT(dependencies: AppDependencies(stopSourcesNow: { recorder.record("stop sources now") }))
-        defer { cleanup() }
+        let (sut, _) = makeSUT(dependencies: AppDependencies(stopSourcesNow: { recorder.record("stop sources now") }))
 
         sut.applicationWillTerminate(Notification(name: NSApplication.willTerminateNotification))
 
-        #expect(recorder.calls == ["stop sources now"])
+        XCTAssertEqual(recorder.calls, ["stop sources now"])
     }
 
-    @Test("SIGTERM to the app sends every running child SIGTERM and stops the sources at once, then exits")
-    func sigtermEndsTheChildrenAndTheSources() async {
+    func test_SIGTERM_sendsEveryRunningChildSIGTERMAndStopsTheSourcesAtOnceThenExits() async {
         let runner = ProcessRunner()
         let recorder = Recorder()
-        let (sut, _, cleanup) = makeSUT(runner: runner, dependencies: AppDependencies(stopSourcesNow: { recorder.record("stop sources now") }))
+        let exited = expectation(description: "Wait for the exit")
+        let (sut, _) = makeSUT(runner: runner, dependencies: AppDependencies(stopSourcesNow: { recorder.record("stop sources now") }))
         let child = runner.lines("/bin/sleep", ["30"])
         defer {
             withExtendedLifetime(child) {}
-            cleanup()
             signal(SIGTERM, SIG_DFL)
         }
-        sut.listenForSIGTERM(exit: { recorder.record("exit") })
+        sut.listenForSIGTERM(exit: {
+            recorder.record("exit")
+            exited.fulfill()
+        })
 
         kill(getpid(), SIGTERM)
 
-        #expect(await eventually { recorder.calls == ["stop sources now", "exit"] })
-        #expect(await eventually { runner.runningCount == 0 }, "Expected the child ended")
+        await fulfillment(of: [exited], timeout: 5)
+        XCTAssertEqual(recorder.calls, ["stop sources now", "exit"])
+        XCTAssertEqual(runner.runningCount, 0, "Expected the child ended before the exit")
     }
 
-    @Test("Stopping now stops the probe server the factory made, so its socket goes before Brim does")
-    func stopNowStopsTheMadeProbeServer() async throws {
+    func test_stopNow_stopsTheProbeServerTheFactoryMadeSoItsSocketGoesBeforeBrimDoes() async throws {
         let relative = "brim-\(UUID().uuidString.prefix(8))/probe.sock"
         let path = AppComposer.probeSocketPath(environment: ["BRIM_SOCKET": relative])
         defer { try? FileManager.default.removeItem(atPath: (path as NSString).deletingLastPathComponent) }
@@ -531,91 +504,97 @@ struct AppDelegateTests {
             AppComposer.sourcesFactory(
                 environment: ["BRIM_SOCKET": relative], runner: ProcessRunner(), monitor: SimulatorMonitor(list: { [] }),
                 readHostContextSize: { nil }))
-        let probe = try #require(makeSources().last)
+        let probe = try XCTUnwrap(makeSources().last)
         await probe.start()
 
         stopNow()
 
-        #expect(!FileManager.default.fileExists(atPath: path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: path))
     }
 
-    @Test("The event store is in Application Support, or in BRIM_EVENTS_DIR when set")
-    func eventStoreLocation() {
+    func test_eventStoreURL_isInApplicationSupportOrInBRIM_EVENTS_DIRWhenSet() {
         let applicationSupport = URL(fileURLWithPath: "/Users/someone/Library/Application Support")
 
-        #expect(
-            AppComposer.eventStoreURL(environment: [:], applicationSupport: applicationSupport).path
-                == "/Users/someone/Library/Application Support/Brim/events/events.sqlite")
-        #expect(
-            AppComposer.eventStoreURL(environment: ["BRIM_EVENTS_DIR": "/tmp/run"], applicationSupport: applicationSupport).path
-                == "/tmp/run/events.sqlite")
-        #expect(
-            AppComposer.eventStoreURL(environment: ["SIGNAL_EVENTS_DIR": "/tmp/run"], applicationSupport: applicationSupport).path
-                == "/Users/someone/Library/Application Support/Brim/events/events.sqlite")
+        XCTAssertEqual(
+            AppComposer.eventStoreURL(environment: [:], applicationSupport: applicationSupport).path,
+            "/Users/someone/Library/Application Support/Brim/events/events.sqlite")
+        XCTAssertEqual(
+            AppComposer.eventStoreURL(environment: ["BRIM_EVENTS_DIR": "/tmp/run"], applicationSupport: applicationSupport).path,
+            "/tmp/run/events.sqlite")
+        XCTAssertEqual(
+            AppComposer.eventStoreURL(environment: ["SIGNAL_EVENTS_DIR": "/tmp/run"], applicationSupport: applicationSupport).path,
+            "/Users/someone/Library/Application Support/Brim/events/events.sqlite")
     }
 
-    @Test("A relative BRIM_EVENTS_DIR is taken from the home directory, the app's container in the sandbox")
-    func relativeEventsDirectory() {
+    func test_eventStoreURL_takesARelativeBRIM_EVENTS_DIRFromTheHomeDirectoryTheAppsContainerInTheSandbox() {
         let home = URL(fileURLWithPath: "/Users/someone/Library/Containers/brim/Data", isDirectory: true)
 
-        #expect(
-            AppComposer.eventStoreURL(environment: ["BRIM_EVENTS_DIR": "tmp/run"], home: home).path
-                == "/Users/someone/Library/Containers/brim/Data/tmp/run/events.sqlite")
+        XCTAssertEqual(
+            AppComposer.eventStoreURL(environment: ["BRIM_EVENTS_DIR": "tmp/run"], home: home).path,
+            "/Users/someone/Library/Containers/brim/Data/tmp/run/events.sqlite")
     }
-}
 
-// MARK: - Helpers
+    // MARK: - Helpers
 
-extension AppDelegateTests {
-    fileprivate typealias Cleanup = () -> Void
-
-    fileprivate func makeSUT(
-        runner: ProcessRunner = ProcessRunner(), dependencies: AppDependencies = AppDependencies()
-    ) -> (AppDelegate, NSStatusItem, Cleanup) {
+    /// A delegate on an off-screen status item, its windows closed and its item removed after the test.
+    private func makeSUT(
+        runner: ProcessRunner = ProcessRunner(), dependencies: AppDependencies = AppDependencies(), file: StaticString = #filePath,
+        line: UInt = #line
+    ) -> (sut: AppDelegate, statusItem: NSStatusItem) {
         let sut = AppDelegate(runner: runner)
         let statusItem = NSStatusBar.offScreen.statusItem(withLength: NSStatusItem.variableLength)
         placeUnderTheMenuBar(statusItem)
         sut.configure(statusItem: statusItem, dependencies: dependencies)
-        return (
-            sut, statusItem,
-            {
-                sut.settingsWindow?.close()
-                sut.inspectorWindow?.close()
-                sut.compareWindow?.close()
-                sut.panel?.close()
-                NSStatusBar.offScreen.removeStatusItem(statusItem)
-            }
-        )
+        trackForMemoryLeaks(sut, file: file, line: line)
+        addTeardownBlock { [weak sut] in
+            sut?.settingsWindow?.close()
+            sut?.inspectorWindow?.close()
+            sut?.compareWindow?.close()
+            sut?.panel?.close()
+            NSStatusBar.offScreen.removeStatusItem(statusItem)
+        }
+        return (sut, statusItem)
     }
 
-    fileprivate func makeSUT(recorder: Recorder) -> (AppDelegate, NSStatusItem, Cleanup) {
+    private func makeSUT(recorder: Recorder, file: StaticString = #filePath, line: UInt = #line) -> (sut: AppDelegate, statusItem: NSStatusItem) {
         let dependencies = AppDependencies(
             history: EventHistory(store: EventStoreStub(recorder: recorder)),
             makeSources: {
                 recorder.record("make sources")
                 return [LogSourceSpy(recorder: recorder)]
             })
-        return makeSUT(dependencies: dependencies)
+        return makeSUT(dependencies: dependencies, file: file, line: line)
+    }
+
+    private func assertLaunch(
+        _ relaunching: ProbeRelaunchConfiguration, failsWith expected: ProbeLauncher.Failure, file: StaticString = #filePath, line: UInt = #line
+    ) async {
+        do {
+            _ = try await relaunching.launch("com.example.App", "3AC75E3C-D6ED-4E8E-B42E-09A1A9D63B0A", false)
+            XCTFail("Expected \(expected), but the launch succeeded", file: file, line: line)
+        } catch {
+            XCTAssertEqual(error as? ProbeLauncher.Failure, expected, file: file, line: line)
+        }
     }
 
     /// A request that leaves Notes' session at 88% of a 4,096-token context.
-    fileprivate func makeCritical(_ session: SessionID) -> Event {
+    private func makeCritical(_ session: SessionID) -> Event {
         let usage = Event.TokenUsage(input: 3_600, output: 0, total: 3_600, exactness: .exact)
         return Event(
             timestamp: Date().timeIntervalSince1970 * 1000, source: .probe, origin: Event.Origin(pid: 4242, process: "Notes"),
             payload: .requestCompleted(.init(session: session, request: "r1", usage: usage, contextSize: 4_096)))
     }
 
-    fileprivate final class DroppedSpy {
+    private final class DroppedSpy {
         var received: [(identifier: String, drop: AlertNotifier.Drop)] = []
     }
 
-    fileprivate final class ClickListener {
+    private final class ClickListener {
         var open: (@MainActor (Session.Key) -> Void)?
     }
 
     /// What the store and the log source were asked to do, in order.
-    fileprivate final class Recorder: Sendable {
+    private final class Recorder: Sendable {
         private let recorded = Mutex<[String]>([])
 
         var calls: [String] { recorded.withLock { $0 } }
@@ -626,7 +605,7 @@ extension AppDelegateTests {
     }
 
     /// An empty store that records its retrievals.
-    fileprivate final class EventStoreStub: EventStore {
+    private final class EventStoreStub: EventStore {
         private let recorder: Recorder
 
         init(recorder: Recorder) {
@@ -644,7 +623,7 @@ extension AppDelegateTests {
     }
 
     /// Keeps the names it is given, in memory.
-    fileprivate final class SessionNamesStoreStub: SessionNamesStore {
+    private final class SessionNamesStoreStub: SessionNamesStore {
         var names = SessionNames()
 
         func load() -> SessionNames { names }
@@ -652,7 +631,7 @@ extension AppDelegateTests {
     }
 
     /// A log source that sends nothing and records the context sizes it's given.
-    fileprivate final class LogSourceSpy: HostContextSizeReceiving {
+    private final class LogSourceSpy: HostContextSizeReceiving {
         let kind = Event.SourceKind.log
         let events = AsyncStream<Event> { _ in }
         let healthUpdates = AsyncStream<SourceHealth> { _ in }
