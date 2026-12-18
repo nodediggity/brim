@@ -19,7 +19,8 @@ final class ProbeRelaunchesTests: XCTestCase {
         sut.relaunch(app, bundleID: "com.example.App")
 
         XCTAssertEqual(state(of: app, in: sut), .running)
-        await assertEventually { launches.calls == [Launch(bundleID: "com.example.App", udid: bootedUDID, captureText: true)] }
+        await launches.waitUntilCalled(1)
+        XCTAssertEqual(launches.calls, [Launch(bundleID: "com.example.App", udid: bootedUDID, captureText: true)])
         XCTAssertEqual(changes.value, 1)
     }
 
@@ -57,7 +58,7 @@ final class ProbeRelaunchesTests: XCTestCase {
     func test_relaunch_isIgnoredWhileTheAppIsRelaunching() async {
         let (sut, launches, changes) = makeSUT()
         sut.relaunch(app, bundleID: "com.example.App")
-        await assertEventually { launches.calls.count == 1 }
+        await launches.waitUntilCalled(1)
 
         XCTAssertNil(sut.relaunch(app, bundleID: "com.example.App"))
 
@@ -85,7 +86,7 @@ final class ProbeRelaunchesTests: XCTestCase {
         sut.relaunch(app, bundleID: "com.example.App")
 
         XCTAssertEqual(state(of: app, in: sut), .running)
-        await assertEventually { launches.calls.count == 2 }
+        await launches.waitUntilCalled(2)
     }
 
     func test_relaunch_followsEachAppApart() async {
@@ -94,7 +95,7 @@ final class ProbeRelaunchesTests: XCTestCase {
 
         let first = sut.relaunch(app, bundleID: "com.example.App")
         sut.relaunch(other, bundleID: "com.example.Other")
-        await assertEventually { launches.calls.count == 2 }
+        await launches.waitUntilCalled(2)
         await launches.complete(launches.calls.firstIndex { $0.bundleID == "com.example.App" } ?? -1, with: .failure(anyError()))
         await first?.value
 
@@ -188,32 +189,35 @@ final class ProbeRelaunchesTests: XCTestCase {
 
     /// Records each launch and keeps it running until the test completes it.
     private final class LaunchSpy: Sendable {
-        private let state = Mutex<(calls: [Launch], waiting: [CheckedContinuation<Int32, any Error>?])>(([], []))
+        private let record = SpyRecord<(calls: [Launch], waiting: [CheckedContinuation<Int32, any Error>?])>(([], []))
 
         var calls: [Launch] {
-            state.withLock { $0.calls }
+            record.value.calls
         }
 
         func launch(bundleID: String, udid: String, captureText: Bool) async throws -> Int32 {
             try await withCheckedThrowingContinuation { continuation in
-                state.withLock {
+                record.update {
                     $0.calls.append(Launch(bundleID: bundleID, udid: udid, captureText: captureText))
                     $0.waiting.append(continuation)
                 }
             }
         }
 
+        func waitUntilCalled(_ count: Int, file: StaticString = #filePath, line: UInt = #line) async {
+            await record.wait(until: { $0.calls.count >= count }, "\(count) launches", file: file, line: line)
+        }
+
         /// Ends every launch still waiting, so none is left behind.
         func endWaiting() {
-            let waiting = state.withLock { state in state.waiting.indices.compactMap { state.waiting[$0].take() } }
+            let waiting = record.update { state in state.waiting.indices.compactMap { state.waiting[$0].take() } }
             for continuation in waiting { continuation.resume(throwing: CancellationError()) }
         }
 
         /// Completes the launch at `index` in `calls`, once it has been made.
-        @MainActor
         func complete(_ index: Int, with result: Result<Int32, AnyError>, file: StaticString = #filePath, line: UInt = #line) async {
-            await assertEventually({ calls.count > index }, file: file, line: line)
-            guard index >= 0, let continuation = state.withLock({ index < $0.waiting.count ? $0.waiting[index].take() : nil }) else {
+            await waitUntilCalled(index + 1, file: file, line: line)
+            guard index >= 0, let continuation = record.update({ index < $0.waiting.count ? $0.waiting[index].take() : nil }) else {
                 return XCTFail("No launch \(index) waiting", file: file, line: line)
             }
             continuation.resume(with: result.mapError { $0 })
