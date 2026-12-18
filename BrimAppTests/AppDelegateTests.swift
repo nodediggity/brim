@@ -37,6 +37,18 @@ struct AppDelegateTests {
         #expect(await eventually { alive().isEmpty }, "Still alive: \(alive().joined(separator: ", "))")
     }
 
+    @Test("Started, it ticks the tracking every 5 seconds, set up once however often it starts")
+    func ticks() {
+        var intervals: [TimeInterval] = []
+        let (sut, _, cleanup) = makeSUT(dependencies: AppDependencies(repeating: { interval, _ in intervals.append(interval) }))
+        defer { cleanup() }
+
+        sut.start()
+        sut.start()
+
+        #expect(intervals == [5])
+    }
+
     @Test("Configure status item wires the button action to the delegate")
     func configuresStatusItemAction() throws {
         let (sut, statusItem, cleanup) = makeSUT()
@@ -561,7 +573,7 @@ extension AppDelegateTests {
         runner: ProcessRunner = ProcessRunner(), dependencies: AppDependencies = AppDependencies()
     ) -> (AppDelegate, NSStatusItem, Cleanup) {
         let sut = AppDelegate(runner: runner)
-        let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        let statusItem = NSStatusBar.offScreen.statusItem(withLength: NSStatusItem.variableLength)
         placeUnderTheMenuBar(statusItem)
         sut.configure(statusItem: statusItem, dependencies: dependencies)
         return (
@@ -571,7 +583,7 @@ extension AppDelegateTests {
                 sut.inspectorWindow?.close()
                 sut.compareWindow?.close()
                 sut.panel?.close()
-                NSStatusBar.system.removeStatusItem(statusItem)
+                NSStatusBar.offScreen.removeStatusItem(statusItem)
             }
         )
     }

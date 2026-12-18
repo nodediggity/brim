@@ -27,6 +27,8 @@ nonisolated struct AppDependencies {
     var relaunching: ProbeRelaunchConfiguration = .unavailable
     var notifications: any NotificationDelivery = NullNotificationDelivery()
     var notificationDropped: @MainActor (AlertNotification, AlertNotifier.Drop) -> Void = { _, _ in }
+    /// Calls `action` every `interval` seconds for the rest of the run.
+    var repeating: @MainActor (_ interval: TimeInterval, _ action: @escaping @MainActor () -> Void) -> Void = { _, _ in }
     /// Puts a window on screen in front.
     var orderFront: @MainActor (NSWindow) -> Void = { _ in }
     /// Hands on the session of each notification clicked.
