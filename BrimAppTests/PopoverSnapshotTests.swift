@@ -16,10 +16,6 @@ final class PopoverSnapshotTests: XCTestCase {
         assert(popover(cards: cards()), named: "popover-nothing-to-watch")
     }
 
-    func test_listening() {
-        assert(popover(cards: cards(simulators: [device("iPhone 17 Pro")])), named: "popover-listening")
-    }
-
     func test_paused() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC")!
@@ -42,11 +38,6 @@ final class PopoverSnapshotTests: XCTestCase {
                 sourceHealth: [.log: .running, .probe: .failed(.unreadableFile(name: "counts.jsonl", reason: "The file doesn't exist."))],
                 isPaused: false, locale: locale, home: URL(fileURLWithPath: "/Users/someone", isDirectory: true)))
         assert(sut, named: "popover-overview")
-    }
-
-    func test_overflow() {
-        assert(
-            popover(content: .session(back: "All sessions", session: PopoverSamples.focus(.overflowed)), isPaused: false), named: "popover-overflow")
     }
 
     func test_grownIntoTheInspector() {

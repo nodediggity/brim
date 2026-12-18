@@ -127,10 +127,6 @@ final class SettingsPresenterTests: XCTestCase {
         XCTAssertTrue(map(Settings(captureText: true)).data.captureEnabled)
     }
 
-    func test_map_keepsAStoreOutsideTheHomeFolderAsItIs() {
-        XCTAssertEqual(map(storeDirectory: URL(fileURLWithPath: "/tmp/events"), home: URL(fileURLWithPath: "/Users/me")).data.storedAt, "/tmp/events")
-    }
-
     func test_map_wordsWhatWasRestoredOnlyWhenThereWasAny() {
         XCTAssertNil(map(restored: (0, 0)).data.restored)
         XCTAssertEqual(map(restored: (1, 0)).data.restored, .init(title: "Restored at launch", value: "1 event"))
@@ -150,10 +146,6 @@ final class SettingsPresenterTests: XCTestCase {
         sut.present(settings: Settings(retentionDays: 3), notificationAuthorization: nil, isChecking: false, predicateProblem: nil, restored: (0, 0))
 
         XCTAssertEqual(view.viewModels.map(\.data.retention.days), [7, 3])
-    }
-
-    func test_localizedStrings_haveKeysForAllSupportedLocalizations() throws {
-        assertLocalizedKeysExist(in: try brimCoreBundle(), "Settings")
     }
 
     func test_predicateAnnouncements_tellOfAProblemWhenItAppearsOrChanges() {

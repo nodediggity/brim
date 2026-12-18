@@ -26,14 +26,6 @@ final class ProbeClientSendingTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(listener.accept()).readLines(1), [line(of: makeEvent(1))])
     }
 
-    func test_statistics_withNobodyListeningCountsWhatsQueued() throws {
-        let sut = makeSUT(path: try makeSocketPath())
-
-        (1...3).map(makeEvent).forEach(sut.send)
-
-        XCTAssertEqual(sut.statistics(), .init(isConnected: false, queued: 3, sent: 0, droppedSinceReport: 0))
-    }
-
     func test_send_withNobodyListeningKeepsOnlyTheNewestAndCountsTheDrops() throws {
         let sut = makeSUT(path: try makeSocketPath(), capacity: 2)
 

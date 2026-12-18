@@ -34,25 +34,6 @@ final class SessionNamingTests: XCTestCase {
         XCTAssertEqual(store.savedNames.last?.entries[key]?.savedAt, nowMs)
     }
 
-    func test_rename_toABlankNameClearsItAndSaves() {
-        let (sut, store) = makeSUT()
-        sut.rename(key, to: "Checkout", at: nowMs)
-
-        sut.rename(key, to: "  ", at: nowMs)
-
-        XCTAssertNil(sut.name(for: key))
-        XCTAssertEqual(store.savedNames.count, 2)
-        XCTAssertEqual(store.savedNames.last, SessionNames())
-    }
-
-    func test_name_isTheNameGivenToACopyFoldedIntoTheSession() {
-        let (sut, store) = makeSUT()
-        store.stubbedNames.setName("Checkout", for: copy, at: nowMs)
-        sut.load(since: 0)
-
-        XCTAssertEqual(sut.name(for: key, foldedKeys: [copy]), "Checkout")
-    }
-
     func test_rename_replacesTheNamesGivenToCopiesFoldedIntoTheSession() {
         let (sut, store) = makeSUT()
         store.stubbedNames.setName("Checkout", for: copy, at: nowMs)

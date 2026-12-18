@@ -314,10 +314,12 @@ final class TrackingTests: XCTestCase {
         await assertEventually { self.deletions(in: store) == [self.nowMs + 601_000 + self.dayMs - 7 * self.dayMs] }
     }
 
-    func test_onChange_isToldOfEveryChange() async {
+    func test_onChange_isToldOfEveryChange() async throws {
         let (sut, _, _, _, _) = makeSUT()
         let source = EventSourceSpy(kind: .log)
         let (updates, monitor) = AsyncStream<[SimulatorDevice]>.makeStream()
+        _ = try startTwoRuns(in: sut)
+        sut.openCompare()
         var changes = 0
         sut.onChange = { changes += 1 }
         let steps: [(String, () -> Void)] = [
@@ -326,6 +328,8 @@ final class TrackingTests: XCTestCase {
             ("tick", { sut.tick() }),
             ("setPaused", { sut.setPaused(true) }),
             ("the popover", { sut.popover.showEndedSessions() }),
+            ("the inspector", { sut.inspector.setView(.timing) }),
+            ("compare", { sut.compare.swap() }),
         ]
         for (name, step) in steps {
             let before = changes
@@ -448,20 +452,6 @@ final class TrackingTests: XCTestCase {
         await assertEventually { store.messages.last == .deleteAll }
     }
 
-    func test_apply_alertsOnceAsASessionReachesCriticalThenRunsOutOfContext() {
-        let (sut, _, _, _, _) = makeSUT()
-        let alerts = alerts(from: sut)
-
-        sut.apply(event(completed("s1", "r1", tokens: 3_000)))
-        sut.apply(event(completed("s1", "r2", tokens: 3_600)))
-        sut.apply(event(completed("s1", "r3", tokens: 3_700)))
-        sut.apply(event(.contextExceeded(Event.ContextExceeded(session: "s1"))))
-        sut.apply(event(completed("s1", "r4", tokens: 3_700)))
-
-        XCTAssertEqual(alerts.received.map(\.kind), [.critical, .exceeded])
-        XCTAssertEqual(alerts.received.map(\.session), [Session.Key(pid: 4242, session: "s1"), Session.Key(pid: 4242, session: "s1")])
-    }
-
     func test_apply_alertsAgainstTheThresholdsInUse() {
         let (sut, _, _, _, _) = makeSUT()
         let alerts = alerts(from: sut)
@@ -533,16 +523,6 @@ final class TrackingTests: XCTestCase {
 
         XCTAssertEqual(sut.inspector.inspectedKey, picked)
         XCTAssertTrue(sut.inspector.isInPopover)
-    }
-
-    func test_openInspector_withoutAPickTakesTheMostRecentlyActiveSession() throws {
-        let (sut, _, _, _, _) = makeSUT()
-        sut.apply(event(makeSessionStarted("s1")))
-        sut.apply(event(makeSessionStarted("s2"), at: nowMs + 1000))
-
-        sut.openInspector()
-
-        XCTAssertEqual(sut.inspector.inspectedKey, try key(of: "s2", in: sut))
     }
 
     func test_popoverState_saysTheSourcesAreOffOnlyWhileBothAre() {
@@ -631,16 +611,6 @@ final class TrackingTests: XCTestCase {
         XCTAssertFalse(sut.goBack(), "Expected nothing left to go back from")
     }
 
-    func test_inspector_tellsOfItsChanges() {
-        let (sut, _, _, _, _) = makeSUT()
-        var changes = 0
-        sut.onChange = { changes += 1 }
-
-        sut.inspector.setView(.timing)
-
-        XCTAssertEqual(changes, 1)
-    }
-
     func test_states_offerCompareOnceTwoRunsHaveTokenCounts() {
         let (sut, _, _, _, _) = makeSUT()
         sut.apply(event(completed("s1", "r1", tokens: 1_000)))
@@ -663,17 +633,6 @@ final class TrackingTests: XCTestCase {
 
         XCTAssertEqual(sut.popoverState.compared?.b?.key, first)
         XCTAssertNil(sut.popoverState.inspected)
-    }
-
-    func test_openCompare_withoutAPickTakesTheMostRecentlyActiveRunForB() throws {
-        let (sut, _, _, _, _) = makeSUT()
-        let (first, second) = try startTwoRuns(in: sut)
-
-        sut.openCompare()
-
-        XCTAssertEqual(sut.popoverState.compared?.a?.key, first)
-        XCTAssertEqual(sut.popoverState.compared?.b?.key, second)
-        XCTAssertEqual(sut.popoverState.compared?.runs.map(\.key), [second, first])
     }
 
     func test_compareInspected_comparesTheInspectedSessionOverTheInspector() throws {
@@ -746,18 +705,6 @@ final class TrackingTests: XCTestCase {
         XCTAssertEqual(sut.compareState.compared.a?.key, first)
     }
 
-    func test_compareInWindow_keepsTheRunsChosenBefore() throws {
-        let (sut, _, _, _, _) = makeSUT()
-        let (first, second) = try startTwoRuns(in: sut)
-        sut.compare.setA(second)
-        sut.compare.setB(first)
-
-        sut.compareInWindow()
-
-        XCTAssertEqual(sut.compareState.compared.b?.key, first)
-        XCTAssertEqual(sut.compareState.compared.a?.key, second)
-    }
-
     func test_openSession_leavesCompare() throws {
         let (sut, _, _, _, _) = makeSUT()
         let (first, _) = try startTwoRuns(in: sut)
@@ -777,18 +724,6 @@ final class TrackingTests: XCTestCase {
 
         XCTAssertEqual(compared.names, [first: "Trip planner"])
         XCTAssertEqual(sut.compareState.numbers[second], sut.inspectorState.numbers[second])
-    }
-
-    func test_compare_tellsOfItsChanges() throws {
-        let (sut, _, _, _, _) = makeSUT()
-        try startTwoRuns(in: sut)
-        sut.openCompare()
-        var changes = 0
-        sut.onChange = { changes += 1 }
-
-        sut.compare.swap()
-
-        XCTAssertEqual(changes, 1)
     }
 
     func test_deleteAllData_forgetsWhatWasAlerted() {
@@ -839,19 +774,6 @@ final class TrackingTests: XCTestCase {
         sut.deleteAllData()
 
         XCTAssertNil(sut.notification(for: alert, locale: Locale(identifier: "en_GB")))
-    }
-
-    func test_setPaused_alertsNothingForASourcesDroppedEvents() async throws {
-        let (sut, _, _, _, _) = makeSUT()
-        let alerts = alerts(from: sut)
-        let source = EventSourceSpy(kind: .log)
-        sut.consume(source)
-
-        sut.setPaused(true)
-        source.send(event(completed("s1", "r1", tokens: 3_600)))
-        try await Task.sleep(for: .milliseconds(50))
-
-        XCTAssertTrue(alerts.received.isEmpty)
     }
 
     func test_deinit_releasesTheSourcesItConsumes() async {

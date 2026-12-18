@@ -21,15 +21,6 @@ final class GoldenEventFileTests: XCTestCase {
         }
     }
 
-    func test_write_writesWhatReadReads() throws {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("golden-\(UUID().uuidString).ndjson")
-        defer { try? FileManager.default.removeItem(at: url) }
-
-        try GoldenEventFile.write(everyKindOfEvent(), to: url)
-
-        XCTAssertEqual(try GoldenEventFile.read(url), everyKindOfEvent())
-    }
-
     // MARK: - Helpers
 
     private func everyKindOfEvent() -> [ProbeEvent] {

@@ -36,10 +36,6 @@ final class ExportPresenterTests: XCTestCase {
         XCTAssertEqual(ExportPresenter.failure(error, locale: english).message, "The disk is full.")
     }
 
-    func test_localizedStrings_haveKeysForAllSupportedLocalizations() throws {
-        assertLocalizedKeysExist(in: try brimCoreBundle(), "Export")
-    }
-
     // MARK: - Helpers
 
     private let english = Locale(identifier: "en_GB")

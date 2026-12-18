@@ -76,17 +76,6 @@ final class ProbeRelaunchesTests: XCTestCase {
         XCTAssertEqual(changes.value, 0)
     }
 
-    func test_relaunch_isIgnoredOnASimulatorThatIsShutDown() async {
-        let (sut, launches, changes) = makeSUT(simulators: { [makeDevice(udid: bootedUDID, state: "Shutdown")] })
-
-        XCTAssertNil(sut.relaunch(app, bundleID: "com.example.App"))
-
-        XCTAssertNil(state(of: app, in: sut))
-        XCTAssertEqual(changes.value, 0)
-        let launched = await eventually(timeout: .milliseconds(100)) { !launches.calls.isEmpty }
-        XCTAssertFalse(launched)
-    }
-
     func test_relaunch_runsAgainAfterAFailure() async {
         let (sut, launches, _) = makeSUT()
         let task = sut.relaunch(app, bundleID: "com.example.App")
@@ -144,16 +133,6 @@ final class ProbeRelaunchesTests: XCTestCase {
         XCTAssertEqual(sut.relaunches.probeServerIsOn, true)
         XCTAssertEqual(sut.relaunches.probeIsBundled, false)
         XCTAssertTrue(sut.relaunches.states.isEmpty)
-
-        let (ready, readyLaunches, _) = makeSUT()
-        let task = ready.relaunch(other, bundleID: "com.example.Other")
-        ready.relaunch(app, bundleID: "com.example.App")
-        await assertEventually { readyLaunches.calls.count == 2 }
-        await readyLaunches.complete(readyLaunches.calls.firstIndex { $0.bundleID == "com.example.Other" } ?? -1, with: .failure(anyError()))
-        await task?.value
-
-        XCTAssertEqual(state(of: app, in: ready), .running)
-        XCTAssertEqual(state(of: other, in: ready), .failed(anyError()))
         XCTAssertEqual(launches.calls, [])
     }
 

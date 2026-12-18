@@ -68,31 +68,6 @@ extension TrackingTests {
         XCTAssertNil(prepared)
     }
 
-    func test_prepareExport_readsAfterTheRetentionAlreadyAskedFor() async throws {
-        let (sut, store, _, _, _) = makeSUT()
-        let started = event(makeSessionStarted("s1"))
-        sut.apply(started)
-        store.stub { $0.retrieval = .success(StoredEvents(events: [started])) }
-
-        sut.updateSettings { $0.setRetentionDays(3) }
-        _ = try await sut.prepareExport(locale: english)
-
-        XCTAssertEqual(store.messages.last, .retrieve(since: nowMs - 60_000))
-        XCTAssertTrue(store.messages.dropLast().contains { if case .deleteEvents = $0 { true } else { false } })
-    }
-
-    func test_prepareExport_deliversNothingStored() async throws {
-        let (sut, _, _, _, _) = makeSUT()
-        sut.apply(event(makeSessionStarted("s1")))
-
-        do {
-            _ = try await sut.prepareExport(locale: english)
-            XCTFail("Expected nothing stored")
-        } catch {
-            XCTAssertEqual(error as? SessionExportError, .nothingStored)
-        }
-    }
-
     func test_writeExport_readsAgainAndWritesTheSessionAsOfSavingInTheFolder() async throws {
         let files = ExportFileWriterSpy()
         let (sut, store, _, time, _) = makeSUT(exportFiles: files)

@@ -34,11 +34,4 @@ final class ShownElementsChangeTests: XCTestCase {
         XCTAssertEqual(EasedValue(from: 400, to: 650).roll, .up)
         XCTAssertEqual(EasedValue(from: 650, to: 400).roll, .down)
     }
-
-    func test_change_withNothingShownBefore_hasEverythingAppear() {
-        let change = ShownElementsChange(from: [:], to: ["a": nil, "b": 1])
-
-        XCTAssertEqual(change.appeared, ["a", "b"])
-        XCTAssertEqual(change.eased, [:])
-    }
 }

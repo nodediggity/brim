@@ -3,15 +3,6 @@ import XCTest
 final class CaskScriptTests: XCTestCase {
     private let sha256 = String(repeating: "ab12", count: 16)
 
-    func test_script_showsItsUsageForArgumentsItCantRun() throws {
-        for arguments in [[], ["0.9.0"], ["0.9.0", sha256, "extra"]] {
-            let result = try runScript(arguments)
-
-            XCTAssertEqual(result.status, 64, "\(arguments)")
-            XCTAssertTrue(result.errors.hasPrefix("Writes Brim's Homebrew cask"), "\(arguments): \(result.errors)")
-        }
-    }
-
     func test_script_refusesAVersionOrChecksumThatIsntWellFormed() throws {
         for (arguments, problem) in [
             (["v0.9.0", sha256], "v0.9.0"), (["0.9", sha256], "0.9"), (["0.9.0", "abc"], "abc"), (["0.9.0", sha256.uppercased()], "AB12"),

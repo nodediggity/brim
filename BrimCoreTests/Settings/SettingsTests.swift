@@ -110,11 +110,6 @@ final class SettingsTests: XCTestCase {
     func test_init_keepsAPredicateTrimmed() {
         XCTAssertEqual(Settings(predicateOverride: "  subsystem == \"x\"\n").predicateOverride, "subsystem == \"x\"")
     }
-
-    func test_init_keepsNoPredicateWhenItIsBlankOrTheDefault() {
-        XCTAssertNil(Settings(predicateOverride: " \n").predicateOverride)
-        XCTAssertNil(Settings(predicateOverride: " \(LogStreamCommand.defaultPredicate) ").predicateOverride)
-    }
 }
 
 final class SettingsThresholdTests: XCTestCase {

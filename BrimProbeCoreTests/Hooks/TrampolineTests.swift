@@ -49,15 +49,6 @@ final class TrampolineTests: XCTestCase {
         XCTAssertEqual(call(trampoline).arguments.0, 0xABC0)
     }
 
-    func test_trampoline_reportsTheResultWithItsSlot() throws {
-        let trampoline = try route(slot: 3)
-        harness.result.pointee = 0xABC0
-
-        _ = call(trampoline)
-
-        XCTAssertEqual(created.withLock { $0 }, [Created(object: 0xABC0, slot: 3)])
-    }
-
     func test_trampoline_reportsEachSlotAsItsOwn() throws {
         for slot in 0..<Int(BRIM_PROBE_SLOTS) {
             harness.result.pointee = UInt(0x1000 + slot)

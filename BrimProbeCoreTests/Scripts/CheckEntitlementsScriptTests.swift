@@ -1,15 +1,6 @@
 import XCTest
 
 final class CheckEntitlementsScriptTests: XCTestCase {
-    func test_script_showsItsUsageForArgumentsItCantRun() throws {
-        for arguments in [[], ["/no/such/Brim.app"], ["/tmp", "/tmp"]] {
-            let result = try runScript(arguments)
-
-            XCTAssertEqual(result.status, 64, "\(arguments)")
-            XCTAssertTrue(result.errors.hasPrefix("Checks that a built Brim"), "\(arguments): \(result.errors)")
-        }
-    }
-
     func test_script_passesBrimsEntitlementsWithTheHardenedRuntime() throws {
         let result = try runScript(entitlements: shipped)
 

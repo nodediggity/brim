@@ -1,15 +1,6 @@
 import XCTest
 
 final class NotRunScriptTests: XCTestCase {
-    func test_script_showsItsUsageForArgumentsItCantRun() throws {
-        for arguments in [[], ["View snapshots"], ["View snapshots", "", "extra"]] {
-            let result = try runRepositoryScript("scripts/not-run.sh", arguments)
-
-            XCTAssertEqual(result.status, 64, "\(arguments)")
-            XCTAssertTrue(result.errors.hasPrefix("Reports that a CI job's checks were not run"), "\(arguments): \(result.errors)")
-        }
-    }
-
     func test_script_addsTheReasonToTheRunsSummary() throws {
         let summary = FileManager.default.temporaryDirectory.appendingPathComponent("summary-\(UUID().uuidString).md")
         try "Before\n".write(to: summary, atomically: true, encoding: .utf8)

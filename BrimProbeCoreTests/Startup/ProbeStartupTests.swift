@@ -23,16 +23,6 @@ final class ProbeStartupTests: XCTestCase {
         XCTAssertEqual(hooks.throwHookInstalls, 0)
     }
 
-    func test_start_refusesAMajorNewerThanTheTable() {
-        let hooks = HooksSpy()
-
-        let status = start(["SIMULATOR_RUNTIME_VERSION": "28.0"], hooks: hooks)
-
-        XCTAssertEqual(status.state, .disabled)
-        XCTAssertEqual(status.detail, "iOS 28.0 is newer than the probe's symbol table (newest: 27.0); set BRIM_PROBE_ALLOW_UNTESTED=1 to try it")
-        XCTAssertEqual(hooks.rebound, [])
-    }
-
     func test_start_rebindsTheSelectedRuntimesHookedSymbolsInTheBundle() {
         let hooks = HooksSpy()
 

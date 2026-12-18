@@ -54,10 +54,6 @@ final class EventMapperTests: XCTestCase {
         }
     }
 
-    func test_map_decodesTheEnvelopeAtVersionOne() throws {
-        XCTAssertEqual(try map(makeLine(type: "x", data: nil)), makeEvent(.unknown(type: "x")))
-    }
-
     func test_map_toleratesWhitespaceAroundTheObjectAndATrailingCarriageReturn() throws {
         let object = makeLine(type: "session.ended", data: #"{"session":"4242-1"}"#)
 

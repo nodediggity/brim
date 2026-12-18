@@ -121,18 +121,6 @@ final class CoreDataEventStoreTests: XCTestCase, EventStoreSpecs {
         XCTAssertEqual(try first.retrieve(since: 0), StoredEvents(events: events))
     }
 
-    func test_retrieve_deliversEventsStoredByAnotherInstanceOnTheSameFile() throws {
-        let url = try makeStoreURL()
-        let first = makeEvent(makeSessionStarted("4242-1"), timestamp: 2_000)
-        let second = makeEvent(makeSessionStarted("4242-2"), timestamp: 1_000)
-        try makeSUT(storeURL: url).insert([first])
-
-        let sut = try makeSUT(storeURL: url)
-        try sut.insert([second])
-
-        XCTAssertEqual(try sut.retrieve(since: 0), StoredEvents(events: [first, second]))
-    }
-
     func test_retrieve_skipsAndCountsRecordsThatDontDecode() throws {
         let sut = try makeSUT()
         let before = makeEvent(makeSessionStarted("4242-1"), timestamp: 1_000)

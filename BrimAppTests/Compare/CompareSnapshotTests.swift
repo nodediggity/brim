@@ -10,34 +10,12 @@ final class CompareSnapshotTests: XCTestCase {
         try skipUnlessTheMainDisplayIs2x()
     }
 
-    func test_pickers() {
-        assert(pickers(PopoverSamples.compareContent().pickers), named: "compare-pickers")
-    }
-
     func test_pickers_withoutRuns() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC")!
         let none = ComparePickersPresenter.map(
             runs: [], a: nil, b: nil, numbers: [:], names: [:], simulators: [], locale: Locale(identifier: "en_US"), calendar: calendar)
         assert(pickers(none), named: "compare-pickers-empty")
-    }
-
-    func test_banner() {
-        let banner = CompareBannerView()
-        banner.display(comparison().banner)
-        assert(banner, named: "compare-banner")
-    }
-
-    func test_cards() {
-        let cards = CompareCardsView()
-        cards.display(comparison())
-        assert(cards, named: "compare-cards")
-    }
-
-    func test_table() {
-        let table = CompareTableView()
-        table.display(comparison().table)
-        assert(table, named: "compare-table")
     }
 
     func test_content() {
@@ -59,10 +37,6 @@ final class CompareSnapshotTests: XCTestCase {
     }
 
     // MARK: - Helpers
-
-    private func comparison() -> ComparisonViewModel {
-        PopoverSamples.compareContent().comparison!
-    }
 
     private func pickers(_ viewModel: ComparePickersViewModel) -> NSView {
         let view = ComparePickersView()

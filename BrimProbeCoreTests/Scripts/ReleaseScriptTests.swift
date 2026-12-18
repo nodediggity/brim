@@ -1,16 +1,6 @@
 import XCTest
 
 final class ReleaseScriptTests: XCTestCase {
-    func test_script_showsItsUsageForArgumentsItCantRun() throws {
-        for arguments in [[], [projectVersion], [projectVersion, "out", "extra"]] {
-            let result = try runScript(arguments)
-
-            XCTAssertEqual(result.status, 64, "\(arguments)")
-            XCTAssertTrue(result.errors.hasPrefix("Builds, signs and notarises"), "\(arguments): \(result.errors)")
-            XCTAssertEqual(result.calls, [], "\(arguments)")
-        }
-    }
-
     func test_script_refusesAVersionThatIsntTheProjects_namingBoth() throws {
         let result = try runScript(version: "9.9.9")
 

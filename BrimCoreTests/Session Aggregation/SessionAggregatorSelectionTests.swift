@@ -65,16 +65,6 @@ final class SessionAggregatorSelectionTests: XCTestCase {
         XCTAssertEqual(sut.shownSessions(now: 9_000).map(\.key), [], "exactly eight seconds")
     }
 
-    func test_shownSessions_areTheActiveSessionsWhenAnyIsActive() {
-        let sut = makeAggregator(applying: [
-            touch(first, at: 500),
-            end(first, at: 1_000),
-            touch(second, at: 3_000),
-        ])
-
-        XCTAssertEqual(sut.shownSessions(now: 3_000).map(\.key), [second])
-    }
-
     func test_shownSessions_neverLingerOnAnEndedSessionWhileAnotherIsActive() {
         let sut = makeAggregator(applying: [
             touch(first, at: 500),

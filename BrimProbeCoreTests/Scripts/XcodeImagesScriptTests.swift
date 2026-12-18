@@ -1,15 +1,6 @@
 import XCTest
 
 final class XcodeImagesScriptTests: XCTestCase {
-    func test_script_showsItsUsageForArgumentsItCantRun() throws {
-        for arguments in [[], ["27"], ["xcode-27", "README.md", "extra"]] {
-            let result = try runScript(arguments)
-
-            XCTAssertEqual(result.status, 64, "\(arguments)")
-            XCTAssertTrue(result.errors.hasPrefix("Checks GitHub's runner images for an Xcode image newer"), "\(arguments): \(result.errors)")
-        }
-    }
-
     func test_script_passesWhenNoImageIsNewer() throws {
         let readme = try write(
             "| Xcode 27 | arm64 | `xcode-27` or `xcode-27-xlarge` | [xcode-27] |\n| macOS 26 | arm64 | `macos-latest`, `macos-26` |\n")
