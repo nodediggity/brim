@@ -2,11 +2,8 @@ import BrimCore
 import Cocoa
 
 final class PopoverContentStack: NSStackView, PopoverContentView {
-    var onSelect: (Session.Key) -> Void = { _ in }
-    var onSessionAction: (SessionMenuItem.Action, Session.Key) -> Void = { _, _ in }
-    var onFilter: (SessionFilter?) -> Void = { _ in }
-    var onRelaunch: (AppRelaunchTarget) -> Void = { _ in }
-    var onDismissRelaunch: (ProcessID) -> Void = { _ in }
+    /// Also what the session screen's actions menu asks for.
+    var listActions = SessionListActions()
     /// The rename field's name was committed, or the edit cancelled.
     var onCommitRename: (String) -> Void = { _ in }
     var onCancelRename: () -> Void = {}
@@ -121,7 +118,7 @@ final class PopoverContentStack: NSStackView, PopoverContentView {
     private func focusView(_ focus: FocusViewModel) -> NSView {
         let view = FocusView(focus)
         let key = focus.session.header.key
-        view.onAction = { [weak self] in self?.onSessionAction($0, key) }
+        view.onAction = { [weak self] in self?.listActions.onAction($0, key) }
         view.onOpenInspector = { [weak self] in self?.onOpenInspector(key) }
         if let field = view.renameField {
             if let draft = renameDraft, draft.key == key {
@@ -144,11 +141,7 @@ final class PopoverContentStack: NSStackView, PopoverContentView {
 
     private func list(tiles: [SummaryTileViewModel], groups: [SimulatorGroupViewModel]) -> NSView {
         let list = SessionListView(tiles: tiles, groups: groups)
-        list.onSelect = { [weak self] in self?.onSelect($0) }
-        list.onAction = { [weak self] in self?.onSessionAction($0, $1) }
-        list.onFilter = { [weak self] in self?.onFilter($0) }
-        list.onRelaunch = { [weak self] in self?.onRelaunch($0) }
-        list.onDismissRelaunch = { [weak self] in self?.onDismissRelaunch($0) }
+        list.actions = listActions
         return list
     }
 

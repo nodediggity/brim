@@ -20,7 +20,7 @@ final class SessionListViewTests: XCTestCase {
         let overview = PopoverSamples.overview()
         let sut = makeSUT(overview)
         var chosen: [SessionFilter?] = []
-        sut.onFilter = { chosen.append($0) }
+        sut.actions.onFilter = { chosen.append($0) }
         let tiles = descendants(of: sut).compactMap { $0 as? SummaryTileView }
 
         for tile in tiles { tile.press() }
@@ -41,7 +41,7 @@ final class SessionListViewTests: XCTestCase {
     func test_chosenTile_isOutlinedAndTheFirstTileThenListsEverySession() {
         let sut = makeSUT(PopoverSamples.overview(filter: .critical))
         var chosen: [SessionFilter?] = []
-        sut.onFilter = { chosen.append($0) }
+        sut.actions.onFilter = { chosen.append($0) }
         let tiles = descendants(of: sut).compactMap { $0 as? SummaryTileView }
 
         tiles.first?.press()
@@ -79,8 +79,8 @@ final class SessionListViewTests: XCTestCase {
         let sut = makeSUT(overview)
         var actions: [(SessionMenuItem.Action, Session.Key)] = []
         var selected: [Session.Key] = []
-        sut.onAction = { actions.append(($0, $1)) }
-        sut.onSelect = { selected.append($0) }
+        sut.actions.onAction = { actions.append(($0, $1)) }
+        sut.actions.onSelect = { selected.append($0) }
         let named = try XCTUnwrap(overview.groups.flatMap(\.apps).flatMap(\.sessions).first { $0.title == "Trip planner chat" })
         let row = try XCTUnwrap(descendants(of: sut).compactMap { $0 as? SessionListRowView }.first { $0.key == named.key })
 
@@ -102,7 +102,7 @@ final class SessionListViewTests: XCTestCase {
         let apps = groups.flatMap(\.apps)
         let sut = makeSUT(groups: groups)
         var relaunched: [AppRelaunchTarget] = []
-        sut.onRelaunch = { relaunched.append($0) }
+        sut.actions.onRelaunch = { relaunched.append($0) }
 
         let buttons = descendants(of: sut).compactMap { $0 as? RelaunchButton }
         for button in buttons { button.performClick(nil) }
@@ -132,7 +132,7 @@ final class SessionListViewTests: XCTestCase {
         let failed = try XCTUnwrap(groups.flatMap(\.apps).first { $0.relaunch.failure != nil })
         let sut = makeSUT(groups: groups)
         var dismissed: [ProcessID] = []
-        sut.onDismissRelaunch = { dismissed.append($0) }
+        sut.actions.onDismissRelaunch = { dismissed.append($0) }
 
         let lines = descendants(of: sut).compactMap { $0 as? RelaunchFailureLine }
         let texts = lines.flatMap { descendants(of: $0).compactMap { ($0 as? NSTextField)?.stringValue } }

@@ -26,7 +26,7 @@ public enum EmptyStatePresenter {
         }
     }
 
-    private static func modelUnavailable(_ reason: HostModel.UnavailableReason, locale: Locale) -> ModelUnavailableViewModel {
+    private static func modelUnavailable(_ reason: HostModel.UnavailableReason, locale: Locale) -> EmptyStateMessage {
         let (title, detail) =
             switch reason {
             case .modelNotReady:
@@ -50,8 +50,8 @@ public enum EmptyStatePresenter {
                     popoverLocalized("The Simulator uses this Mac's model, so model requests will fail until it's available.", locale: locale)
                 )
             }
-        return ModelUnavailableViewModel(
-            title: title, detail: detail, settingsLinkTitle: popoverLocalized("Open Apple Intelligence & Siri Settings", locale: locale))
+        return EmptyStateMessage(
+            title: title, detail: detail, actionTitle: popoverLocalized("Open Apple Intelligence & Siri Settings", locale: locale))
     }
 
     private static func versionMismatch(_ device: SimulatorDevice, host: HostModel, locale: Locale) -> VersionMismatchViewModel {
@@ -76,17 +76,17 @@ public enum EmptyStatePresenter {
             simulators: booted.map { SessionWording.deviceName($0, locale: locale) })
     }
 
-    private static func sourcesOffCard(locale: Locale) -> SourcesOffViewModel {
-        SourcesOffViewModel(
+    private static func sourcesOffCard(locale: Locale) -> EmptyStateMessage {
+        EmptyStateMessage(
             title: popoverLocalized("Not listening", locale: locale),
             detail: popoverLocalized("The log and the probe are both off. Turn one on in Settings to pick up model sessions.", locale: locale),
-            openSettingsTitle: popoverLocalized("Open Sources Settings…", locale: locale))
+            actionTitle: popoverLocalized("Open Sources Settings…", locale: locale))
     }
 
-    private static func nothingToWatch(locale: Locale) -> NothingToWatchViewModel {
-        NothingToWatchViewModel(
+    private static func nothingToWatch(locale: Locale) -> EmptyStateMessage {
+        EmptyStateMessage(
             title: popoverLocalized("Ready, nothing to watch yet", locale: locale),
             detail: popoverLocalized("Boot a simulator and run your app. Brim picks up model sessions automatically.", locale: locale),
-            openSimulatorTitle: popoverLocalized("Open Simulator", locale: locale))
+            actionTitle: popoverLocalized("Open Simulator", locale: locale))
     }
 }

@@ -200,13 +200,11 @@ Brim watches apps that use Foundation Models in the iOS Simulator. It reads thei
 - ``SessionStatus``
 - ``AppCardViewModel``
 - ``AvatarViewModel``
+- ``EmptyStateMessage``
 - ``EndedTodayRowViewModel``
 - ``ExactnessBadgeViewModel``
 - ``FillViewModel``
 - ``ListeningViewModel``
-- ``ModelUnavailableViewModel``
-- ``NothingToWatchViewModel``
-- ``SourcesOffViewModel``
 - ``NumberViewModel``
 - ``OverflowCardViewModel``
 - ``PartsLegendViewModel``

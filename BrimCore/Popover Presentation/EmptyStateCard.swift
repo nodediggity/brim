@@ -1,22 +1,25 @@
 /// A card the live screen shows when no session is shown: problems first, then what Brim is watching.
 public enum EmptyStateCard: Equatable, Sendable {
-    case modelUnavailable(ModelUnavailableViewModel)
+    /// The Mac's model can't serve requests; the link opens Apple Intelligence & Siri settings.
+    case modelUnavailable(EmptyStateMessage)
     case versionMismatch(VersionMismatchViewModel)
     case listening(ListeningViewModel)
-    case nothingToWatch(NothingToWatchViewModel)
-    case sourcesOff(SourcesOffViewModel)
+    /// No simulator is booted; the button opens the Simulator.
+    case nothingToWatch(EmptyStateMessage)
+    /// Says nothing is listened to while every source is off, with a way to Settings.
+    case sourcesOff(EmptyStateMessage)
 }
 
-/// The Mac's model can't serve requests; the link opens Apple Intelligence & Siri settings.
-public struct ModelUnavailableViewModel: Equatable, Sendable {
+/// A card's title and line, and the title of the one thing it offers to do.
+public struct EmptyStateMessage: Equatable, Sendable {
     public let title: String
     public let detail: String
-    public let settingsLinkTitle: String
+    public let actionTitle: String
 
-    public init(title: String, detail: String, settingsLinkTitle: String) {
+    public init(title: String, detail: String, actionTitle: String) {
         self.title = title
         self.detail = detail
-        self.settingsLinkTitle = settingsLinkTitle
+        self.actionTitle = actionTitle
     }
 }
 
@@ -57,31 +60,5 @@ public struct ListeningViewModel: Equatable, Sendable {
         self.title = title
         self.detail = detail
         self.simulators = simulators
-    }
-}
-
-/// No simulator is booted; the button opens the Simulator.
-public struct NothingToWatchViewModel: Equatable, Sendable {
-    public let title: String
-    public let detail: String
-    public let openSimulatorTitle: String
-
-    public init(title: String, detail: String, openSimulatorTitle: String) {
-        self.title = title
-        self.detail = detail
-        self.openSimulatorTitle = openSimulatorTitle
-    }
-}
-
-/// Says nothing is listened to while every source is off, with a way to Settings.
-public struct SourcesOffViewModel: Equatable, Sendable {
-    public let title: String
-    public let detail: String
-    public let openSettingsTitle: String
-
-    public init(title: String, detail: String, openSettingsTitle: String) {
-        self.title = title
-        self.detail = detail
-        self.openSettingsTitle = openSettingsTitle
     }
 }

@@ -1,12 +1,17 @@
 import BrimCore
 import Cocoa
 
-final class SessionListView: NSStackView {
+/// What the session list's rows, tiles and relaunch controls ask for.
+struct SessionListActions {
     var onSelect: (Session.Key) -> Void = { _ in }
     var onAction: (SessionMenuItem.Action, Session.Key) -> Void = { _, _ in }
     var onFilter: (SessionFilter?) -> Void = { _ in }
     var onRelaunch: (AppRelaunchTarget) -> Void = { _ in }
     var onDismissRelaunch: (ProcessID) -> Void = { _ in }
+}
+
+final class SessionListView: NSStackView {
+    var actions = SessionListActions()
 
     convenience init(tiles: [SummaryTileViewModel], groups: [SimulatorGroupViewModel]) {
         let tileViews = tiles.enumerated().map { SummaryTileView($1, index: $0) }
@@ -29,15 +34,15 @@ final class SessionListView: NSStackView {
         arrangeAsColumn(spacing: 10)
         for row in rows {
             let key = row.key
-            row.onPress = { [weak self] in self?.onSelect(key) }
-            row.onAction = { [weak self] in self?.onAction($0, key) }
+            row.onPress = { [weak self] in self?.actions.onSelect(key) }
+            row.onAction = { [weak self] in self?.actions.onAction($0, key) }
         }
         for tile in tileViews {
-            tile.onFilter = { [weak self] in self?.onFilter($0) }
+            tile.onFilter = { [weak self] in self?.actions.onFilter($0) }
         }
         for card in cards {
-            card.onRelaunch = { [weak self] in self?.onRelaunch($0) }
-            card.onDismissRelaunch = { [weak self] in self?.onDismissRelaunch($0) }
+            card.onRelaunch = { [weak self] in self?.actions.onRelaunch($0) }
+            card.onDismissRelaunch = { [weak self] in self?.actions.onDismissRelaunch($0) }
         }
     }
 }
@@ -157,17 +162,9 @@ private final class AppCardView: CardView {
 }
 
 /// A mini spinner in the relaunch button's place, spinning only while in a window so snapshots draw it at rest.
-private final class RelaunchSpinner: NSProgressIndicator, ShownElement {
-    private(set) var elementKey: String?
-    let entrance = ElementEntrance.fade(.layout)
-
+private final class RelaunchSpinner: ElementSpinner {
     convenience init(_ accessibilityLabel: String, key: String) {
-        self.init(frame: .zero)
-        elementKey = key
-        style = .spinning
-        controlSize = .mini
-        isIndeterminate = true
-        isDisplayedWhenStopped = true
+        self.init(key: key, entrance: .fade(.layout))
         setAccessibilityLabel(accessibilityLabel)
     }
 

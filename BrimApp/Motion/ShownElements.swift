@@ -42,8 +42,22 @@ final class ElementLabel: NSTextField, ShownElement {
 }
 
 /// A mini spinner standing for something under way, drawn at rest.
-final class ElementSpinner: NSProgressIndicator, ShownElement {
-    var elementKey: String?
+class ElementSpinner: NSProgressIndicator, ShownElement {
+    let elementKey: String?
+    let entrance: ElementEntrance
+
+    init(key: String, entrance: ElementEntrance = .fade(.live)) {
+        elementKey = key
+        self.entrance = entrance
+        super.init(frame: .zero)
+        style = .spinning
+        controlSize = .mini
+        isIndeterminate = true
+        isDisplayedWhenStopped = true
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 }
 
 /// Moves what a rebuild changed: elements that weren't shown fade in, and kept ones ease to their new values.
