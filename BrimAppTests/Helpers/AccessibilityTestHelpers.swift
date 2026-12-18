@@ -37,7 +37,9 @@ func spokenElements(
     let app = AXUIElementCreateApplication(getpid())
     let windows = attribute(kAXWindowsAttribute, of: app) as? [AXUIElement] ?? []
     guard let shown = windows.first(where: { attribute(kAXTitleAttribute, of: $0) as? String == title }) else {
-        XCTFail("The accessibility API doesn't list the window, of \(windows.count) it lists", file: file, line: line)
+        XCTFail(
+            "The accessibility API doesn't list the window, of \(windows.count) it lists, as when the display is asleep", file: file,
+            line: line)
         return []
     }
     return element(shown).children.filter { $0.name != title }
