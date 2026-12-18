@@ -1,37 +1,37 @@
 import BrimCore
 import Cocoa
-import Testing
+import XCTest
 
 @testable import BrimApp
 
 @MainActor
-struct BudgetSettingsViewTests {
-    @Test("Shows each threshold on its slider with its percentage") func thresholds() {
-        let sut = BudgetSettingsView()
+final class BudgetSettingsViewTests: XCTestCase {
+    func test_display_showsEachThresholdOnItsSliderWithItsPercentage() {
+        let sut = makeSUT()
 
         sut.display(makeSettingsViewModel(Settings(warningPercent: 55, criticalPercent: 90)).budget)
 
-        #expect(sut.warning.slider.integerValue == 55)
-        #expect(sut.warning.slider.minValue == 30)
-        #expect(sut.warning.slider.maxValue == 95)
-        #expect(sut.warning.slider.numberOfTickMarks == 14)
-        #expect(sut.warning.value.stringValue == "55%")
-        #expect(sut.critical.slider.integerValue == 90)
-        #expect(sut.critical.value.stringValue == "90%")
-        #expect(sut.restoreDefaults.title == "Restore defaults (60% / 85%)")
+        XCTAssertEqual(sut.warning.slider.integerValue, 55)
+        XCTAssertEqual(sut.warning.slider.minValue, 30)
+        XCTAssertEqual(sut.warning.slider.maxValue, 95)
+        XCTAssertEqual(sut.warning.slider.numberOfTickMarks, 14)
+        XCTAssertEqual(sut.warning.value.stringValue, "55%")
+        XCTAssertEqual(sut.critical.slider.integerValue, 90)
+        XCTAssertEqual(sut.critical.value.stringValue, "90%")
+        XCTAssertEqual(sut.restoreDefaults.title, "Restore defaults (60% / 85%)")
     }
 
-    @Test("Each slider is named by its threshold's title for VoiceOver") func sliderNames() {
-        let sut = BudgetSettingsView()
+    func test_sliders_areNamedByTheirThresholdsTitleForVoiceOver() {
+        let sut = makeSUT()
 
         sut.display(makeSettingsViewModel().budget)
 
-        #expect(accessibilityName(of: sut.warning.slider) == "Warning (amber) from")
-        #expect(accessibilityName(of: sut.critical.slider) == "Critical (red) from")
+        XCTAssertEqual(accessibilityName(of: sut.warning.slider), "Warning (amber) from")
+        XCTAssertEqual(accessibilityName(of: sut.critical.slider), "Critical (red) from")
     }
 
-    @Test("Moving a slider and restoring the defaults ask for the change") func actions() {
-        let sut = BudgetSettingsView()
+    func test_movingASliderAndRestoringTheDefaults_askForTheChange() {
+        let sut = makeSUT()
         sut.display(makeSettingsViewModel().budget)
         var asked: [String] = []
         sut.onWarningChange = { asked.append("warning \($0)") }
@@ -44,37 +44,37 @@ struct BudgetSettingsViewTests {
         sut.critical.slider.sendAction(sut.critical.slider.action, to: sut.critical.slider.target)
         sut.restoreDefaults.performClick(nil)
 
-        #expect(asked == ["warning 70", "critical 95", "defaults"])
+        XCTAssertEqual(asked, ["warning 70", "critical 95", "defaults"])
     }
 
-    @Test("Shows the notifications switch, and the caption only while notifications are off in System Settings") func notifications() {
-        let sut = BudgetSettingsView()
+    func test_display_showsTheNotificationsSwitchAndTheCaptionOnlyWhileNotificationsAreOffInSystemSettings() {
+        let sut = makeSUT()
 
         sut.display(makeSettingsViewModel(Settings(notificationsEnabled: false)).budget)
 
-        #expect(sut.notificationsHeader.stringValue == "Notifications")
-        #expect(sut.notificationsTitle.stringValue == "Notify when a session reaches critical or runs out of context")
-        #expect(sut.notificationsDescription.stringValue == "At most one notification per session for each. Click one to open the session.")
-        #expect(sut.notificationsSwitch.state == .off)
-        #expect(sut.deniedCaption.isHidden)
+        XCTAssertEqual(sut.notificationsHeader.stringValue, "Notifications")
+        XCTAssertEqual(sut.notificationsTitle.stringValue, "Notify when a session reaches critical or runs out of context")
+        XCTAssertEqual(sut.notificationsDescription.stringValue, "At most one notification per session for each. Click one to open the session.")
+        XCTAssertEqual(sut.notificationsSwitch.state, .off)
+        XCTAssertTrue(sut.deniedCaption.isHidden)
 
         sut.display(makeSettingsViewModel(notificationAuthorization: .denied).budget)
 
-        #expect(sut.notificationsSwitch.state == .on)
-        #expect(!sut.deniedCaption.isHidden)
-        #expect(sut.deniedText.stringValue == "Notifications are turned off for Brim in System Settings → Notifications.")
+        XCTAssertEqual(sut.notificationsSwitch.state, .on)
+        XCTAssertFalse(sut.deniedCaption.isHidden)
+        XCTAssertEqual(sut.deniedText.stringValue, "Notifications are turned off for Brim in System Settings → Notifications.")
     }
 
-    @Test("The notifications switch is named by its row's title for VoiceOver") func notificationsSwitchName() {
-        let sut = BudgetSettingsView()
+    func test_notificationsSwitch_isNamedByItsRowsTitleForVoiceOver() {
+        let sut = makeSUT()
 
         sut.display(makeSettingsViewModel().budget)
 
-        #expect(accessibilityName(of: sut.notificationsSwitch) == "Notify when a session reaches critical or runs out of context")
+        XCTAssertEqual(accessibilityName(of: sut.notificationsSwitch), "Notify when a session reaches critical or runs out of context")
     }
 
-    @Test("Flipping the notifications switch asks for the change") func notificationsSwitch() {
-        let sut = BudgetSettingsView()
+    func test_notificationsSwitch_flippedAsksForTheChange() {
+        let sut = makeSUT()
         sut.display(makeSettingsViewModel().budget)
         var asked: [Bool] = []
         sut.onNotificationsEnabled = { asked.append($0) }
@@ -82,65 +82,73 @@ struct BudgetSettingsViewTests {
         sut.notificationsSwitch.state = .off
         sut.notificationsSwitch.sendAction(sut.notificationsSwitch.action, to: sut.notificationsSwitch.target)
 
-        #expect(asked == [false])
+        XCTAssertEqual(asked, [false])
+    }
+
+    // MARK: - Helpers
+
+    private func makeSUT(file: StaticString = #filePath, line: UInt = #line) -> BudgetSettingsView {
+        let sut = BudgetSettingsView()
+        trackForMemoryLeaks(sut, file: file, line: line)
+        return sut
     }
 }
 
 @MainActor
-struct SourcesSettingsViewTests {
-    @Test("Shows the log's and the probe's switches and fills the editor with the predicate in use") func display() {
-        let sut = SourcesSettingsView()
+final class SourcesSettingsViewTests: XCTestCase {
+    func test_display_showsTheLogsAndTheProbesSwitchesAndFillsTheEditorWithThePredicateInUse() {
+        let sut = makeSUT()
 
         sut.display(
             makeSettingsViewModel(Settings(logSourceEnabled: false, probeSourceEnabled: false, predicateOverride: "subsystem == \"x\"")).sources)
 
-        #expect(sut.logSwitch.state == .off)
-        #expect(sut.probeSwitch.state == .off)
-        #expect(sut.probeTitle.stringValue == "Probe (tier C)")
-        #expect(sut.probeDescription.stringValue == "Listens for apps launched with the probe.")
-        #expect(sut.editor.string == "subsystem == \"x\"")
-        #expect(!sut.apply.isEnabled)
-        #expect(sut.problem.isHidden)
-        #expect(sut.spinner.isHidden)
+        XCTAssertEqual(sut.logSwitch.state, .off)
+        XCTAssertEqual(sut.probeSwitch.state, .off)
+        XCTAssertEqual(sut.probeTitle.stringValue, "Probe (tier C)")
+        XCTAssertEqual(sut.probeDescription.stringValue, "Listens for apps launched with the probe.")
+        XCTAssertEqual(sut.editor.string, "subsystem == \"x\"")
+        XCTAssertFalse(sut.apply.isEnabled)
+        XCTAssertTrue(sut.problem.isHidden)
+        XCTAssertTrue(sut.spinner.isHidden)
     }
 
-    @Test("The log's and the probe's switches are named by their rows' titles for VoiceOver") func switchNames() {
-        let sut = SourcesSettingsView()
+    func test_logAndProbeSwitches_areNamedByTheirRowsTitlesForVoiceOver() {
+        let sut = makeSUT()
 
         sut.display(makeSettingsViewModel().sources)
 
-        #expect(accessibilityName(of: sut.logSwitch) == "Unified log (tier A)")
-        #expect(accessibilityName(of: sut.probeSwitch) == "Probe (tier C)")
+        XCTAssertEqual(accessibilityName(of: sut.logSwitch), "Unified log (tier A)")
+        XCTAssertEqual(accessibilityName(of: sut.probeSwitch), "Probe (tier C)")
     }
 
-    @Test("Apply is enabled once the draft differs, and asks to apply it") func apply() {
-        let sut = SourcesSettingsView()
+    func test_apply_isEnabledOnceTheDraftDiffersAndAsksToApplyIt() {
+        let sut = makeSUT()
         sut.display(makeSettingsViewModel().sources)
         var applied: [String] = []
         sut.onApplyPredicate = { applied.append($0) }
 
         sut.editor.string = "subsystem == \"x\""
         sut.textDidChange(Notification(name: NSText.didChangeNotification, object: sut.editor))
-        #expect(sut.apply.isEnabled)
+        XCTAssertTrue(sut.apply.isEnabled)
         sut.apply.performClick(nil)
 
-        #expect(applied == ["subsystem == \"x\""])
+        XCTAssertEqual(applied, ["subsystem == \"x\""])
     }
 
-    @Test("A draft is kept while the predicate in use stays the same") func draftKept() {
-        let sut = SourcesSettingsView()
+    func test_display_keepsADraftWhileThePredicateInUseStaysTheSame() {
+        let sut = makeSUT()
         sut.display(makeSettingsViewModel().sources)
 
         sut.editor.string = "draft"
         sut.display(makeSettingsViewModel(isChecking: true).sources)
 
-        #expect(sut.editor.string == "draft")
-        #expect(!sut.apply.isEnabled)
-        #expect(!sut.spinner.isHidden)
+        XCTAssertEqual(sut.editor.string, "draft")
+        XCTAssertFalse(sut.apply.isEnabled)
+        XCTAssertFalse(sut.spinner.isHidden)
     }
 
-    @Test("Use default puts the built-in predicate in the editor and asks for it") func useDefault() {
-        let sut = SourcesSettingsView()
+    func test_useDefault_putsTheBuiltInPredicateInTheEditorAndAsksForIt() {
+        let sut = makeSUT()
         sut.display(makeSettingsViewModel().sources)
         var asked = 0
         sut.onUseDefault = { asked += 1 }
@@ -148,29 +156,29 @@ struct SourcesSettingsViewTests {
         sut.editor.string = "draft"
         sut.useDefault.performClick(nil)
 
-        #expect(sut.editor.string == LogStreamCommand.defaultPredicate)
-        #expect(asked == 1)
+        XCTAssertEqual(sut.editor.string, LogStreamCommand.defaultPredicate)
+        XCTAssertEqual(asked, 1)
     }
 
-    @Test("The predicate's editor is named by its section's title for VoiceOver") func editorName() {
-        let sut = SourcesSettingsView()
+    func test_predicateEditor_isNamedByItsSectionsTitleForVoiceOver() {
+        let sut = makeSUT()
 
         sut.display(makeSettingsViewModel().sources)
 
-        #expect(sut.editor.accessibilityLabel() == "Log predicate (advanced)")
+        XCTAssertEqual(sut.editor.accessibilityLabel(), "Log predicate (advanced)")
     }
 
-    @Test("Shows what stopped a predicate") func problem() {
-        let sut = SourcesSettingsView()
+    func test_display_showsWhatStoppedAPredicate() {
+        let sut = makeSUT()
 
         sut.display(makeSettingsViewModel(predicateProblem: .noSimulatorBooted).sources)
 
-        #expect(!sut.problem.isHidden)
-        #expect(sut.problemText.stringValue == "Boot a simulator to check the predicate.")
+        XCTAssertFalse(sut.problem.isHidden)
+        XCTAssertEqual(sut.problemText.stringValue, "Boot a simulator to check the predicate.")
     }
 
-    @Test("What stopped a predicate is announced as it appears") func announcesProblem() {
-        let sut = SourcesSettingsView()
+    func test_display_announcesWhatStoppedAPredicateAsItAppears() {
+        let sut = makeSUT()
         var announced: [String] = []
         sut.postAccessibility = { _, notification, info in
             if notification == .announcementRequested, let text = info?[.announcement] as? String { announced.append(text) }
@@ -180,11 +188,11 @@ struct SourcesSettingsViewTests {
         sut.display(makeSettingsViewModel(predicateProblem: .noSimulatorBooted).sources)
         sut.display(makeSettingsViewModel(predicateProblem: .noSimulatorBooted).sources)
 
-        #expect(announced == ["Boot a simulator to check the predicate."])
+        XCTAssertEqual(announced, ["Boot a simulator to check the predicate."])
     }
 
-    @Test("The switch asks to turn the log off and on") func logSwitch() {
-        let sut = SourcesSettingsView()
+    func test_logSwitch_asksToTurnTheLogOffAndOn() {
+        let sut = makeSUT()
         sut.display(makeSettingsViewModel().sources)
         var asked: [Bool] = []
         sut.onLogSourceEnabled = { asked.append($0) }
@@ -192,11 +200,11 @@ struct SourcesSettingsViewTests {
         sut.logSwitch.performClick(nil)
         sut.logSwitch.performClick(nil)
 
-        #expect(asked == [false, true])
+        XCTAssertEqual(asked, [false, true])
     }
 
-    @Test("The probe's switch asks to turn the probe off and on") func probeSwitch() {
-        let sut = SourcesSettingsView()
+    func test_probeSwitch_asksToTurnTheProbeOffAndOn() {
+        let sut = makeSUT()
         sut.display(makeSettingsViewModel().sources)
         var asked: [Bool] = []
         sut.onProbeSourceEnabled = { asked.append($0) }
@@ -204,57 +212,65 @@ struct SourcesSettingsViewTests {
         sut.probeSwitch.performClick(nil)
         sut.probeSwitch.performClick(nil)
 
-        #expect(asked == [false, true])
-        #expect(sut.probeSwitch.state == .on)
+        XCTAssertEqual(asked, [false, true])
+        XCTAssertEqual(sut.probeSwitch.state, .on)
+    }
+
+    // MARK: - Helpers
+
+    private func makeSUT(file: StaticString = #filePath, line: UInt = #line) -> SourcesSettingsView {
+        let sut = SourcesSettingsView()
+        trackForMemoryLeaks(sut, file: file, line: line)
+        return sut
     }
 }
 
 @MainActor
-struct DataSettingsViewTests {
-    @Test("Shows the retention, where the history is and what was restored") func display() {
-        let sut = DataSettingsView()
+final class DataSettingsViewTests: XCTestCase {
+    func test_display_showsTheRetentionWhereTheHistoryIsAndWhatWasRestored() {
+        let sut = makeSUT()
 
         sut.display(makeSettingsViewModel(Settings(retentionDays: 30)).data)
 
-        #expect(sut.retentionValue.stringValue == "30 days")
-        #expect(sut.stepper.integerValue == 30)
-        #expect(sut.storedAt.stringValue == "~/Library/Containers/sh.brim.BrimApp/Data/Library/Application Support/Brim/events")
-        #expect(sut.storedAt.toolTip == "Show in Finder")
-        #expect(sut.restoredValue.stringValue == "1,204 events")
-        #expect(!sut.restoredRow.isHidden)
+        XCTAssertEqual(sut.retentionValue.stringValue, "30 days")
+        XCTAssertEqual(sut.stepper.integerValue, 30)
+        XCTAssertEqual(sut.storedAt.stringValue, "~/Library/Containers/sh.brim.BrimApp/Data/Library/Application Support/Brim/events")
+        XCTAssertEqual(sut.storedAt.toolTip, "Show in Finder")
+        XCTAssertEqual(sut.restoredValue.stringValue, "1,204 events")
+        XCTAssertFalse(sut.restoredRow.isHidden)
 
         sut.display(makeSettingsViewModel(restored: (0, 0)).data)
-        #expect(sut.restoredRow.isHidden)
+        XCTAssertTrue(sut.restoredRow.isHidden)
     }
 
-    @Test("The stepper is named by the retention's title for VoiceOver") func stepperName() {
-        let sut = DataSettingsView()
+    func test_stepper_isNamedByTheRetentionsTitleForVoiceOver() {
+        let sut = makeSUT()
 
         sut.display(makeSettingsViewModel().data)
 
-        #expect(!sut.retentionTitle.stringValue.isEmpty)
-        #expect(accessibilityName(of: sut.stepper) == sut.retentionTitle.stringValue)
+        XCTAssertFalse(sut.retentionTitle.stringValue.isEmpty)
+        XCTAssertEqual(accessibilityName(of: sut.stepper), sut.retentionTitle.stringValue)
     }
 
-    @Test("The capture switch shows its titles and the setting, in a Privacy section the footer closes") func capture() {
-        let sut = DataSettingsView()
+    func test_captureSwitch_showsItsTitlesAndTheSettingInAPrivacySectionTheFooterCloses() {
+        let sut = makeSUT()
 
         sut.display(makeSettingsViewModel(Settings(captureText: true)).data)
 
-        #expect(sut.privacyHeader.stringValue == "Privacy")
-        #expect(sut.privacyFooter.stringValue == "Brim makes no network connections. Everything stays on this Mac.")
-        #expect(sut.dataHeader.stringValue == "Data")
-        #expect(sut.captureTitle.stringValue == "Capture prompt and response text")
-        #expect(sut.captureDescription.stringValue.hasPrefix("Off by default."))
-        #expect(sut.captureSwitch.state == .on)
-        #expect(accessibilityName(of: sut.captureSwitch) == "Capture prompt and response text")
+        XCTAssertEqual(sut.privacyHeader.stringValue, "Privacy")
+        XCTAssertEqual(sut.privacyFooter.stringValue, "Brim makes no network connections. Everything stays on this Mac.")
+        XCTAssertEqual(sut.dataHeader.stringValue, "Data")
+        XCTAssertEqual(sut.captureTitle.stringValue, "Capture prompt and response text")
+        XCTAssertTrue(sut.captureDescription.stringValue.hasPrefix("Off by default."))
+        XCTAssertEqual(sut.captureSwitch.state, .on)
+        XCTAssertEqual(accessibilityName(of: sut.captureSwitch), "Capture prompt and response text")
 
         sut.display(makeSettingsViewModel().data)
-        #expect(sut.captureSwitch.state == .off)
+        XCTAssertEqual(sut.captureSwitch.state, .off)
     }
 
-    @Test("The stepper, the capture switch and the folder ask for their actions") func actions() {
-        let sut = DataSettingsView()
+    func test_stepperCaptureSwitchAndFolder_askForTheirActions() {
+        let sut = makeSUT()
         sut.display(makeSettingsViewModel().data)
         var asked: [String] = []
         sut.onRetentionDays = { asked.append("days \($0)") }
@@ -269,11 +285,11 @@ struct DataSettingsViewTests {
         sut.captureSwitch.sendAction(sut.captureSwitch.action, to: sut.captureSwitch.target)
         sut.storedAt.onPress()
 
-        #expect(asked == ["days 8", "capture true", "capture false", "show"])
+        XCTAssertEqual(asked, ["days 8", "capture true", "capture false", "show"])
     }
 
-    @Test("Delete all data asks to confirm, and deletes only once confirmed") func delete() {
-        let sut = DataSettingsView()
+    func test_deleteAllData_asksToConfirmAndDeletesOnlyOnceConfirmed() {
+        let sut = makeSUT()
         sut.display(makeSettingsViewModel().data)
         var confirmations: [(SettingsViewModel.Confirmation, () -> Void)] = []
         var deletes = 0
@@ -281,11 +297,19 @@ struct DataSettingsViewTests {
         sut.onDeleteAll = { deletes += 1 }
 
         sut.deleteAll.performClick(nil)
-        #expect(confirmations.map(\.0.title) == ["Delete all stored events?"])
-        #expect(deletes == 0)
+        XCTAssertEqual(confirmations.map(\.0.title), ["Delete all stored events?"])
+        XCTAssertEqual(deletes, 0)
 
         confirmations.first?.1()
-        #expect(deletes == 1)
+        XCTAssertEqual(deletes, 1)
+    }
+
+    // MARK: - Helpers
+
+    private func makeSUT(file: StaticString = #filePath, line: UInt = #line) -> DataSettingsView {
+        let sut = DataSettingsView()
+        trackForMemoryLeaks(sut, file: file, line: line)
+        return sut
     }
 }
 

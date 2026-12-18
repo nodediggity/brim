@@ -1,13 +1,13 @@
 import BrimCore
 import Cocoa
-import Testing
+import XCTest
 
 @testable import BrimApp
 
 /// What VoiceOver reaches on each surface, read through the accessibility API.
 @MainActor
-struct AccessibilityTreeTests {
-    @Test("The header's icon and the paused banner's icon are hidden") func headerAndBanner() async {
+final class AccessibilityTreeTests: XCTestCase {
+    func test_headerAndPausedBanner_hideTheirIcons() async {
         let header = PopoverHeaderBar()
         header.display(
             PopoverHeaderPresenter.map(
@@ -17,42 +17,49 @@ struct AccessibilityTreeTests {
         let banner = PausedBannerBar()
         banner.display(PausedBannerViewModel(text: "Paused since 4:32", resumeTitle: "Resume"))
 
-        #expect(await images(in: header) == [])
-        #expect(await images(in: banner) == [])
+        let headerImages = await images(in: header)
+        let bannerImages = await images(in: banner)
+        XCTAssertEqual(headerImages, [])
+        XCTAssertEqual(bannerImages, [])
     }
 
-    @Test("The device icons, the simulator notes' triangles and a failed relaunch's icon are hidden") func sessionLists() async {
-        #expect(await images(in: content(.live(.overview(PopoverSamples.overview()), endedToday: nil))) == [])
-        #expect(
-            await images(
-                in: content(.ended(back: "Active sessions", groups: PopoverSamples.ended(relaunches: PopoverSamples.relaunchFailed), emptyText: nil)))
-                == [])
+    func test_sessionLists_hideTheDeviceIconsTheSimulatorNotesTrianglesAndAFailedRelaunchsIcon() async {
+        let overview = await images(in: content(.live(.overview(PopoverSamples.overview()), endedToday: nil)))
+        let ended = await images(
+            in: content(.ended(back: "Active sessions", groups: PopoverSamples.ended(relaunches: PopoverSamples.relaunchFailed), emptyText: nil)))
+        XCTAssertEqual(overview, [])
+        XCTAssertEqual(ended, [])
     }
 
-    @Test("The session screen's responding dots and the parts' footnote dot are hidden") func session() async {
-        #expect(await images(in: content(.session(back: "All sessions", session: PopoverSamples.focus(.tripPlanner)))) == [])
+    func test_sessionScreen_hidesTheRespondingDotsAndThePartsFootnoteDot() async {
+        let images = await images(in: content(.session(back: "All sessions", session: PopoverSamples.focus(.tripPlanner))))
+        XCTAssertEqual(images, [])
     }
 
-    @Test("An empty state's only image is the version mismatch's cross, which is named") func emptyStates() async {
+    func test_emptyStates_onlyImageIsTheVersionMismatchsCrossWhichIsNamed() async {
         let mismatch = content(.live(.empty(cards(simulators: [device("iPhone 17 Pro", runtime: "iOS-26-5")])), endedToday: nil))
         let unavailable = content(.live(.empty(cards(host: .unavailable(.appleIntelligenceNotEnabled))), endedToday: nil))
 
-        #expect(await images(in: mismatch) == ["doesn't match"])
-        #expect(await images(in: unavailable) == [])
+        let mismatchImages = await images(in: mismatch)
+        let unavailableImages = await images(in: unavailable)
+        XCTAssertEqual(mismatchImages, ["doesn't match"])
+        XCTAssertEqual(unavailableImages, [])
     }
 
-    @Test("The inspector's projection icon, the capture-off icon and the placeholder's icon are hidden") func inspector() async {
+    func test_inspector_hidesTheProjectionIconTheCaptureOffIconAndThePlaceholdersIcon() async {
         let session = PopoverSamples.aggregator([.tripPlanner]).sessionsByRecentActivity[0]
         let content = InspectorContentStack()
         content.display(InspectorContentPresenter.map(session: session, view: .tokens, captureText: false, budget: .default, locale: locale))
         let placeholder = InspectorPlaceholderView()
         placeholder.display(InspectorPlaceholderViewModel(windowTitle: "Inspector", title: "No session", text: "Pick a session."))
 
-        #expect(await images(in: content) == [])
-        #expect(await images(in: placeholder) == [])
+        let contentImages = await images(in: content)
+        let placeholderImages = await images(in: placeholder)
+        XCTAssertEqual(contentImages, [])
+        XCTAssertEqual(placeholderImages, [])
     }
 
-    @Test("The Settings tabs' caption icons are hidden, and each control is named") func settings() async {
+    func test_settingsTabs_hideTheirCaptionIconsAndNameEachControl() async {
         let budget = BudgetSettingsView()
         budget.display(makeSettingsViewModel(notificationAuthorization: .denied).budget)
         let sources = SourcesSettingsView()
@@ -63,12 +70,12 @@ struct AccessibilityTreeTests {
         for tab: NSView in [budget, sources, data] {
             let images = await images(in: tab)
             let unnamed = await unnamedControls(in: tab)
-            #expect(images == [])
-            #expect(unnamed == [])
+            XCTAssertEqual(images, [], "in \(type(of: tab))")
+            XCTAssertEqual(unnamed, [], "in \(type(of: tab))")
         }
     }
 
-    @Test("A captured text row reads as its disclosure, its number and preview not again") func capturedText() async {
+    func test_capturedTextRow_readsAsItsDisclosureNotItsNumberAndPreviewAgain() async {
         let view = CapturedTextView()
         view.display(
             .on(
@@ -80,10 +87,11 @@ struct AccessibilityTreeTests {
                             passages: [.init(title: "Prompt", text: "Plan a trip")], truncation: nil)
                     ])))
 
-        #expect(await spokenElements(in: view).map(\.name) == ["Captured text", "Request 2: Plan a trip"])
+        let names = await spokenElements(in: view).map(\.name)
+        XCTAssertEqual(names, ["Captured text", "Request 2: Plan a trip"])
     }
 
-    @Test("A rolling number reads only its new value as the old one leaves") func rollingNumber() async {
+    func test_rollingNumber_readsOnlyItsNewValueAsTheOldOneLeaves() async {
         let container = FlippedView(frame: NSRect(x: 0, y: 0, width: 200, height: 40))
         let old = RollingNumberLabel("400", style: .body, value: 400, key: "n")
         let new = RollingNumberLabel("650", style: .body, value: 650, key: "n")
@@ -92,12 +100,12 @@ struct AccessibilityTreeTests {
 
         new.ease(EasedValue(from: 400, to: 650), from: old, with: MotionPlayer(reduceMotion: { false }))
 
-        #expect(container.subviews.count == 2)
-        #expect(await spokenElements(in: container).map(\.name) == ["650"])
+        XCTAssertEqual(container.subviews.count, 2)
+        let names = await spokenElements(in: container).map(\.name)
+        XCTAssertEqual(names, ["650"])
     }
 
-    @Test("What reads as one element holds nothing VoiceOver can step into; only the inspector's charts hold their bars") func oneElementIsOne() async
-    {
+    func test_elementsReadAsOne_holdNothingVoiceOverCanStepIntoButTheInspectorsChartsHoldTheirBars() async {
         let header = PopoverHeaderBar()
         header.display(
             PopoverHeaderPresenter.map(
@@ -113,48 +121,50 @@ struct AccessibilityTreeTests {
         inspector.display(InspectorContentPresenter.map(session: session, view: .tokens, captureText: false, budget: .default, locale: locale))
         let compare = CompareContentView()
         compare.display(PopoverSamples.compareContent())
+        let surfaces: [(name: String, view: NSView, holders: [String])] = [
+            ("header", header, []),
+            ("menu", menu, []),
+            ("overview", content(.live(.overview(PopoverSamples.overview()), endedToday: endedToday)), []),
+            ("session", content(.session(back: "All sessions", session: PopoverSamples.focus(.tripPlanner))), []),
+            ("empty state", content(.live(.empty(cards(simulators: [device("iPhone 17 Pro", runtime: "iOS-26-5")])), endedToday: nil)), []),
+            ("inspector", inspector, ["Context after each request; warning from 60%, critical from 85%"]),
+            ("compare", compare, []),
+        ]
 
-        #expect(await holders(in: header) == [])
-        #expect(await holders(in: menu) == [])
-        #expect(await holders(in: content(.live(.overview(PopoverSamples.overview()), endedToday: endedToday))) == [])
-        #expect(await holders(in: content(.session(back: "All sessions", session: PopoverSamples.focus(.tripPlanner)))) == [])
-        #expect(await holders(in: content(.live(.empty(cards(simulators: [device("iPhone 17 Pro", runtime: "iOS-26-5")])), endedToday: nil))) == [])
-        #expect(await holders(in: inspector) == ["Context after each request; warning from 60%, critical from 85%"])
-        #expect(await holders(in: compare) == [])
+        for surface in surfaces {
+            let holders = await holders(in: surface.view)
+            XCTAssertEqual(holders, surface.holders, "in the \(surface.name)")
+        }
     }
 
-    @Test("What a tooltip explains reaches VoiceOver as help: why a relaunch can't run, a simulator's UDID, the turns' formula, renaming, exactness")
-    func toolTipsAsHelp() async {
+    func test_toolTips_reachVoiceOverAsHelpForWhyARelaunchCantRunASimulatorsUDIDTheTurnsFormulaRenamingAndExactness() async {
         let ended = await spokenElements(in: content(.ended(back: "Active sessions", groups: PopoverSamples.ended(), emptyText: nil))).flatMap(\.all)
         let session = await spokenElements(in: content(.session(back: "All sessions", session: PopoverSamples.focus(.tripPlanner)))).flatMap(\.all)
 
-        #expect(
-            ended.filter { $0.name == "Relaunch with Probe" }.map(\.help) == [
-                "The simulator isn't running.", "Only simulator apps can be relaunched with the probe.",
-            ])
-        #expect(ended.first { $0.name.hasPrefix("IPHONE") }?.help == PopoverSamples.phone.udid)
-        #expect(
-            session.first { $0.name.hasPrefix("Estimate:") }?.help
-                == "Tokens left divided by the average growth per request after the first. Heuristic estimate.")
-        #expect(
-            session.first { $0.name.hasPrefix("Session 1 ·") && $0.role == NSAccessibility.Role.staticText.rawValue }?.help
-                == "Double-click to rename")
-        #expect(session.first { $0.name == "Exactness: exact" }?.help == "Reported by the Foundation Models framework.")
+        XCTAssertEqual(
+            ended.filter { $0.name == "Relaunch with Probe" }.map(\.help),
+            ["The simulator isn't running.", "Only simulator apps can be relaunched with the probe."])
+        XCTAssertEqual(ended.first { $0.name.hasPrefix("IPHONE") }?.help, PopoverSamples.phone.udid)
+        XCTAssertEqual(
+            session.first { $0.name.hasPrefix("Estimate:") }?.help,
+            "Tokens left divided by the average growth per request after the first. Heuristic estimate.")
+        XCTAssertEqual(
+            session.first { $0.name.hasPrefix("Session 1 ·") && $0.role == NSAccessibility.Role.staticText.rawValue }?.help,
+            "Double-click to rename")
+        XCTAssertEqual(session.first { $0.name == "Exactness: exact" }?.help, "Reported by the Foundation Models framework.")
     }
 
-    @Test("A line VoiceOver reads by its label doesn't read its own text again: the overflow card's need")
-    func textReadOnce() async {
+    func test_overflowCardsNeed_readByItsLabelDoesntReadItsOwnTextAgain() async {
         let session = await spokenElements(in: content(.session(back: "All sessions", session: PopoverSamples.focus(.overflowed)))).flatMap(\.all)
         let twice = session.filter { !$0.value.isEmpty && $0.value != $0.name }.map(\.name)
 
         let need = session.first { $0.name.hasPrefix("It needed 4,308 tokens") }
-        #expect(need?.help == "Exact: reported by the Foundation Models framework.")
-        #expect(need?.children.isEmpty == true)
-        #expect(twice == [])
+        XCTAssertEqual(need?.help, "Exact: reported by the Foundation Models framework.")
+        XCTAssertEqual(need?.children.isEmpty, true)
+        XCTAssertEqual(twice, [])
     }
 
-    @Test("Every tooltip reaches VoiceOver as help, including those inside what reads as one element")
-    func everyToolTipIsHelp() async {
+    func test_everyToolTip_reachesVoiceOverAsHelpIncludingThoseInsideWhatReadsAsOneElement() async {
         let compare = CompareContentView()
         compare.display(PopoverSamples.compareContent())
         let inspector = InspectorContentStack()
@@ -169,8 +179,9 @@ struct AccessibilityTreeTests {
         ]
 
         for surface in surfaces {
-            #expect(toolTipsLostInside(surface) == [])
-            #expect(await unspokenToolTips(in: surface) == [])
+            XCTAssertEqual(toolTipsLostInside(surface), [], "in \(type(of: surface))")
+            let unspoken = await unspokenToolTips(in: surface)
+            XCTAssertEqual(unspoken, [], "in \(type(of: surface))")
         }
     }
 
