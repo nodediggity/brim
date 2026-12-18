@@ -1,76 +1,78 @@
 import BrimCore
 import Cocoa
-import Testing
+import XCTest
 
 @testable import BrimApp
 
 @MainActor
-struct PausedBannerBarTests {
-    @Test("The banner is hidden until there is one, and again at once when there is none, so what's below is measured without it") func hidden() {
+final class PausedBannerBarTests: XCTestCase {
+    func test_display_hidesTheBannerUntilThereIsOneAndAgainAtOnceWhenThereIsNoneSoWhatsBelowIsMeasuredWithoutIt() {
         let sut = PausedBannerBar()
-        #expect(sut.isHidden)
+        XCTAssertTrue(sut.isHidden)
 
         sut.display(banner)
-        #expect(!sut.isHidden)
-        #expect(sut.text.stringValue == "Paused since 4:32")
-        #expect(sut.resume.title == "Resume")
+        XCTAssertFalse(sut.isHidden)
+        XCTAssertEqual(sut.text.stringValue, "Paused since 4:32")
+        XCTAssertEqual(sut.resume.title, "Resume")
 
         sut.display(nil)
-        #expect(sut.isHidden)
+        XCTAssertTrue(sut.isHidden)
     }
 
-    @Test("Shown, the banner settles down from 6 pt above") func reveals() throws {
+    func test_display_settlesTheShownBannerDownFrom6PointsAbove() throws {
         let sut = PausedBannerBar()
         sut.motion = MotionPlayer(reduceMotion: { false })
 
         sut.display(banner)
 
-        let move = try #require(sut.layer?.animation(forKey: MotionPlayer.offsetKey) as? CASpringAnimation)
-        #expect(move.fromValue as? NSValue == NSValue(size: CGSize(width: 0, height: 6)))
-        #expect((move.perceptualDuration * 1_000).rounded() == 300)
+        let move = try XCTUnwrap(sut.layer?.animation(forKey: MotionPlayer.offsetKey) as? CASpringAnimation)
+        XCTAssertEqual(move.fromValue as? NSValue, NSValue(size: CGSize(width: 0, height: 6)))
+        XCTAssertEqual((move.perceptualDuration * 1_000).rounded(), 300)
     }
 
-    @Test("Gone, a picture of the banner fades out moving 6 pt up where it was, then goes") func leaves() async throws {
-        let (sut, window) = makeShownSUT()
+    func test_displayNone_fadesAPictureOfTheBannerOutMoving6PointsUpWhereItWasThenRemovesIt() throws {
+        let (sut, window, time) = makeShownSUT()
         defer { window.close() }
-        sut.motion = MotionPlayer(reduceMotion: { false })
         sut.display(banner)
 
         sut.display(nil)
 
-        #expect(sut.isHidden)
-        let picture = try #require(sut.superview?.subviews.last as? NSImageView)
-        #expect(picture !== sut)
-        #expect(picture.frame == sut.frame)
-        let move = try #require(picture.layer?.animation(forKey: MotionPlayer.offsetKey) as? CABasicAnimation)
-        #expect(move.toValue as? NSValue == NSValue(size: CGSize(width: 0, height: -6)))
-        #expect((picture.layer?.animation(forKey: MotionPlayer.opacityKey) as? CABasicAnimation)?.toValue as? Double == 0)
-        #expect(await eventually { picture.superview == nil })
+        XCTAssertTrue(sut.isHidden)
+        let picture = try XCTUnwrap(sut.superview?.subviews.last as? NSImageView)
+        XCTAssertFalse(picture === sut)
+        XCTAssertEqual(picture.frame, sut.frame)
+        let move = try XCTUnwrap(picture.layer?.animation(forKey: MotionPlayer.offsetKey) as? CABasicAnimation)
+        XCTAssertEqual(move.toValue as? NSValue, NSValue(size: CGSize(width: 0, height: -6)))
+        XCTAssertEqual((picture.layer?.animation(forKey: MotionPlayer.opacityKey) as? CABasicAnimation)?.toValue as? Double, 0)
+        time.advance(by: 1)
+        XCTAssertNil(picture.superview, "Expected the picture removed once its exit has played")
     }
 
-    @Test("Shown again as it leaves, the banner stays") func backAsItLeaves() async throws {
+    func test_display_whileTheBannerLeavesKeepsItShown() {
+        let time = ManualAnimationClock()
         let sut = PausedBannerBar()
+        sut.motion = MotionPlayer(reduceMotion: { false }, clock: time.clock)
         sut.display(banner)
         sut.display(nil)
 
         sut.display(banner)
 
-        try await Task.sleep(for: .milliseconds(800))
-        #expect(!sut.isHidden)
-        #expect(sut.layer?.opacity == 1)
+        time.advance(by: 1)
+        XCTAssertFalse(sut.isHidden)
+        XCTAssertEqual(sut.layer?.opacity, 1)
     }
 
-    @Test("A new text animates nothing") func newText() {
+    func test_displayANewText_animatesNothing() {
         let sut = PausedBannerBar()
         sut.display(banner)
         sut.layer?.removeAllAnimations()
 
         sut.display(PausedBannerViewModel(text: "Paused since 4:33", resumeTitle: "Resume"))
 
-        #expect(sut.layer?.animationKeys() ?? [] == [])
+        XCTAssertEqual(sut.layer?.animationKeys() ?? [], [])
     }
 
-    @Test("Resume asks to resume") func resume() {
+    func test_resume_asksToResume() {
         let sut = PausedBannerBar()
         var resumes = 0
         sut.onResume = { resumes += 1 }
@@ -78,18 +80,23 @@ struct PausedBannerBarTests {
 
         sut.resume.performClick(nil)
 
-        #expect(resumes == 1)
+        XCTAssertEqual(resumes, 1)
     }
 
-    /// In a flipped container, as in the popover, in a window taken to be on screen, where the banner's exit plays.
-    private func makeShownSUT() -> (PausedBannerBar, NSWindow) {
+    // MARK: - Helpers
+
+    /// In a flipped container, as in the popover, in a window taken to be on screen, where the banner's exit plays on a
+    /// clock the test moves.
+    private func makeShownSUT() -> (PausedBannerBar, NSWindow, ManualAnimationClock) {
+        let time = ManualAnimationClock()
         let sut = PausedBannerBar()
+        sut.motion = MotionPlayer(reduceMotion: { false }, clock: time.clock)
         let container = FlippedView(frame: CGRect(x: 0, y: 0, width: 360, height: 100))
         sut.frame = CGRect(x: 10, y: 4, width: 340, height: 44)
         container.addSubview(sut)
         let window = ShownTestWindow(contentRect: container.frame)
         window.contentView = container
-        return (sut, window)
+        return (sut, window, time)
     }
 
     private let banner = PausedBannerViewModel(text: "Paused since 4:32", resumeTitle: "Resume")
