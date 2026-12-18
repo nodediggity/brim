@@ -38,10 +38,11 @@ final class ComparePresenterTests: XCTestCase {
         let (sut, window) = makeSUT()
         let (a, b) = (run("s1", tripPlanner), run("s2", runB))
 
-        XCTAssertTrue(sut.present(state(a: a, b: b)))
-        XCTAssertFalse(sut.present(state(a: a, b: b)))
-        XCTAssertTrue(sut.present(state(a: b, b: a)))
+        sut.present(state(a: a, b: b))
+        sut.present(state(a: a, b: b))
+        XCTAssertEqual(window.displayed.count, 1)
 
+        sut.present(state(a: b, b: a))
         XCTAssertEqual(window.displayed.count, 2)
     }
 

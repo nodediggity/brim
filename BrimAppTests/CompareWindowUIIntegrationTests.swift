@@ -90,7 +90,7 @@ final class CompareWindowUIIntegrationTests: XCTestCase {
         startComparableRun("s1", at: 1_000, in: tracking)
         startComparableRun("s2", at: 2_000, in: tracking)
         tracking.inspector.open(preferring: try XCTUnwrap(tracking.compare.comparableSessions.last).key)
-        tracking.inspector.moveToWindow()
+        tracking.inspector.closePane()
         sut.showInspectorWindow()
         let compare = try XCTUnwrap(sut.inspectorWindow?.compare)
         XCTAssertTrue(compare.isEnabled)
@@ -107,7 +107,7 @@ final class CompareWindowUIIntegrationTests: XCTestCase {
         let tracking = try XCTUnwrap(sut.tracking)
         startComparableRun("s1", at: 1_000, in: tracking)
         tracking.openInspector()
-        tracking.inspector.moveToWindow()
+        tracking.inspector.closePane()
 
         sut.showInspectorWindow()
 

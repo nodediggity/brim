@@ -56,44 +56,7 @@ final class SettingsTests: XCTestCase {
         XCTAssertEqual(settings.retentionDays, 90)
     }
 
-    func test_setNotificationsEnabled_turnsNotificationsOffAndOn() {
-        var settings = Settings()
-
-        settings.setNotificationsEnabled(false)
-        XCTAssertFalse(settings.notificationsEnabled)
-
-        settings.setNotificationsEnabled(true)
-        XCTAssertTrue(settings.notificationsEnabled)
-    }
-
-    func test_setLogSourceEnabled_turnsTheLogOffAndOn() {
-        var settings = Settings()
-
-        settings.setLogSourceEnabled(false)
-        XCTAssertFalse(settings.logSourceEnabled)
-
-        settings.setLogSourceEnabled(true)
-        XCTAssertTrue(settings.logSourceEnabled)
-    }
-
-    func test_setProbeSourceEnabled_turnsTheProbeOffAndOn() {
-        var settings = Settings()
-
-        settings.setProbeSourceEnabled(false)
-        XCTAssertFalse(settings.probeSourceEnabled)
-
-        settings.setProbeSourceEnabled(true)
-        XCTAssertTrue(settings.probeSourceEnabled)
-    }
-
-    func test_setCaptureText_turnsTextCaptureOnAndOff() {
-        var settings = Settings()
-
-        settings.setCaptureText(true)
-        XCTAssertTrue(settings.captureText)
-
-        settings.setCaptureText(false)
-        XCTAssertFalse(settings.captureText)
+    func test_init_keepsTextCapture() {
         XCTAssertTrue(Settings(captureText: true).captureText)
     }
 

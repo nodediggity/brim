@@ -88,8 +88,8 @@ final class AppDelegateTests: XCTestCase {
     func test_popoversOpenSourcesSettingsWithEverySourceOff_opensSettingsOnItsSourcesTab() throws {
         let (sut, statusItem) = makeSUT()
         sut.tracking?.updateSettings {
-            $0.setLogSourceEnabled(false)
-            $0.setProbeSourceEnabled(false)
+            $0.logSourceEnabled = false
+            $0.probeSourceEnabled = false
         }
         let popover = try XCTUnwrap(sut.panel?.content as? PopoverViewController)
         sut.togglePanel(try XCTUnwrap(statusItem.button))
@@ -106,7 +106,7 @@ final class AppDelegateTests: XCTestCase {
         let tracking = try XCTUnwrap(sut.tracking)
         tracking.apply(makeSessionStarted("s1"))
         tracking.openInspector()
-        tracking.inspector.moveToWindow()
+        tracking.inspector.closePane()
         sut.showInspectorWindow()
         let inspector = try XCTUnwrap(sut.inspectorWindow)
 

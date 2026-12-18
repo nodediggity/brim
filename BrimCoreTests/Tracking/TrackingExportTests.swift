@@ -151,7 +151,7 @@ extension TrackingTests {
         let without = try await sut.prepareExport(locale: english)
         XCTAssertNil(try XCTUnwrap(without).panel.includeTextTitle)
 
-        sut.updateSettings { $0.setCaptureText(true) }
+        sut.updateSettings { $0.captureText = true }
         sut.apply(event(makeRequestStarted("s1", "r1")))
         sut.apply(event(makeRequestCompleted("s1", "r1", text: Event.RequestText(prompt: "Plan a trip"))))
         let with = try await sut.prepareExport(locale: english)
@@ -162,7 +162,7 @@ extension TrackingTests {
     func test_writeExport_includesTheTextAsChosen() async throws {
         let files = ExportFileWriterSpy()
         let (sut, store, _, _, _) = makeSUT(exportFiles: files)
-        sut.updateSettings { $0.setCaptureText(true) }
+        sut.updateSettings { $0.captureText = true }
         let events = [
             event(makeSessionStarted("s1")), event(makeRequestStarted("s1", "r1")),
             event(makeRequestCompleted("s1", "r1", text: Event.RequestText(prompt: "Plan a trip"))),
@@ -185,7 +185,7 @@ extension TrackingTests {
     func test_writeExport_leavesTheTextOutWhenCaptureIsTurnedOffWhileItReads() async throws {
         let files = ExportFileWriterSpy()
         let (sut, store, _, _, _) = makeSUT(exportFiles: files)
-        sut.updateSettings { $0.setCaptureText(true) }
+        sut.updateSettings { $0.captureText = true }
         let events = [
             event(makeSessionStarted("s1")), event(makeRequestStarted("s1", "r1")),
             event(makeRequestCompleted("s1", "r1", text: Event.RequestText(prompt: "Plan a trip"))),
@@ -200,7 +200,7 @@ extension TrackingTests {
         let writing = Task { try await sut.writeExport(prepared, to: ExportDestination(folder: folder, includeText: true), locale: english) }
         await store.waitUntil { $0.count > retrievals }
 
-        sut.updateSettings { $0.setCaptureText(false) }
+        sut.updateSettings { $0.captureText = false }
         release()
         _ = try await writing.value
 

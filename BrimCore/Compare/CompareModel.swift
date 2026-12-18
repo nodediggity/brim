@@ -38,10 +38,6 @@ public final class CompareModel {
         changed()
     }
 
-    public func moveToWindow() {
-        closePane()
-    }
-
     public func closePane() {
         guard isInPopover else { return }
         isInPopover = false

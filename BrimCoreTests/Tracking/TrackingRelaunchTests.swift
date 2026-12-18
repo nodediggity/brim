@@ -58,7 +58,7 @@ extension TrackingTests {
         let sut = await makeSUTWatchingABootedSimulator(relaunching: relaunching)
 
         await sut.relaunches.relaunch(ProcessID(udid: bootedUDID, pid: 42), bundleID: "com.example.App")?.value
-        sut.updateSettings { $0.setCaptureText(true) }
+        sut.updateSettings { $0.captureText = true }
         await sut.relaunches.relaunch(ProcessID(udid: bootedUDID, pid: 42), bundleID: "com.example.App")?.value
 
         XCTAssertEqual(launched.withLock { $0 }, [false, true])

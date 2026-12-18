@@ -14,16 +14,13 @@ public final class ComparePresenter {
         self.calendar = calendar
     }
 
-    /// Whether the window was shown anew.
-    @discardableResult
-    public func present(_ state: CompareState) -> Bool {
+    public func present(_ state: CompareState) {
         let viewModel = CompareWindowViewModel(
             windowTitle: compareLocalized("Compare Runs", locale: locale),
             content: CompareContentPresenter.map(
                 state.compared, numbers: state.numbers, simulators: state.simulators, budget: state.budget, locale: locale, calendar: calendar))
-        guard viewModel != shown else { return false }
+        guard viewModel != shown else { return }
         shown = viewModel
         window.display(viewModel)
-        return true
     }
 }

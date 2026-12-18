@@ -69,7 +69,7 @@ final class ExportUIIntegrationTests: XCTestCase {
         [inspected, other].forEach(tracking.apply)
         tracking.popover.select(try XCTUnwrap(tracking.popover.screen.sessions.map(\.key).first { $0.session == "s1" }))
         tracking.openInspector()
-        tracking.inspector.moveToWindow()
+        tracking.inspector.closePane()
         let window = makeInspectorWindow(tracking: tracking, view: view)
 
         window.export.performClick(nil)

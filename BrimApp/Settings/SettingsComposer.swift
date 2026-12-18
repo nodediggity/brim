@@ -26,12 +26,12 @@ enum SettingsComposer {
         window.budget.onCriticalChange = { percent in adapter.update { $0.setCritical(percent) } }
         window.budget.onRestoreDefaults = { adapter.update { $0.restoreDefaultThresholds() } }
         window.budget.onNotificationsEnabled = { enabled in adapter.setNotificationsEnabled(enabled) }
-        window.sources.onLogSourceEnabled = { enabled in adapter.update { $0.setLogSourceEnabled(enabled) } }
-        window.sources.onProbeSourceEnabled = { enabled in adapter.update { $0.setProbeSourceEnabled(enabled) } }
+        window.sources.onLogSourceEnabled = { enabled in adapter.update { $0.logSourceEnabled = enabled } }
+        window.sources.onProbeSourceEnabled = { enabled in adapter.update { $0.probeSourceEnabled = enabled } }
         window.sources.onApplyPredicate = { text in adapter.applyPredicate(text) }
         window.sources.onUseDefault = { adapter.editor.useDefault() }
         window.data.onRetentionDays = { days in adapter.update { $0.setRetentionDays(days) } }
-        window.data.onCaptureText = { enabled in adapter.update { $0.setCaptureText(enabled) } }
+        window.data.onCaptureText = { enabled in adapter.update { $0.captureText = enabled } }
         window.data.onShowStore = { [storeDirectory = dependencies.storeDirectory, reveal = dependencies.revealInFinder] in reveal(storeDirectory) }
         window.data.onDeleteAll = { adapter.deleteAllData() }
         return window
@@ -77,7 +77,7 @@ private final class SettingsPresentationAdapter {
     /// Turning them on asks for permission while the user hasn't decided; the task ends with the asking.
     @discardableResult
     func setNotificationsEnabled(_ enabled: Bool) -> Task<Void, Never>? {
-        update { $0.setNotificationsEnabled(enabled) }
+        update { $0.notificationsEnabled = enabled }
         guard enabled else { return nil }
         return Task.immediate { [weak self] in
             await self?.notifier?.requestAuthorization()

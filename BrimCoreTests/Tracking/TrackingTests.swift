@@ -55,7 +55,7 @@ final class TrackingTests: XCTestCase {
         let source = EventSourceSpy(kind: .log)
         sut.consume(source)
 
-        sut.updateSettings { $0.setCaptureText(true) }
+        sut.updateSettings { $0.captureText = true }
         source.send(event(makeRequestCompleted("s1", "r1", text: .init(prompt: "Hi"))))
 
         await source.waitUntilEventsTaken(1)
@@ -76,7 +76,7 @@ final class TrackingTests: XCTestCase {
         var shownOnChange: [String?] = []
         sut.onChange = { [weak sut] in shownOnChange.append(sut?.popoverState.sessions.screen.sessions.first?.requests.first?.text?.prompt ?? nil) }
 
-        sut.updateSettings { $0.setCaptureText(false) }
+        sut.updateSettings { $0.captureText = false }
 
         XCTAssertNil(sut.popoverState.sessions.screen.sessions.first?.requests.first?.text)
         XCTAssertFalse(sut.settings.captureText)
@@ -103,7 +103,7 @@ final class TrackingTests: XCTestCase {
         let restoring = Task { await sut.restore() }
         await store.waitUntil { $0.contains { if case .retrieve = $0 { true } else { false } } }
 
-        sut.updateSettings { $0.setCaptureText(false) }
+        sut.updateSettings { $0.captureText = false }
         release()
         await restoring.value
 
@@ -117,7 +117,7 @@ final class TrackingTests: XCTestCase {
         sut.inspector.open(preferring: try key(of: "s1", in: sut))
         XCTAssertEqual(sut.inspectorState.inspected?.captureText, false)
 
-        sut.updateSettings { $0.setCaptureText(true) }
+        sut.updateSettings { $0.captureText = true }
 
         XCTAssertEqual(sut.inspectorState.inspected?.captureText, true)
     }
@@ -191,11 +191,11 @@ final class TrackingTests: XCTestCase {
         await sut.launch(makeSources: { [source] })
         sut.apply(event(makeSessionStarted("s1")))
 
-        sut.updateSettings { $0.setLogSourceEnabled(false) }
+        sut.updateSettings { $0.logSourceEnabled = false }
         await source.waitUntilControls([.start, .stop])
         XCTAssertEqual(sut.popoverState.sessions.screen.sessions.map(\.key.session), ["s1"])
 
-        sut.updateSettings { $0.setLogSourceEnabled(true) }
+        sut.updateSettings { $0.logSourceEnabled = true }
         await source.waitUntilControls([.start, .stop, .start])
     }
 
@@ -218,10 +218,10 @@ final class TrackingTests: XCTestCase {
         let log = EventSourceSpy(kind: .log)
         await sut.launch(makeSources: { [probe, log] })
 
-        sut.updateSettings { $0.setProbeSourceEnabled(false) }
+        sut.updateSettings { $0.probeSourceEnabled = false }
         await probe.waitUntilControls([.start, .stop])
 
-        sut.updateSettings { $0.setProbeSourceEnabled(true) }
+        sut.updateSettings { $0.probeSourceEnabled = true }
         await probe.waitUntilControls([.start, .stop, .start])
         XCTAssertEqual(log.controls, [.start])
     }
@@ -504,7 +504,7 @@ final class TrackingTests: XCTestCase {
         let alerts = alerts(from: sut)
 
         sut.apply(event(completed("s1", "r1", tokens: 3_600)))
-        sut.updateSettings { $0.setNotificationsEnabled(true) }
+        sut.updateSettings { $0.notificationsEnabled = true }
         sut.apply(event(completed("s1", "r2", tokens: 3_700)))
         sut.apply(event(.contextExceeded(Event.ContextExceeded(session: "s1"))))
 
@@ -561,10 +561,10 @@ final class TrackingTests: XCTestCase {
         let (sut, _, _, _, _) = makeSUT()
         XCTAssertFalse(sut.popoverState.sourcesOff)
 
-        sut.updateSettings { $0.setLogSourceEnabled(false) }
+        sut.updateSettings { $0.logSourceEnabled = false }
         XCTAssertFalse(sut.popoverState.sourcesOff)
 
-        sut.updateSettings { $0.setProbeSourceEnabled(false) }
+        sut.updateSettings { $0.probeSourceEnabled = false }
         XCTAssertTrue(sut.popoverState.sourcesOff)
     }
 
@@ -597,7 +597,7 @@ final class TrackingTests: XCTestCase {
         XCTAssertNil(sut.inspectorState.inspected)
 
         sut.openInspector()
-        sut.inspector.moveToWindow()
+        sut.inspector.closePane()
 
         XCTAssertEqual(sut.inspectorState.inspected?.session.key, try key(of: "s1", in: sut))
         XCTAssertNil(sut.popoverState.inspected)
@@ -717,7 +717,7 @@ final class TrackingTests: XCTestCase {
         let (first, second) = try startTwoRuns(in: sut)
         sut.popover.select(first)
         sut.openInspector()
-        sut.inspector.moveToWindow()
+        sut.inspector.closePane()
 
         sut.compareInspectedInWindow()
 
@@ -788,9 +788,9 @@ final class TrackingTests: XCTestCase {
         let alert = try XCTUnwrap(alerts.received.first)
         XCTAssertTrue(sut.isDue(alert))
 
-        sut.updateSettings { $0.setNotificationsEnabled(false) }
+        sut.updateSettings { $0.notificationsEnabled = false }
         XCTAssertFalse(sut.isDue(alert))
-        sut.updateSettings { $0.setNotificationsEnabled(true) }
+        sut.updateSettings { $0.notificationsEnabled = true }
         XCTAssertTrue(sut.isDue(alert))
 
         sut.deleteAllData()
