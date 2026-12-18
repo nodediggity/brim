@@ -61,7 +61,7 @@ public final class AlertNotifier {
     /// Notifications due while the user is asked wait for the same answer.
     private func ask() async -> Bool {
         if let request { return await request.value }
-        let request = Task { await delivery.requestAuthorization() }
+        let request = Task.immediate { await delivery.requestAuthorization() }
         self.request = request
         defer { self.request = nil }
         return await request.value

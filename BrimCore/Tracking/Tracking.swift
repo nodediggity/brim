@@ -271,6 +271,11 @@ public final class Tracking {
         setPaused(!intake.isPaused)
     }
 
+    /// Returns once the store has done what it was asked so far.
+    public func settled() async {
+        await recorder.settled()
+    }
+
     /// The names and settings stay.
     public func deleteAllData() {
         recorder.deleteAll()

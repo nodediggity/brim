@@ -373,6 +373,20 @@ final class TrackingTests: XCTestCase {
         XCTAssertEqual(sut.popoverState.simulators, devices)
     }
 
+    func test_settled_returnsOnceTheStoreHasDoneWhatItWasAsked() async {
+        let (sut, store, _, _, _) = makeSUT()
+        let source = EventSourceSpy(kind: .log)
+        sut.consume(source)
+        source.send(event(makeSessionStarted("s1")))
+        await source.waitUntilEventsTaken(1)
+
+        sut.deleteAllData()
+        await sut.settled()
+
+        XCTAssertEqual(store.insertedEvents.map(\.payload), [makeSessionStarted("s1")])
+        XCTAssertEqual(store.messages.last, .deleteAll)
+    }
+
     func test_apply_endsAnEditWhoseSessionIsNoLongerShownAlone() {
         let (sut, _, _, _, _) = makeSUT()
         let origin = Event.Origin(pid: 100)

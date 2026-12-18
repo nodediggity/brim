@@ -35,6 +35,16 @@ final class AlertNotifierTests: XCTestCase {
         XCTAssertTrue(drops.received.isEmpty)
     }
 
+    func test_post_whenUndecidedWithADeliveryThatAnswersAtOnceHasDeliveredBeforeItFirstWaits() {
+        let (sut, delivery, _) = makeSUT(authorization: .undecided, granted: true)
+
+        Task.immediate { await sut.post(self.notification) }
+
+        XCTAssertEqual(delivery.requests, 1)
+        XCTAssertEqual(delivery.delivered, [notification])
+        XCTAssertEqual(sut.authorization, .authorized)
+    }
+
     func test_post_whenUndecidedAndRefusedDropsIt() async {
         let (sut, delivery, drops) = makeSUT(authorization: .undecided, granted: false)
 
