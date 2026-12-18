@@ -97,14 +97,14 @@ final class ThresholdSlider: NSStackView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    func display(_ threshold: SettingsViewModel.Threshold) {
+    func display(_ threshold: SettingsViewModel.Stepper) {
         title.stringValue = threshold.title
         slider.minValue = Double(threshold.range.lowerBound)
         slider.maxValue = Double(threshold.range.upperBound)
         slider.numberOfTickMarks = (threshold.range.upperBound - threshold.range.lowerBound) / 5 + 1
-        slider.integerValue = threshold.percent
+        slider.integerValue = threshold.number
         slider.setAccessibilityLabel(threshold.title)
-        value.stringValue = threshold.value
+        value.stringValue = threshold.text
     }
 
     @objc private func changed() {

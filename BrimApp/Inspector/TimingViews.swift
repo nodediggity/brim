@@ -2,17 +2,8 @@ import BrimCore
 import Cocoa
 
 /// The Timing view's chart card: each request's duration, its first token lighter at the foot.
-final class TimingChartView: NSView {
+final class TimingChartView: InspectorCardView {
     let rise = BarRise()
-    private let card = InspectorCardView()
-
-    init() {
-        super.init(frame: .zero)
-        addPinned(card)
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     /// Updating what's shown, the bars that arrived rise.
     func display(_ viewModel: TimingChartViewModel, updating: Bool, motion: MotionPlayer) {
@@ -31,12 +22,12 @@ final class TimingChartView: NSView {
                 label.textColor = .secondaryLabelColor
                 rows.append(label)
             }
-            card.setRows(rows)
+            setRows(rows)
             rise.show(Set(bars.map(\.number)), updating: updating, on: view, with: motion)
         case .empty(let text):
             let label = NSTextField.label(text, .body, color: .secondaryLabelColor)
             label.heightAnchor.constraint(equalToConstant: 120).isActive = true
-            card.setRows([header, label])
+            setRows([header, label])
             rise.show([], updating: updating, on: label, with: motion)
         }
     }
@@ -111,17 +102,7 @@ final class TimingBarsView: NSView {
 }
 
 /// The timing card: one row per completed request, newest first, with the cached share of its input as a bar.
-final class TimingTableView: NSView {
-    private let card = InspectorCardView()
-
-    init() {
-        super.init(frame: .zero)
-        addPinned(card)
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
-
+final class TimingTableView: InspectorCardView {
     func display(_ viewModel: TimingTableViewModel) {
         let header = [viewModel.numberHeader, viewModel.durationHeader, viewModel.firstTokenHeader, viewModel.cachedHeader, ""]
             .map { NSTextField.label($0, .callout, color: .secondaryLabelColor) }
@@ -151,7 +132,7 @@ final class TimingTableView: NSView {
             bar.rowAlignment = .none
             bar.yPlacement = .center
         }
-        card.setRows([
+        setRows([
             NSTextField.label(viewModel.title, .headline), GridRowsView(grid, accessibilityLabels: viewModel.rows.map(\.accessibilityLabel)),
         ])
     }

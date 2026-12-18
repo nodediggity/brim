@@ -10,7 +10,7 @@ enum InspectorComposer {
     ) -> InspectorWindowController {
         let window = InspectorWindowController()
         window.orderFront = dependencies.orderFront
-        let presenter = InspectorPresenter(window: WeakInspectorWindowView(window), host: dependencies.hostModel)
+        let presenter = InspectorPresenter(window: WeakRefVirtualProxy(window), host: dependencies.hostModel)
         window.onWillShow = { [weak tracking] in
             if let tracking { presenter.present(tracking.inspectorState) }
         }
@@ -29,19 +29,5 @@ enum InspectorComposer {
             presenter.present(tracking.inspectorState)
         }
         return window
-    }
-}
-
-/// Lets the presenter reach the window without keeping it, since the window keeps the presenter through its actions.
-@MainActor
-private final class WeakInspectorWindowView: InspectorWindowView {
-    private weak var view: (any InspectorWindowView)?
-
-    init(_ view: any InspectorWindowView) {
-        self.view = view
-    }
-
-    func display(_ viewModel: InspectorWindowViewModel) {
-        view?.display(viewModel)
     }
 }

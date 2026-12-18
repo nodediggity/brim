@@ -11,12 +11,12 @@ final class SettingsPresenterTests: XCTestCase {
     func test_map_wordsTheThresholdsAsPercentagesForTheLocale() {
         let budget = map(Settings(warningPercent: 55, criticalPercent: 90)).budget
 
-        XCTAssertEqual(budget.warning, .init(title: "Warning (amber) from", percent: 55, range: 30...95, value: "55%"))
-        XCTAssertEqual(budget.critical, .init(title: "Critical (red) from", percent: 90, range: 35...100, value: "90%"))
+        XCTAssertEqual(budget.warning, .init(title: "Warning (amber) from", number: 55, range: 30...95, text: "55%"))
+        XCTAssertEqual(budget.critical, .init(title: "Critical (red) from", number: 90, range: 35...100, text: "90%"))
         XCTAssertEqual(budget.restoreDefaultsTitle, "Restore defaults (60% / 85%)")
         XCTAssertEqual(budget.footer, "The menu bar shows “Full” once a session has run out of context, whatever the thresholds.")
 
-        XCTAssertEqual(map(locale: Locale(identifier: "fr_FR")).budget.warning.value, "60\u{00A0}%", "French puts a no-break space before the sign")
+        XCTAssertEqual(map(locale: Locale(identifier: "fr_FR")).budget.warning.text, "60\u{00A0}%", "French puts a no-break space before the sign")
     }
 
     func test_map_wordsTheNotificationsSwitch() {
@@ -100,8 +100,8 @@ final class SettingsPresenterTests: XCTestCase {
         ).data
 
         XCTAssertEqual(data.title, "Data")
-        XCTAssertEqual(data.retention, .init(title: "Keep history for", days: 1, range: 1...90, value: "1 day"))
-        XCTAssertEqual(map(Settings(retentionDays: 30)).data.retention.value, "30 days")
+        XCTAssertEqual(data.retention, .init(title: "Keep history for", number: 1, range: 1...90, text: "1 day"))
+        XCTAssertEqual(map(Settings(retentionDays: 30)).data.retention.text, "30 days")
         XCTAssertEqual(data.storedAtTitle, "Stored at")
         XCTAssertEqual(data.storedAt, "~/Library/Containers/sh.brim.BrimApp/Data/Library/Application Support/Brim/events")
         XCTAssertEqual(data.storedAtHelp, "Show in Finder")
@@ -145,7 +145,7 @@ final class SettingsPresenterTests: XCTestCase {
         sut.present(settings: Settings(), notificationAuthorization: nil, isChecking: false, predicateProblem: nil, restored: (0, 0))
         sut.present(settings: Settings(retentionDays: 3), notificationAuthorization: nil, isChecking: false, predicateProblem: nil, restored: (0, 0))
 
-        XCTAssertEqual(view.viewModels.map(\.data.retention.days), [7, 3])
+        XCTAssertEqual(view.viewModels.map(\.data.retention.number), [7, 3])
     }
 
     func test_predicateAnnouncements_tellOfAProblemWhenItAppearsOrChanges() {
