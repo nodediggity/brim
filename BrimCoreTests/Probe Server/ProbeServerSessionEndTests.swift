@@ -86,15 +86,20 @@ final class ProbeServerSessionEndTests: XCTestCase {
     }
 
     func test_stop_publishesIdleOnceWhateverItsProbesHealth() async throws {
-        let (sut, path) = try await makeListeningProbeServer()
-        let client = try connectProbe(to: path)
-        try client.send([makeEvent(.probeStatus(.init(state: .degraded)))])
-        await assertHealth(sut, .degraded(.probeDegraded(app: nil, detail: nil)))
+        let healthUpdates: AsyncStream<SourceHealth>
+        let client: ProbeClient
+        do {
+            let (sut, path) = try await makeListeningProbeServer()
+            healthUpdates = sut.healthUpdates
+            client = try connectProbe(to: path)
+            try client.send([makeEvent(.probeStatus(.init(state: .degraded)))])
+            _ = await first(in: healthUpdates) { $0 == .degraded(.probeDegraded(app: nil, detail: nil)) }
 
-        await sut.stop()
+            await sut.stop()
+        }
 
-        let published = await collect(16, from: sut.healthUpdates, timeout: .milliseconds(200))
-        XCTAssertEqual(published.suffix(2), [.degraded(.probeDegraded(app: nil, detail: nil)), .idle])
+        let published = await allElements(of: healthUpdates)
+        XCTAssertEqual(published, [.idle], "Expected every update after the probe's, the stream finishing as the server goes")
     }
 
     func test_startWhileListening_endsTheOpenSessions() async throws {

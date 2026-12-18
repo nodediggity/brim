@@ -173,13 +173,17 @@ final class ProbeServerListeningTests: XCTestCase {
     }
 
     func test_healthUpdates_publishEachChangeOnce() async throws {
-        let (sut, _) = try makeProbeServer()
+        let healthUpdates: AsyncStream<SourceHealth>
+        do {
+            let (sut, _) = try makeProbeServer()
+            healthUpdates = sut.healthUpdates
 
-        await sut.start()
-        await sut.start()
-        await sut.stop()
+            await sut.start()
+            await sut.start()
+            await sut.stop()
+        }
 
-        let updates = await collect(3, from: sut.healthUpdates, timeout: .milliseconds(200))
-        XCTAssertEqual(updates, [.running, .idle])
+        let updates = await allElements(of: healthUpdates)
+        XCTAssertEqual(updates, [.running, .idle], "Expected every update, the stream finishing as the server goes")
     }
 }

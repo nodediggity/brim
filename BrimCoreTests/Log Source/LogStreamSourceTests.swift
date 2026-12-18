@@ -139,7 +139,7 @@ final class LogStreamSourceTests: XCTestCase {
             await sut.start()
         }
 
-        let health = await collect(.max, from: healthUpdates)
+        let health = await allElements(of: healthUpdates)
         XCTAssertEqual(health, [.running], "Expected every update, the stream finishing as the source goes")
     }
 

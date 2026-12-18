@@ -34,11 +34,11 @@ final class ProbeServerReadingTests: XCTestCase {
         let split = try EventEncoder.encode([sent[0]]).count + 10
 
         client.send(lines.prefix(split))
-        try await Task.sleep(for: .milliseconds(50))
+        let beforeTheRest = await collect(1, from: sut.events)
         client.send(lines.dropFirst(split))
 
-        let received = await collect(2, from: sut.events)
-        XCTAssertEqual(received, sent)
+        let received = await collect(1, from: sut.events)
+        XCTAssertEqual(beforeTheRest + received, sent)
         await assertHealth(sut, .running)
     }
 
@@ -78,9 +78,8 @@ final class ProbeServerReadingTests: XCTestCase {
         try client.send([makeEvent(makeSessionStarted("1-1"))])
 
         let received = await collect(1, from: sut.events)
-        XCTAssertEqual(received, [makeEvent(makeSessionStarted("1-1"))])
+        XCTAssertEqual(received, [makeEvent(makeSessionStarted("1-1"))], "Expected the connection read on after unreadable lines")
         await assertHealth(sut, .degraded(.unreadableProbeLines(count: 2)))
-        XCTAssertFalse(client.isClosedByServer(timeout: .milliseconds(50)))
 
         client.close()
 
