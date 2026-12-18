@@ -1,13 +1,12 @@
 import BrimCore
 import Foundation
 import FoundationModels
-import Testing
+import XCTest
 
 @testable import BrimApp
 
-struct HostModelReaderTests {
-    @Test("The host model is the macOS version with the system model's availability")
-    func mapsVersionAndAvailability() {
+final class HostModelReaderTests: XCTestCase {
+    func test_map_givesTheMacOSVersionWithTheSystemModelsAvailability() {
         let version = OperatingSystemVersion(majorVersion: 27, minorVersion: 1, patchVersion: 2)
         let cases: [(SystemLanguageModel.Availability, HostModel.Availability)] = [
             (.available, .available),
@@ -16,19 +15,18 @@ struct HostModelReaderTests {
             (.unavailable(.deviceNotEligible), .unavailable(.deviceNotEligible)),
         ]
         for (availability, expected) in cases {
-            #expect(
-                HostModelReader.map(version: version, availability: availability)
-                    == HostModel(majorVersion: 27, minorVersion: 1, availability: expected))
+            XCTAssertEqual(
+                HostModelReader.map(version: version, availability: availability),
+                HostModel(majorVersion: 27, minorVersion: 1, availability: expected), "for \(availability)")
         }
     }
 
-    @Test("Open Simulator opens Simulator, else DeviceHub, else nothing")
-    func simulatorApp() {
+    func test_simulatorAppURL_isSimulatorElseDeviceHubElseNothing() {
         let simulator = URL(fileURLWithPath: "/Applications/Simulator.app")
         let deviceHub = URL(fileURLWithPath: "/Applications/Devices.app")
 
-        #expect(SimulatorApp.url { ["com.apple.iphonesimulator": simulator, "com.apple.dt.Devices": deviceHub][$0] } == simulator)
-        #expect(SimulatorApp.url { ["com.apple.dt.Devices": deviceHub][$0] } == deviceHub)
-        #expect(SimulatorApp.url { _ in nil } == nil)
+        XCTAssertEqual(SimulatorApp.url { ["com.apple.iphonesimulator": simulator, "com.apple.dt.Devices": deviceHub][$0] }, simulator)
+        XCTAssertEqual(SimulatorApp.url { ["com.apple.dt.Devices": deviceHub][$0] }, deviceHub)
+        XCTAssertNil(SimulatorApp.url { _ in nil })
     }
 }
