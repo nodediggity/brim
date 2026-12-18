@@ -19,7 +19,7 @@ public actor LogStreamSource: EventSource {
     private let bundleIdentifier: @Sendable (String) -> String?
     private let wait: @Sendable (Duration) async throws -> Void
     private let now: @Sendable () -> ContinuousClock.Instant
-    private var predicate: String
+    private var predicate = LogStreamCommand.defaultPredicate
     private let eventContinuation: AsyncStream<Event>.Continuation
     private let healthContinuation: AsyncStream<SourceHealth>.Continuation
     private var following: Task<Void, Never>?
@@ -37,7 +37,7 @@ public actor LogStreamSource: EventSource {
 
     public init(
         deviceUpdates: @escaping DeviceUpdates, lines: @escaping Lines, bundleIdentifier: @escaping @Sendable (String) -> String?,
-        predicateOverride: String? = nil, wait: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
+        wait: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
         now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }
     ) {
         self.deviceUpdates = deviceUpdates
@@ -45,7 +45,6 @@ public actor LogStreamSource: EventSource {
         self.bundleIdentifier = bundleIdentifier
         self.wait = wait
         self.now = now
-        predicate = LogStreamCommand.predicate(override: predicateOverride)
         (events, eventContinuation) = AsyncStream.makeStream(bufferingPolicy: .unbounded)
         (healthUpdates, healthContinuation) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(16))
     }

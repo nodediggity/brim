@@ -34,7 +34,7 @@ private struct Summary: Encodable {
         var toolDefinitions: Int?
         var toolCount: Int?
         var outputFormat: Int?
-        var exactness: RemoteExactness
+        var exactness: Event.Exactness
     }
 
     struct Overflow: Encodable {
@@ -50,7 +50,7 @@ private struct Summary: Encodable {
         var output: Int?
         var total: Int?
         var growth: Int?
-        var exactness: RemoteExactness?
+        var exactness: Event.Exactness?
         var durationMs: Double?
         var ttftMs: Double?
         var sources: [String]
@@ -74,7 +74,7 @@ private struct Summary: Encodable {
     var endedAt: String?
     var contextSize: Int?
     var contextUsed: Int?
-    var contextExactness: RemoteExactness?
+    var contextExactness: Event.Exactness?
     var fill: Double?
     var level: String
     var setup: Setup?
@@ -96,9 +96,9 @@ private struct Summary: Encodable {
         endedAt = session.endedAt.map(Self.time)
         contextSize = session.contextSize
         contextUsed = session.contextTokens
-        contextExactness = session.contextMeasurement.map { RemoteExactness($0.exactness) }
+        contextExactness = session.contextMeasurement?.exactness
         fill = ContextBudget.fill(for: session).map { ($0 * 1_000).rounded() / 1_000 }
-        level = Self.name(budget.level(for: session))
+        level = String(describing: budget.level(for: session))
         if session.setupMeasured || session.instructionsTokens != nil {
             setup = Setup(
                 instructions: session.instructionsTokens, toolDefinitions: session.toolDefinitionsTokens, toolCount: session.toolCount,
@@ -111,7 +111,7 @@ private struct Summary: Encodable {
             let request = row.request
             return Request(
                 number: row.number, input: request.usage?.input, cached: request.usage?.cached, output: request.usage?.output,
-                total: request.usage?.effectiveTotal, growth: row.growth, exactness: request.usage.map { RemoteExactness($0.exactness) },
+                total: request.usage?.effectiveTotal, growth: row.growth, exactness: request.usage?.exactness,
                 durationMs: request.timing?.durationMs, ttftMs: request.timing?.ttftMs, sources: Self.names(request.sources),
                 prompt: request.text?.prompt, response: request.text?.response, failed: request.failed ? true : nil)
         }
@@ -124,15 +124,5 @@ private struct Summary: Encodable {
 
     private static func names(_ sources: Set<Event.SourceKind>) -> [String] {
         sources.map(\.rawValue).sorted()
-    }
-
-    private static func name(_ level: ContextBudget.Level) -> String {
-        switch level {
-        case .unknown: "unknown"
-        case .ok: "ok"
-        case .warning: "warning"
-        case .critical: "critical"
-        case .exceeded: "exceeded"
-        }
     }
 }

@@ -91,7 +91,7 @@ extension Event {
         public static let type = "probe.status"
 
         /// What the probe could do in the app.
-        public enum State: Sendable, Hashable {
+        public enum State: String, Sendable, Hashable {
             case loaded, hooked, degraded, disabled
         }
 

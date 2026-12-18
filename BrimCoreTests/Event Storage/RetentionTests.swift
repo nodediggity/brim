@@ -4,7 +4,8 @@ import XCTest
 
 final class RetentionTests: XCTestCase {
     func test_keepsAWeekAndRestoresADayByDefault() {
-        XCTAssertEqual(Retention(), Retention(days: 7, restoredDays: 1))
+        XCTAssertEqual(Retention(), Retention(days: 7))
+        XCTAssertEqual(Retention.restoredDays, 1)
     }
 
     func test_cutoff_isTheDaysBeforeNowKeepingAtLeastADay() {

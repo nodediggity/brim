@@ -79,13 +79,6 @@ final class OverflowTrackerTests: XCTestCase {
         XCTAssertEqual(sut.take(requestStartedAt: nil, endedAt: time(6), hadUsage: false), overflow(at: 1))
     }
 
-    func test_take_honoursAnotherMaximumAge() {
-        var sut = OverflowTracker(maxAge: 1)
-        sut.record(overflow(at: 1), requestsInFlight: 1)
-
-        XCTAssertNil(sut.take(requestStartedAt: nil, endedAt: time(2.001), hadUsage: false))
-    }
-
     func test_take_givesTheOverflowWhenTheRequestsStartIsUnknown() {
         var sut = OverflowTracker()
         sut.record(overflow(at: 1), requestsInFlight: 1)

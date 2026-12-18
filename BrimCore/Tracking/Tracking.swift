@@ -60,13 +60,12 @@ public final class Tracking {
         if settings.logSourceEnabled != before.logSourceEnabled { intake.setEnabled(settings.logSourceEnabled, for: .log) }
         if settings.probeSourceEnabled != before.probeSourceEnabled { intake.setEnabled(settings.probeSourceEnabled, for: .probe) }
         if settings.predicateOverride != before.predicateOverride { intake.setLogPredicateOverride(settings.predicateOverride) }
-        if settings.captureText != before.captureText { setCaptureText(settings.captureText) }
+        if before.captureText, !settings.captureText { removeCapturedText() }
     }
 
     /// Memory follows at once; the history follows after the saves already asked for.
-    private func setCaptureText(_ captureText: Bool) {
-        recorder.setCaptureText(captureText)
-        guard !captureText else { return }
+    private func removeCapturedText() {
+        recorder.removeCapturedText()
         tracker.removeCapturedText()
         changed()
     }
@@ -170,11 +169,13 @@ public final class Tracking {
     /// Reads the session again, so what was removed while the panel was open stays out. Returns the files written.
     public func writeExport(_ prepared: PreparedExport, to destination: ExportDestination, locale: Locale) async throws -> [URL] {
         guard let session = tracker.aggregator.session(prepared.key) else { throw SessionExportError.nothingStored }
-        var export = try await export(of: session, includeText: destination.includeText, locale: locale).export
+        let foldedKeys = tracker.aggregator.foldedKeys(into: session.key)
+        let events = try await exporter.events(of: session, foldedKeys: foldedKeys)
         // Capture turned off while the files were read takes their text with it.
-        if destination.includeText, !settings.captureText {
-            export = try await self.export(of: session, includeText: false, locale: locale).export
-        }
+        let export = try exporter.export(
+            session, events: events, foldedKeys: foldedKeys, title: title(of: session, locale: locale),
+            device: simulators.devices.device(udid: session.key.processID.udid), budget: settings.budget, exportedAt: now(),
+            includeText: destination.includeText && settings.captureText)
         return try exporter.write(export, to: destination.folder)
     }
 
@@ -188,22 +189,17 @@ public final class Tracking {
     /// Checks something is stored before asking where to save.
     private func prepareExport(of session: Session?, locale: Locale) async throws -> PreparedExport? {
         guard let session else { return nil }
-        let title = try await export(of: session, includeText: false, locale: locale).title
+        _ = try await exporter.events(of: session, foldedKeys: tracker.aggregator.foldedKeys(into: session.key))
         return PreparedExport(
             key: session.key,
             panel: ExportPresenter.panel(
-                app: session.appName, title: title, hasText: session.hasCapturedText, locale: locale))
+                app: session.appName, title: title(of: session, locale: locale), hasText: session.hasCapturedText, locale: locale))
     }
 
-    private func export(of session: Session, includeText: Bool, locale: Locale) async throws -> (export: SessionExport, title: String) {
-        let title = SessionWording.title(
+    private func title(of session: Session, locale: Locale) -> String {
+        SessionWording.title(
             of: session, number: tracker.aggregator.sessionNumbers[session.key], name: popover.name(for: session.key), locale: locale,
             calendar: calendar)
-        let export = try await exporter.prepare(
-            session, foldedKeys: tracker.aggregator.foldedKeys(into: session.key), title: title,
-            device: simulators.devices.device(udid: session.key.processID.udid), budget: settings.budget, exportedAt: now(),
-            includeText: includeText)
-        return (export, title)
     }
 
     public func start() {

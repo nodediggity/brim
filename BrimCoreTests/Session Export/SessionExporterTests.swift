@@ -4,16 +4,16 @@ import XCTest
 
 @MainActor
 final class SessionExporterTests: XCTestCase {
-    func test_prepare_readsTheHistoryFromAMinuteBeforeTheStart() async throws {
+    func test_events_readsTheHistoryFromAMinuteBeforeTheStart() async throws {
         let (sut, store, _) = makeSUT()
         store.stub { $0.retrieval = .success(StoredEvents(events: [ownEvent])) }
 
-        _ = try await prepare(sut)
+        _ = try await sut.events(of: session, foldedKeys: [])
 
         XCTAssertEqual(store.messages, [.retrieve(since: session.startedAt - 60_000)])
     }
 
-    func test_prepare_givesTheChosenEventsAsNDJSONAndTheSummaryAsOfTheExport() async throws {
+    func test_export_givesTheChosenEventsAsNDJSONAndTheSummaryAsOfTheExport() async throws {
         let (sut, store, _) = makeSUT()
         let other = makeEvent(makeSessionStarted("s2"), origin: origin, timestamp: session.startedAt)
         store.stub { $0.retrieval = .success(StoredEvents(events: [other, ownEvent])) }
@@ -27,8 +27,8 @@ final class SessionExporterTests: XCTestCase {
                 session, foldedKeys: [], title: "Trip planner chat", device: nil, budget: .default, exportedAt: now))
     }
 
-    func test_prepare_leavesTheCapturedTextOutOfBothFilesUnlessIncluded() async throws {
-        let (sut, store, _) = makeSUT(captureText: true)
+    func test_export_leavesTheCapturedTextOutOfBothFilesUnlessIncluded() async throws {
+        let (sut, store, _) = makeSUT()
         let withText = Session(
             key: session.key, isImplicit: false, startedAt: session.startedAt, lastActivity: session.startedAt + 1_000,
             requests: [
@@ -56,24 +56,24 @@ final class SessionExporterTests: XCTestCase {
                 withText, foldedKeys: [], title: "Trip planner chat", device: nil, budget: .default, exportedAt: now))
     }
 
-    func test_prepare_failsWhenNothingIsStoredForTheSession() async {
+    func test_events_failsWhenNothingIsStoredForTheSession() async {
         let (sut, store, _) = makeSUT()
         let other = makeEvent(makeSessionStarted("s2"), origin: origin, timestamp: session.startedAt)
         store.stub { $0.retrieval = .success(StoredEvents(events: [other])) }
 
         do {
-            _ = try await prepare(sut)
+            _ = try await sut.events(of: session, foldedKeys: [])
             XCTFail("Expected nothing stored")
         } catch {
             XCTAssertEqual(error as? SessionExportError, .nothingStored)
         }
     }
 
-    func test_prepare_deliversTheStoresError() async {
+    func test_events_deliversTheStoresError() async {
         let (sut, store, _) = makeSUT()
         store.stub { $0.retrieval = .failure(anyError()) }
 
-        await assertThrowsAnyError { _ = try await prepare(sut) }
+        await assertThrowsAnyError { _ = try await sut.events(of: session, foldedKeys: []) }
     }
 
     func test_write_makesTheFolderThenWritesTheEventsThenTheSummaryInIt() throws {
@@ -122,18 +122,20 @@ final class SessionExporterTests: XCTestCase {
     private let summaryURL = URL(fileURLWithPath: "/tmp/Run/Run.summary.json")
 
     private func makeSUT(
-        captureText: Bool = false, file: StaticString = #filePath, line: UInt = #line
+        file: StaticString = #filePath, line: UInt = #line
     ) -> (sut: SessionExporter, store: EventStoreSpy, writer: ExportFileWriterSpy) {
-        let (history, store) = makeEventHistory(policy: StoragePolicy(captureText: captureText), file: file, line: line)
+        let (history, store) = makeEventHistory(file: file, line: line)
         let writer = ExportFileWriterSpy()
         let sut = SessionExporter(reader: history, writer: writer)
         trackForMemoryLeaks(writer, file: file, line: line)
         return (sut, store, writer)
     }
 
+    /// Reads the session's events, then exports them.
     private func prepare(_ sut: SessionExporter, _ session: Session? = nil, includeText: Bool = false) async throws -> SessionExport {
-        try await sut.prepare(
-            session ?? self.session, foldedKeys: [], title: "Trip planner chat", device: nil, budget: .default, exportedAt: now,
-            includeText: includeText)
+        let session = session ?? self.session
+        return try sut.export(
+            session, events: try await sut.events(of: session, foldedKeys: []), foldedKeys: [], title: "Trip planner chat", device: nil,
+            budget: .default, exportedAt: now, includeText: includeText)
     }
 }

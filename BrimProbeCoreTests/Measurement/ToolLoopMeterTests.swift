@@ -70,7 +70,8 @@ final class ToolLoopMeterTests: XCTestCase {
 
     private func makeSUT(model: FakeModel, file: StaticString = #filePath, line: UInt = #line) -> (ToolLoopMeter, LogSpy) {
         let log = LogSpy()
-        let sut = ToolLoopMeter(queue: queue, chain: chain, model: model, log: log)
+        let sut = ToolLoopMeter(
+            context: MeterContext(queue: queue, transcriptQueue: queue, chain: chain, model: model, clock: Date.init, log: log))
         trackForMemoryLeaks(sut, file: file, line: line)
         return (sut, log)
     }

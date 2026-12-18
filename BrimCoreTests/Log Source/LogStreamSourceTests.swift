@@ -35,7 +35,8 @@ final class LogStreamSourceTests: XCTestCase {
     }
 
     func test_start_usesThePredicateInEffect() async {
-        let (sut, updates, lines, _, _) = makeLogStreamSource(predicate: " category == \"x\" ")
+        let (sut, updates, lines, _, _) = makeLogStreamSource()
+        await sut.setPredicateOverride(" category == \"x\" ")
         await sut.start()
 
         updates.send([makeDevice(udid: "A", state: "Booted")])

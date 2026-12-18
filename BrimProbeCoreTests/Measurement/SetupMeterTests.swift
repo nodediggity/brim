@@ -222,7 +222,8 @@ final class SetupMeterTests: XCTestCase {
         let log = LogSpy()
         let start = Date(timeIntervalSince1970: 1_760_178_000)
         let sut = SetupMeter(
-            queue: queue, transcriptQueue: transcriptQueue, chain: chain, model: model, clock: { clock.now(from: start) }, log: log,
+            context: MeterContext(
+                queue: queue, transcriptQueue: transcriptQueue, chain: chain, model: model, clock: { clock.now(from: start) }, log: log),
             report: reports.report)
         trackForMemoryLeaks(sut, file: file, line: line)
         return (sut, reports, log)

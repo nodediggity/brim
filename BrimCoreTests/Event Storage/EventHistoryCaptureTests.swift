@@ -3,54 +3,29 @@ import XCTest
 
 @MainActor
 final class EventHistoryCaptureTests: XCTestCase {
-    func test_storagePolicy_isTheOneGivenUntilCaptureIsSwitched() async throws {
-        let (sut, _) = makeEventHistory(policy: StoragePolicy(captureText: true))
-        XCTAssertEqual(sut.storagePolicy, StoragePolicy(captureText: true))
-
-        try await sut.setCaptureText(false)
-
-        XCTAssertEqual(sut.storagePolicy, StoragePolicy(captureText: false))
-    }
-
-    func test_setCaptureTextOff_removesStoredTextAfterEarlierSavesAndLeavesItOutOfLaterOnes() async throws {
-        let (sut, store) = makeEventHistory(policy: StoragePolicy(captureText: true))
+    func test_removeCapturedText_removesTheStoredTextAfterEarlierSaves() async throws {
+        let (sut, store) = makeEventHistory()
         let withText = requestWithText()
-        let withoutText = requestWithoutText()
 
         try await sut.save(withText)
-        try await sut.setCaptureText(false)
-        try await sut.save(withText)
+        try await sut.removeCapturedText()
 
-        XCTAssertEqual(store.messages, [.insert([withText]), .removeCapturedText, .insert([withoutText])])
+        XCTAssertEqual(store.messages, [.insert([withText]), .removeCapturedText])
     }
 
-    func test_setCaptureTextOff_deliversHowManyEventsHadText() async throws {
-        let (sut, store) = makeEventHistory(policy: StoragePolicy(captureText: true))
+    func test_removeCapturedText_deliversHowManyEventsHadText() async throws {
+        let (sut, store) = makeEventHistory()
         store.stub { $0.removal = .success(3) }
 
-        let removed = try await sut.setCaptureText(false)
+        let removed = try await sut.removeCapturedText()
 
         XCTAssertEqual(removed, 3)
     }
 
-    func test_setCaptureTextOff_deliversTheStoresErrorAndStillLeavesTextOutOfLaterSaves() async throws {
-        let (sut, store) = makeEventHistory(policy: StoragePolicy(captureText: true))
+    func test_removeCapturedText_deliversTheStoresError() async {
+        let (sut, store) = makeEventHistory()
         store.stub { $0.removal = .failure(anyError()) }
 
-        await assertThrowsAnyError { try await sut.setCaptureText(false) }
-        try await sut.save(requestWithText())
-
-        XCTAssertEqual(store.messages, [.removeCapturedText, .insert([requestWithoutText()])])
-    }
-
-    func test_setCaptureTextOn_removesNothingAndKeepsTextFromLaterSaves() async throws {
-        let (sut, store) = makeEventHistory(policy: StoragePolicy(captureText: false))
-        let withText = requestWithText()
-
-        let removed = try await sut.setCaptureText(true)
-        try await sut.save(withText)
-
-        XCTAssertEqual(removed, 0)
-        XCTAssertEqual(store.messages, [.insert([withText])])
+        await assertThrowsAnyError { try await sut.removeCapturedText() }
     }
 }

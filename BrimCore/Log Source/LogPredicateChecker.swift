@@ -13,15 +13,6 @@ public struct LogPredicateChecker: Sendable {
         case notChecked(reason: String)
     }
 
-    /// What `run` throws when the log tool turns the predicate down.
-    public struct Rejected: Error, Hashable {
-        public let reason: String
-
-        public init(reason: String) {
-            self.reason = reason
-        }
-    }
-
     private let devices: @Sendable () async throws -> [SimulatorDevice]
     private let run: @Sendable ([String]) async throws -> Void
 
@@ -42,8 +33,9 @@ public struct LogPredicateChecker: Sendable {
             if Task.isCancelled {
                 throw CancellationError()
             }
-            if let rejected = error as? Rejected {
-                return .rejected(reason: rejected.reason.trimmingCharacters(in: .whitespacesAndNewlines))
+            // A signal is no verdict on the predicate.
+            if let exit = error as? ProcessRunner.NonZeroExit, !exit.endedBySignal {
+                return .rejected(reason: exit.standardError.trimmingCharacters(in: .whitespacesAndNewlines))
             }
             return .notChecked(reason: error.localizedDescription)
         }

@@ -17,12 +17,10 @@ public struct OverflowTracker: Sendable {
     }
 
     /// An overflow older than this when a request ends is dropped, not given.
-    public let maxAge: TimeInterval
+    public static let maxAge: TimeInterval = 5
     private var pending: Overflow?
 
-    public init(maxAge: TimeInterval = 5) {
-        self.maxAge = maxAge
-    }
+    public init() {}
 
     /// Keeps the newest overflow; one with no request in flight is ignored.
     public mutating func record(_ overflow: Overflow, requestsInFlight: Int) {
@@ -34,7 +32,7 @@ public struct OverflowTracker: Sendable {
     /// started, or older than `maxAge`, is dropped; one thrown after it ended is kept for a later one.
     public mutating func take(requestStartedAt start: Date?, endedAt end: Date, hadUsage: Bool) -> Overflow? {
         guard let overflow = pending, overflow.at <= end else { return nil }
-        if end.timeIntervalSince(overflow.at) > maxAge || start.map({ overflow.at < $0 }) == true {
+        if end.timeIntervalSince(overflow.at) > Self.maxAge || start.map({ overflow.at < $0 }) == true {
             pending = nil
             return nil
         }

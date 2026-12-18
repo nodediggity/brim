@@ -80,15 +80,13 @@ public final class Probe: @unchecked Sendable {
         self.log = log
         guard model.countsTokens else { return }
         // The meters count on the model the app is using, so one count runs at a time.
+        let meters = MeterContext(queue: queue, transcriptQueue: transcriptQueue, chain: chain, model: model, clock: clock, log: log)
         if environment["BRIM_PROBE_MEASURE_SETUP"] != "0" {
-            setupMeter = SetupMeter(
-                queue: queue, transcriptQueue: transcriptQueue, chain: chain, model: model, clock: clock, log: log,
-                report: { [weak self] in self?.send(.setupMeasured($0)) })
+            setupMeter = SetupMeter(context: meters, report: { [weak self] in self?.send(.setupMeasured($0)) })
         }
         transcriptMeter = TranscriptMeter(
-            queue: queue, transcriptQueue: transcriptQueue, chain: chain, model: model, clock: clock, log: log,
-            report: { [weak self] in self?.send(.transcriptMeasured(session: $0, tokens: $1, entries: $2)) })
-        toolLoopMeter = ToolLoopMeter(queue: queue, chain: chain, model: model, log: log)
+            context: meters, report: { [weak self] in self?.send(.transcriptMeasured(session: $0, tokens: $1, entries: $2)) })
+        toolLoopMeter = ToolLoopMeter(context: meters)
     }
 
     /// Connects to Brim and reports `loaded`, then `status`, which each later connection is told first.

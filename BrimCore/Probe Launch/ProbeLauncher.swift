@@ -17,13 +17,12 @@ public struct ProbeLauncher: Sendable {
 
     private let probePath: String?
     private let socketPath: String
-    private let timeout: Duration
     private let run: Run
+    private static let timeout: Duration = .seconds(30)
 
-    public init(probePath: String?, socketPath: String, timeout: Duration = .seconds(30), run: @escaping Run) {
+    public init(probePath: String?, socketPath: String, run: @escaping Run) {
         self.probePath = probePath
         self.socketPath = socketPath
-        self.timeout = timeout
         self.run = run
     }
 
@@ -34,7 +33,7 @@ public struct ProbeLauncher: Sendable {
             "SIMCTL_CHILD_BRIM_CAPTURE_TEXT": captureText ? "1" : "0",
         ]
         let output = try await run(
-            CoreSimulator.simctl, ["launch", "--terminate-running-process", udid, bundleID], environment, timeout)
+            CoreSimulator.simctl, ["launch", "--terminate-running-process", udid, bundleID], environment, Self.timeout)
         return try Self.pid(in: String(decoding: output, as: UTF8.self))
     }
 
@@ -55,7 +54,7 @@ public struct ProbeLauncher: Sendable {
         guard UUID(uuidString: udid) != nil else { throw Failure.invalidUDID(udid) }
         guard let probePath, FileManager.default.fileExists(atPath: probePath) else { throw Failure.probeMissing }
         let socketBytes = socketPath.utf8.count
-        guard socketBytes < 104 else { throw Failure.socketPathTooLong(bytes: socketBytes) }
+        guard socketBytes <= UnixSocket.maxPathLength else { throw Failure.socketPathTooLong(bytes: socketBytes) }
         return probePath
     }
 

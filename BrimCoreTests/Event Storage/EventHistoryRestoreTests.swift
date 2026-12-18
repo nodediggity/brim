@@ -29,68 +29,65 @@ final class EventHistoryRestoreTests: XCTestCase {
     }
 
     func test_restore_appliesRetentionThenRetrievesTheLast24Hours() async throws {
-        let (sut, store) = makeEventHistory(policy: StoragePolicy(captureText: true))
+        let (sut, store) = makeEventHistory()
 
-        _ = try await sut.restore()
+        _ = try await sut.restore(captureText: true)
 
         XCTAssertEqual(store.messages, [.deleteEvents(before: sevenDaysAgo), .retrieve(since: oneDayAgo)])
     }
 
     func test_restore_keepsAndGivesBackAsTheGivenRetentionSays() async throws {
-        let (sut, store) = makeEventHistory(policy: StoragePolicy(captureText: true), retention: Retention(days: 3, restoredDays: 2))
+        let (sut, store) = makeEventHistory(retention: Retention(days: 3))
 
-        _ = try await sut.restore()
+        _ = try await sut.restore(captureText: true)
 
-        XCTAssertEqual(store.messages, [.deleteEvents(before: oneDayAgo - 2 * dayMs), .retrieve(since: oneDayAgo - dayMs)])
+        XCTAssertEqual(store.messages, [.deleteEvents(before: oneDayAgo - 2 * dayMs), .retrieve(since: oneDayAgo)])
     }
 
     func test_setRetention_keepsAndGivesBackAsTheNewRetentionSays() async throws {
-        let (sut, store) = makeEventHistory(policy: StoragePolicy(captureText: true))
+        let (sut, store) = makeEventHistory()
 
-        await sut.setRetention(Retention(days: 3, restoredDays: 2))
+        await sut.setRetention(Retention(days: 3))
         try await sut.applyRetention()
-        _ = try await sut.restore()
+        _ = try await sut.restore(captureText: true)
 
         XCTAssertEqual(
-            store.messages,
-            [
-                .deleteEvents(before: oneDayAgo - 2 * dayMs), .deleteEvents(before: oneDayAgo - 2 * dayMs), .retrieve(since: oneDayAgo - dayMs),
-            ])
+            store.messages, [.deleteEvents(before: oneDayAgo - 2 * dayMs), .deleteEvents(before: oneDayAgo - 2 * dayMs), .retrieve(since: oneDayAgo)])
     }
 
     func test_restore_removesStoredTextBeforeRetrievingWhenCaptureIsOff() async throws {
-        let (sut, store) = makeEventHistory(policy: StoragePolicy(captureText: false))
+        let (sut, store) = makeEventHistory()
 
-        _ = try await sut.restore()
+        _ = try await sut.restore(captureText: false)
 
         XCTAssertEqual(store.messages, [.deleteEvents(before: sevenDaysAgo), .removeCapturedText, .retrieve(since: oneDayAgo)])
     }
 
     func test_restore_deliversTheRemovalErrorWithoutRetrieving() async {
-        let (sut, store) = makeEventHistory(policy: StoragePolicy(captureText: false))
+        let (sut, store) = makeEventHistory()
         store.stub { $0.removal = .failure(anyError()) }
 
-        await assertThrowsAnyError { _ = try await sut.restore() }
+        await assertThrowsAnyError { _ = try await sut.restore(captureText: false) }
         XCTAssertFalse(store.messages.contains { if case .retrieve = $0 { true } else { false } })
     }
 
     func test_restore_deliversStoredEventsThroughThePolicyCountingWhatItDropsAsUnreadable() async throws {
-        let (sut, store) = makeEventHistory(policy: StoragePolicy(captureText: false))
+        let (sut, store) = makeEventHistory()
         let plain = makeEvent(makeSessionStarted("4242-1"))
         let withText = requestWithText()
         store.stub { $0.retrieval = .success(StoredEvents(events: [plain, makeEvent(.unknown(type: "session.paused")), withText], unreadable: 3)) }
 
-        let restored = try await sut.restore()
+        let restored = try await sut.restore(captureText: false)
 
         XCTAssertEqual(restored, StoredEvents(events: [plain, requestWithoutText()], unreadable: 4))
     }
 
     func test_restore_keepsCapturedTextWhenCaptureIsOn() async throws {
-        let (sut, store) = makeEventHistory(policy: StoragePolicy(captureText: true))
+        let (sut, store) = makeEventHistory()
         let withText = requestWithText()
         store.stub { $0.retrieval = .success(StoredEvents(events: [withText])) }
 
-        let restored = try await sut.restore()
+        let restored = try await sut.restore(captureText: true)
 
         XCTAssertEqual(restored, StoredEvents(events: [withText]))
     }
@@ -99,7 +96,7 @@ final class EventHistoryRestoreTests: XCTestCase {
         let (sut, store) = makeEventHistory()
         store.stub { $0.deletion = .failure(anyError()) }
 
-        await assertThrowsAnyError { _ = try await sut.restore() }
+        await assertThrowsAnyError { _ = try await sut.restore(captureText: false) }
         XCTAssertFalse(store.messages.contains { if case .retrieve = $0 { true } else { false } })
     }
 
@@ -107,7 +104,7 @@ final class EventHistoryRestoreTests: XCTestCase {
         let (sut, store) = makeEventHistory()
         store.stub { $0.retrieval = .failure(anyError()) }
 
-        await assertThrowsAnyError { _ = try await sut.restore() }
+        await assertThrowsAnyError { _ = try await sut.restore(captureText: false) }
     }
 
     // MARK: - Helpers

@@ -280,8 +280,7 @@ final class PopoverUIIntegrationTests: XCTestCase {
             launch: { bundleID, udid, captureText in
                 launched.record("\(bundleID) \(udid) \(captureText)")
                 throw CancellationError()
-            },
-            relaunched: { _, _ in })
+            })
     }
 
     /// A session of Notes on a simulator the tracking sees booted.

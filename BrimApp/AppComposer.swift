@@ -18,7 +18,6 @@ enum AppComposer {
         let checker = predicateChecker(runner: runner, listSimulators: listSimulators)
         let notifications = UserNotificationDelivery()
         let notificationLogger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "Brim", category: "notifications")
-        let probeLogger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "Brim", category: "probe")
         return AppDependencies(
             history: makeHistory(at: storeURL, storeFailed: storeFailed),
             sessionNames: UserDefaultsSessionNamesStore(),
@@ -35,9 +34,7 @@ enum AppComposer {
             openAppleIntelligenceSettings: { openAppleIntelligenceSettings() },
             openSimulator: { openSimulatorApp() },
             exportView: { SavePanelExportView(window: $0) },
-            relaunching: relaunching(environment: environment, runner: runner) { bundleID, pid in
-                probeLogger.notice("Relaunched \(bundleID, privacy: .public) with the probe, pid \(pid)")
-            },
+            relaunching: relaunching(environment: environment, runner: runner),
             notifications: notifications,
             notificationDropped: { notification, drop in
                 notificationLogger.notice(
@@ -175,16 +172,20 @@ enum AppComposer {
 
     /// Relaunches through CoreSimulator's `simctl` with the probe in Brim's bundle and the server's socket.
     nonisolated static func relaunching(
-        environment: [String: String], runner: ProcessRunner, probePath: String? = bundledProbePath(),
-        relaunched: @escaping @MainActor (_ bundleID: String, _ pid: Int32) -> Void
+        environment: [String: String], runner: ProcessRunner, probePath: String? = bundledProbePath()
     ) -> ProbeRelaunchConfiguration {
         let socketPath = probeServerSocketPath(environment: environment)
         let launcher = ProbeLauncher(probePath: probePath, socketPath: socketPath ?? "") {
             try await runner.output($0, $1, environment: $2, timeout: $3)
         }
+        let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "Brim", category: "probe")
         return ProbeRelaunchConfiguration(
             probeServerIsOn: socketPath != nil, probeIsBundled: probePath != nil,
-            launch: { try await launcher.relaunch(bundleID: $0, udid: $1, captureText: $2) }, relaunched: relaunched)
+            launch: { bundleID, udid, captureText in
+                let pid = try await launcher.relaunch(bundleID: bundleID, udid: udid, captureText: captureText)
+                logger.notice("Relaunched \(bundleID, privacy: .public) with the probe, pid \(pid)")
+                return pid
+            })
     }
 
     nonisolated static func bundledProbePath(bundle: Bundle = .main) -> String? {
@@ -198,15 +199,8 @@ enum AppComposer {
             ?? home.appending(path: "Brim/probe.sock").path
     }
 
-    /// The log tool's non-zero exit is its verdict on the predicate; ended by a signal, it gave none.
     nonisolated static func predicateChecker(runner: ProcessRunner, listSimulators: @escaping SimulatorMonitor.List) -> LogPredicateChecker {
-        LogPredicateChecker(devices: listSimulators) { arguments in
-            do {
-                _ = try await runner.output(CoreSimulator.simctl, arguments, timeout: .seconds(10))
-            } catch let exit as ProcessRunner.NonZeroExit where !exit.endedBySignal {
-                throw LogPredicateChecker.Rejected(reason: exit.standardError)
-            }
-        }
+        LogPredicateChecker(devices: listSimulators) { _ = try await runner.output(CoreSimulator.simctl, $0, timeout: .seconds(10)) }
     }
 
     private static func openAppleIntelligenceSettings() {

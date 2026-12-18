@@ -17,24 +17,8 @@ final class EventHistorySavingTests: XCTestCase {
         XCTAssertEqual(store.messages, [.deleteAll])
     }
 
-    func test_save_doesNotStoreUnknownTypes() async throws {
+    func test_save_insertsTheEventAsGiven() async throws {
         let (sut, store) = makeEventHistory()
-
-        try await sut.save(makeEvent(.unknown(type: "session.paused")))
-
-        XCTAssertEqual(store.messages, [])
-    }
-
-    func test_save_removesCapturedTextWhenCaptureIsOff() async throws {
-        let (sut, store) = makeEventHistory(policy: StoragePolicy(captureText: false))
-
-        try await sut.save(requestWithText())
-
-        XCTAssertEqual(store.messages, [.insert([requestWithoutText()])])
-    }
-
-    func test_save_keepsCapturedTextWhenCaptureIsOn() async throws {
-        let (sut, store) = makeEventHistory(policy: StoragePolicy(captureText: true))
         let event = requestWithText()
 
         try await sut.save(event)
