@@ -1,14 +1,13 @@
 import BrimCore
 import Cocoa
-import Testing
+import XCTest
 
 @testable import BrimApp
 
 /// What moves in the inspector's cards and bar as the session shown updates.
 @MainActor
-struct InspectorMotionTests {
-    @Test("An update of the session shown fades in its new conversation and timing rows and rolls the context used")
-    func update() throws {
+final class InspectorMotionTests: XCTestCase {
+    func test_display_ofAnUpdateOfTheSessionShownFadesInItsNewConversationAndTimingRowsAndRollsTheContextUsed() throws {
         let sut = makeSUT()
         sut.display(content(requests: 3))
         let before = Set(keys(in: sut))
@@ -18,33 +17,32 @@ struct InspectorMotionTests {
         let fading = descendants(of: sut).compactMap { $0 as? any ShownElement }
             .filter { $0.layer?.animation(forKey: MotionPlayer.opacityKey) != nil }.compactMap(\.elementKey)
         // The total rolls, which fades it in too.
-        #expect(Set(fading) == Set(keys(in: sut)).subtracting(before).union(["conversation-total"]))
-        #expect(fading.contains("conversation Prompt 4"))
-        #expect((0...4).allSatisfy { fading.contains("timing-row 4 \($0)") })
-        let total = try #require(descendants(of: sut).first { ($0 as? any ShownElement)?.elementKey == "conversation-total" })
-        #expect(total.superview?.subviews.contains { $0 is NSTextField && $0 !== total } == true)
+        XCTAssertEqual(Set(fading), Set(keys(in: sut)).subtracting(before).union(["conversation-total"]))
+        XCTAssertTrue(fading.contains("conversation Prompt 4"))
+        XCTAssertTrue((0...4).allSatisfy { fading.contains("timing-row 4 \($0)") })
+        let total = try XCTUnwrap(descendants(of: sut).first { ($0 as? any ShownElement)?.elementKey == "conversation-total" })
+        XCTAssertEqual(total.superview?.subviews.contains { $0 is NSTextField && $0 !== total }, true)
     }
 
-    @Test("Switching Tokens and Timing cross-fades the content with layout timing; updating or showing another session doesn't")
-    func switchView() throws {
+    func test_display_switchingTokensAndTimingCrossFadesTheContentWithLayoutTimingAndUpdatingOrShowingAnotherSessionDoesnt() throws {
         let sut = makeSUT()
         sut.display(content(requests: 3))
-        #expect(sut.layer?.animation(forKey: MotionPlayer.crossFadeKey) == nil)
+        XCTAssertNil(sut.layer?.animation(forKey: MotionPlayer.crossFadeKey))
 
         sut.display(content(requests: 3, view: .timing))
 
-        let fade = try #require(sut.layer?.animation(forKey: MotionPlayer.crossFadeKey) as? CATransition)
-        #expect(fade.duration == 0.3)
+        let fade = try XCTUnwrap(sut.layer?.animation(forKey: MotionPlayer.crossFadeKey) as? CATransition)
+        XCTAssertEqual(fade.duration, 0.3)
         sut.layer?.removeAllAnimations()
         sut.display(content(requests: 4, view: .timing))
         sut.display(
             InspectorContentPresenter.map(
                 session: PopoverSamples.aggregator([.recipeRemix]).sessionsByRecentActivity[0], view: .tokens, captureText: false, budget: .default,
                 locale: locale))
-        #expect(sut.layer?.animation(forKey: MotionPlayer.crossFadeKey) == nil)
+        XCTAssertNil(sut.layer?.animation(forKey: MotionPlayer.crossFadeKey))
     }
 
-    @Test("Another session's cards come in without fading or rolling") func anotherSession() {
+    func test_display_ofAnotherSessionBringsItsCardsInWithoutFadingOrRolling() {
         let sut = makeSUT()
         sut.display(content(requests: 2))
 
@@ -53,16 +51,17 @@ struct InspectorMotionTests {
                 session: PopoverSamples.aggregator([.recipeRemix]).sessionsByRecentActivity[0], view: .tokens, captureText: false, budget: .default,
                 locale: locale))
 
-        #expect(descendants(of: sut).allSatisfy { $0.layer?.animationKeys()?.isEmpty ?? true })
+        XCTAssertTrue(descendants(of: sut).allSatisfy { $0.layer?.animationKeys()?.isEmpty ?? true })
     }
 
-    @Test("The bar's counts roll as the session shown updates, and not as another is shown") func bar() {
+    func test_barDisplay_rollsTheCountsAsTheSessionShownUpdatesAndNotAsAnotherIsShown() {
         let sut = InspectorBarView()
-        sut.motion = MotionPlayer(reduceMotion: { false })
+        sut.motion = makeMotion()
+        trackForMemoryLeaks(sut)
         sut.display(header(requests: 3), view: .tokens, canCompare: true, session: planner.key)
 
         sut.display(header(requests: 4), view: .tokens, canCompare: true, session: planner.key)
-        #expect(rolled(in: sut))
+        XCTAssertTrue(rolled(in: sut))
 
         let other = PopoverSamples.aggregator([.recipeRemix]).sessionsByRecentActivity[0]
         let inputs = PopoverSamples.inputs(numbers: [:])
@@ -71,12 +70,12 @@ struct InspectorMotionTests {
                 session: other, number: 1, name: nil, simulators: inputs.simulators, host: inputs.host, budget: .default, locale: inputs.locale,
                 calendar: inputs.calendar),
             view: .tokens, canCompare: true, session: other.key)
-        #expect(!rolled(in: sut))
+        XCTAssertFalse(rolled(in: sut))
     }
 
-    @Test("The window's counts roll as the session shown updates, while it's on screen") func window() {
+    func test_windowDisplay_rollsTheCountsAsTheSessionShownUpdatesWhileItsOnScreen() {
         let sut = InspectorWindowController()
-        sut.motion = MotionPlayer(reduceMotion: { false }, windowIsShown: { _ in true })
+        sut.motion = makeMotion()
         func pane(_ requests: Int) -> InspectorWindowViewModel {
             .session(
                 InspectorPaneViewModel(header: header(requests: requests), view: .tokens, content: content(requests: requests), canCompare: true))
@@ -85,7 +84,7 @@ struct InspectorMotionTests {
 
         sut.display(pane(4))
 
-        #expect(rolled(in: sut.fill))
+        XCTAssertTrue(rolled(in: sut.fill))
     }
 
     // MARK: - Helpers
@@ -93,11 +92,17 @@ struct InspectorMotionTests {
     private let locale = Locale(identifier: "en_GB")
     private let planner = session(requests: 1)
 
-    private func makeSUT() -> InspectorContentStack {
+    private func makeSUT(file: StaticString = #filePath, line: UInt = #line) -> InspectorContentStack {
         let sut = InspectorContentStack()
-        sut.motion = MotionPlayer(reduceMotion: { false })
+        sut.motion = makeMotion()
         sut.frame = NSRect(x: 0, y: 0, width: 900, height: 700)
+        trackForMemoryLeaks(sut, file: file, line: line)
         return sut
+    }
+
+    /// On a clock only the test moves, in a window taken to be on screen.
+    private func makeMotion() -> MotionPlayer {
+        MotionPlayer(reduceMotion: { false }, windowIsShown: { _ in true }, clock: ManualAnimationClock().clock)
     }
 
     private func content(requests: Int, view: InspectorView = .tokens) -> InspectorContentViewModel {

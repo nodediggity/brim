@@ -1,78 +1,84 @@
 import BrimCore
 import Cocoa
-import Testing
+import XCTest
 
 @testable import BrimApp
 
 @MainActor
-struct PopoverPaneMotionTests {
-    @Test("Growing into a pane fades it in as the popover's own content, as a picture, fades out over it") func grow() throws {
-        let sut = makeSUT()
+final class PopoverPaneMotionTests: XCTestCase {
+    func test_display_growingIntoAPaneFadesItInAsThePopoversOwnContentAsAPictureFadesOutOverIt() throws {
+        let (sut, _) = makeSUT()
         let before = sut.view.frame
 
         sut.display(inspector)
 
-        #expect(timing(of: try #require(sut.inspectorBar.superview)) == Motion.expand.timing(reduceMotion: false))
-        let picture = try #require(picture(in: sut))
-        #expect(picture.frame.size == before.size)
-        #expect(fadesOut(picture))
-        #expect(timing(of: picture) == Motion.expand.timing(reduceMotion: false))
+        XCTAssertEqual(timing(of: try XCTUnwrap(sut.inspectorBar.superview)), Motion.expand.timing(reduceMotion: false))
+        let picture = try XCTUnwrap(picture(in: sut))
+        XCTAssertEqual(picture.frame.size, before.size)
+        XCTAssertTrue(fadesOut(picture))
+        XCTAssertEqual(timing(of: picture), Motion.expand.timing(reduceMotion: false))
     }
 
-    @Test("Going back to the popover's own size fades its content in as the pane, as a picture, fades out") func shrink() throws {
-        let sut = makeSUT()
+    func test_display_goingBackToThePopoversOwnSizeFadesItsContentInAsThePaneAsAPictureFadesOut() throws {
+        let (sut, _) = makeSUT()
         sut.display(inspector)
         sut.view.layoutSubtreeIfNeeded()
 
         sut.display(nil)
 
-        #expect(timing(of: sut.scrollView) == Motion.expand.timing(reduceMotion: false))
-        #expect(fadesOut(try #require(picture(in: sut))))
+        XCTAssertEqual(timing(of: sut.scrollView), Motion.expand.timing(reduceMotion: false))
+        XCTAssertTrue(fadesOut(try XCTUnwrap(picture(in: sut))))
     }
 
-    @Test("A pane's picture goes once it has faded") func pictureRemoved() async {
-        let sut = makeSUT()
+    func test_display_removesAPanesPictureOnceItHasFaded() throws {
+        let (sut, time) = makeSUT()
 
         sut.display(inspector)
 
-        #expect(await eventually { picture(in: sut) == nil })
+        let fading = try XCTUnwrap(picture(in: sut)?.layer?.animation(forKey: MotionPlayer.opacityKey)?.duration)
+        time.advance(by: fading - 0.01)
+        XCTAssertNotNil(picture(in: sut))
+        time.advance(by: 0.02)
+        XCTAssertNil(picture(in: sut))
     }
 
-    @Test("Switching between the inspector and Compare fades the new pane in, the popover keeping its size") func switchPanes() async {
-        let sut = makeSUT()
+    func test_display_switchingBetweenTheInspectorAndCompareFadesTheNewPaneInThePopoverKeepingItsSize() {
+        let (sut, time) = makeSUT()
         sut.display(inspector)
         sut.view.layoutSubtreeIfNeeded()
-        #expect(await eventually { picture(in: sut) == nil })
+        time.advance(by: 1)
+        XCTAssertNil(picture(in: sut))
 
         sut.display(compare)
 
-        #expect(timing(of: sut.compareBar) == Motion.layout.timing(reduceMotion: false))
-        #expect(picture(in: sut) == nil)
+        XCTAssertEqual(timing(of: sut.compareBar), Motion.layout.timing(reduceMotion: false))
+        XCTAssertNil(picture(in: sut))
     }
 
-    @Test("A pane's update animates nothing") func update() async {
-        let sut = makeSUT()
+    func test_display_ofAPanesUpdateAnimatesNothing() {
+        let (sut, time) = makeSUT()
         sut.display(inspector)
         sut.view.layoutSubtreeIfNeeded()
-        #expect(await eventually { picture(in: sut) == nil })
+        time.advance(by: 1)
+        XCTAssertNil(picture(in: sut))
         sut.inspectorBar.layer?.removeAllAnimations()
 
         sut.display(inspector)
 
-        #expect(sut.inspectorBar.layer?.animationKeys() ?? [] == [])
-        #expect(picture(in: sut) == nil)
+        XCTAssertEqual(sut.inspectorBar.layer?.animationKeys() ?? [], [])
+        XCTAssertNil(picture(in: sut))
     }
 
-    @Test("The inspector, closed and shown again, comes in as it is rather than moving from what it showed before") func reopened() {
-        let sut = makeSUT()
+    func test_display_ofTheInspectorClosedAndShownAgainBringsItInAsItIsRatherThanMovingFromWhatItShowedBefore() {
+        let (sut, _) = makeSUT()
         sut.display(inspector(requests: 3))
         sut.display(nil)
 
         sut.display(inspector(requests: 4))
 
-        #expect(sut.inspectorContent.tokens.rise.rising.isEmpty)
-        #expect(descendants(of: sut.inspectorContent).allSatisfy { $0.layer?.animationKeys()?.isEmpty ?? true })
-        #expect(descendants(of: sut.inspectorBar).allSatisfy { $0.layer?.animationKeys()?.isEmpty ?? true })
+        XCTAssertTrue(sut.inspectorContent.tokens.rise.rising.isEmpty)
+        XCTAssertTrue(descendants(of: sut.inspectorContent).allSatisfy { $0.layer?.animationKeys()?.isEmpty ?? true })
+        XCTAssertTrue(descendants(of: sut.inspectorBar).allSatisfy { $0.layer?.animationKeys()?.isEmpty ?? true })
     }
 
     // MARK: - Helpers
@@ -115,13 +121,19 @@ struct PopoverPaneMotionTests {
                 bar: CompareContentPresenter.bar(backTo: .sessions, locale: locale), content: PopoverSamples.compareContent(locale: locale)))
     }
 
-    private func makeSUT() -> PopoverViewController {
+    private func makeSUT(file: StaticString = #filePath, line: UInt = #line) -> (PopoverViewController, ManualAnimationClock) {
+        let time = ManualAnimationClock()
         let sut = PopoverViewController()
-        sut.motion = MotionPlayer(reduceMotion: { false })
+        let motion = MotionPlayer(reduceMotion: { false }, clock: time.clock)
+        sut.motion = motion
+        sut.content.motion = motion
+        sut.inspectorBar.motion = motion
+        sut.inspectorContent.motion = motion
         sut.content.display(.live(.overview(PopoverSamples.overview()), endedToday: nil))
         sut.view.layoutSubtreeIfNeeded()
         sut.view.setFrameSize(sut.view.fittingSize)
-        return sut
+        trackForMemoryLeaks(sut, file: file, line: line)
+        return (sut, time)
     }
 
     private func picture(in sut: PopoverViewController) -> NSView? {

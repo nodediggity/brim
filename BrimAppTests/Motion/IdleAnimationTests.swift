@@ -1,106 +1,121 @@
 import BrimCore
 import Cocoa
-import Testing
+import XCTest
 
 @testable import BrimApp
 
 @MainActor
-struct IdleAnimationTests {
-    @Test("A responding session's status pill counts its dots") func respondingPill() {
+final class IdleAnimationTests: XCTestCase {
+    func test_focusView_countsARespondingSessionsStatusPillsDots() {
         let view = FocusView(PopoverSamples.focus(.tripPlanner))
 
-        #expect(descendants(of: view).compactMap { ($0 as? IdleSymbolView)?.effect } == [.iterativeVariableColor])
+        XCTAssertEqual(descendants(of: view).compactMap { ($0 as? IdleSymbolView)?.effect }, [.iterativeVariableColor])
     }
 
-    @Test("A symbol's effect runs while its window is on screen, and stops once the window is ordered out", .reduceMotionOff)
-    func symbolOnScreen() async throws {
+    func test_symbol_runsItsEffectWhileItsWindowIsOnScreenAndStopsOnceTheWindowIsOrderedOut() throws {
+        try skipUnlessReduceMotionIsOff()
         let symbol = IdleSymbolView(image: NSImage(), effect: .pulse)
-        let (_, window) = try await shown(symbol)
+        let window = shown(symbol)
         defer { window.close() }
-        #expect(symbol.isAnimating)
+        XCTAssertTrue(symbol.isAnimating)
 
         window.hide()
 
-        #expect(!symbol.isAnimating)
+        XCTAssertFalse(symbol.isAnimating)
     }
 
-    @Test("A responding session's row pulses its dot") func respondingRow() {
+    func test_sessionList_pulsesARespondingSessionsRowsDot() {
         let view = SessionListView(tiles: [], groups: PopoverSamples.overview().groups)
 
-        #expect(descendants(of: view).compactMap { ($0 as? IdleSymbolView)?.effect } == [.pulse])
+        XCTAssertEqual(descendants(of: view).compactMap { ($0 as? IdleSymbolView)?.effect }, [.pulse])
     }
 
-    @Test(
-        "The Listening mark pings while on screen, a ring growing to 1.5 times and fading over 1.6 s after 1.2 s, again and again", .reduceMotionOff)
-    func ping() async throws {
-        let (view, window) = try await shown(
-            EmptyStateCardViews.make(
-                try #require(cards(simulators: [device("iPhone 17 Pro")]).first { if case .listening = $0 { true } else { false } }),
-                actions: EmptyStateActions()))
+    func test_listeningMark_pingsWhileOnScreenARingGrowingTo1point5TimesAndFadingOver1point6sAfter1point2sAgainAndAgain() throws {
+        try skipUnlessReduceMotionIsOff()
+        let listening = try XCTUnwrap(cards(simulators: [device("iPhone 17 Pro")]).first { if case .listening = $0 { true } else { false } })
+        let view = EmptyStateCardViews.make(listening, actions: EmptyStateActions())
+        let window = shown(view)
+        defer { window.close() }
 
-        let ping = try #require(animation("brim.motion.ping", in: view) as? CAAnimationGroup)
-        #expect(ping.duration == 2.8)
-        #expect(ping.repeatCount == .infinity)
-        let parts = try #require(ping.animations as? [CABasicAnimation])
-        #expect(Set(parts.map(\.keyPath)) == ["transform.scale", "opacity"])
-        #expect(parts.allSatisfy { $0.beginTime == 1.2 && $0.duration == 1.6 && $0.timingFunction == CAMediaTimingFunction(name: .easeOut) })
-        #expect(parts.first { $0.keyPath == "transform.scale" }?.toValue as? Double == 1.5)
-        #expect(parts.first { $0.keyPath == "opacity" }?.toValue as? Double == 0)
+        let ping = try XCTUnwrap(animation("brim.motion.ping", in: view) as? CAAnimationGroup)
+        XCTAssertEqual(ping.duration, 2.8)
+        XCTAssertEqual(ping.repeatCount, .infinity)
+        let parts = try XCTUnwrap(ping.animations as? [CABasicAnimation])
+        XCTAssertEqual(Set(parts.map(\.keyPath)), ["transform.scale", "opacity"])
+        XCTAssertTrue(parts.allSatisfy { $0.beginTime == 1.2 && $0.duration == 1.6 && $0.timingFunction == CAMediaTimingFunction(name: .easeOut) })
+        XCTAssertEqual(parts.first { $0.keyPath == "transform.scale" }?.toValue as? Double, 1.5)
+        XCTAssertEqual(parts.first { $0.keyPath == "opacity" }?.toValue as? Double, 0)
 
         window.hide()
-        #expect(animation("brim.motion.ping", in: view) == nil)
-        window.close()
+        XCTAssertNil(animation("brim.motion.ping", in: view))
     }
 
-    @Test("The Listening mark's ring takes a new size or colour at once, so the ping never grows from elsewhere", .reduceMotionOff)
-    func pingResizesAtOnce() async throws {
+    func test_listeningMark_takesANewSizeOrColourAtOnceSoThePingNeverGrowsFromElsewhere() throws {
         let mark = ListeningMark(frame: NSRect(x: 0, y: 0, width: 40, height: 40))
         mark.appearance = NSAppearance(named: .aqua)
-        let (_, window) = try await shown(mark)
+        let window = shown(mark)
         defer { window.close() }
         mark.layoutSubtreeIfNeeded()
-        window.displayIfNeeded()
-        CATransaction.flush()
-        try await Task.sleep(for: .milliseconds(50))
+        let ping = try XCTUnwrap(mark.layer?.sublayers?.lazy.compactMap { $0 as? CAShapeLayer }.first)
+        let actions = ActionSpy()
+        ping.delegate = actions
 
         mark.frame.size = NSSize(width: 60, height: 60)
         mark.layoutSubtreeIfNeeded()
         mark.appearance = NSAppearance(named: .darkAqua)
         mark.viewDidChangeEffectiveAppearance()
 
-        let ping = mark.layer?.sublayers?.lazy.compactMap { $0 as? CAShapeLayer }.first
-        let keys: [String] = ping?.animationKeys() ?? []
-        #expect(ping?.frame.size == NSSize(width: 60, height: 60))
-        #expect(keys.filter { $0 != "brim.motion.ping" } == [])
+        XCTAssertEqual(ping.frame.size, NSSize(width: 60, height: 60))
+        XCTAssertEqual(actions.keys, [])
     }
 
-    @Test("A reconnecting source's ring turns about its centre, a turn a second, again and again", .reduceMotionOff)
-    func reconnecting() async throws {
+    func test_reconnectingSource_turnsItsRingAboutItsCentreATurnASecondAgainAndAgain() throws {
+        try skipUnlessReduceMotionIsOff()
         let header = PopoverHeaderBar()
         header.display(
             PopoverHeaderPresenter.map(
                 host: HostModel(majorVersion: 27, minorVersion: 1, availability: .available), sourceHealth: [.log: .reconnecting(attempt: 2)],
                 isPaused: false, locale: Locale(identifier: "en_US"), home: URL(fileURLWithPath: "/Users/someone", isDirectory: true)))
-        let (view, window) = try await shown(header)
+        let window = shown(header)
         defer { window.close() }
 
-        let turn = try #require(animation("brim.motion.rotation", in: view) as? CAKeyframeAnimation)
-        #expect(turn.repeatCount == .infinity)
-        #expect(turn.calculationMode == .linear)
-        #expect(turn.duration == 1)
-        let quarter = try #require((turn.values?[1] as? NSValue)?.caTransform3DValue)
+        let turn = try XCTUnwrap(animation("brim.motion.rotation", in: header) as? CAKeyframeAnimation)
+        XCTAssertEqual(turn.repeatCount, .infinity)
+        XCTAssertEqual(turn.calculationMode, .linear)
+        XCTAssertEqual(turn.duration, 1)
+        let quarter = try XCTUnwrap((turn.values?[1] as? NSValue)?.caTransform3DValue)
         let centre = CGPoint(x: 5, y: 5).applying(CATransform3DGetAffineTransform(quarter))
-        #expect(abs(centre.x - 5) < 1e-9 && abs(centre.y - 5) < 1e-9)
-        #expect(turn.values?.count == 5)
+        XCTAssertEqual(centre.x, 5, accuracy: 1e-9)
+        XCTAssertEqual(centre.y, 5, accuracy: 1e-9)
+        XCTAssertEqual(turn.values?.count, 5)
     }
 
     // MARK: - Helpers
 
+    /// The idle animations read Reduce Motion from the system, and don't run while it's on, as on GitHub's machines.
+    private func skipUnlessReduceMotionIsOff() throws {
+        try XCTSkipIf(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion, "Needs Reduce Motion off, to run idle animations")
+    }
+
     /// In a window taken to be on screen, as the idle animations run only then.
-    private func shown(_ view: NSView) async throws -> (NSView, ShownTestWindow) {
+    private func shown(_ view: NSView) -> ShownTestWindow {
         let window = ShownTestWindow(contentRect: NSRect(x: 0, y: 0, width: 360, height: 200))
         window.contentView?.addSubview(view)
-        return (view, window)
+        return window
+    }
+
+    /// A layer's delegate standing for its implicit animations, recording each change that would run one. A window
+    /// that's never shown never draws, so its layers never animate a change of their own.
+    private final class ActionSpy: NSObject, CALayerDelegate, CAAction {
+        private(set) var keys: [String] = []
+
+        func action(for layer: CALayer, forKey event: String) -> (any CAAction)? {
+            self
+        }
+
+        func run(forKey event: String, object anObject: Any, arguments dict: [AnyHashable: Any]?) {
+            keys.append(event)
+        }
     }
 
     private func animation(_ key: String, in view: NSView) -> CAAnimation? {
