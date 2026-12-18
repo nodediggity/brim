@@ -66,25 +66,37 @@ final class LogPredicateCheckerTests: XCTestCase {
     }
 
     func test_check_endsWithCancellationWhenCancelled() async {
-        let sut = makeSUT(devices: [makeDevice(udid: "A", state: "Booted")]) { _ in try await Task.sleep(for: .seconds(60)) }
+        let started = expectation(description: "log show started")
+        let sut = makeSUT(devices: [makeDevice(udid: "A", state: "Booted")]) { _ in
+            started.fulfill()
+            await suspendUntilCancelled()
+            throw CancellationError()
+        }
 
-        await assertCancelled(sut)
+        await assertCancelled(sut, onceStarted: started)
     }
 
     func test_check_endsWithCancellationWhenCancellingEndsLogShow() async {
+        let started = expectation(description: "log show started")
         let sut = makeSUT(devices: [makeDevice(udid: "A", state: "Booted")]) { _ in
-            try? await Task.sleep(for: .seconds(60))
+            started.fulfill()
+            await suspendUntilCancelled()
             throw LogPredicateChecker.Rejected(reason: "")
         }
 
-        await assertCancelled(sut)
+        await assertCancelled(sut, onceStarted: started)
     }
 
     // MARK: - Helpers
 
-    private func assertCancelled(_ sut: LogPredicateChecker, file: StaticString = #filePath, line: UInt = #line) async {
+    private func assertCancelled(
+        _ sut: LogPredicateChecker, onceStarted started: XCTestExpectation, file: StaticString = #filePath, line: UInt = #line
+    ) async {
         let check = Task { try await sut.check("category == \"x\"") }
+        await fulfillment(of: [started], timeout: 5)
+
         check.cancel()
+
         do {
             let outcome = try await check.value
             XCTFail("gave \(outcome)", file: file, line: line)

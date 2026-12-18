@@ -28,8 +28,8 @@ final class LogStreamSourceTests: XCTestCase {
         await sut.start()
 
         updates.send([makeDevice(udid: "A", state: "Booted"), makeDevice(udid: "B", state: "Shutdown"), makeDevice(udid: "C", state: "Booted")])
+        await updates.waitUntilTaken(1)
 
-        await assertEventually { lines.opened.count == 2 }
         XCTAssertEqual(lines.opened.map(\.udid).sorted(), ["A", "C"])
         XCTAssertEqual(Set(lines.opened.map(\.predicate)), [LogStreamCommand.defaultPredicate])
     }
@@ -39,20 +39,29 @@ final class LogStreamSourceTests: XCTestCase {
         await sut.start()
 
         updates.send([makeDevice(udid: "A", state: "Booted")])
+        await updates.waitUntilTaken(1)
 
-        await assertEventually { lines.opened.count == 1 }
-        XCTAssertEqual(lines.opened.first?.predicate, "category == \"x\"")
+        XCTAssertEqual(lines.opened.map(\.predicate), ["category == \"x\""])
     }
 
-    func test_deviceUpdates_openOneStreamPerSimulatorWhileItStaysBooted() async throws {
+    func test_deviceUpdates_openTheStreamsOfAListBeforeTakingTheNext() async {
+        let (sut, updates, lines, _, _) = makeLogStreamSource()
+        await sut.start()
+
+        updates.send([makeDevice(udid: "A", state: "Booted"), makeDevice(udid: "B", state: "Booted")])
+        await updates.waitUntilTaken(1)
+
+        XCTAssertEqual(lines.opened.count, 2)
+    }
+
+    func test_deviceUpdates_openOneStreamPerSimulatorWhileItStaysBooted() async {
         let (sut, updates, lines, _, _) = makeLogStreamSource()
         await sut.start()
 
         updates.send([makeDevice(udid: "A", state: "Booted"), makeDevice(udid: "A", state: "Booted")])
-        await assertEventually { lines.opened.count == 1 }
+        await updates.waitUntilTaken(1)
         updates.send([makeDevice(udid: "A", state: "Booted"), makeDevice(udid: "B", state: "Booted")])
-        await assertEventually { lines.opened.count == 2 }
-        try await Task.sleep(for: .milliseconds(50))
+        await updates.waitUntilTaken(2)
 
         XCTAssertEqual(lines.opened.map(\.udid), ["A", "B"])
         XCTAssertEqual(lines.ended, [])
@@ -60,35 +69,31 @@ final class LogStreamSourceTests: XCTestCase {
 
     func test_deviceUpdates_stopTheStreamOfASimulatorNoLongerBooted() async throws {
         let (sut, updates, lines, _, _) = makeLogStreamSource()
-        await sut.start()
-        updates.send([makeDevice(udid: "A", state: "Booted"), makeDevice(udid: "B", state: "Booted")])
-        await assertEventually { lines.opened.count == 2 }
+        await startStreaming(sut, updates, udids: ["A", "B"])
         let a = try XCTUnwrap(lines.opened.firstIndex { $0.udid == "A" })
 
         updates.send([makeDevice(udid: "B", state: "Booted")])
 
-        await assertEventually { lines.ended == [a] }
+        await lines.waitUntilEnded([a])
+        await updates.waitUntilTaken(2)
+        XCTAssertEqual(lines.ended, [a])
     }
 
     func test_deviceUpdates_openAStreamAgainForASimulatorBootedAgain() async {
         let (sut, updates, lines, _, _) = makeLogStreamSource()
-        await sut.start()
-        updates.send([makeDevice(udid: "A", state: "Booted")])
-        await assertEventually { lines.opened.count == 1 }
+        await startStreaming(sut, updates, udids: ["A"])
         updates.send([])
-        await assertEventually { lines.ended == [0] }
+        await lines.waitUntilEnded([0])
 
         updates.send([makeDevice(udid: "A", state: "Booted")])
+        await updates.waitUntilTaken(3)
 
-        await assertEventually { lines.opened.count == 2 }
-        XCTAssertEqual(lines.opened.last?.udid, "A")
+        XCTAssertEqual(lines.opened.map(\.udid), ["A", "A"])
     }
 
     func test_events_areTheParsedLinesOfEachSimulatorInOrder() async {
         let (sut, updates, lines, _, _) = makeLogStreamSource()
-        await sut.start()
-        updates.send([makeDevice(udid: "A", state: "Booted")])
-        await assertEventually { lines.opened.count == 1 }
+        await startStreaming(sut, updates, udids: ["A"])
 
         lines.send(instrumentLine("request_start", request: "R1", at: 0), toStream: 0)
         lines.send("not json", toStream: 0)
@@ -102,55 +107,52 @@ final class LogStreamSourceTests: XCTestCase {
 
     func test_stop_endsEveryStreamAndReportsIdle() async {
         let (sut, updates, lines, _, _) = makeLogStreamSource()
-        await sut.start()
-        updates.send([makeDevice(udid: "A", state: "Booted"), makeDevice(udid: "B", state: "Booted")])
-        await assertEventually { lines.opened.count == 2 }
+        await startStreaming(sut, updates, udids: ["A", "B"])
 
         await sut.stop()
 
-        await assertEventually { lines.ended == [0, 1] }
+        await lines.waitUntilEnded([0, 1])
         let health = await sut.health
         XCTAssertEqual(health, .idle)
     }
 
-    func test_stop_deliversNothingMore() async throws {
+    func test_stop_stopsTakingLinesAndLists() async {
         let (sut, updates, lines, _, _) = makeLogStreamSource()
-        await sut.start()
-        updates.send([makeDevice(udid: "A", state: "Booted")])
-        await assertEventually { lines.opened.count == 1 }
+        await startStreaming(sut, updates, udids: ["A"])
 
         await sut.stop()
-        lines.send(instrumentLine("request_start"), toStream: 0)
-        updates.send([makeDevice(udid: "B", state: "Booted")])
-        try await Task.sleep(for: .milliseconds(50))
+        await lines.waitUntilEnded([0])
+        await updates.waitUntilCancelled()
 
-        let events = await collect(1, from: sut.events, timeout: .milliseconds(50))
-        XCTAssertEqual(events, [])
+        XCTAssertFalse(lines.send(instrumentLine("request_start"), toStream: 0), "Expected the line dropped")
+        updates.send([makeDevice(udid: "B", state: "Booted")])
         XCTAssertEqual(lines.opened.count, 1)
     }
 
     func test_start_whileRunning_reportsNoIdleInBetween() async {
-        let (sut, _, _, _, _) = makeLogStreamSource()
+        let healthUpdates: AsyncStream<SourceHealth>
+        do {
+            let (sut, _, _, _, _) = makeLogStreamSource()
+            healthUpdates = sut.healthUpdates
 
-        await sut.start()
-        await sut.start()
+            await sut.start()
+            await sut.start()
+        }
 
-        let health = await collect(3, from: sut.healthUpdates, timeout: .milliseconds(50))
-        XCTAssertEqual(health, [.running])
+        let health = await collect(.max, from: healthUpdates)
+        XCTAssertEqual(health, [.running], "Expected every update, the stream finishing as the source goes")
     }
 
     func test_start_whileRunningStartsAfresh() async {
         let (sut, updates, lines, _, _) = makeLogStreamSource()
-        await sut.start()
-        updates.send([makeDevice(udid: "A", state: "Booted")])
-        await assertEventually { lines.opened.count == 1 }
+        await startStreaming(sut, updates, udids: ["A"])
 
         await sut.start()
 
-        await assertEventually { lines.ended == [0] }
+        await lines.waitUntilEnded([0])
         XCTAssertEqual(updates.subscriptions, 2)
         updates.send([makeDevice(udid: "A", state: "Booted")])
-        await assertEventually { lines.opened.count == 2 }
+        await updates.waitUntilTaken(1)
+        XCTAssertEqual(lines.opened.count, 2)
     }
-
 }
