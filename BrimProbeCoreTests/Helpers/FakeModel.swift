@@ -34,7 +34,7 @@ final class FakeModel: ProbeModel {
             $0.running += 1
             $0.mostAtOnce = max($0.mostAtOnce, $0.running)
         }
-        try? await Task.sleep(for: .milliseconds(2))
+        await Task.yield()
         counting.withLock { $0.running -= 1 }
         return try counts(entries)
     }

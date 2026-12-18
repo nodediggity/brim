@@ -5,42 +5,42 @@ import XCTest
 
 @MainActor
 final class SetupMeterTests: XCTestCase {
-    func test_requestEnded_measuresTheInstructionsTheirToolsAndTheOutputFormat() {
+    func test_requestEnded_measuresTheInstructionsTheirToolsAndTheOutputFormat() async {
         let (sut, reports, log) = makeSUT()
         let session = FakeSession()
         session.transcript = Transcript(entries: [instructions(tools: 2), structuredPrompt(), response()])
 
         requestEnded(sut, "s1", session)
 
-        wait(reports, for: 1)
+        await countsFinished()
         XCTAssertEqual(reports.measured, [.init(session: "s1", instructions: 54, toolDefinitions: 269, toolCount: 2, outputFormat: 167)])
         XCTAssertEqual(log.lines(containing: "setup:"), ["session s1 setup: instructions=54 tools=269 (2) outputFormat=167 took 0.0s"])
     }
 
-    func test_requestEnded_countsNoToolsForInstructionsWithout() {
+    func test_requestEnded_countsNoToolsForInstructionsWithout() async {
         let (sut, reports, _) = makeSUT()
         let session = FakeSession()
         session.transcript = Transcript(entries: [instructions(tools: 0), prompt(), response()])
 
         requestEnded(sut, "s1", session)
 
-        wait(reports, for: 1)
+        await countsFinished()
         XCTAssertEqual(reports.measured, [.init(session: "s1", instructions: 54)])
         XCTAssertEqual(model.countsAsked.count, 1)
     }
 
-    func test_requestEnded_logsWhatItDidntCountAsMinusOne() {
-        let (sut, reports, log) = makeSUT()
+    func test_requestEnded_logsWhatItDidntCountAsMinusOne() async {
+        let (sut, _, log) = makeSUT()
         let session = FakeSession()
         session.transcript = Transcript(entries: [instructions(tools: 0), prompt(), response()])
 
         requestEnded(sut, "s1", session)
 
-        wait(reports, for: 1)
+        await countsFinished()
         XCTAssertEqual(log.lines(containing: "setup:"), ["session s1 setup: instructions=54 tools=-1 (-1) outputFormat=-1 took 0.0s"])
     }
 
-    func test_requestEnded_withNoInstructionsSendsAnEmptyMeasurementOnce() {
+    func test_requestEnded_withNoInstructionsSendsAnEmptyMeasurementOnce() async {
         let (sut, reports, _) = makeSUT()
         let session = FakeSession()
         session.transcript = Transcript(entries: [prompt(), response()])
@@ -48,55 +48,52 @@ final class SetupMeterTests: XCTestCase {
         requestEnded(sut, "s1", session)
         requestEnded(sut, "s1", session)
 
-        wait(reports, for: 1)
+        await countsFinished()
         XCTAssertEqual(reports.measured, [.init(session: "s1")])
         XCTAssertEqual(model.countsAsked.count, 0)
-        expectNoMore(reports, than: 1)
     }
 
-    func test_requestEnded_looksForTheOutputFormatUntilAStructuredPromptComes() {
+    func test_requestEnded_looksForTheOutputFormatUntilAStructuredPromptComes() async {
         let (sut, reports, _) = makeSUT()
         let session = FakeSession()
         session.transcript = Transcript(entries: [instructions(tools: 0), prompt(), response()])
         requestEnded(sut, "s1", session)
-        wait(reports, for: 1)
+        await countsFinished()
 
         session.transcript = Transcript(entries: [instructions(tools: 0), prompt(), response(), structuredPrompt(), response()])
         requestEnded(sut, "s1", session)
 
-        wait(reports, for: 2)
+        await countsFinished()
         XCTAssertEqual(reports.measured, [.init(session: "s1", instructions: 54), .init(session: "s1", outputFormat: 167)])
     }
 
-    func test_requestEnded_readsNoMoreOnceEverythingIsMeasured() {
-        let (sut, reports, _) = makeSUT()
+    func test_requestEnded_readsNoMoreOnceEverythingIsMeasured() async {
+        let (sut, _, _) = makeSUT()
         let session = FakeSession()
         session.transcript = Transcript(entries: [instructions(tools: 1), structuredPrompt(), response()])
         requestEnded(sut, "s1", session)
-        wait(reports, for: 1)
+        await countsFinished()
 
         requestEnded(sut, "s1", session)
-        queue.sync {}
-        transcriptQueue.sync {}
-        queue.sync {}
+        await countsFinished()
 
         XCTAssertEqual(session.transcriptReadQueues.count, 1)
         XCTAssertEqual(model.countsAsked.count, 4)
     }
 
-    func test_requestEnded_readsTheTranscriptOnItsQueue() {
-        let (sut, reports, _) = makeSUT()
+    func test_requestEnded_readsTheTranscriptOnItsQueue() async {
+        let (sut, _, _) = makeSUT()
         let session = FakeSession()
 
         requestEnded(sut, "s1", session)
 
-        wait(reports, for: 1)
+        await countsFinished()
         XCTAssertEqual(session.transcriptReadQueues, ["SetupMeterTests.transcript"])
     }
 
-    func test_requestEnded_logsATranscriptReadOver250ms() {
+    func test_requestEnded_logsATranscriptReadOver250ms() async {
         let clock = TestClock()
-        let (sut, reports, log) = makeSUT(clock: clock)
+        let (sut, _, log) = makeSUT(clock: clock)
         let session = FakeSession()
         session.whileReadingTranscript = { clock.advance(by: 0.3) }
         let quick = FakeSession()
@@ -105,52 +102,50 @@ final class SetupMeterTests: XCTestCase {
         requestEnded(sut, "s1", session)
         requestEnded(sut, "s2", quick)
 
-        wait(reports, for: 2)
+        await countsFinished()
         XCTAssertEqual(log.lines(containing: "transcript read"), ["session s1 transcript read took 300 ms"])
     }
 
-    func test_requestEnded_leavesOutAPartWhoseCountFailedAndLogsIt() {
+    func test_requestEnded_leavesOutAPartWhoseCountFailedAndLogsIt() async {
         let (sut, reports, log) = makeSUT(failing: [.toolsCounted, .formatCounted])
         let session = FakeSession()
         session.transcript = Transcript(entries: [instructions(tools: 2), structuredPrompt(), response()])
 
         requestEnded(sut, "s1", session)
 
-        wait(reports, for: 1)
+        await countsFinished()
         XCTAssertEqual(reports.measured, [.init(session: "s1", instructions: 54, toolCount: 2)])
         XCTAssertEqual(
             log.errors, ["tokenCount(instructions + tools) failed: \(CountFailed())", "tokenCount(prompt + format) failed: \(CountFailed())"])
     }
 
-    func test_requestEnded_sendsNothingForALookWhoseInstructionsCountFailed() {
+    func test_requestEnded_sendsNothingForALookWhoseInstructionsCountFailed() async {
         let (sut, reports, log) = makeSUT(failing: [.instructionsCounted])
         let session = FakeSession()
         session.transcript = Transcript(entries: [instructions(tools: 0), structuredPrompt(), response()])
 
         requestEnded(sut, "s1", session)
 
-        let logged = eventually { !log.errors.isEmpty }
-        XCTAssertTrue(logged)
+        await countsFinished()
         XCTAssertEqual(log.errors, ["tokenCount(instructions) failed: \(CountFailed())"])
-        expectNoMore(reports, than: 0)
+        XCTAssertEqual(reports.measured, [])
     }
 
-    func test_requestEnded_looksForTheOutputFormatAgainAfterALookWhoseInstructionsCountFailed() {
-        let (sut, reports, log) = makeSUT(failing: [.instructionsCounted])
+    func test_requestEnded_looksForTheOutputFormatAgainAfterALookWhoseInstructionsCountFailed() async {
+        let (sut, reports, _) = makeSUT(failing: [.instructionsCounted])
         let session = FakeSession()
         session.transcript = Transcript(entries: [instructions(tools: 0), structuredPrompt(), response()])
         requestEnded(sut, "s1", session)
-        let logged = eventually { !log.errors.isEmpty }
-        XCTAssertTrue(logged)
+        await countsFinished()
 
         session.transcript = Transcript(entries: [instructions(tools: 0), structuredPrompt(), response(), prompt(), response()])
         requestEnded(sut, "s1", session)
 
-        wait(reports, for: 1)
+        await countsFinished()
         XCTAssertEqual(reports.measured, [.init(session: "s1", outputFormat: 167)])
     }
 
-    func test_sessionEnded_measuresNothingForASessionEndedBeforeItsTranscriptIsRead() {
+    func test_sessionEnded_measuresNothingForASessionEndedBeforeItsTranscriptIsRead() async {
         let (sut, reports, _) = makeSUT()
         let session = FakeSession()
         session.transcript = Transcript(entries: [instructions(tools: 0), prompt(), response()])
@@ -160,11 +155,13 @@ final class SetupMeterTests: XCTestCase {
         queue.sync { sut.sessionEnded("s1") }
         transcriptQueue.resume()
 
-        expectNoMore(reports, than: 0)
+        await countsFinished()
+
+        XCTAssertEqual(reports.measured, [])
         XCTAssertEqual(model.countsAsked.count, 0)
     }
 
-    func test_sessionEnded_stillReportsACountAlreadyAsked() {
+    func test_sessionEnded_stillReportsACountAlreadyAsked() async {
         let (sut, reports, _) = makeSUT()
         let session = FakeSession()
         session.transcript = Transcript(entries: [instructions(tools: 0), prompt(), response()])
@@ -174,18 +171,18 @@ final class SetupMeterTests: XCTestCase {
         transcriptQueue.sync {}
         queue.sync { sut.sessionEnded("s1") }
 
-        wait(reports, for: 1)
+        await countsFinished()
         XCTAssertEqual(reports.measured, [.init(session: "s1", instructions: 54)])
     }
 
-    func test_requestEnded_reportsAndLogsOnTheQueue() {
+    func test_requestEnded_reportsAndLogsOnTheQueue() async {
         let (sut, reports, log) = makeSUT()
         let session = FakeSession()
         session.transcript = Transcript(entries: [instructions(tools: 1), structuredPrompt(), response()])
 
         requestEnded(sut, "s1", session)
 
-        wait(reports, for: 1)
+        await countsFinished()
         XCTAssertEqual(reports.queues, ["SetupMeterTests"])
         XCTAssertEqual(Set(log.queues), ["SetupMeterTests"])
     }
@@ -194,6 +191,7 @@ final class SetupMeterTests: XCTestCase {
 
     private let queue = DispatchQueue(label: "SetupMeterTests")
     private let transcriptQueue = DispatchQueue(label: "SetupMeterTests.transcript")
+    private let chain = CountingChain()
     private var model = FakeModel()
 
     private enum Count {
@@ -224,7 +222,7 @@ final class SetupMeterTests: XCTestCase {
         let log = LogSpy()
         let start = Date(timeIntervalSince1970: 1_760_178_000)
         let sut = SetupMeter(
-            queue: queue, transcriptQueue: transcriptQueue, chain: CountingChain(), model: model, clock: { clock.now(from: start) }, log: log,
+            queue: queue, transcriptQueue: transcriptQueue, chain: chain, model: model, clock: { clock.now(from: start) }, log: log,
             report: reports.report)
         trackForMemoryLeaks(sut, file: file, line: line)
         return (sut, reports, log)
@@ -268,14 +266,12 @@ final class SetupMeterTests: XCTestCase {
         }
     }
 
-    private func wait(_ reports: Reports, for count: Int, file: StaticString = #filePath, line: UInt = #line) {
-        let reported = eventually { reports.measured.count >= count }
-        XCTAssertTrue(reported, "Expected \(count) reports, got \(reports.measured.count)", file: file, line: line)
-    }
-
-    /// Gives the counts a moment, then checks nothing more was reported.
-    private func expectNoMore(_ reports: Reports, than count: Int, file: StaticString = #filePath, line: UInt = #line) {
-        Thread.sleep(forTimeInterval: 0.1)
-        XCTAssertEqual(reports.measured.count, count, file: file, line: line)
+    /// Lets the transcript reads finish, then the counts they ask for and what those report on the queue.
+    private func countsFinished() async {
+        queue.sync {}
+        transcriptQueue.sync {}
+        queue.sync {}
+        await chain.run {}.value
+        queue.sync {}
     }
 }

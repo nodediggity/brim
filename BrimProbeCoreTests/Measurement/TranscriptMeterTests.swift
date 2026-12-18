@@ -5,101 +5,100 @@ import XCTest
 
 @MainActor
 final class TranscriptMeterTests: XCTestCase {
-    func test_requestEnded_measuresTheTranscriptTheRequestLeft() {
+    func test_requestEnded_measuresTheTranscriptTheRequestLeft() async {
         let (sut, reports, log) = makeSUT(counts: 185)
         let session = FakeSession()
         session.transcript = transcript(entries: 3)
 
         requestEnded(sut, "s1", session, "s1-1")
 
-        wait(reports, for: 1)
+        await countsFinished()
         XCTAssertEqual(reports.measured, [Measured(session: "s1", tokens: 185, entries: 3)])
         XCTAssertEqual(model.countsAsked.map(\.count), [3])
         XCTAssertEqual(session.transcriptReadQueues, ["TranscriptMeterTests.transcript"])
         XCTAssertEqual(log.lines(containing: "tokenCount"), ["s1-1 tokenCount(transcript)=185 entries=3 took 0.0s"])
     }
 
-    func test_requestEnded_measuresAnUnchangedTranscriptOnce() {
-        let (sut, reports, log) = makeSUT()
+    func test_requestEnded_measuresAnUnchangedTranscriptOnce() async {
+        let (sut, _, log) = makeSUT()
         let session = FakeSession()
         session.transcript = transcript(entries: 2)
         requestEnded(sut, "s1", session, "s1-1")
-        wait(reports, for: 1)
+        await countsFinished()
 
         requestEnded(sut, "s1", session, "s1-2")
-        drain()
+        await countsFinished()
 
         XCTAssertEqual(model.countsAsked.count, 1)
         XCTAssertEqual(log.debugLines, ["s1-2 transcript queued or unchanged (0 waiting)"])
     }
 
-    func test_requestEnded_measuresATranscriptWithAsManyEntriesButNewOnes() {
+    func test_requestEnded_measuresATranscriptWithAsManyEntriesButNewOnes() async {
         let (sut, reports, _) = makeSUT()
         let session = FakeSession()
         session.transcript = transcript(entries: 2)
         requestEnded(sut, "s1", session, "s1-1")
-        wait(reports, for: 1)
+        await countsFinished()
 
         session.transcript = transcript(entries: 2)
         requestEnded(sut, "s1", session, "s1-2")
 
-        wait(reports, for: 2)
+        await countsFinished()
+        XCTAssertEqual(reports.measured.count, 2)
         XCTAssertEqual(model.countsAsked.count, 2)
     }
 
-    func test_requestEnded_skipsAMeasurementWhileTheSessionIsRespondingAgain() {
+    func test_requestEnded_skipsAMeasurementWhileTheSessionIsRespondingAgain() async {
         let (sut, reports, log) = makeSUT()
         let session = FakeSession()
         session.transcript = transcript(entries: 2)
         session.isResponding = true
 
         requestEnded(sut, "s1", session, "s1-1")
-        drain()
+        await countsFinished()
 
         XCTAssertEqual(log.lines(containing: "skipped"), ["s1-1 measurement skipped: the session is responding again"])
-        expectNoMore(reports, than: 0)
+        XCTAssertEqual(reports.measured, [])
         XCTAssertEqual(model.countsAsked.count, 0)
     }
 
-    func test_requestEnded_logsAFailedCount() {
+    func test_requestEnded_logsAFailedCount() async {
         let (sut, _, log) = makeSUT(counting: { throw CountFailed() })
         let session = FakeSession()
         session.transcript = transcript(entries: 2)
 
         requestEnded(sut, "s1", session, "s1-1")
 
-        let logged = eventually { !log.errors.isEmpty }
-        XCTAssertTrue(logged)
+        await countsFinished()
         XCTAssertEqual(log.errors, ["s1-1 tokenCount failed: \(CountFailed())"])
     }
 
-    func test_requestEnded_triesATranscriptWhoseCountFailedAgainLater() {
+    func test_requestEnded_triesATranscriptWhoseCountFailedAgainLater() async {
         let failing = Mutex(true)
-        let (sut, reports, log) = makeSUT(counting: {
+        let (sut, reports, _) = makeSUT(counting: {
             if failing.withLock({ $0 }) { throw CountFailed() }
             return 185
         })
         let session = FakeSession()
         session.transcript = transcript(entries: 2)
         requestEnded(sut, "s1", session, "s1-1")
-        let failed = eventually { !log.errors.isEmpty }
-        XCTAssertTrue(failed)
+        await countsFinished()
 
         failing.withLock { $0 = false }
         requestEnded(sut, "s1", session, "s1-2")
 
-        wait(reports, for: 1)
+        await countsFinished()
         XCTAssertEqual(reports.measured, [Measured(session: "s1", tokens: 185, entries: 2)])
     }
 
-    func test_requestEnded_reportsAndLogsOnTheQueue() {
+    func test_requestEnded_reportsAndLogsOnTheQueue() async {
         let (sut, reports, log) = makeSUT()
         let session = FakeSession()
         session.transcript = transcript(entries: 2)
 
         requestEnded(sut, "s1", session, "s1-1")
 
-        wait(reports, for: 1)
+        await countsFinished()
         XCTAssertEqual(reports.queues, ["TranscriptMeterTests"])
         XCTAssertEqual(Set(log.queues), ["TranscriptMeterTests"])
     }
@@ -108,6 +107,7 @@ final class TranscriptMeterTests: XCTestCase {
 
     private let queue = DispatchQueue(label: "TranscriptMeterTests")
     private let transcriptQueue = DispatchQueue(label: "TranscriptMeterTests.transcript")
+    private let chain = CountingChain()
     private var model = FakeModel()
 
     private struct CountFailed: Error {}
@@ -122,7 +122,6 @@ final class TranscriptMeterTests: XCTestCase {
         counts: Int = 100, counting: (@Sendable () throws -> Int)? = nil, file: StaticString = #filePath, line: UInt = #line
     ) -> (TranscriptMeter, Reports, LogSpy) {
         model = FakeModel { _ in try counting?() ?? counts }
-        let chain = CountingChain()
         let reports = Reports()
         let log = LogSpy()
         let clock = TestClock()
@@ -150,15 +149,10 @@ final class TranscriptMeterTests: XCTestCase {
         Transcript(entries: (0..<entries).map { .prompt(Transcript.Prompt(segments: [.text(.init(content: "Prompt \($0)"))])) })
     }
 
-    private func wait(_ reports: Reports, for count: Int, file: StaticString = #filePath, line: UInt = #line) {
-        let reported = eventually { reports.measured.count >= count }
-        XCTAssertTrue(reported, "Expected \(count) reports, got \(reports.measured.count)", file: file, line: line)
-    }
-
-    /// Gives the counts a moment, then checks nothing more was reported.
-    private func expectNoMore(_ reports: Reports, than count: Int, file: StaticString = #filePath, line: UInt = #line) {
-        Thread.sleep(forTimeInterval: 0.1)
-        XCTAssertEqual(reports.measured.count, count, file: file, line: line)
+    /// Lets the counts asked for so far, and what they report on the queue, finish.
+    private func countsFinished() async {
+        await chain.run {}.value
+        queue.sync {}
     }
 
     private final class Reports: Sendable {
