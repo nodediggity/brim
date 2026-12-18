@@ -20,11 +20,6 @@ final class PopoverMenuPresenterTests: XCTestCase {
         XCTAssertFalse(map(canOpenInspector: false).canOpenInspector)
     }
 
-    func test_map_offersExportWithTheInspectorsSession() {
-        XCTAssertTrue(map(canOpenInspector: true).canExport)
-        XCTAssertFalse(map(canOpenInspector: false).canExport)
-    }
-
     func test_map_offersCompareOnlyWithTwoRunsToCompare() {
         XCTAssertTrue(map(canCompare: true).canCompare)
         XCTAssertFalse(map(canCompare: false).canCompare)

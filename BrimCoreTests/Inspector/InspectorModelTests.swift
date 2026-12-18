@@ -76,18 +76,6 @@ final class InspectorModelTests: XCTestCase {
         XCTAssertTrue(sut.canOpen)
     }
 
-    func test_moveToWindow_leavesThePopoverAndKeepsTheSession() {
-        let (sut, tracker, _, changes) = makeSUT()
-        let key = start("s1", in: tracker)
-        sut.open(preferring: key)
-
-        sut.moveToWindow()
-
-        XCTAssertFalse(sut.isInPopover)
-        XCTAssertEqual(sut.session?.key, key)
-        XCTAssertEqual(changes.count, 2)
-    }
-
     func test_closePane_leavesThePopoverAndKeepsTheSession() {
         let (sut, tracker, _, changes) = makeSUT()
         let key = start("s1", in: tracker)

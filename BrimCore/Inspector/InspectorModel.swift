@@ -34,12 +34,9 @@ public final class InspectorModel {
         changed()
     }
 
-    public func moveToWindow() {
-        leavePopover()
-    }
-
     public func closePane() {
-        leavePopover()
+        isInPopover = false
+        changed()
     }
 
     public func setView(_ view: InspectorView) {
@@ -52,10 +49,5 @@ public final class InspectorModel {
     /// Returns the popover to its own size once the session is gone. Whoever changed the sessions tells of the change.
     public func sessionsChanged() {
         if isInPopover, session == nil { isInPopover = false }
-    }
-
-    private func leavePopover() {
-        isInPopover = false
-        changed()
     }
 }

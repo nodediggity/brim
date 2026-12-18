@@ -54,7 +54,7 @@ final class PopoverMenuRows: NSStackView, PopoverMenuView {
         compareRow.isEnabled = viewModel.canCompare
         exportRow.show(title: viewModel.exportTitle, shortcut: "⌘E", titleColor: .labelColor)
         exportRow.toolTip = viewModel.exportToolTip
-        exportRow.isEnabled = viewModel.canExport
+        exportRow.isEnabled = viewModel.canOpenInspector
         settingsRow.show(title: viewModel.settingsTitle, shortcut: "⌘,", titleColor: .labelColor)
         debugRow.show(title: viewModel.debugTitle, shortcut: nil, titleColor: .secondaryLabelColor)
         quitRow.show(title: viewModel.quitTitle, shortcut: "⌘Q", titleColor: .labelColor)

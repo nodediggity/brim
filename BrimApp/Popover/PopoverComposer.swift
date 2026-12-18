@@ -44,7 +44,7 @@ enum PopoverComposer {
         popover.inspectorContent.onOpenPrivacySettings = showPrivacySettings
         popover.inspectorBar.viewSwitch.onView = { [weak inspector] in inspector?.setView($0) }
         popover.inspectorBar.onOpenInWindow = { [weak inspector] in
-            inspector?.moveToWindow()
+            inspector?.closePane()
             showInspectorWindow()
         }
         popover.menuRows.onCompare = { [weak tracking] in tracking?.openCompare() }

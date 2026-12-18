@@ -3,12 +3,12 @@ public struct Settings: Sendable, Equatable {
     /// Whole percentages, so thresholds a step apart never compare equal by rounding.
     public private(set) var warningPercent: Int
     public private(set) var criticalPercent: Int
-    public private(set) var notificationsEnabled: Bool
-    public private(set) var logSourceEnabled: Bool
-    public private(set) var probeSourceEnabled: Bool
+    public var notificationsEnabled: Bool
+    public var logSourceEnabled: Bool
+    public var probeSourceEnabled: Bool
     public private(set) var predicateOverride: String?
     public private(set) var retentionDays: Int
-    public private(set) var captureText: Bool
+    public var captureText: Bool
 
     public static let warningRange = 30...95
     public static let criticalRange = 35...100
@@ -52,25 +52,9 @@ public struct Settings: Sendable, Equatable {
         criticalPercent = Self.defaultCriticalPercent
     }
 
-    public mutating func setNotificationsEnabled(_ enabled: Bool) {
-        notificationsEnabled = enabled
-    }
-
-    public mutating func setLogSourceEnabled(_ enabled: Bool) {
-        logSourceEnabled = enabled
-    }
-
-    public mutating func setProbeSourceEnabled(_ enabled: Bool) {
-        probeSourceEnabled = enabled
-    }
-
     /// Kept trimmed, and as none when blank or the built-in one.
     public mutating func setPredicateOverride(_ text: String?) {
         predicateOverride = text.flatMap(LogStreamCommand.override(for:))
-    }
-
-    public mutating func setCaptureText(_ captureText: Bool) {
-        self.captureText = captureText
     }
 
     public mutating func setRetentionDays(_ days: Int) {

@@ -255,13 +255,13 @@ final class CompareModelTests: XCTestCase {
         XCTAssertEqual(changes.count, 0)
     }
 
-    func test_moveToWindowAndClosePane_leaveThePopoverAndKeepTheRuns() {
+    func test_closePane_leavesThePopoverAndKeepsTheRunsEachTime() {
         let (sut, tracker, changes) = makeSUT()
         run("s1", in: tracker, at: nowMs - 1000)
         let b = run("s2", in: tracker, at: nowMs)
         sut.open(preferring: nil)
 
-        sut.moveToWindow()
+        sut.closePane()
         XCTAssertFalse(sut.isInPopover)
         XCTAssertEqual(sut.b?.key, b)
 

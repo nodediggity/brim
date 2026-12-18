@@ -19,14 +19,11 @@ public final class InspectorPresenter {
         self.calendar = calendar
     }
 
-    /// Whether the window was shown anew.
-    @discardableResult
-    public func present(_ state: InspectorState) -> Bool {
+    public func present(_ state: InspectorState) {
         let viewModel = map(state)
-        guard viewModel != shown else { return false }
+        guard viewModel != shown else { return }
         shown = viewModel
         window.display(viewModel)
-        return true
     }
 
     private func map(_ state: InspectorState) -> InspectorWindowViewModel {

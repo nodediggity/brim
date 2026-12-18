@@ -29,7 +29,7 @@ final class InspectorWindowUIIntegrationTests: XCTestCase {
         let tracking = try XCTUnwrap(sut.tracking)
         tracking.apply(makeSessionStarted("s1"))
         tracking.openInspector()
-        tracking.inspector.moveToWindow()
+        tracking.inspector.closePane()
         sut.showInspectorWindow()
 
         tracking.apply(event(.requestStarted(.init(session: "s1", request: "r1"))))
@@ -47,7 +47,7 @@ final class InspectorWindowUIIntegrationTests: XCTestCase {
         let tracking = try XCTUnwrap(sut.tracking)
         tracking.apply(makeSessionStarted("s1"))
         tracking.openInspector()
-        tracking.inspector.moveToWindow()
+        tracking.inspector.closePane()
 
         sut.showInspectorWindow()
 
@@ -72,7 +72,7 @@ final class InspectorWindowUIIntegrationTests: XCTestCase {
         let tracking = try XCTUnwrap(sut.tracking)
         tracking.apply(makeSessionStarted("s1"))
         tracking.openInspector()
-        tracking.inspector.moveToWindow()
+        tracking.inspector.closePane()
         sut.showInspectorWindow()
 
         tracking.deleteAllData()

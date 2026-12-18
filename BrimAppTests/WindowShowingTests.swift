@@ -44,7 +44,7 @@ final class WindowShowingTests: XCTestCase {
         tracking.onChange = { [weak sut] in sut?.refresh() }
         tracking.apply(makeSessionStarted("s1"))
         tracking.openInspector()
-        tracking.inspector.moveToWindow()
+        tracking.inspector.closePane()
         let subtitleBeforeShowing = sut.window?.subtitle
 
         completeRequest("r1", in: tracking)

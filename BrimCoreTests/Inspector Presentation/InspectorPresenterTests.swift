@@ -63,8 +63,8 @@ final class InspectorPresenterTests: XCTestCase {
     func test_present_showsNothingAgainWhenNothingChanged() {
         let (sut, window) = makeSUT()
 
-        XCTAssertTrue(sut.present(state(InspectedSession(session: session(tokens: 1_277), view: .tokens))))
-        XCTAssertFalse(sut.present(state(InspectedSession(session: session(tokens: 1_277), view: .tokens))))
+        sut.present(state(InspectedSession(session: session(tokens: 1_277), view: .tokens)))
+        sut.present(state(InspectedSession(session: session(tokens: 1_277), view: .tokens)))
 
         XCTAssertEqual(window.displayed.count, 1)
     }
