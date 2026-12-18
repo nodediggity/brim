@@ -1,66 +1,61 @@
 import AppKit
 import BrimCore
-import Testing
+import XCTest
 
 @testable import BrimApp
 
 @MainActor
-struct PopoverInspectorUIIntegrationTests {
-    @Test("Open Inspector grows the popover to 900, as it animates, on the session, and Back returns it to its own size")
-    func openInspectorAndBack() async throws {
-        let (sut, popover, tracking, open, cleanup) = makeSUT()
-        defer { cleanup() }
+final class PopoverInspectorUIIntegrationTests: XCTestCase {
+    func test_openInspector_growsThePopoverTo900AsItAnimatesOnTheSessionAndBackReturnsItToItsOwnSize() {
+        let (sut, popover, tracking, time) = makeSUT()
         tracking.apply(makeSessionStarted("s1"))
-        try open()
+        sut.open()
 
         popover.menuRows.rows[0].press()
 
-        #expect(popover.isGrown)
-        #expect(sut.panel.frame.width == 360)
-        #expect(await eventually { sut.panel.frame.width == 900 })
-        #expect(labels(in: popover.inspectorBar).contains { $0.hasPrefix("Notes — ") })
+        XCTAssertTrue(popover.isGrown)
+        XCTAssertEqual(sut.panel.frame.width, 360)
+        time.advance(by: 1)
+        XCTAssertEqual(sut.panel.frame.width, 900)
+        XCTAssertTrue(labels(in: popover.inspectorBar).contains { $0.hasPrefix("Notes — ") })
 
         popover.inspectorBar.back.performClick(nil)
 
-        #expect(!popover.isGrown)
-        #expect(await eventually { sut.panel.frame.width == 360 })
+        XCTAssertFalse(popover.isGrown)
+        XCTAssertEqual(sut.panel.frame.width, 900)
+        time.advance(by: 1)
+        XCTAssertEqual(sut.panel.frame.width, 360)
     }
 
-    @Test("Escape in the grown popover goes back and leaves the panel open")
-    func escapeGoesBack() throws {
-        let (sut, popover, tracking, open, cleanup) = makeSUT()
-        defer { cleanup() }
+    func test_escape_inTheGrownPopoverGoesBackAndLeavesThePanelOpen() {
+        let (sut, popover, tracking, _) = makeSUT()
         tracking.apply(makeSessionStarted("s1"))
-        try open()
+        sut.open()
         tracking.openInspector()
 
         sut.panel.cancelOperation(nil)
 
-        #expect(!popover.isGrown)
-        #expect(sut.isShown)
+        XCTAssertFalse(popover.isGrown)
+        XCTAssertTrue(sut.isShown)
     }
 
-    @Test("Closing keeps the inspector, and opening again shows it grown")
-    func reopensGrown() throws {
-        let (sut, popover, tracking, open, cleanup) = makeSUT()
-        defer { cleanup() }
+    func test_open_afterClosingKeepsTheInspectorAndShowsItGrown() {
+        let (sut, popover, tracking, _) = makeSUT()
         tracking.apply(makeSessionStarted("s1"))
-        try open()
+        sut.open()
         tracking.openInspector()
 
         sut.close()
-        try open()
+        sut.open()
 
-        #expect(popover.isGrown)
-        #expect(sut.panel.frame.width == 900)
+        XCTAssertTrue(popover.isGrown)
+        XCTAssertEqual(sut.panel.frame.width, 900)
     }
 
-    @Test("Reopened grown, the popover keeps the room its own content had once it returns to its size")
-    func keepsItsRoomAfterReopeningGrown() throws {
-        let (_, popover, tracking, open, cleanup) = makeSUT()
-        defer { cleanup() }
+    func test_closePane_afterReopeningGrownKeepsTheRoomThePopoversOwnContentHad() {
+        let (sut, popover, tracking, _) = makeSUT()
         for number in 1...12 { tracking.apply(makeSessionStarted(SessionID(rawValue: "s\(number)"))) }
-        try open()
+        sut.open()
         popover.releaseHeldHeight(within: 700)
         let ownHeight = popover.view.fittingSize.height
 
@@ -68,99 +63,74 @@ struct PopoverInspectorUIIntegrationTests {
         popover.releaseHeldHeight(within: 700)
         tracking.inspector.closePane()
 
-        #expect(popover.view.fittingSize.height == ownHeight)
+        XCTAssertEqual(popover.view.fittingSize.height, ownHeight)
     }
 
-    @Test("The grown popover follows its session as it changes")
-    func followsTheSession() throws {
-        let (_, popover, tracking, open, cleanup) = makeSUT()
-        defer { cleanup() }
+    func test_grownPopover_followsItsSessionAsItChanges() {
+        let (sut, popover, tracking, _) = makeSUT()
         tracking.apply(makeSessionStarted("s1"))
-        try open()
+        sut.open()
         tracking.openInspector()
 
         tracking.apply(event(.requestStarted(.init(session: "s1", request: "r1"))))
         tracking.apply(
-            event(
-                .requestCompleted(
-                    .init(
-                        session: "s1", request: "r1", usage: .init(input: 900, output: 100, total: 1_000, exactness: .exact)))))
+            event(.requestCompleted(.init(session: "s1", request: "r1", usage: .init(input: 900, output: 100, total: 1_000, exactness: .exact)))))
 
-        #expect(labels(in: popover.inspectorBar).contains { $0.hasSuffix("1 request") })
+        XCTAssertTrue(labels(in: popover.inspectorBar).contains { $0.hasSuffix("1 request") })
     }
 
-    @Test("When the inspected session is gone, the popover returns to its own size and content")
-    func goneSessionFallsBack() throws {
-        let (sut, popover, tracking, open, cleanup) = makeSUT()
-        defer { cleanup() }
+    func test_inspectedSessionGone_returnsThePopoverToItsOwnSizeAndContent() {
+        let (sut, popover, tracking, time) = makeSUT()
         tracking.apply(makeSessionStarted("s1"))
-        try open()
+        sut.open()
         tracking.openInspector()
+        time.advance(by: 1)
+        XCTAssertEqual(sut.panel.frame.width, 900, "Expected the popover grown first")
 
         tracking.deleteAllData()
+        time.advance(by: 1)
 
-        #expect(!popover.isGrown)
-        #expect(sut.panel.frame.width == 360)
+        XCTAssertFalse(popover.isGrown)
+        XCTAssertEqual(sut.panel.frame.width, 360)
     }
 
-    @Test("The overflow card's Open in Inspector inspects its own session")
-    func overflowCardOpensItsSession() throws {
-        let (_, popover, tracking, open, cleanup) = makeSUT()
-        defer { cleanup() }
+    func test_overflowCardsOpenInInspector_inspectsItsOwnSession() throws {
+        let (sut, popover, tracking, _) = makeSUT()
         tracking.apply(event(.requestStarted(.init(session: "s1", request: "r1"))))
         tracking.apply(event(.contextExceeded(.init(session: "s1", tokenCount: 4_308, contextSize: 4_096))))
         tracking.apply(event(.requestCompleted(.init(session: "s1", request: "r1"))))
         tracking.apply(makeSessionStarted("s2"))
-        let overflowed = try #require(tracking.popoverState.sessions.screen.sessions.first { $0.key.session == "s1" }).key
+        let overflowed = try XCTUnwrap(tracking.popoverState.sessions.screen.sessions.first { $0.key.session == "s1" }).key
         tracking.popover.select(overflowed)
-        try open()
+        sut.open()
 
-        try #require(button(titled: "Open in Inspector", in: popover.content)).performClick(nil)
+        try XCTUnwrap(button(titled: "Open in Inspector", in: popover.content)).performClick(nil)
 
-        #expect(tracking.inspector.inspectedKey == overflowed)
-        #expect(popover.isGrown)
+        XCTAssertEqual(tracking.inspector.inspectedKey, overflowed)
+        XCTAssertTrue(popover.isGrown)
     }
 
-    @Test("The bar's view switch chooses the view")
-    func viewSwitch() throws {
-        let (_, popover, tracking, open, cleanup) = makeSUT()
-        defer { cleanup() }
+    func test_viewSwitch_inTheBarChoosesTheView() {
+        let (sut, popover, tracking, _) = makeSUT()
         tracking.apply(makeSessionStarted("s1"))
-        try open()
+        sut.open()
         tracking.openInspector()
 
         let viewSwitch = popover.inspectorBar.viewSwitch
         viewSwitch.selectedSegment = 1
         viewSwitch.sendAction(viewSwitch.action, to: viewSwitch.target)
 
-        #expect(tracking.inspector.view == .timing)
+        XCTAssertEqual(tracking.inspector.view, .timing)
     }
 
     // MARK: - Helpers
 
-    private func makeSUT() -> (
-        sut: MenuBarPanelController, popover: PopoverViewController, tracking: Tracking, open: () throws -> Void, cleanup: () -> Void
-    ) {
-        let tracking = Tracking(
-            menuBar: MenuBarGlyphViewDummy(), history: NullEventArchive(), names: NullSessionNamesStore(), settings: NullSettingsStore(),
-            inspectorView: NullInspectorViewStore(), exportFiles: AtomicFileWriter(), storeFailed: { _ in })
-        let sut = PopoverComposer.panel(tracking: tracking, dependencies: AppDependencies())
-        sut.motion = MotionPlayer(reduceMotion: { false })
-        tracking.onChange = { [weak sut] in sut?.refresh() }
-        let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        placeUnderTheMenuBar(statusItem)
-        let open = {
-            let button = try #require(statusItem.button)
-            if !sut.isShown { sut.toggle(under: button) }
-        }
-        return (
-            sut, sut.content as! PopoverViewController, tracking, open,
-            {
-                // The panel holds the tracking weakly, as the app delegate owns it.
-                withExtendedLifetime(tracking) { sut.close() }
-                NSStatusBar.system.removeStatusItem(statusItem)
-            }
-        )
+    private func makeSUT(
+        file: StaticString = #filePath, line: UInt = #line
+    ) -> (sut: MenuBarPanelController, popover: PopoverViewController, tracking: Tracking, time: ManualAnimationClock) {
+        let (sut, popover, tracking, time) = makePopoverPanel(file: file, line: line)
+        trackForMemoryLeaks(tracking, file: file, line: line)
+        return (sut, popover, tracking, time)
     }
 
     private func event(_ payload: Event.Payload) -> Event {
