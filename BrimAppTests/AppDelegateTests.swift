@@ -330,32 +330,31 @@ final class AppDelegateTests: XCTestCase {
         let path = AppComposer.probeSocketPath(environment: ["BRIM_SOCKET": relative])
         defer { try? FileManager.default.removeItem(atPath: (path as NSString).deletingLastPathComponent) }
         let recorder = Recorder()
+        var handing: [Task<Void, Never>] = []
         let makeSources = AppComposer.sourcesFactory(
             environment: ["BRIM_SOCKET": relative], runner: ProcessRunner(), monitor: SimulatorMonitor(list: { [] }),
             readHostContextSize: {
                 recorder.record("read host context size")
                 return 4096
-            })
+            }, handingHostContextSize: { handing.append($0) })
         let sources = makeSources()
         let probe = try XCTUnwrap(sources.last as? ProbeServer)
         await probe.start()
         let connection = try XCTUnwrap(ProbeConnection(path: path))
         var events = probe.events.makeAsyncIterator()
+        for task in handing { await task.value }
 
-        let completed = Event(
-            timestamp: 1_760_178_000_123, source: .probe, origin: Event.Origin(pid: 4242),
-            payload: .requestCompleted(.init(session: "1-1", request: "1-1-1")))
-        var contextSize: Int?
-        // The size arrives without holding up the start, so a request sent first may go without it.
-        for _ in 0..<100 where contextSize == nil {
-            try connection.send([completed])
-            guard case .requestCompleted(let received)? = await events.next()?.payload else { break }
-            contextSize = received.contextSize
-        }
+        try connection.send([
+            Event(
+                timestamp: 1_760_178_000_123, source: .probe, origin: Event.Origin(pid: 4242),
+                payload: .requestCompleted(.init(session: "1-1", request: "1-1-1")))
+        ])
 
-        XCTAssertEqual(contextSize, 4096)
+        guard case .requestCompleted(let received)? = await events.next()?.payload else { return XCTFail("Expected the request") }
+        XCTAssertEqual(received.contextSize, 4096)
         XCTAssertEqual(recorder.calls, ["read host context size"])
         XCTAssertEqual(sources.count, 2)
+        XCTAssertEqual(handing.count, 2, "Expected the size handed to both sources")
         await probe.stop()
     }
 

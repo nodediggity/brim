@@ -93,10 +93,12 @@ enum AppComposer {
         }
     }
 
-    /// `BRIM_LOG_SOURCE=0` leaves the log source out, and `BRIM_PROBE_SERVER=0` the probe server.
+    /// `BRIM_LOG_SOURCE=0` leaves the log source out, and `BRIM_PROBE_SERVER=0` the probe server. Each source is handed
+    /// the host's context size by a task of its own, given to `handingHostContextSize`, which ends once the source has it.
     nonisolated static func sourcesFactory(
         environment: [String: String], runner: ProcessRunner, monitor: SimulatorMonitor,
-        readHostContextSize: @escaping @Sendable () async -> Int?
+        readHostContextSize: @escaping @Sendable () async -> Int?,
+        handingHostContextSize: @escaping @MainActor (Task<Void, Never>) -> Void = { _ in }
     ) -> @MainActor () -> [any EventSource] {
         let withLog = environment["BRIM_LOG_SOURCE"] != "0"
         let socketPath = probeServerSocketPath(environment: environment)
@@ -104,10 +106,14 @@ enum AppComposer {
             guard withLog || socketPath != nil else { return [] }
             let size = Task { await readHostContextSize() }
             let read: @Sendable () async -> Int? = { await size.value }
+            @MainActor func withHostContextSize<Source: HostContextSizeReceiving>(_ source: Source) -> Source {
+                handingHostContextSize(setHostContextSize(of: source, read: read))
+                return source
+            }
             var sources: [any EventSource] = []
-            if withLog { sources.append(withHostContextSize(makeLogSource(runner: runner, monitor: monitor), read: read)) }
+            if withLog { sources.append(withHostContextSize(makeLogSource(runner: runner, monitor: monitor))) }
             if let socketPath {
-                sources.append(withHostContextSize(ProbeServer(path: socketPath, ownsDirectory: environment["BRIM_SOCKET"] == nil), read: read))
+                sources.append(withHostContextSize(ProbeServer(path: socketPath, ownsDirectory: environment["BRIM_SOCKET"] == nil)))
             }
             return sources
         }
@@ -129,15 +135,8 @@ enum AppComposer {
         )
     }
 
-    /// Hands the source the host's context size once it's read, without holding up its start.
-    static func withHostContextSize<Source: HostContextSizeReceiving>(
-        _ source: Source, read: @escaping @Sendable () async -> Int?
-    ) -> Source {
-        setHostContextSize(of: source, read: read)
-        return source
-    }
-
-    /// The task ends once the source has the size, or the size couldn't be read.
+    /// Hands the source the host's context size once it's read, without holding up its start. The task ends once the
+    /// source has the size, or the size couldn't be read.
     @discardableResult
     static func setHostContextSize<Source: HostContextSizeReceiving>(
         of source: Source, read: @escaping @Sendable () async -> Int?
