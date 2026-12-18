@@ -1,6 +1,6 @@
 # Releasing
 
-For maintainers. A release is a version tag on `main`:
+A release is a version tag on `main`.
 
 1. In a pull request, set `MARKETING_VERSION` in `Config/Base.xcconfig` to the new version, as `x.y.z`.
 2. Once it's merged, tag the merge and push the tag:
@@ -10,15 +10,31 @@ For maintainers. A release is a version tag on `main`:
    git tag v0.9.0 && git push origin v0.9.0
    ```
 
-3. Approve the Release run on the Actions tab when it asks; its secrets are in the `release` environment, which waits for the owner's approval. Only admins can create `v*` tags.
+3. Approve the Release run on the Actions tab when it asks. Its secrets are in the `release` environment, which waits for the owner's approval. Only admins can create `v*` tags.
 
-The workflow builds Brim with the Developer ID, runs `scripts/release.sh` to notarise and staple the app and its disk image, publishes the GitHub release with `Brim-<version>.dmg` and its checksum, and writes the cask with `scripts/cask.sh` to [nodediggity/homebrew-tap](https://github.com/nodediggity/homebrew-tap). The tag must match `MARKETING_VERSION`, or `release.sh` stops before building.
+## What the workflow does
 
-To make a release on your own Mac without publishing it, with a Developer ID in the keychain and a `notarytool` profile named `brim-notary`:
+1. It checks that the tag is on `main`.
+2. `scripts/release.sh` builds Brim with the Developer ID, then notarises and staples the app and its disk image. It stops before building if the tag doesn't match `MARKETING_VERSION`.
+3. The workflow publishes the GitHub release, with `Brim-<version>.dmg` and its checksum.
+4. `scripts/cask.sh` writes the cask to [nodediggity/homebrew-tap](https://github.com/nodediggity/homebrew-tap).
+
+## A release on your own Mac
+
+To make a release without publishing it, you need a Developer ID in the keychain and a `notarytool` profile named `brim-notary`:
 
 ```sh
 BRIM_TEAM=<team id> scripts/release.sh 0.9.0 .build/release-0.9.0
 ```
 
-The `release` environment holds `DEVELOPER_ID_P12` (the identity and its key, base64), `DEVELOPER_ID_P12_PASSWORD`, `NOTARY_KEY` (an App Store Connect API key's `.p8`), `NOTARY_KEY_ID`, `NOTARY_ISSUER` and `TAP_DEPLOY_KEY` (a deploy key that can write to the tap), and the variable `APPLE_TEAM_ID`.
+## The secrets
 
+The `release` environment holds these secrets, and the variable `APPLE_TEAM_ID`:
+
+| Secret | What it is |
+|---|---|
+| `DEVELOPER_ID_P12` | The Developer ID identity and its key, in base64. |
+| `DEVELOPER_ID_P12_PASSWORD` | The password of that file. |
+| `NOTARY_KEY` | An App Store Connect API key's `.p8`. |
+| `NOTARY_KEY_ID`, `NOTARY_ISSUER` | That key's ID and issuer. |
+| `TAP_DEPLOY_KEY` | A deploy key that can write to the tap. |
