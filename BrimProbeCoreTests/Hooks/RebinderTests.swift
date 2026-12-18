@@ -7,30 +7,29 @@ final class RebinderTests: XCTestCase {
     func test_prepare_takesASymbolTheRuntimeExportsIntoAFreeSlot() {
         var sut = brim_probe_rebinder()
 
-        XCTAssertEqual(brim_probe_prepare(&sut, "getpgrp", 0, 1), 0)
-        XCTAssertEqual(brim_probe_prepare(&sut, "getppid", 7, 2), 0)
+        XCTAssertEqual(prepare(&sut, "getpgrp", 0, 1), 0)
+        XCTAssertEqual(prepare(&sut, "getppid", 7, 2), 0)
     }
 
     func test_prepare_refusesASlotOutOfRange() {
         var sut = brim_probe_rebinder()
 
-        XCTAssertEqual(brim_probe_prepare(&sut, "getpgrp", -1, 1), -1)
-        XCTAssertEqual(brim_probe_prepare(&sut, "getpgrp", Int(BRIM_PROBE_SLOTS), 1), -1)
+        XCTAssertEqual(prepare(&sut, "getpgrp", -1, 1), -1)
+        XCTAssertEqual(prepare(&sut, "getpgrp", Int(BRIM_PROBE_SLOTS), 1), -1)
     }
 
     func test_prepare_refusesASlotAlreadyTaken() {
         var sut = brim_probe_rebinder()
-        _ = brim_probe_prepare(&sut, "getpgrp", 0, 1)
+        _ = prepare(&sut, "getpgrp", 0, 1)
 
-        XCTAssertEqual(brim_probe_prepare(&sut, "getppid", 0, 2), -1)
+        XCTAssertEqual(prepare(&sut, "getppid", 0, 2), -1)
     }
 
-    func test_prepare_refusesASymbolNotFoundAndLeavesItsSlotFree() {
+    func test_prepare_refusesNoTargetAndLeavesItsSlotFree() {
         var sut = brim_probe_rebinder()
 
-        XCTAssertEqual(brim_probe_prepare(&sut, "brim_no_such_symbol", 0, 1), -1)
-        XCTAssertEqual(brim_probe_prepare(&sut, nil, 0, 1), -1)
-        XCTAssertEqual(brim_probe_prepare(&sut, "getpgrp", 0, 1), 0)
+        XCTAssertEqual(prepare(&sut, "brim_no_such_symbol", 0, 1), -1)
+        XCTAssertEqual(prepare(&sut, "getpgrp", 0, 1), 0)
     }
 
     func test_isAppImage_takesImagesUnderTheBundle() {
@@ -51,8 +50,8 @@ final class RebinderTests: XCTestCase {
     func test_patchImage_redirectsTheImagesImportsOfEachTarget() throws {
         let (real, image) = (Imports(), try testImage())
         var sut = brim_probe_rebinder()
-        _ = brim_probe_prepare(&sut, "getpgrp", 0, address(of: fakeProcessGroup))
-        _ = brim_probe_prepare(&sut, "getppid", 1, address(of: fakeParent))
+        _ = prepare(&sut, "getpgrp", 0, address(of: fakeProcessGroup))
+        _ = prepare(&sut, "getppid", 1, address(of: fakeParent))
         defer { restore(image) }
 
         brim_probe_patch_image(&sut, image.header, image.slide)
@@ -66,7 +65,7 @@ final class RebinderTests: XCTestCase {
     func test_patchImage_leavesTheImagesConstantDataReadOnly() throws {
         let image = try testImage()
         var sut = brim_probe_rebinder()
-        _ = brim_probe_prepare(&sut, "getpgrp", 0, address(of: fakeProcessGroup))
+        _ = prepare(&sut, "getpgrp", 0, address(of: fakeProcessGroup))
         defer { restore(image) }
 
         brim_probe_patch_image(&sut, image.header, image.slide)
@@ -83,6 +82,11 @@ final class RebinderTests: XCTestCase {
     }
 
     // MARK: - Helpers
+
+    /// Prepares the function the runtime exports as `symbol`, none when it exports none.
+    private func prepare(_ rebinder: inout brim_probe_rebinder, _ symbol: String, _ slot: Int, _ replacement: UInt) -> Int32 {
+        brim_probe_prepare_target(&rebinder, UInt(bitPattern: defaultSymbol(symbol)), slot, replacement)
+    }
 
     /// What this test bundle's imports of three system functions give.
     private struct Imports: Equatable {

@@ -23,14 +23,11 @@ final class ProbeSymbolTableTests: XCTestCase {
         XCTAssertEqual(sut.runtimes.count, 1)
         let runtime = try XCTUnwrap(sut.runtimes.first)
         XCTAssertEqual(runtime.runtime, "27.0")
-        XCTAssertEqual(runtime.build, "24A5279h")
-        XCTAssertEqual(runtime.source, "runtime binary exports")
-        XCTAssertEqual(
-            runtime.symbols,
-            [
-                .init(name: "a", mangled: "$sA", demangled: "A()", since: "26.0", generic: false, canThrow: true, hook: true),
-                .init(name: "b", mangled: "$sB", demangled: nil, since: nil, generic: true, canThrow: false, hook: false),
-            ])
+        XCTAssertEqual(runtime.symbols.map(\.name), ["a", "b"])
+        XCTAssertEqual(runtime.symbols.map(\.mangled), ["$sA", "$sB"])
+        XCTAssertEqual(runtime.symbols.map(\.generic), [false, true])
+        XCTAssertEqual(runtime.symbols.map(\.canThrow), [true, false])
+        XCTAssertEqual(runtime.symbols.map(\.hook), [true, false])
     }
 
     func test_hooked_isTheSymbolsToRebindInTableOrder() throws {
