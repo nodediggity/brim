@@ -16,7 +16,6 @@ final class PopoverContentStack: NSStackView, PopoverContentView {
     var emptyStateActions = EmptyStateActions()
     private(set) var shown: PopoverContentViewModel?
     var motion = MotionPlayer()
-    var clock: () -> CFTimeInterval = CACurrentMediaTime
     var postAccessibility: AccessibilityPost = NSAccessibility.post
     /// The last navigation's slide, which views rebuilt during it carry on.
     private var slide: (began: CFTimeInterval, side: CGFloat)?
@@ -72,13 +71,13 @@ final class PopoverContentStack: NSStackView, PopoverContentView {
         switch change {
         case .navigated(let deeper):
             let side: CGFloat = deeper ? 14 : -14
-            slide = (clock(), side)
+            slide = (motion.clock.now(), side)
             for view in views { motion.play(.appear(from: .init(x: side, y: 0)), on: view, as: .layout) }
             if let picture { motion.playExit(of: picture, over: self, to: .init(x: -side, y: 0), as: .layout) }
         case .reformed:
             for view in views { motion.play(.appear(from: nil), on: view, as: .live) }
         case .updated:
-            guard let slide, let timing = motion.timing(of: .layout), clock() - slide.began < timing.length else {
+            guard let slide, let timing = motion.timing(of: .layout), motion.clock.now() - slide.began < timing.length else {
                 // Laid out first, so what eases starts from where it now is.
                 guard let elements else { return }
                 layoutSubtreeIfNeeded()

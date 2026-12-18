@@ -24,8 +24,10 @@ struct MotionPlayer {
     var reduceMotion: () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
     /// A hidden window, such as the panel before it opens, is shown at rest.
     var windowIsShown: (NSWindow) -> Bool = { $0.isVisible }
+    var clock = AnimationClock.system
 
-    /// `startedAt`, a media time, plays it from there, as views rebuilt during it carry on.
+    /// `startedAt`, a time on the clock, plays it from there, as views rebuilt during it carry on. `completion` is called
+    /// once it has played.
     func play(_ effect: Effect, on view: NSView, as motion: Motion, startedAt: CFTimeInterval? = nil, completion: (() -> Void)? = nil) {
         view.wantsLayer = true
         guard let layer = view.layer else { return }
@@ -40,12 +42,11 @@ struct MotionPlayer {
             completion?()
             return
         }
-        CATransaction.begin()
-        CATransaction.setCompletionBlock(completion)
+        let elapsed = startedAt.map { clock.now() - $0 } ?? 0
         let fade = Self.animation("opacity", timing)
         fade.fromValue = appearing ? 0.0 : 1.0
         fade.toValue = appearing ? 1.0 : 0.0
-        let begins = startedAt.map { layer.convertTime($0, from: nil) } ?? 0
+        let begins = startedAt == nil ? 0 : layer.convertTime(CACurrentMediaTime() - elapsed, from: nil)
         fade.beginTime = begins
         layer.add(fade, forKey: Self.opacityKey)
         if let offset, !reduceMotion {
@@ -59,7 +60,7 @@ struct MotionPlayer {
             move.beginTime = begins
             layer.add(move, forKey: Self.offsetKey)
         }
-        CATransaction.commit()
+        if let completion { _ = clock.after(max(0, fade.duration - elapsed), completion) }
     }
 
     /// Blends what `view` draws now into what it draws next.
