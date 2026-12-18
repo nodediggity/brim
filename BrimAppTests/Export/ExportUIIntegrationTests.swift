@@ -14,9 +14,7 @@ final class ExportUIIntegrationTests: XCTestCase {
 
         popover.menuRows.rows[2].press()
 
-        // The export reads the history through the recorder's own task.
-        let failed = await eventually { !view.failures.isEmpty }
-        XCTAssertTrue(failed, "Expected the export to fail")
+        await fulfillment(of: [view.ended], timeout: 5)
         XCTAssertEqual(view.failures.map(\.title), ["Couldn't export the session"])
         XCTAssertTrue(view.panels.isEmpty)
     }
@@ -31,9 +29,7 @@ final class ExportUIIntegrationTests: XCTestCase {
 
         popover.menuRows.rows[2].press()
 
-        // The export reads the history through the recorder's own task.
-        let revealed = await eventually { !view.revealed.isEmpty }
-        XCTAssertTrue(revealed, "Expected the files shown")
+        await fulfillment(of: [view.ended], timeout: 5)
         XCTAssertEqual(view.panels.map(\.suggestedName).first?.hasPrefix("Notes - Session 1 · "), true)
         XCTAssertEqual(view.windows, [nil])
         let folder = try XCTUnwrap(view.destination)
@@ -59,9 +55,7 @@ final class ExportUIIntegrationTests: XCTestCase {
 
         popover.inspectorBar.export.performClick(nil)
 
-        // The export reads the history through the recorder's own task.
-        let revealed = await eventually { !view.revealed.isEmpty }
-        XCTAssertTrue(revealed, "Expected the files shown")
+        await fulfillment(of: [view.ended], timeout: 5)
         XCTAssertEqual(view.windows, [nil])
         let folder = try XCTUnwrap(view.destination)
         XCTAssertEqual(try Data(contentsOf: ExportFileNames.eventsURL(in: folder)), try EventEncoder.encode([inspected]))
@@ -80,9 +74,7 @@ final class ExportUIIntegrationTests: XCTestCase {
 
         window.export.performClick(nil)
 
-        // The export reads the history through the recorder's own task.
-        let revealed = await eventually { !view.revealed.isEmpty }
-        XCTAssertTrue(revealed, "Expected the files shown")
+        await fulfillment(of: [view.ended], timeout: 5)
         XCTAssertEqual(view.windows, [window.window])
         let folder = try XCTUnwrap(view.destination)
         XCTAssertEqual(try Data(contentsOf: ExportFileNames.eventsURL(in: folder)), try EventEncoder.encode([inspected]))
@@ -90,11 +82,11 @@ final class ExportUIIntegrationTests: XCTestCase {
 
     // MARK: - Helpers
 
-    /// The tracking isn't tracked for leaks: the export's task holds it until it ends, which can be after the test.
     private func makeSUT(
         view: ExportViewSpy, stored: [Event] = [], file: StaticString = #filePath, line: UInt = #line
     ) -> (sut: MenuBarPanelController, popover: PopoverViewController, tracking: Tracking) {
         let (sut, popover, tracking, _) = makePopoverPanel(dependencies: dependencies(view: view, stored: stored), file: file, line: line)
+        trackForMemoryLeaks(tracking, file: file, line: line)
         return (sut, popover, tracking)
     }
 
@@ -123,8 +115,10 @@ final class ExportUIIntegrationTests: XCTestCase {
     }
 }
 
+/// Fulfils `ended` as the export ends, with its files shown or its failure.
 @MainActor
 private final class ExportViewSpy: ExportView {
+    let ended = XCTestExpectation(description: "Wait for the export to end")
     var windows: [NSWindow?] = []
     private(set) var panels: [ExportPanelViewModel] = []
     private(set) var failures: [ExportAlertViewModel] = []
@@ -138,9 +132,11 @@ private final class ExportViewSpy: ExportView {
 
     func showFailure(_ alert: ExportAlertViewModel) {
         failures.append(alert)
+        ended.fulfill()
     }
 
     func reveal(_ urls: [URL]) {
         revealed.append(urls)
+        ended.fulfill()
     }
 }

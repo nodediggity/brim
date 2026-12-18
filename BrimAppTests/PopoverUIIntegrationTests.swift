@@ -231,9 +231,7 @@ final class PopoverUIIntegrationTests: XCTestCase {
 
         try XCTUnwrap(relaunchButton(in: popover)).performClick(nil)
 
-        // The launch runs in a task of its own, off the main actor, and its failure comes back on a later turn.
-        let failed = await eventually { relaunchFailure(in: popover) != nil }
-        XCTAssertTrue(failed, "Expected the relaunch's failure shown")
+        XCTAssertNotNil(relaunchFailure(in: popover), "Expected the relaunch's failure shown")
         XCTAssertEqual(launched.calls, ["com.example.Notes \(simulatorUDID) false"])
         try XCTUnwrap(relaunchFailure(in: popover).flatMap { descendants(of: $0).compactMap { $0 as? NSButton }.first }).performClick(nil)
         XCTAssertNil(relaunchFailure(in: popover))
@@ -250,9 +248,6 @@ final class PopoverUIIntegrationTests: XCTestCase {
         let menu = try actionsMenu(in: popover)
         menu.performActionForItem(at: try XCTUnwrap(menu.items.firstIndex { $0.title == "Relaunch Notes with Probe" }))
 
-        // The launch runs in a task of its own, off the main actor.
-        let called = await eventually { !launched.calls.isEmpty }
-        XCTAssertTrue(called, "Expected the app launched")
         XCTAssertEqual(launched.calls, ["com.example.Notes \(simulatorUDID) false"])
     }
 
@@ -292,15 +287,15 @@ final class PopoverUIIntegrationTests: XCTestCase {
     /// A session of Notes on a simulator the tracking sees booted.
     private func startSessionOnABootedSimulator(_ tracking: Tracking, file: StaticString = #filePath, line: UInt = #line) async {
         let (updates, monitor) = AsyncStream<[SimulatorDevice]>.makeStream()
-        tracking.watchSimulators(updates)
+        let watching = tracking.watchSimulators(updates)
         monitor.yield([
             SimulatorDevice(
                 udid: simulatorUDID, name: "iPhone 17 Pro", state: "Booted", isAvailable: true, deviceTypeIdentifier: nil,
                 runtime: SimulatorRuntime(identifier: "com.apple.CoreSimulator.SimRuntime.iOS-27-1"))
         ])
-        // The tracking reads the simulators in a task of its own.
-        let watched = await eventually { !tracking.popoverState.simulators.isEmpty }
-        XCTAssertTrue(watched, "Expected the simulator watched", file: file, line: line)
+        monitor.finish()
+        await watching.value
+        XCTAssertFalse(tracking.popoverState.simulators.isEmpty, "Expected the simulator watched", file: file, line: line)
         tracking.apply(
             Event(
                 timestamp: Date().timeIntervalSince1970 * 1000, source: .probe,
