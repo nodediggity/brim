@@ -4,15 +4,21 @@ The probe's code that needs no app: its start-up and orchestration, the events i
 
 ## Overview
 
-The probe is a library injected into an app in the iOS Simulator. It hooks the app's Foundation Models sessions and reports them to Brim, which shows them beside what it reads from the log. `BrimProbeCore` holds the parts of the probe that need no app, behind small ports where they would, so they're tested on the Mac without injecting anything. Of Foundation Models it uses only its error types, to recognise an overflow, which the Mac has too.
+The probe is a library injected into an app in the iOS Simulator. The probe hooks the app's Foundation Models sessions and reports them to Brim. Brim shows them beside what it reads from the log. `BrimProbeCore` holds the parts of the probe that need no app. Where a part would need one, it works behind a small port, so the parts are tested on the Mac without injecting anything. The framework uses only Foundation Models' error types, to recognise an overflow, and the Mac has those types too.
 
-It's a static framework, built for macOS and the iOS Simulator, and it links nothing of Brim's: an app gets no `BrimCore`. The probe's library, `BrimProbe`, absorbs it with `BrimProbeHooks`, the probe's C and assembly, so that an injected app loads one self-contained file.
+`BrimProbeCore` is a static framework, built for macOS and the iOS Simulator. It links nothing of Brim's, so an app gets no `BrimCore`. The probe's library, `BrimProbe`, absorbs the framework together with `BrimProbeHooks`, the probe's C and assembly. An injected app therefore loads one self-contained file.
 
 ### The events
 
-A ``ProbeEvent`` is what the probe sends: a payload, the time, and its origin (the simulator, the process and the app). There are eight payloads: the probe's status, a session starting and ending, a request starting and completing, a context overflow, and the measured transcript and setup.
+A ``ProbeEvent`` is what the probe sends: a payload, the time, and the event's origin (the simulator, the process and the app). There are eight payloads:
 
-``ProbeEventEncoder`` writes each as one line of JSON, with sorted keys and unescaped slashes, as `BrimCore` writes its own. The two frameworks don't share the code, so a contract test pins the wire: every payload the probe encodes is byte for byte what `BrimCore` encodes for the same event, and decodes to it.
+- the probe's status
+- a session starting, and a session ending
+- a request starting, and a request completing
+- a context overflow
+- the measured transcript, and the measured setup
+
+``ProbeEventEncoder`` writes each event as one line of JSON, with sorted keys and unescaped slashes, as `BrimCore` writes its own events. The two frameworks don't share the code, so a contract test pins the wire. Every payload the probe encodes is byte for byte what `BrimCore` encodes for the same event, and it decodes to that event.
 
 ## Topics
 
