@@ -12,7 +12,7 @@ on:
         type: string
         default: xcode-27
       every-xcode:
-        description: Build and test with every Xcode on the image, not only its default, and smoke-test the probe on every iOS runtime from 27, not only the newest.
+        description: Build and test with every Xcode on the image, not only its default, and smoke-test the probe on every iOS runtime from 27.1, not only the newest.
         type: boolean
         default: false
 
@@ -42,8 +42,10 @@ jobs:
           if [[ "$EVERY_XCODE" == true ]]; then
             sw_vers
             xcodes=$(find /Applications -maxdepth 1 -name 'Xcode*.app' -type d | sort | jq -Rsc 'split("\n") | map(select(. != ""))')
+            # Not iOS 27.0: these images have no dyld cache for it, and without one installing and launching BrimDemo
+            # there outlasts any limit.
             runtimes=$(xcrun simctl list runtimes -j \
-              | jq -c '[.runtimes[] | select(.platform == "iOS" and .isAvailable and ((.version | split(".")[0] | tonumber) >= 27)) | .version]
+              | jq -c '[.runtimes[] | select(.platform == "iOS" and .isAvailable and ((.version | split(".") | map(tonumber)) >= [27, 1])) | .version]
                 | unique | sort_by(split(".") | map(tonumber))')
           else
             # An older runtime's first boot and launch on these machines can take most of an hour.
