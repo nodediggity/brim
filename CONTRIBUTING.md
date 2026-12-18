@@ -39,7 +39,7 @@ Every pull request, and every push to `main`, runs `.github/workflows/ci.yml`. T
 |---|---|
 | Versions | Says which Xcode and iOS runtime the jobs use: the machine's default Xcode and its newest runtime. Runs on Linux; only the nightly asks a Mac for its full list. |
 | Build and test | `CI_macOS` builds and its default test plan passes, with warnings as errors, with the machine's default Xcode. When a test fails, the result bundle is kept as the run's artifact. |
-| Probe on the newest iOS | On the newest iOS 27 runtime the machine has (the nightly tries each from 27), the probe loads into `BrimDemo`, connects and hooks the runtime (`scripts/probe-smoke.sh`). On a major newer than its symbol table, the probe turning itself off and saying so passes. |
+| Probe on the newest iOS | On the newest iOS 27 runtime the machine has (the nightly tries each from 27.1), the probe loads into `BrimDemo`, connects and hooks the runtime (`scripts/probe-smoke.sh`). On a major newer than its symbol table, the probe turning itself off and saying so passes. |
 | Checks | The short checks, as steps on one machine. Each runs even when one before it failed, and the job fails if any did. |
 | Scripts | ShellCheck passes on `scripts/`. Runs on Linux. |
 | test | Every job above passed. It's the check a pull request needs. |
@@ -67,7 +67,7 @@ The machines also start with Reduce Motion on, so Build and test turns it off fi
 
 #### Nightly
 
-`.github/workflows/nightly.yml` runs the same jobs on the newest image, with Versions on a Mac to list every Xcode it has, and builds and tests with each, not only the default, and the probe on every iOS runtime from 27, two at a time, so a new Xcode, iOS runtime or macOS update on GitHub's machines shows here before a pull request meets it. It also checks GitHub's list of images (`scripts/check-xcode-images.sh`) and fails when there's an Xcode image newer than the one it runs on: add that image to its `image` list, where it runs beside the current one. It runs daily, and by hand from the Actions tab. A failing run opens an issue labelled `nightly`, or comments on the one that's open, and the next passing run closes it (`scripts/report-nightly.sh`).
+`.github/workflows/nightly.yml` runs the same jobs on the newest image, with Versions on a Mac to list every Xcode it has, and builds and tests with each, not only the default, and the probe on every iOS runtime from 27.1, two at a time, so a new Xcode, iOS runtime or macOS update on GitHub's machines shows here before a pull request meets it. It also checks GitHub's list of images (`scripts/check-xcode-images.sh`) and fails when there's an Xcode image newer than the one it runs on: add that image to its `image` list, where it runs beside the current one. It runs daily, and by hand from the Actions tab. A failing run opens an issue labelled `nightly`, or comments on the one that's open, and the next passing run closes it (`scripts/report-nightly.sh`).
 
 A new iOS can change Foundation Models' log lines or the model's behaviour, which nothing on GitHub's machines can see. Run `scripts/model-integration.sh` on a Mac with each new iOS and Xcode.
 
