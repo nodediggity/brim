@@ -9,19 +9,19 @@ final class EmptyStatePresenterTests: XCTestCase {
             cards,
             [
                 .nothingToWatch(
-                    NothingToWatchViewModel(
+                    EmptyStateMessage(
                         title: "Ready, nothing to watch yet",
                         detail: "Boot a simulator and run your app. Brim picks up model sessions automatically.",
-                        openSimulatorTitle: "Open Simulator"))
+                        actionTitle: "Open Simulator"))
             ])
     }
 
     func test_map_withEverySourceOffSaysNothingIsListeningWhateverIsBooted() {
         let sourcesOff = EmptyStateCard.sourcesOff(
-            SourcesOffViewModel(
+            EmptyStateMessage(
                 title: "Not listening",
                 detail: "The log and the probe are both off. Turn one on in Settings to pick up model sessions.",
-                openSettingsTitle: "Open Sources Settings…"))
+                actionTitle: "Open Sources Settings…"))
 
         XCTAssertEqual(map(simulators: [], sourcesOff: true), [sourcesOff])
         XCTAssertEqual(map(simulators: [device("iPhone 17")], sourcesOff: true), [sourcesOff])
@@ -72,8 +72,8 @@ final class EmptyStatePresenterTests: XCTestCase {
             XCTAssertEqual(
                 cards.first,
                 .modelUnavailable(
-                    ModelUnavailableViewModel(
-                        title: title, detail: detail, settingsLinkTitle: "Open Apple Intelligence & Siri Settings")), "For \(reason)")
+                    EmptyStateMessage(
+                        title: title, detail: detail, actionTitle: "Open Apple Intelligence & Siri Settings")), "For \(reason)")
             XCTAssertEqual(cards.count, 2, "Expected the nothing to watch card after it")
         }
     }

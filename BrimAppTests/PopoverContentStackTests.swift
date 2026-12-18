@@ -35,8 +35,8 @@ final class PopoverContentStackTests: XCTestCase {
         var selected: [Session.Key] = []
         var actions: [SessionMenuItem.Action] = []
         var keys: [Session.Key] = []
-        sut.onSelect = { selected.append($0) }
-        sut.onSessionAction = {
+        sut.listActions.onSelect = { selected.append($0) }
+        sut.listActions.onAction = {
             actions.append($0)
             keys.append($1)
         }
@@ -58,7 +58,7 @@ final class PopoverContentStackTests: XCTestCase {
     func test_overviewTile_reportsTheFilterItChooses() throws {
         let sut = makeSUT()
         var chosen: [SessionFilter?] = []
-        sut.onFilter = { chosen.append($0) }
+        sut.listActions.onFilter = { chosen.append($0) }
 
         sut.display(.live(.overview(PopoverSamples.overview()), endedToday: nil))
         try XCTUnwrap(descendants(of: sut).compactMap { $0 as? SummaryTileView }.last).press()
@@ -70,7 +70,7 @@ final class PopoverContentStackTests: XCTestCase {
         let sut = makeSUT()
         var actions: [SessionMenuItem.Action] = []
         var keys: [Session.Key] = []
-        sut.onSessionAction = {
+        sut.listActions.onAction = {
             actions.append($0)
             keys.append($1)
         }

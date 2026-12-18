@@ -32,18 +32,6 @@ extension NSControl {
     }
 }
 
-/// Shows a view that VoiceOver reads as one text by its label, without reading the view's own text again.
-final class SpokenTextView: NSView {
-    init(_ content: NSView, label: String) {
-        super.init(frame: .zero)
-        addPinned(content)
-        readAsOne(.staticText, label: label)
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
-}
-
 extension NSEvent {
     /// Space, Return and Enter: the keys that press a button.
     static let buttonPressKeys: Set<UInt16> = [49, 36, 76]

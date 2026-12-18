@@ -21,17 +21,17 @@ enum EmptyStateCardViews {
         case .versionMismatch(let viewModel): versionMismatch(viewModel)
         case .listening(let viewModel): listening(viewModel)
         case .nothingToWatch(let viewModel):
-            idle(title: viewModel.title, detail: viewModel.detail, button: viewModel.openSimulatorTitle, onPress: actions.openSimulator)
+            idle(title: viewModel.title, detail: viewModel.detail, button: viewModel.actionTitle, onPress: actions.openSimulator)
         case .sourcesOff(let viewModel):
-            idle(title: viewModel.title, detail: viewModel.detail, button: viewModel.openSettingsTitle, onPress: actions.openSourcesSettings)
+            idle(title: viewModel.title, detail: viewModel.detail, button: viewModel.actionTitle, onPress: actions.openSourcesSettings)
         }
     }
 
-    private static func modelUnavailable(_ viewModel: ModelUnavailableViewModel, openSettings: @escaping () -> Void) -> NSView {
+    private static func modelUnavailable(_ viewModel: EmptyStateMessage, openSettings: @escaping () -> Void) -> NSView {
         let icon = NSImageView(image: .symbol("exclamationmark.circle", pointSize: 20, weight: .regular) ?? NSImage())
         icon.contentTintColor = .brimAmber
         icon.hideFromAccessibility()
-        let link = ActionButton(title: viewModel.settingsLinkTitle, onPress: openSettings)
+        let link = ActionButton(title: viewModel.actionTitle, onPress: openSettings)
         link.isBordered = false
         link.contentTintColor = .linkColor
         link.font = .preferredFont(forTextStyle: .callout)

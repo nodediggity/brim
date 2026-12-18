@@ -21,12 +21,12 @@ enum PopoverComposer {
         popover.header.onTogglePause = { [weak tracking] in tracking?.togglePause() }
         popover.banner.onResume = { [weak tracking] in tracking?.setPaused(false) }
         let model = tracking.popover
-        popover.content.onSelect = { [weak model] in model?.select($0) }
+        popover.content.listActions.onSelect = { [weak model] in model?.select($0) }
         popover.content.onShowEnded = { [weak model] in model?.showEndedSessions() }
         let relaunches = tracking.relaunches
-        popover.content.onRelaunch = { [weak relaunches] in relaunches?.relaunch($0.process, bundleID: $0.bundleID) }
-        popover.content.onDismissRelaunch = { [weak relaunches] in relaunches?.dismiss($0) }
-        popover.content.onSessionAction = { [weak model, weak relaunches] action, key in
+        popover.content.listActions.onRelaunch = { [weak relaunches] in relaunches?.relaunch($0.process, bundleID: $0.bundleID) }
+        popover.content.listActions.onDismissRelaunch = { [weak relaunches] in relaunches?.dismiss($0) }
+        popover.content.listActions.onAction = { [weak model, weak relaunches] action, key in
             switch action {
             case .rename: model?.startRenaming(key)
             case .clearName: model?.rename(key, to: "")
@@ -36,7 +36,7 @@ enum PopoverComposer {
         popover.content.onCommitRename = { [weak model] in model?.commitRenaming(to: $0) }
         popover.content.onCancelRename = { [weak model] in model?.cancelRenaming() }
         popover.content.onBack = { [weak model] in model?.goBack() }
-        popover.content.onFilter = { [weak model] in model?.filter($0) }
+        popover.content.listActions.onFilter = { [weak model] in model?.filter($0) }
         let inspector = tracking.inspector
         popover.content.onOpenInspector = { [weak inspector] in inspector?.open(preferring: $0) }
         popover.menuRows.onOpenInspector = { [weak tracking] in tracking?.openInspector() }

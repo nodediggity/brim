@@ -55,9 +55,10 @@ private final class OverflowCardView: CardView {
         openInspector.controlSize = .regular
         var lines: [NSView] = [NSTextField.label(viewModel.title, .headline)]
         if let needed = viewModel.needed {
-            let line = SpokenTextView(
-                PopoverLayout.wrapping(NSAttributedString(needed.text, font: .preferredFont(forTextStyle: .callout))),
-                label: needed.accessibilityLabel)
+            // VoiceOver reads the line by its label, not its text again.
+            let line = NSView()
+            line.addPinned(PopoverLayout.wrapping(NSAttributedString(needed.text, font: .preferredFont(forTextStyle: .callout))))
+            line.readAsOne(.staticText, label: needed.accessibilityLabel)
             line.toolTip = needed.toolTip
             lines.append(line)
             if let over = needed.over {
@@ -150,7 +151,7 @@ private final class RequestRowView: NSView, ShownElement {
         let time: NSView =
             switch viewModel.time {
             case .duration(let text): cell(text, color: .secondaryLabelColor, key: "request-duration \(viewModel.number)")
-            case .responding: Self.spinner(key: "request-responding \(viewModel.number)")
+            case .responding: ElementSpinner(key: "request-responding \(viewModel.number)")
             }
         cells = [
             cell(viewModel.number, weight: .semibold), cell(viewModel.input), cell(viewModel.cached, color: .secondaryLabelColor),
@@ -166,16 +167,6 @@ private final class RequestRowView: NSView, ShownElement {
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     /// Drawn at rest, without spinning.
-    private static func spinner(key: String) -> NSView {
-        let spinner = ElementSpinner()
-        spinner.elementKey = key
-        spinner.style = .spinning
-        spinner.controlSize = .mini
-        spinner.isIndeterminate = true
-        spinner.isDisplayedWhenStopped = true
-        return spinner
-    }
-
     private static func growth(
         _ growth: RecentRequestsViewModel.Row.Growth, cell: (String, NSColor, NSFont.Weight) -> NSTextField
     ) -> NSView {
