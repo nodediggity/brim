@@ -11,9 +11,9 @@ final class WindowFrameAnimator {
     private var end = NSRect.zero
 
     var isRunning: Bool { progress.isRunning }
-    var makeLink: (NSView, Any, Selector) -> CADisplayLink {
-        get { progress.makeLink }
-        set { progress.makeLink = newValue }
+    var clock: AnimationClock {
+        get { progress.clock }
+        set { progress.clock = newValue }
     }
 
     func animate(_ window: NSWindow, to frame: NSRect, _ timing: Motion.Timing) {
