@@ -53,14 +53,6 @@ public struct ContextChartViewModel: Equatable, Sendable {
         public let totalLabel: String?
         public let toolTip: String
         public let accessibilityLabel: String
-
-        public init(number: String, layers: [Layer], totalLabel: String?, toolTip: String, accessibilityLabel: String) {
-            self.number = number
-            self.layers = layers
-            self.totalLabel = totalLabel
-            self.toolTip = toolTip
-            self.accessibilityLabel = accessibilityLabel
-        }
     }
 
     /// The request that ran out of context: full height and striped.
@@ -86,14 +78,6 @@ public struct ContextChartViewModel: Equatable, Sendable {
         /// Shown above a projection that overflows.
         public let overflowLabel: String?
         public let accessibilityLabel: String
-
-        public init(number: String, height: Double, isAlarming: Bool, overflowLabel: String?, accessibilityLabel: String) {
-            self.number = number
-            self.height = height
-            self.isAlarming = isAlarming
-            self.overflowLabel = overflowLabel
-            self.accessibilityLabel = accessibilityLabel
-        }
     }
 
     public enum Slot: Equatable, Sendable {
@@ -114,13 +98,6 @@ public struct ContextChartViewModel: Equatable, Sendable {
         public let slots: [Slot]
         public let footnote: Footnote?
         public let accessibilityLabel: String
-
-        public init(axis: [AxisMark], slots: [Slot], footnote: Footnote?, accessibilityLabel: String) {
-            self.axis = axis
-            self.slots = slots
-            self.footnote = footnote
-            self.accessibilityLabel = accessibilityLabel
-        }
     }
 
     public enum Content: Equatable, Sendable {
@@ -132,10 +109,4 @@ public struct ContextChartViewModel: Equatable, Sendable {
     public let title: String
     public let legend: [LegendEntry]
     public let content: Content
-
-    public init(title: String, legend: [LegendEntry], content: Content) {
-        self.title = title
-        self.legend = legend
-        self.content = content
-    }
 }

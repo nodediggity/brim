@@ -147,11 +147,6 @@ public struct RecentRequestsViewModel: Equatable, Sendable {
         /// Labels the table's token numbers: the exactness of the newest request with counts.
         public let badge: ExactnessBadgeViewModel
         public let note: String?
-
-        public init(badge: ExactnessBadgeViewModel, note: String?) {
-            self.badge = badge
-            self.note = note
-        }
     }
 
     public let title: String
@@ -160,12 +155,4 @@ public struct RecentRequestsViewModel: Equatable, Sendable {
     public let rows: [Row]
     /// None until a request has counts.
     public let footer: Footer?
-
-    public init(title: String, order: String, columns: [String], rows: [Row], footer: Footer?) {
-        self.title = title
-        self.order = order
-        self.columns = columns
-        self.rows = rows
-        self.footer = footer
-    }
 }

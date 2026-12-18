@@ -10,17 +10,6 @@ public struct InspectorHeaderViewModel: Equatable, Sendable {
         /// The counts' exactness.
         public let toolTip: String
         public let accessibilityLabel: String
-
-        public init(
-            glyph: MenuBarGlyph, counts: String, tokens: Int?, level: ContextBudget.Level, toolTip: String, accessibilityLabel: String
-        ) {
-            self.glyph = glyph
-            self.counts = counts
-            self.tokens = tokens
-            self.level = level
-            self.toolTip = toolTip
-            self.accessibilityLabel = accessibilityLabel
-        }
     }
 
     public let avatar: AvatarViewModel
