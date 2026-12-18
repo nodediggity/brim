@@ -6,7 +6,7 @@ final class LogStreamSourceContextSizeTests: XCTestCase {
     func test_aSizeSetBeforeStarting_reachesEveryStreamsParser() async {
         let (sut, updates, lines, _, _) = makeLogStreamSource(backoffsReturningAtOnce: .max)
         await sut.setHostContextSize(4096)
-        await startStreaming(sut, updates, lines, udids: ["A", "B"])
+        await startStreaming(sut, updates, udids: ["A", "B"])
 
         lines.send(instrumentLine("response_complete"), toStream: 0)
         lines.send(instrumentLine("response_complete"), toStream: 1)
@@ -17,7 +17,7 @@ final class LogStreamSourceContextSizeTests: XCTestCase {
 
     func test_aSizeSetWhileStreaming_isUsedFromTheNextLine() async {
         let (sut, updates, lines, _, _) = makeLogStreamSource(backoffsReturningAtOnce: .max)
-        await startStreaming(sut, updates, lines, udids: ["A"])
+        await startStreaming(sut, updates, udids: ["A"])
         lines.send(instrumentLine("response_complete"), toStream: 0)
         let before = completedRequests(await collect(1, from: sut.events))
 
@@ -34,11 +34,11 @@ final class LogStreamSourceContextSizeTests: XCTestCase {
 
     func test_aSize_reachesTheNextAttemptsParser() async {
         let (sut, updates, lines, _, _) = makeLogStreamSource(backoffsReturningAtOnce: .max)
-        await startStreaming(sut, updates, lines, udids: ["A"])
+        await startStreaming(sut, updates, udids: ["A"])
         await sut.setHostContextSize(4096)
 
         lines.finish(stream: 0)
-        await assertEventually { lines.opened.count == 2 }
+        await lines.waitUntilOpened(2)
         lines.send(instrumentLine("response_complete"), toStream: 1)
 
         let completed = completedRequests(await collect(1, from: sut.events))

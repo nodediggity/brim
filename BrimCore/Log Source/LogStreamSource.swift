@@ -126,21 +126,26 @@ public actor LogStreamSource: EventSource {
         updateHealth()
     }
 
+    /// Opens the first stream here on the actor, so a list or predicate taken in has opened its streams by the time
+    /// the source takes the next.
     private func open(_ udid: String) {
-        streams[udid] = Stream(task: streamTask(udid))
+        streams[udid] = Stream(task: streamTask(udid, firstStream: lines(udid, predicate)))
     }
 
-    private func streamTask(_ udid: String) -> Task<Void, Never> {
+    private func streamTask(_ udid: String, firstStream: AsyncThrowingStream<String, any Error>) -> Task<Void, Never> {
         Task { [weak self, lines, predicate, bundleIdentifier, wait, now] in
             var attempt = 0
+            var next: AsyncThrowingStream<String, any Error>? = firstStream
             while !Task.isCancelled {
+                let stream = next ?? lines(udid, predicate)
+                next = nil
                 let started = now()
                 var parser = FoundationModelsLogParser(udid: udid, bundleIdentifier: bundleIdentifier)
                 var problem = LogStreamProblem()
                 // A restarted stream stays reconnecting until it shows it works by giving a line.
                 var awaitingFirstLine = attempt > 0
                 do {
-                    for try await line in lines(udid, predicate) {
+                    for try await line in stream {
                         if awaitingFirstLine {
                             awaitingFirstLine = false
                             await self?.record(attempt: 0, for: udid)

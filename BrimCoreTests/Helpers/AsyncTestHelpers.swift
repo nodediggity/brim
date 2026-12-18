@@ -11,6 +11,63 @@ final class MenuBarGlyphViewSpy: MenuBarGlyphView {
     }
 }
 
+/// What a spy has recorded, which a test can wait on: a wait ends when the spy records what it waits for. The
+/// timeout only stops a test that would otherwise hang.
+final class SpyRecord<Value: Sendable>: Sendable {
+    private struct Waiter {
+        let condition: @Sendable (Value) -> Bool
+        let expectation: XCTestExpectation
+    }
+
+    private let state: Mutex<(value: Value, waiters: [Waiter])>
+
+    init(_ initial: Value) {
+        state = Mutex((initial, []))
+    }
+
+    var value: Value { state.withLock { $0.value } }
+
+    @discardableResult
+    func update<Result>(_ change: (inout Value) -> Result) -> Result {
+        let (result, met) = state.withLock { state in
+            let result = change(&state.value)
+            let value = state.value
+            let met = state.waiters.filter { $0.condition(value) }
+            state.waiters.removeAll { waiter in met.contains { $0.expectation === waiter.expectation } }
+            return (result, met)
+        }
+        for waiter in met { waiter.expectation.fulfill() }
+        return result
+    }
+
+    /// Fails unless the spy records a value meeting `condition` within five seconds; returns at once if it already has.
+    func wait(
+        until condition: @escaping @Sendable (Value) -> Bool, _ description: @autoclosure () -> String = "the spy to record it",
+        file: StaticString = #filePath, line: UInt = #line
+    ) async {
+        let expectation = XCTestExpectation(description: description())
+        let alreadyMet = state.withLock { state in
+            guard !condition(state.value) else { return true }
+            state.waiters.append(Waiter(condition: condition, expectation: expectation))
+            return false
+        }
+        guard !alreadyMet else { return }
+        if await XCTWaiter().fulfillment(of: [expectation], timeout: 5) != .completed {
+            XCTFail("Timed out waiting for \(expectation.expectationDescription); recorded \(value)", file: file, line: line)
+        }
+    }
+}
+
+/// Suspends until the calling task is cancelled.
+func suspendUntilCancelled() async {
+    let (never, continuation) = AsyncStream<Never>.makeStream()
+    await withTaskCancellationHandler {
+        for await _ in never {}
+    } onCancel: {
+        continuation.finish()
+    }
+}
+
 /// Whether `condition` holds within `timeout`, checking every few milliseconds.
 @MainActor
 func eventually(timeout: Duration = .seconds(5), _ condition: () async -> Bool) async -> Bool {
