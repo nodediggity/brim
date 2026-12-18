@@ -51,8 +51,6 @@ final class FoundationModelsLogParserLineTests: XCTestCase {
         for line in ignored {
             XCTAssertEqual(sut.parse(line: line), [], line)
         }
-        XCTAssertEqual(sut.diagnostics.linesRead, ignored.count)
-        XCTAssertEqual(sut.diagnostics.linesUsed, 0)
     }
 
     func test_parse_ignoresTheStreamsBannerTrailerAndBlankLines() {
@@ -76,15 +74,12 @@ final class FoundationModelsLogParserLineTests: XCTestCase {
         }
     }
 
-    func test_parse_countsLinesReadAndLinesThatGaveEvents() {
+    func test_parse_givesEventsForEachUsableLineAndNoneForABlankOneBetween() {
         var sut = makeLogParser()
 
-        _ = sut.parse(line: logLine())
-        _ = sut.parse(line: "")
-        _ = sut.parse(line: logLine())
-
-        XCTAssertEqual(sut.diagnostics.linesRead, 3)
-        XCTAssertEqual(sut.diagnostics.linesUsed, 2)
+        XCTAssertNotEqual(sut.parse(line: logLine()), [])
+        XCTAssertEqual(sut.parse(line: ""), [])
+        XCTAssertNotEqual(sut.parse(line: logLine()), [])
     }
 }
 

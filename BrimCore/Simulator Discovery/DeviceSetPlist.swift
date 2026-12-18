@@ -13,8 +13,6 @@ public enum DeviceSetPlist {
             udid: udid,
             name: name,
             state: (plist["state"] as? Int).map(stateName) ?? "Unknown",
-            isAvailable: !(plist["isDeleted"] as? Bool ?? false),
-            deviceTypeIdentifier: plist["deviceType"] as? String,
             runtime: SimulatorRuntime(identifier: runtime))
     }
 

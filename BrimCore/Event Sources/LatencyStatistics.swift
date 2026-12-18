@@ -19,12 +19,7 @@ public struct LatencyStatistics: Equatable, Sendable {
         }
     }
 
-    /// The nearest-rank percentile, for `p` from 0 to 100; none without samples.
-    public func percentile(_ p: Double) -> Double? {
-        percentiles([p])?.first
-    }
-
-    /// Each nearest-rank percentile from one sort; none without samples.
+    /// Each nearest-rank percentile, each `p` from 0 to 100, from one sort; none without samples.
     public func percentiles(_ ps: [Double]) -> [Double]? {
         guard !samples.isEmpty else { return nil }
         let sorted = samples.sorted()

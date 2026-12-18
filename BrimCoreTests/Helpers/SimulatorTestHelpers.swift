@@ -6,7 +6,7 @@ func anyRuntime() -> SimulatorRuntime {
 }
 
 func makeDevice(udid: String = "A1B2", name: String? = nil, state: String, runtime: SimulatorRuntime = anyRuntime()) -> SimulatorDevice {
-    SimulatorDevice(udid: udid, name: name ?? "Device \(udid)", state: state, isAvailable: true, deviceTypeIdentifier: nil, runtime: runtime)
+    SimulatorDevice(udid: udid, name: name ?? "Device \(udid)", state: state, runtime: runtime)
 }
 
 func plistData(_ plist: Any, format: PropertyListSerialization.PropertyListFormat = .xml) throws -> Data {

@@ -23,7 +23,6 @@ It keeps each source's ``SourceHealth``:
 - **running**: producing events, or ready to;
 - **reconnecting**: lost its upstream and retrying, with the attempt's number;
 - **degraded**: running, but seeing input it doesn't understand;
-- **finished**: ended on its own;
 - **failed**: gave up.
 
 Degraded and failed carry a ``SourceHealth/Problem``, as data a view can word in any language. A source needs attention when it's reconnecting, degraded or failed; only degraded and failed have a problem to show.

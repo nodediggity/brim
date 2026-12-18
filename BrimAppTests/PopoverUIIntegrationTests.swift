@@ -290,7 +290,7 @@ final class PopoverUIIntegrationTests: XCTestCase {
         let watching = tracking.watchSimulators(updates)
         monitor.yield([
             SimulatorDevice(
-                udid: simulatorUDID, name: "iPhone 17 Pro", state: "Booted", isAvailable: true, deviceTypeIdentifier: nil,
+                udid: simulatorUDID, name: "iPhone 17 Pro", state: "Booted",
                 runtime: SimulatorRuntime(identifier: "com.apple.CoreSimulator.SimRuntime.iOS-27-1"))
         ])
         monitor.finish()

@@ -40,8 +40,6 @@ final class SessionAggregatorRecordedRunTests: XCTestCase {
     private var firstRunKey: Session.Key { Session.Key(udid: simulator, pid: 34313, session: "D8BE75E8-0391-4284-A969-A389F75CBADA") }
 
     private func recordedEvents(file: StaticString = #filePath, line: UInt = #line) throws -> [Event] {
-        let decoded = EventStreamMapper.map(try fixture("reconcile-ios27.1-multi-turn", file: file, line: line))
-        XCTAssertEqual(decoded.errors, [], file: file, line: line)
-        return decoded.events
+        try fixtureEvents("reconcile-ios27.1-multi-turn", file: file, line: line)
     }
 }

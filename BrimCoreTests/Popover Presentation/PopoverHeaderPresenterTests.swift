@@ -33,7 +33,7 @@ final class PopoverHeaderPresenterTests: XCTestCase {
     func test_map_showsTheLogAndTheProbeOnly() {
         XCTAssertEqual(map().sources.map(\.text), ["Log", "Probe"])
         XCTAssertEqual(map().sources.map(\.source), [.log, .probe])
-        XCTAssertEqual(map(health: [.trace: .finished]).sources.map(\.text), ["Log", "Probe"])
+        XCTAssertEqual(map(health: [Event.SourceKind(rawValue: "trace"): .running]).sources.map(\.text), ["Log", "Probe"])
     }
 
     func test_map_showsEachHealthWithItsMarkToneTextAndStatus() {
@@ -44,7 +44,6 @@ final class PopoverHeaderPresenterTests: XCTestCase {
             (.reconnecting(attempt: 3), status(.reconnecting, "Log reconnecting", "reconnecting (attempt 3)")),
             (.degraded(problem), status(.problem, "Log", "degraded: \(detail)")),
             (.failed(problem), status(.problem, "Log", "failed: \(detail)")),
-            (.finished, status(.off, "Log", "finished")),
             (.idle, status(.off, "Log", "off")),
             (nil, status(.off, "Log", "off")),
         ]
@@ -56,7 +55,7 @@ final class PopoverHeaderPresenterTests: XCTestCase {
     }
 
     func test_map_givesALineForEachSourceThatFailedOrIsDegradedInTheHeadersOrder() {
-        let unreadable = SourceHealth.Problem.unreadableFile(name: "events.ndjson", reason: "No such file")
+        let unreadable = SourceHealth.Problem.socketPathTaken(path: "/Users/someone/Brim/probe.sock")
         let unknownFormat = SourceHealth.Problem.logFormatNotUnderstood
 
         let sut = map(health: [.probe: .failed(unreadable), .log: .degraded(unknownFormat)])
@@ -81,7 +80,7 @@ final class PopoverHeaderPresenterTests: XCTestCase {
     }
 
     func test_map_givesNoLineForAHealthWithoutAReason() {
-        let healths: [SourceHealth] = [.idle, .running, .reconnecting(attempt: 2), .finished]
+        let healths: [SourceHealth] = [.idle, .running, .reconnecting(attempt: 2)]
 
         for health in healths {
             XCTAssertEqual(map(health: [.log: health, .probe: health]).problems, [], "For \(health)")

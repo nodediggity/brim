@@ -7,6 +7,5 @@ extension Event {
 
         public static let probe = SourceKind(rawValue: "probe")
         public static let log = SourceKind(rawValue: "log")
-        public static let trace = SourceKind(rawValue: "trace")
     }
 }

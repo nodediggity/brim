@@ -13,7 +13,7 @@ func cards(host availability: HostModel.Availability = .available, simulators: [
 
 func device(_ name: String, runtime: String = "iOS-27-1", booted: Bool = true) -> SimulatorDevice {
     SimulatorDevice(
-        udid: name, name: name, state: booted ? "Booted" : "Shutdown", isAvailable: true, deviceTypeIdentifier: nil,
+        udid: name, name: name, state: booted ? "Booted" : "Shutdown",
         runtime: SimulatorRuntime(identifier: "com.apple.CoreSimulator.SimRuntime.\(runtime)"))
 }
 

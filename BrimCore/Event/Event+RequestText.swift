@@ -13,21 +13,6 @@ extension Event {
             self.response = response
             self.truncated = truncated
         }
-
-        /// Empty fields are left out; `nil` when both are.
-        public init?(capturing prompt: String?, response: String?) {
-            let prompt = Self.cut(prompt)
-            let response = Self.cut(response)
-            guard prompt.text != nil || response.text != nil else { return nil }
-
-            self.init(prompt: prompt.text, response: response.text, truncated: prompt.wasCut || response.wasCut)
-        }
-
-        private static func cut(_ text: String?) -> (text: String?, wasCut: Bool) {
-            guard let text, !text.isEmpty else { return (nil, false) }
-            let kept = text.prefix(limit)
-            return (String(kept), kept.endIndex < text.endIndex)
-        }
     }
 }
 

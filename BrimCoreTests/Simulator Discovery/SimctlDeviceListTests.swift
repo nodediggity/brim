@@ -9,16 +9,13 @@ final class SimctlDeviceListTests: XCTestCase {
             devices,
             [
                 SimulatorDevice(
-                    udid: "500CC19C-9EE4-452D-A727-B67A05A660D7", name: "iPhone 17 Pro", state: "Shutdown", isAvailable: true,
-                    deviceTypeIdentifier: "com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro",
+                    udid: "500CC19C-9EE4-452D-A727-B67A05A660D7", name: "iPhone 17 Pro", state: "Shutdown",
                     runtime: SimulatorRuntime(identifier: "com.apple.CoreSimulator.SimRuntime.iOS-26-5")),
                 SimulatorDevice(
-                    udid: "71703D90-562B-432F-BA16-7D7D1EE1C94B", name: "iPhone 17 Pro Max", state: "Shutdown", isAvailable: false,
-                    deviceTypeIdentifier: nil,
+                    udid: "71703D90-562B-432F-BA16-7D7D1EE1C94B", name: "iPhone 17 Pro Max", state: "Shutdown",
                     runtime: SimulatorRuntime(identifier: "com.apple.CoreSimulator.SimRuntime.iOS-26-5")),
                 SimulatorDevice(
-                    udid: "4AB3B4F5-1F00-42D4-A17D-480D089EDA41", name: "iPhone Duo", state: "Booted", isAvailable: true,
-                    deviceTypeIdentifier: "com.apple.CoreSimulator.SimDeviceType.iPhone-Duo",
+                    udid: "4AB3B4F5-1F00-42D4-A17D-480D089EDA41", name: "iPhone Duo", state: "Booted",
                     runtime: SimulatorRuntime(identifier: "com.apple.CoreSimulator.SimRuntime.iOS-27-1")),
             ])
     }
@@ -27,12 +24,6 @@ final class SimctlDeviceListTests: XCTestCase {
         let data = Data(#"{"devices":{"r":[{"udid":"u","name":"n","state":"Shutting Down"}]}}"#.utf8)
 
         XCTAssertEqual(try SimctlDeviceList.decode(data).first?.state, "Shutting Down")
-    }
-
-    func test_decode_isAvailableWhenNotSaid() throws {
-        let data = Data(#"{"devices":{"r":[{"udid":"u","name":"n","state":"Booted"}]}}"#.utf8)
-
-        XCTAssertEqual(try SimctlDeviceList.decode(data).first?.isAvailable, true)
     }
 
     func test_decode_givesNothingForNoDevices() throws {

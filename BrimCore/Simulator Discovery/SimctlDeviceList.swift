@@ -10,8 +10,6 @@ public enum SimctlDeviceList {
         let udid: String
         let name: String
         let state: String
-        let isAvailable: Bool?
-        let deviceTypeIdentifier: String?
     }
 
     public static func decode(_ data: Data) throws -> [SimulatorDevice] {
@@ -23,8 +21,6 @@ public enum SimctlDeviceList {
                     udid: $0.udid,
                     name: $0.name,
                     state: $0.state,
-                    isAvailable: $0.isAvailable ?? true,
-                    deviceTypeIdentifier: $0.deviceTypeIdentifier,
                     runtime: runtime)
             }
         }

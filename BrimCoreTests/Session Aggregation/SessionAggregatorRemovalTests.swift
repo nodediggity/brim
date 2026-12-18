@@ -2,37 +2,24 @@ import BrimCore
 import XCTest
 
 final class SessionAggregatorRemovalTests: XCTestCase {
-    func test_removeSessions_deletesTheMatchingSessionsAndKeepsTheOthers() {
-        let logSession = Session.Key(pid: 100, session: "100-1")
-        let probeSession = Session.Key(pid: 100, session: "100-2")
-        var sut = makeAggregator(applying: [
-            makeEvent(makeSessionStarted(logSession.session), origin: Event.Origin(pid: 100), source: .log, timestamp: 1),
-            makeEvent(makeSessionStarted(probeSession.session), origin: Event.Origin(pid: 100), source: .probe, timestamp: 2),
-        ])
+    func test_removeAll_forgetsEverySessionAndTheKeysFoldedIntoThem() {
+        let first = makeLinkedSessions(in: process)
+        let second = makeLinkedSessions(in: otherProcess)
+        var sut = makeAggregator(applying: first.events + second.events)
 
-        sut.removeSessions { $0.sources == [.log] }
+        sut.removeAll()
 
-        XCTAssertNil(sut.session(logSession))
-        XCTAssertEqual(sut.sessionsByRecentActivity.map(\.key), [probeSession])
+        XCTAssertEqual(sut.sessionsByRecentActivity.map(\.key), [])
+        XCTAssertNil(sut.session(first.log))
+        XCTAssertNil(sut.session(second.log))
+        XCTAssertEqual(sut.foldedKeys(into: first.probe), [])
+        XCTAssertEqual(sut.foldedKeys(into: second.probe), [])
     }
 
-    func test_removeSessions_forgetsTheKeysFoldedIntoARemovedSession() {
-        let removed = makeLinkedSessions(in: process)
-        let kept = makeLinkedSessions(in: otherProcess)
-        var sut = makeAggregator(applying: removed.events + kept.events)
-
-        sut.removeSessions { $0.key.processID == process.processID }
-
-        XCTAssertNil(sut.session(removed.log))
-        XCTAssertEqual(sut.foldedKeys(into: removed.log), [])
-        XCTAssertEqual(sut.session(kept.log)?.key, kept.probe)
-        XCTAssertEqual(sut.foldedKeys(into: kept.probe), [kept.log])
-    }
-
-    func test_removeSessions_letsALaterEventUnderAForgottenKeyStartItsOwnSession() {
+    func test_removeAll_letsALaterEventUnderAForgottenKeyStartItsOwnSession() {
         let linked = makeLinkedSessions(in: process)
         var sut = makeAggregator(applying: linked.events)
-        sut.removeSessions { _ in true }
+        sut.removeAll()
 
         _ = sut.apply(makeEvent(makeTranscriptMeasured(linked.log.session), origin: process, source: .log, timestamp: 2000))
 

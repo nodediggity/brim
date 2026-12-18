@@ -11,8 +11,7 @@ final class DeviceSetPlistTests: XCTestCase {
         XCTAssertEqual(
             DeviceSetPlist.device(from: data),
             SimulatorDevice(
-                udid: "A1B2", name: "iPhone Duo", state: "Booted", isAvailable: true,
-                deviceTypeIdentifier: "com.apple.CoreSimulator.SimDeviceType.iPhone-Duo",
+                udid: "A1B2", name: "iPhone Duo", state: "Booted",
                 runtime: SimulatorRuntime(identifier: "com.apple.CoreSimulator.SimRuntime.iOS-27-1")))
     }
 
@@ -57,23 +56,6 @@ final class DeviceSetPlistTests: XCTestCase {
         var keys = requiredKeys
         keys["state"] = "Booted"
         XCTAssertEqual(DeviceSetPlist.device(from: try plistData(keys))?.state, "Unknown")
-    }
-
-    func test_device_isUnavailableOnlyWhenDeleted() throws {
-        XCTAssertEqual(DeviceSetPlist.device(from: try plistData(requiredKeys))?.isAvailable, true)
-
-        var keys = requiredKeys
-        keys["isDeleted"] = true
-        XCTAssertEqual(DeviceSetPlist.device(from: try plistData(keys))?.isAvailable, false)
-        keys["isDeleted"] = false
-        XCTAssertEqual(DeviceSetPlist.device(from: try plistData(keys))?.isAvailable, true)
-    }
-
-    func test_device_hasNoDeviceTypeWhenMissing() throws {
-        let device = DeviceSetPlist.device(from: try plistData(requiredKeys))
-
-        XCTAssertNotNil(device)
-        XCTAssertNil(device?.deviceTypeIdentifier)
     }
 
     // MARK: - Helpers

@@ -40,7 +40,6 @@ Brim watches apps that use Foundation Models in the iOS Simulator. It reads thei
 ### The wire format
 
 - ``EventMapper``
-- ``EventStreamMapper``
 - ``EventEncoder``
 
 ### Sessions

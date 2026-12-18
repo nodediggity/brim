@@ -40,19 +40,6 @@ final class SimulatorMonitorTests: XCTestCase {
         XCTAssertEqual(emitted, ["A|Booted", "A|Booted B|Booted", "B|Booted"])
     }
 
-    func test_updates_withAllDevicesEmitsAnyStateChange() async {
-        let list = ListStub([
-            .success([booted("A"), shutdown("B")]),
-            .success([booted("A"), device("B", state: "Booting")]),
-            .success([booted("A"), device("B", state: "Booting")]),
-        ])
-        let monitor = SimulatorMonitor(list: list.list, wait: list.endingAfterTheScript)
-
-        let emitted = await emissions(monitor.updates(bootedOnly: false))
-
-        XCTAssertEqual(emitted, ["A|Booted B|Shutdown", "A|Booted B|Booting"])
-    }
-
     func test_updates_emitsOneFailureForARunOfThemThenTheNextSuccess() async {
         let list = ListStub([
             .success([booted("A")]),
@@ -103,24 +90,6 @@ final class SimulatorMonitorTests: XCTestCase {
         XCTAssertEqual(second.map(describe), ["A|Booted"], "Expected the latest list at once")
         XCTAssertEqual(list.calls, 2)
         withExtendedLifetime(first) {}
-    }
-
-    func test_updates_givesEachSubscriberItsOwnFilter() async {
-        let list = ListStub([
-            .success([booted("A"), shutdown("B")]),
-            .success([booted("A"), device("B", state: "Booting")]),
-            .success([booted("A"), booted("B")]),
-        ])
-        let monitor = SimulatorMonitor(list: list.list, wait: list.endingAfterTheScript)
-        let bootedOnly = monitor.updates()
-        let all = monitor.updates(bootedOnly: false)
-
-        async let bootedEmitted = emissions(bootedOnly)
-        async let allEmitted = emissions(all)
-
-        let (booted, everything) = await (bootedEmitted, allEmitted)
-        XCTAssertEqual(booted, ["A|Booted", "A|Booted B|Booted"])
-        XCTAssertEqual(everything, ["A|Booted B|Shutdown", "A|Booted B|Booting", "A|Booted B|Booted"])
     }
 
     func test_updates_keepsPollingUntilTheLastSubscriberStops() async {

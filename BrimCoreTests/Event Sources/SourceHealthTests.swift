@@ -5,7 +5,7 @@ final class SourceHealthTests: XCTestCase {
     func test_needsAttention_whileReconnectingDegradedOrFailed() {
         let problem = SourceHealth.Problem.logFormatNotUnderstood
         let healths: [(SourceHealth, Bool)] = [
-            (.idle, false), (.running, false), (.finished, false),
+            (.idle, false), (.running, false),
             (.reconnecting(attempt: 1), true), (.degraded(problem), true), (.failed(problem), true),
         ]
 
