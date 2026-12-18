@@ -11,8 +11,19 @@ final class EventRecorderTests: XCTestCase {
 
         events.forEach(sut.save)
 
-        await finishQueuedWork(of: sut)
+        await sut.settled()
         XCTAssertEqual(archive.writes, events.map(ArchiveSpy.Message.save))
+    }
+
+    func test_settled_returnsOnceTheJobsAskedForSoFarAreDone() async {
+        let (sut, archive, _, _) = makeSUT()
+        let event = makeEvent(makeSessionStarted("s1"), timestamp: nowMs)
+
+        sut.save(event)
+        sut.deleteAll()
+        await sut.settled()
+
+        XCTAssertEqual(archive.messages, [.save(event), .deleteAll])
     }
 
     func test_save_whenASaveFailsReportsItAndSavesLaterEvents() async {
@@ -22,12 +33,12 @@ final class EventRecorderTests: XCTestCase {
         archive.saveError = anyError()
 
         sut.save(first)
-        await finishQueuedWork(of: sut)
+        await sut.settled()
         XCTAssertEqual(failures.errors.count, 1)
         archive.saveError = nil
         sut.save(second)
 
-        await finishQueuedWork(of: sut)
+        await sut.settled()
         XCTAssertEqual(archive.writes, [.save(first), .save(second)])
         XCTAssertEqual(failures.errors.map { $0 as? AnyError }, [anyError()])
     }
@@ -83,14 +94,14 @@ final class EventRecorderTests: XCTestCase {
         sut.applyRetentionIfDue()
         time.advance(by: .seconds(1))
         sut.applyRetentionIfDue()
-        await finishQueuedWork(of: sut)
+        await sut.settled()
         XCTAssertEqual(archive.writes.count, 1)
         time.advance(by: .seconds(86_399))
         sut.applyRetentionIfDue()
         time.advance(by: .seconds(1))
         sut.applyRetentionIfDue()
 
-        await finishQueuedWork(of: sut)
+        await sut.settled()
         XCTAssertEqual(archive.writes, [.applyRetention, .applyRetention])
     }
 
@@ -101,7 +112,7 @@ final class EventRecorderTests: XCTestCase {
         time.advance(by: .seconds(86_400))
         sut.applyRetentionIfDue()
 
-        await finishQueuedWork(of: sut)
+        await sut.settled()
         XCTAssertEqual(failures.errors.count, 1)
         XCTAssertEqual(failures.errors.map { $0 as? AnyError }, [anyError()])
     }
@@ -116,7 +127,7 @@ final class EventRecorderTests: XCTestCase {
         sut.setRetention(Retention(days: 2))
         sut.save(second)
 
-        await finishQueuedWork(of: sut)
+        await sut.settled()
         XCTAssertEqual(
             archive.writes,
             [.save(first), .setRetention(Retention(days: 3)), .applyRetention, .setRetention(Retention(days: 2)), .applyRetention, .save(second)])
@@ -132,7 +143,7 @@ final class EventRecorderTests: XCTestCase {
         sut.setCaptureText(false)
         sut.save(second)
 
-        await finishQueuedWork(of: sut)
+        await sut.settled()
         XCTAssertEqual(archive.writes, [.save(first), .setCaptureText(true), .setCaptureText(false), .save(second)])
     }
 
@@ -142,7 +153,7 @@ final class EventRecorderTests: XCTestCase {
 
         sut.setCaptureText(false)
 
-        await finishQueuedWork(of: sut)
+        await sut.settled()
         XCTAssertEqual(failures.errors.count, 1)
         XCTAssertEqual(failures.errors.map { $0 as? AnyError }, [anyError()])
     }
@@ -153,7 +164,7 @@ final class EventRecorderTests: XCTestCase {
 
         sut.setRetention(Retention(days: 3))
 
-        await finishQueuedWork(of: sut)
+        await sut.settled()
         XCTAssertEqual(failures.errors.count, 1)
         XCTAssertEqual(failures.errors.map { $0 as? AnyError }, [anyError()])
     }
@@ -171,7 +182,7 @@ final class EventRecorderTests: XCTestCase {
 
         XCTAssertEqual(sut.restored.events, 0)
         XCTAssertEqual(sut.restored.unreadable, 0)
-        await finishQueuedWork(of: sut)
+        await sut.settled()
         XCTAssertEqual(archive.writes, [.setRetention(Retention()), .restore, .save(before), .deleteAll, .save(after)])
     }
 
@@ -222,17 +233,13 @@ final class EventRecorderTests: XCTestCase {
 
         sut.deleteAll()
 
-        await finishQueuedWork(of: sut)
+        await sut.settled()
         XCTAssertEqual(failures.errors.count, 1)
     }
 
     // MARK: - Helpers
 
     /// A read comes after the work already asked for, so once it returns that work is done and its failures told.
-    private func finishQueuedWork(of sut: EventRecorder) async {
-        _ = try? await sut.stored(since: 0)
-    }
-
     private let nowMs: Double = 1_800_000_000_000
 
     private func makeSUT(file: StaticString = #filePath, line: UInt = #line) -> (

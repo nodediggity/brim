@@ -24,6 +24,7 @@ public final class EventRecorder {
         case applyRetention
         case deleteAll
         case read(since: Double, CheckedContinuation<[Event], any Error>)
+        case settled(CheckedContinuation<Void, Never>)
     }
 
     public init(history: any EventArchive, now: @escaping () -> Date = Date.init, failed: @escaping @MainActor (any Error) -> Void = { _ in }) {
@@ -47,6 +48,8 @@ public final class EventRecorder {
                         try await history?.applyRetention()
                     case .deleteAll:
                         try await history?.deleteAll()
+                    case .settled(let reply):
+                        reply.resume()
                     case .read(let timestamp, let reply):
                         do {
                             reply.resume(returning: try await history?.stored(since: timestamp) ?? [])
@@ -92,6 +95,11 @@ public final class EventRecorder {
     /// Reads after the saves, retention and deletions already asked for; its failure is thrown, not told.
     public func stored(since timestamp: Double) async throws -> [Event] {
         try await withCheckedThrowingContinuation { jobs.yield(.read(since: timestamp, $0)) }
+    }
+
+    /// Returns once the jobs already asked for are done.
+    public func settled() async {
+        await withCheckedContinuation { jobs.yield(.settled($0)) }
     }
 
     /// Switches the history's policy after the saves already asked for; off also removes the stored text.
