@@ -14,10 +14,6 @@ typedef struct {
     long patched[BRIM_PROBE_SLOTS];
 } brim_probe_rebinder;
 
-/// Resolves `symbol` with `dlsym` and redirects it to `replacement` in `slot`.
-/// Returns 0, or -1 for a slot out of range or already taken, or a symbol not found.
-int brim_probe_prepare(brim_probe_rebinder *rebinder, const char *symbol, long slot, uintptr_t replacement);
-
 /// Redirects `target` to `replacement` in `slot`.
 /// Returns 0, or -1 for a slot out of range or already taken, or no target.
 int brim_probe_prepare_target(brim_probe_rebinder *rebinder, uintptr_t target, long slot, uintptr_t replacement);

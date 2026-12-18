@@ -8,9 +8,6 @@ public struct ProbeSymbolTable: Decodable, Sendable {
     public struct Symbol: Decodable, Hashable, Sendable {
         public var name: String
         public var mangled: String
-        public var demangled: String?
-        /// The first runtime that exports it.
-        public var since: String?
         public var generic: Bool
         /// Read from `throws`: when the call threw, the session it would have made doesn't exist.
         public var canThrow: Bool
@@ -18,26 +15,14 @@ public struct ProbeSymbolTable: Decodable, Sendable {
         public var hook: Bool
 
         enum CodingKeys: String, CodingKey {
-            case name, mangled, demangled, since, generic, hook
+            case name, mangled, generic, hook
             case canThrow = "throws"
-        }
-
-        public init(name: String, mangled: String, demangled: String?, since: String?, generic: Bool, canThrow: Bool, hook: Bool) {
-            self.name = name
-            self.mangled = mangled
-            self.demangled = demangled
-            self.since = since
-            self.generic = generic
-            self.canThrow = canThrow
-            self.hook = hook
         }
     }
 
     /// The symbols of one runtime.
     public struct Runtime: Decodable, Hashable, Sendable {
         public var runtime: String
-        public var build: String?
-        public var source: String?
         public var symbols: [Symbol]
 
         /// The symbols the probe rebinds, in table order.

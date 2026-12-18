@@ -1,13 +1,7 @@
 #include "BrimProbeHooks.h"
 
-#include <dlfcn.h>
 #include <mach/mach.h>
 #include <string.h>
-
-int brim_probe_prepare(brim_probe_rebinder *rebinder, const char *symbol, long slot, uintptr_t replacement) {
-    if (symbol == NULL) return -1;
-    return brim_probe_prepare_target(rebinder, (uintptr_t)dlsym(RTLD_DEFAULT, symbol), slot, replacement);
-}
 
 int brim_probe_prepare_target(brim_probe_rebinder *rebinder, uintptr_t target, long slot, uintptr_t replacement) {
     if (rebinder == NULL || target == 0 || slot < 0 || slot >= BRIM_PROBE_SLOTS || rebinder->targets[slot] != 0) {
