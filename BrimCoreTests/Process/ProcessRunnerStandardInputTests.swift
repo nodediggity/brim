@@ -6,7 +6,7 @@ final class ProcessRunnerStandardInputTests: XCTestCase {
         let (pidFile, marker) = try makePaths()
         let runner = ProcessRunner(gracePeriod: .seconds(5))
 
-        for try await _ in runner.lines("/bin/sh", ["-c", pidWritingScript(pidFile, then: endingAtEndOfInput(marker))]) {
+        for try await _ in runner.lines("/bin/sh", ["-c", endingAtEndOfInput(marker, afterWritingPidTo: pidFile)]) {
             try await assertStandardInputOpen(marker)
             break
         }
@@ -19,7 +19,7 @@ final class ProcessRunnerStandardInputTests: XCTestCase {
     func test_terminateAll_closesStandardInputBeforeEscalating() async throws {
         let (pidFile, marker) = try makePaths()
         let runner = ProcessRunner(gracePeriod: .seconds(5))
-        let stream = runner.lines("/bin/sh", ["-c", pidWritingScript(pidFile, then: endingAtEndOfInput(marker))])
+        let stream = runner.lines("/bin/sh", ["-c", endingAtEndOfInput(marker, afterWritingPidTo: pidFile)])
         let consumer = Task { try await collectLines(stream) }
         try await waitForFile(pidFile)
         try await assertStandardInputOpen(marker)
@@ -41,8 +41,9 @@ final class ProcessRunnerStandardInputTests: XCTestCase {
     }
 
     /// Ignores SIGTERM, so only end of file on standard input ends it before SIGKILL; writes `marker` when it reads it.
-    private func endingAtEndOfInput(_ marker: String) -> String {
-        "trap '' TERM; echo ready; read _; echo eof > '\(marker)'"
+    /// Sets the trap before writing the pid, which the test may signal it on.
+    private func endingAtEndOfInput(_ marker: String, afterWritingPidTo pidFile: String) -> String {
+        "trap '' TERM; " + pidWritingScript(pidFile, then: "echo ready; read _; echo eof > '\(marker)'")
     }
 
     private func assertStandardInputOpen(_ marker: String, file: StaticString = #filePath, line: UInt = #line) async throws {
