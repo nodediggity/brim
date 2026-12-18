@@ -1,10 +1,12 @@
 import BrimCore
 import Synchronization
+import XCTest
 
 /// Keeps nothing. Gives back `stored` to an export and `restored` to the launch, holding the restore open until
-/// `finishRestoring()` when asked, and counts deletions.
+/// `finishRestoring()` when asked, fulfilling `restoring` once it holds, and counts deletions.
 final class EventArchiveStub: EventArchive {
     let storagePolicy = StoragePolicy()
+    let restoring = XCTestExpectation(description: "Wait for the restore to be held")
     private let stored: [Event]
     private let restored: [Event]
     private let holdsRestore: Bool
@@ -17,7 +19,6 @@ final class EventArchiveStub: EventArchive {
         self.holdsRestore = holdsRestore
     }
 
-    var isRestoring: Bool { restore.withLock { $0 != nil } }
     var deletions: Int { deleted.withLock { $0 } }
 
     func finishRestoring() {
@@ -33,7 +34,10 @@ final class EventArchiveStub: EventArchive {
 
     func restore() async -> StoredEvents {
         if holdsRestore {
-            await withCheckedContinuation { continuation in restore.withLock { $0 = continuation } }
+            await withCheckedContinuation { continuation in
+                restore.withLock { $0 = continuation }
+                restoring.fulfill()
+            }
         }
         return StoredEvents(events: restored)
     }
