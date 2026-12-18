@@ -60,7 +60,8 @@ enum AppComposer {
         let notifier = AlertNotifier(delivery: dependencies.notifications, dropped: dependencies.notificationDropped)
         tracking.onAlert = { [weak tracking, weak notifier] alert in
             guard let notification = tracking?.notification(for: alert, locale: .current) else { return }
-            Task { await notifier?.post(notification) { tracking?.isDue(alert) ?? false } }
+            // Runs at once, so a delivery that answers at once has posted before the alert returns.
+            Task.immediate { await notifier?.post(notification) { tracking?.isDue(alert) ?? false } }
         }
         return notifier
     }
@@ -132,11 +133,19 @@ enum AppComposer {
     static func withHostContextSize<Source: HostContextSizeReceiving>(
         _ source: Source, read: @escaping @Sendable () async -> Int?
     ) -> Source {
+        setHostContextSize(of: source, read: read)
+        return source
+    }
+
+    /// The task ends once the source has the size, or the size couldn't be read.
+    @discardableResult
+    static func setHostContextSize<Source: HostContextSizeReceiving>(
+        of source: Source, read: @escaping @Sendable () async -> Int?
+    ) -> Task<Void, Never> {
         Task {
             guard let size = await read() else { return }
             await source.setHostContextSize(size)
         }
-        return source
     }
 
     /// A failed poll leaves the last list standing.
