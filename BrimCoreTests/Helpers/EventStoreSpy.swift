@@ -19,21 +19,28 @@ final class EventStoreSpy: EventStore {
         var removal: Result<Int, any Error> = .success(0)
     }
 
-    private let state = Mutex<(messages: [Message], stubs: Stubs)>(([], Stubs()))
+    private let state = SpyRecord<(messages: [Message], stubs: Stubs)>(([], Stubs()))
     private let retrievalGate = Mutex<DispatchSemaphore?>(nil)
 
-    var messages: [Message] { state.withLock { $0.messages } }
+    var messages: [Message] { state.value.messages }
 
-    /// The events of every insert asked for, failed or not, in order.
-    var insertedEvents: [Event] {
-        messages.flatMap { message -> [Event] in
-            guard case .insert(let events) = message else { return [] }
-            return events
-        }
+    /// Waits until what has been asked of the store meets `condition`.
+    func waitUntil(
+        _ description: String = "the store to be asked", file: StaticString = #filePath, line: UInt = #line,
+        _ condition: @escaping @Sendable ([Message]) -> Bool
+    ) async {
+        await state.wait(until: { condition($0.messages) }, description, file: file, line: line)
     }
 
+    func waitUntilInserted(_ count: Int, file: StaticString = #filePath, line: UInt = #line) async {
+        await waitUntil("\(count) events inserted", file: file, line: line) { $0.insertedEvents.count >= count }
+    }
+
+    /// The events of every insert asked for, failed or not, in order.
+    var insertedEvents: [Event] { messages.insertedEvents }
+
     func stub(_ change: (inout Stubs) -> Void) {
-        state.withLock { change(&$0.stubs) }
+        state.update { change(&$0.stubs) }
     }
 
     func insert(_ events: [Event]) throws { try record(.insert(events), \.insertion) }
@@ -57,9 +64,19 @@ final class EventStoreSpy: EventStore {
     func removeCapturedText() throws -> Int { try record(.removeCapturedText, \.removal) }
 
     private func record<T: Sendable>(_ message: Message, _ stub: KeyPath<Stubs, Result<T, any Error>>) throws -> T {
-        try state.withLock {
+        try state.update {
             $0.messages.append(message)
             return $0.stubs[keyPath: stub]
         }.get()
+    }
+}
+
+extension [EventStoreSpy.Message] {
+    /// The events of every insert asked for, failed or not, in order.
+    var insertedEvents: [Event] {
+        flatMap { message -> [Event] in
+            guard case .insert(let events) = message else { return [] }
+            return events
+        }
     }
 }

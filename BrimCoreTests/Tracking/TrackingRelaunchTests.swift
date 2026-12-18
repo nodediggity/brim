@@ -70,9 +70,11 @@ extension TrackingTests {
     ) async -> Tracking {
         let (sut, _, _, _, _) = makeSUT(relaunching: relaunching, file: file, line: line)
         let (updates, monitor) = AsyncStream<[SimulatorDevice]>.makeStream()
-        sut.watchSimulators(updates)
+        let watching = sut.watchSimulators(updates)
         monitor.yield([makeDevice(udid: bootedUDID, state: "Booted")])
-        await assertEventually({ !sut.popoverState.simulators.isEmpty }, file: file, line: line)
+        monitor.finish()
+        await watching.value
+        XCTAssertFalse(sut.popoverState.simulators.isEmpty, "Expected the booted simulator listed", file: file, line: line)
         return sut
     }
 }
