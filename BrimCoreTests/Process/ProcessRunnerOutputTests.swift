@@ -105,16 +105,17 @@ final class ProcessRunnerOutputTests: XCTestCase {
     }
 
     func test_output_terminatesTheChildAndThrowsWhenTheTimeoutPasses() async throws {
-        let pidFile = try makeTemporaryDirectory().appendingPathComponent("pid").path
-        let script = pidWritingScript(pidFile)
+        let pipe = try NamedPipe(in: makeTemporaryDirectory())
+        let script = "echo $$ > '\(pipe.path)'; exec sleep 5"
         let start = ContinuousClock.now
 
+        async let pid = pipe.readPid()
         await assertThrows(
             try await run(script, timeout: .milliseconds(300)),
             ProcessRunner.TimedOut(command: ["/bin/sh", "-c", script], timeout: .milliseconds(300)))
 
         XCTAssertLessThan(ContinuousClock.now - start, .seconds(2))
-        try await assertEnds(pidIn: pidFile)
+        await assertEnds(try await pid)
     }
 
     func test_output_throwsAtTheTimeoutEvenWhenTheChildIgnoresTermination() async {
@@ -129,12 +130,12 @@ final class ProcessRunnerOutputTests: XCTestCase {
     }
 
     func test_output_terminatesTheChildWhenCancelled() async throws {
-        let pidFile = try makeTemporaryDirectory().appendingPathComponent("pid").path
+        let pipe = try NamedPipe(in: makeTemporaryDirectory())
         let runner = ProcessRunner()
         let task = Task {
-            try await runner.output("/bin/sh", ["-c", pidWritingScript(pidFile)], timeout: .seconds(10))
+            try await runner.output("/bin/sh", ["-c", "echo $$ > '\(pipe.path)'; exec sleep 5"], timeout: .seconds(10))
         }
-        try await waitForFile(pidFile)
+        let pid = try await pipe.readPid()
 
         task.cancel()
 
@@ -144,7 +145,7 @@ final class ProcessRunnerOutputTests: XCTestCase {
         } catch {
             XCTAssertTrue(error is CancellationError, "\(error)")
         }
-        try await assertEnds(pidIn: pidFile)
+        await assertEnds(pid)
     }
 
     // MARK: - Helpers

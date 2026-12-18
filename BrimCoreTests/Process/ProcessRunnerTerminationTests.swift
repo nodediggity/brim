@@ -3,53 +3,53 @@ import XCTest
 
 final class ProcessRunnerTerminationTests: XCTestCase {
     func test_terminateAll_sendsEveryRunningChildSIGTERM() async throws {
-        let directory = try makeTemporaryDirectory()
+        let pipe = try NamedPipe(in: makeTemporaryDirectory())
         let runner = ProcessRunner()
-        let streamed = try await startStreaming(runner, pidFile: directory.appendingPathComponent("stream").path)
-        let outputPid = directory.appendingPathComponent("output").path
+        let (streamed, streamedPid) = try await startStreaming(runner)
         let output = Task {
-            try await runner.output("/bin/sh", ["-c", pidWritingScript(outputPid)], timeout: .seconds(10))
+            try await runner.output("/bin/sh", ["-c", "echo $$ > '\(pipe.path)'; exec sleep 5"], timeout: .seconds(10))
         }
-        try await waitForFile(outputPid)
+        let outputPid = try await pipe.readPid()
 
         runner.terminateAll()
 
-        try await assertEnds(pidIn: directory.appendingPathComponent("stream").path)
-        try await assertEnds(pidIn: outputPid)
+        await assertEnds(streamedPid)
+        await assertEnds(outputPid)
         await assertEndedBySIGTERM { _ = try await streamed.value }
         await assertEndedBySIGTERM { _ = try await output.value }
     }
 
     func test_terminateAll_leavesAnotherRunnersChildrenAlone() async throws {
-        let directory = try makeTemporaryDirectory()
+        let gate = try NamedPipe(in: makeTemporaryDirectory())
         let runner = ProcessRunner()
         let other = ProcessRunner()
-        let pidFile = directory.appendingPathComponent("other").path
-        let streamed = try await startStreaming(other, pidFile: pidFile)
+        var lines = other.lines("/bin/sh", ["-c", "echo ready; : < '\(gate.path)'; echo running; exec sleep 5"]).makeAsyncIterator()
+        _ = try await lines.next()
 
         runner.terminateAll()
-        try await Task.sleep(for: .milliseconds(50))
+        await gate.open()
 
-        XCTAssertEqual(kill(try pid(in: pidFile), 0), 0, "another runner's child was ended")
-        other.terminateAll()
-        await assertEndedBySIGTERM { _ = try await streamed.value }
+        let line = try await lines.next()
+        XCTAssertEqual(line, "running", "another runner's child was ended")
     }
 
     func test_runningCount_countsChildrenUntilTheyExit() async throws {
-        let directory = try makeTemporaryDirectory()
+        let gate = try NamedPipe(in: makeTemporaryDirectory())
         let runner = ProcessRunner()
         XCTAssertEqual(runner.runningCount, 0)
 
-        let long = try await startStreaming(runner, pidFile: directory.appendingPathComponent("long").path)
-        let short = Task { try await runner.output("/bin/sh", ["-c", "sleep 0.3"], timeout: .seconds(10)) }
-        await assertEventually(timeout: .seconds(10)) { runner.runningCount == 2 }
+        let (long, _) = try await startStreaming(runner)
+        var short = runner.lines("/bin/sh", ["-c", "echo ready; : < '\(gate.path)'"]).makeAsyncIterator()
+        _ = try await short.next()
+        XCTAssertEqual(runner.runningCount, 2)
 
-        _ = try await short.value
-        await assertEventually(timeout: .seconds(10)) { runner.runningCount == 1 }
+        await gate.open()
+        while try await short.next() != nil {}
+        XCTAssertEqual(runner.runningCount, 1)
 
         runner.terminateAll()
         await assertEndedBySIGTERM { _ = try await long.value }
-        await assertEventually(timeout: .seconds(10)) { runner.runningCount == 0 }
+        XCTAssertEqual(runner.runningCount, 0)
     }
 
     func test_runningCount_doesNotCountAChildThatFailedToLaunch() async {
@@ -75,12 +75,22 @@ final class ProcessRunnerTerminationTests: XCTestCase {
 
     // MARK: - Helpers
 
-    /// Starts a streamed child that writes its pid and then waits, consumed by the returned task.
-    private func startStreaming(_ runner: ProcessRunner, pidFile: String) async throws -> Task<[String], any Error> {
-        let stream = runner.lines("/bin/sh", ["-c", pidWritingScript(pidFile)])
-        let task = Task { try await collectLines(stream) }
-        try await waitForFile(pidFile)
-        return task
+    /// Starts a streamed child that prints its pid and then waits, consumed by the returned task.
+    private func startStreaming(_ runner: ProcessRunner) async throws -> (task: Task<[String], any Error>, pid: pid_t) {
+        let stream = runner.lines("/bin/sh", ["-c", "echo $$; exec sleep 5"])
+        let (pids, pidArrived) = AsyncStream<pid_t>.makeStream()
+        let task = Task {
+            var lines: [String] = []
+            for try await line in stream {
+                if lines.isEmpty, let pid = pid_t(line) { pidArrived.yield(pid) }
+                lines.append(line)
+            }
+            return lines
+        }
+        var iterator = pids.makeAsyncIterator()
+        let first = await iterator.next()
+        let pid = try XCTUnwrap(first)
+        return (task, pid)
     }
 
     private func assertEndedBySIGTERM(
