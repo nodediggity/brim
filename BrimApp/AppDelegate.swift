@@ -105,12 +105,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         return true
     }
 
-    /// Brim has no Dock icon, so it's activated first to bring the window in front of the app in use.
     @objc func showSettings(_ sender: Any?) {
         guard let tracking, let notifier else { return }
         let window = settingsWindow ?? SettingsComposer.window(tracking: tracking, notifier: notifier, dependencies: dependencies)
         settingsWindow = window
-        NSApp.activate()
         window.showWindow(sender)
     }
 
@@ -124,7 +122,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         settingsWindow?.showPrivacy()
     }
 
-    /// Activated first, as Settings is, so the window comes in front of the app in use.
     func showInspectorWindow() {
         guard let tracking else { return }
         let window =
@@ -133,16 +130,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 tracking: tracking, dependencies: dependencies, showCompareWindow: { [weak self] in self?.showCompareWindow() },
                 showPrivacySettings: { [weak self] in self?.showPrivacySettings() })
         inspectorWindow = window
-        NSApp.activate()
         window.showWindow(nil)
     }
 
-    /// Activated first, as the inspector is, so the window comes in front of the app in use.
     func showCompareWindow() {
         guard let tracking else { return }
-        let window = compareWindow ?? CompareComposer.window(tracking: tracking)
+        let window = compareWindow ?? CompareComposer.window(tracking: tracking, dependencies: dependencies)
         compareWindow = window
-        NSApp.activate()
         window.showWindow(nil)
     }
 

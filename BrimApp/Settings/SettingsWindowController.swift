@@ -2,12 +2,15 @@ import BrimCore
 import Cocoa
 
 /// The Settings window: three toolbar tabs, the window fitting the one shown.
-final class SettingsWindowController: NSWindowController, SettingsView {
+final class SettingsWindowController: NSWindowController, NSWindowDelegate, SettingsView {
     let tabs = SettingsTabViewController()
     let budget = BudgetSettingsView()
     let sources = SourcesSettingsView()
     let data = DataSettingsView()
     var onWillShow: () -> Void = {}
+    /// Puts the window on screen in front, with Brim active, as it has no Dock icon.
+    var orderFront: (NSWindow) -> Void = AppDependencies.orderFrontActive
+    private(set) var isShown = false
     private var shownBefore = false
 
     init() {
@@ -27,6 +30,7 @@ final class SettingsWindowController: NSWindowController, SettingsView {
             tabs.addTabViewItem(item)
         }
         window.contentViewController = tabs
+        window.delegate = self
         data.confirm = { [weak self] confirmation, confirmed in self?.ask(confirmation, then: confirmed) }
     }
 
@@ -44,9 +48,15 @@ final class SettingsWindowController: NSWindowController, SettingsView {
     /// Centred the first time; later it opens where the user left it, on the tab they left.
     override func showWindow(_ sender: Any?) {
         onWillShow()
-        if !shownBefore { window?.center() }
+        guard let window else { return }
+        if !shownBefore { window.center() }
         shownBefore = true
-        super.showWindow(sender)
+        isShown = true
+        orderFront(window)
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        isShown = false
     }
 
     func display(_ viewModel: SettingsViewModel) {

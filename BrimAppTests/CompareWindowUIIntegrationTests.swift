@@ -20,7 +20,7 @@ struct CompareWindowUIIntegrationTests {
 
         let window = try #require(sut.compareWindow)
         #expect(!popover.isGrown)
-        #expect(window.window?.isVisible == true)
+        #expect(window.isShown)
         #expect(window.window?.title == "Compare Runs")
         #expect((window.content.pickers.b.accessibilityValue() as? String)?.hasPrefix("Notes · Session 2") == true)
         #expect(!window.content.banner.isHidden)
@@ -109,7 +109,7 @@ struct CompareWindowUIIntegrationTests {
 
         compare.performClick(nil)
 
-        #expect(sut.compareWindow?.window?.isVisible == true)
+        #expect(sut.compareWindow?.isShown == true)
         #expect(tracking.compare.b?.key.session == "s1")
         #expect(tracking.compare.a?.key.session == "s2")
     }

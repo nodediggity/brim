@@ -61,11 +61,8 @@ final class MenuBarPanelController: NSObject, NSWindowDelegate {
         set { frameAnimator.clock = newValue }
     }
     /// Puts the panel on screen in front, with Brim active so it takes key.
-    var orderFront: (NSPanel) -> Void = { panel in
-        NSApp.activate()
-        panel.makeKeyAndOrderFront(nil)
-    }
-    var orderOut: (NSPanel) -> Void = { $0.orderOut(nil) }
+    var orderFront: (NSWindow) -> Void = AppDependencies.orderFrontActive
+    var orderOut: (NSWindow) -> Void = { $0.orderOut(nil) }
     private(set) var isShown = false
 
     init(content: NSViewController) {

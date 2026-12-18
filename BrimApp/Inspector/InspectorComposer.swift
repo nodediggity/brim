@@ -9,6 +9,7 @@ enum InspectorComposer {
         tracking: Tracking, dependencies: AppDependencies, showCompareWindow: @escaping () -> Void, showPrivacySettings: @escaping () -> Void = {}
     ) -> InspectorWindowController {
         let window = InspectorWindowController()
+        window.orderFront = dependencies.orderFront
         let presenter = InspectorPresenter(window: WeakInspectorWindowView(window), host: dependencies.hostModel)
         window.onWillShow = { [weak tracking] in
             if let tracking { presenter.present(tracking.inspectorState) }
@@ -24,7 +25,7 @@ enum InspectorComposer {
             ExportComposer.export(tracking.exportInspected, dependencies: dependencies, window: window?.window)
         }
         window.refresh = { [weak tracking, weak window] in
-            guard let tracking, window?.window?.isVisible == true else { return }
+            guard let tracking, window?.isShown == true else { return }
             presenter.present(tracking.inspectorState)
         }
         return window

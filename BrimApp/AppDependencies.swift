@@ -27,6 +27,16 @@ nonisolated struct AppDependencies {
     var relaunching: ProbeRelaunchConfiguration = .unavailable
     var notifications: any NotificationDelivery = NullNotificationDelivery()
     var notificationDropped: @MainActor (AlertNotification, AlertNotifier.Drop) -> Void = { _, _ in }
+    /// Puts a window on screen in front.
+    var orderFront: @MainActor (NSWindow) -> Void = { _ in }
     /// Hands on the session of each notification clicked.
     var listenForNotificationClicks: @MainActor (@escaping @MainActor (Session.Key) -> Void) -> Void = { _ in }
+}
+
+extension AppDependencies {
+    /// Brim has no Dock icon, so it's activated first to bring the window in front of the app in use.
+    @MainActor static func orderFrontActive(_ window: NSWindow) {
+        NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
+    }
 }
