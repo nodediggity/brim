@@ -53,18 +53,9 @@ A build of your own is signed for your Mac only; to sign with your own team, set
 
 CI builds and tests every change on macOS 27, and checks the probe on each iOS 27 runtime.
 
-## Common Tasks
+## Trying it
 
-Try Brim with `BrimDemo`, an app in this repository that uses Foundation Models and never talks to Brim, so Brim sees it as it would see yours. Boot a simulator, then:
-
-```sh
-xcodebuild -project BrimApp.xcodeproj -scheme BrimDemo -destination 'generic/platform=iOS Simulator' \
-  -derivedDataPath .build build
-xcrun simctl install booted .build/Build/Products/Debug-iphonesimulator/BrimDemo.app
-xcrun simctl launch --console-pty booted sh.brim.BrimDemo -scenario demo
-```
-
-The `demo` scenario runs three sessions at once: one ends partway, and one fills its context until it overflows. See [Usage](docs/usage.md#the-demo-app) for its other scenarios.
+Try Brim with `BrimDemo`, an app in this repository that uses Foundation Models and never talks to Brim. [The demo app](docs/demo-app.md) says how to build and launch it.
 
 ## Contributing
 
