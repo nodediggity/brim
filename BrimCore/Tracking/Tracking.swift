@@ -250,7 +250,9 @@ public final class Tracking {
         intake.consume(source)
     }
 
-    public func watchSimulators(_ updates: AsyncStream<[SimulatorDevice]>) {
+    /// The task reading the updates is returned, so a caller can wait until it has.
+    @discardableResult
+    public func watchSimulators(_ updates: AsyncStream<[SimulatorDevice]>) -> Task<Void, Never> {
         simulators.watch(updates)
     }
 

@@ -1,59 +1,75 @@
 import BrimCore
 import Foundation
-import Synchronization
 import XCTest
 
 @MainActor
 final class SimulatorListTests: XCTestCase {
     func test_watch_keepsTheLatestList() async {
-        let sut = makeSUT()
+        let (sut, changes) = makeSUT()
         let (updates, monitor) = AsyncStream<[SimulatorDevice]>.makeStream()
         let first = [makeDevice(udid: "A", state: "Booted"), makeDevice(udid: "B", state: "Shutdown")]
         let second = [makeDevice(udid: "A", state: "Shutdown")]
 
         sut.watch(updates)
         monitor.yield(first)
-        await assertEventually { sut.devices == first }
+        await changes.wait(until: { $0 == 1 })
+        XCTAssertEqual(sut.devices, first)
         monitor.yield(second)
 
-        await assertEventually { sut.devices == second }
+        await changes.wait(until: { $0 == 2 })
+        XCTAssertEqual(sut.devices, second)
+    }
+
+    func test_watch_endsWhenTheUpdatesFinish() async {
+        let (sut, _) = makeSUT()
+        let (updates, monitor) = AsyncStream<[SimulatorDevice]>.makeStream()
+        let devices = [makeDevice(udid: "A", state: "Booted")]
+
+        let watching = sut.watch(updates)
+        monitor.yield(devices)
+        monitor.finish()
+        await watching.value
+
+        XCTAssertEqual(sut.devices, devices)
     }
 
     func test_watch_stopsReadingWhenTheListGoes() async {
-        var sut: SimulatorList? = makeSUT()
+        var (sut, _): (SimulatorList?, SpyRecord<Int>) = makeSUT()
         let (updates, monitor) = AsyncStream<[SimulatorDevice]>.makeStream()
-        let terminated = Mutex(false)
-        monitor.onTermination = { _ in terminated.withLock { $0 = true } }
+        let terminated = SpyRecord(false)
+        monitor.onTermination = { _ in terminated.update { $0 = true } }
+        let watching = sut?.watch(updates)
 
-        sut?.watch(updates)
         sut = nil
 
-        await assertEventually { terminated.withLock { $0 } }
+        await watching?.value
+        XCTAssertTrue(terminated.value)
     }
 
-    func test_watch_readsOnlyTheLatestUpdatesAndTellsOfEachList() async throws {
-        var changes = 0
-        let sut = makeSUT { changes += 1 }
+    func test_watch_readsOnlyTheLatestUpdatesAndTellsOfEachList() async {
+        let (sut, changes) = makeSUT()
         let (old, oldMonitor) = AsyncStream<[SimulatorDevice]>.makeStream()
         let (new, newMonitor) = AsyncStream<[SimulatorDevice]>.makeStream()
         let devices = [makeDevice(udid: "A", state: "Booted")]
 
-        sut.watch(old)
-        sut.watch(new)
+        let watchingOld = sut.watch(old)
+        let watchingNew = sut.watch(new)
         oldMonitor.yield([makeDevice(udid: "B", state: "Booted")])
         newMonitor.yield(devices)
+        newMonitor.finish()
+        await watchingOld.value
+        await watchingNew.value
 
-        await assertEventually { sut.devices == devices }
-        try await Task.sleep(for: .milliseconds(50))
         XCTAssertEqual(sut.devices, devices)
-        XCTAssertEqual(changes, 1)
+        XCTAssertEqual(changes.value, 1)
     }
 
     // MARK: - Helpers
 
-    private func makeSUT(changed: @escaping @MainActor () -> Void = {}, file: StaticString = #filePath, line: UInt = #line) -> SimulatorList {
-        let sut = SimulatorList(changed: changed)
+    private func makeSUT(file: StaticString = #filePath, line: UInt = #line) -> (sut: SimulatorList, changes: SpyRecord<Int>) {
+        let changes = SpyRecord(0)
+        let sut = SimulatorList { changes.update { $0 += 1 } }
         trackForMemoryLeaks(sut, file: file, line: line)
-        return sut
+        return (sut, changes)
     }
 }
