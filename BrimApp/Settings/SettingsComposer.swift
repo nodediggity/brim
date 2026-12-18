@@ -28,7 +28,7 @@ enum SettingsComposer {
         window.budget.onNotificationsEnabled = { enabled in adapter.setNotificationsEnabled(enabled) }
         window.sources.onLogSourceEnabled = { enabled in adapter.update { $0.setLogSourceEnabled(enabled) } }
         window.sources.onProbeSourceEnabled = { enabled in adapter.update { $0.setProbeSourceEnabled(enabled) } }
-        window.sources.onApplyPredicate = { text in Task { await adapter.editor.apply(text) } }
+        window.sources.onApplyPredicate = { text in adapter.applyPredicate(text) }
         window.sources.onUseDefault = { adapter.editor.useDefault() }
         window.data.onRetentionDays = { days in adapter.update { $0.setRetentionDays(days) } }
         window.data.onCaptureText = { enabled in adapter.update { $0.setCaptureText(enabled) } }
@@ -66,18 +66,28 @@ private final class SettingsPresentationAdapter {
         present()
     }
 
-    /// Turning them on asks for permission while the user hasn't decided.
-    func setNotificationsEnabled(_ enabled: Bool) {
+    // The tasks below run at once, so work whose dependencies answer at once is done before they return.
+
+    /// The task ends once the predicate is checked and applied, or turned down.
+    @discardableResult
+    func applyPredicate(_ text: String) -> Task<Void, Never> {
+        Task.immediate { await editor.apply(text) }
+    }
+
+    /// Turning them on asks for permission while the user hasn't decided; the task ends with the asking.
+    @discardableResult
+    func setNotificationsEnabled(_ enabled: Bool) -> Task<Void, Never>? {
         update { $0.setNotificationsEnabled(enabled) }
-        guard enabled else { return }
-        Task { [weak self] in
+        guard enabled else { return nil }
+        return Task.immediate { [weak self] in
             await self?.notifier?.requestAuthorization()
             self?.present()
         }
     }
 
-    func readNotificationAuthorization() {
-        Task { [weak self] in
+    @discardableResult
+    func readNotificationAuthorization() -> Task<Void, Never> {
+        Task.immediate { [weak self] in
             await self?.notifier?.refreshAuthorization()
             self?.present()
         }
