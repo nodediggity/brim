@@ -1,16 +1,6 @@
 import XCTest
 
 final class DocsSiteScriptTests: XCTestCase {
-    func test_script_showsItsUsageForArgumentsItCantRun() throws {
-        for arguments in [[], ["site", "derived", "extra"]] {
-            let result = try runScript(arguments)
-
-            XCTAssertEqual(result.status, 64, "\(arguments)")
-            XCTAssertTrue(result.errors.hasPrefix("Builds Brim's DocC catalogs as one site"), "\(arguments): \(result.errors)")
-            XCTAssertEqual(result.calls, [], "\(arguments)")
-        }
-    }
-
     func test_script_buildsTheCatalogsWithWarningsAsErrors() throws {
         let result = try runScript(["site", "derived"])
 

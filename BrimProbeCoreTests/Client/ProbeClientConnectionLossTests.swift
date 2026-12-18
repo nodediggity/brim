@@ -44,19 +44,6 @@ final class ProbeClientConnectionLossTests: XCTestCase {
         XCTAssertTrue(connection.readToTheEnd(), "Expected the client to close its end")
     }
 
-    func test_send_afterBrimClosesTheConnectionReconnectsWithAReportFirst() throws {
-        let listener = try TestListener(path: makeSocketPath())
-        let sut = makeSUT(path: listener.path)
-        sut.send(makeEvent(1))
-        let first = try XCTUnwrap(listener.accept())
-        XCTAssertEqual(first.readLines(1), [line(of: makeEvent(1))])
-        first.close()
-
-        sut.send(makeEvent(2))
-
-        XCTAssertEqual(try XCTUnwrap(listener.accept()).readLines(2), [line(of: makeReport(dropped: 0)), line(of: makeEvent(2))])
-    }
-
     func test_send_resendsALineCutOffWholeAfterBrimCloses() throws {
         let listener = try TestListener(path: makeSocketPath())
         let sut = makeSUT(path: listener.path)

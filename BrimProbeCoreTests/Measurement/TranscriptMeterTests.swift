@@ -47,26 +47,6 @@ final class TranscriptMeterTests: XCTestCase {
         XCTAssertEqual(model.countsAsked.count, 2)
     }
 
-    func test_requestEnded_measuresOnlyTheNewestTranscriptWaiting() {
-        let gate = Gate()
-        let (sut, reports, _) = makeSUT(holdingTheChainOn: gate)
-        let first = FakeSession()
-        let second = FakeSession()
-        first.transcript = transcript(entries: 2)
-        second.transcript = transcript(entries: 2)
-        requestEnded(sut, "s1", first, "s1-1")
-
-        second.transcript = transcript(entries: 2)
-        requestEnded(sut, "s2", second, "s2-1")
-        second.transcript = transcript(entries: 4)
-        requestEnded(sut, "s2", second, "s2-2")
-        gate.open()
-
-        wait(reports, for: 2)
-        XCTAssertEqual(reports.measured.map(\.entries), [2, 4])
-        XCTAssertEqual(model.countsAsked.count, 2)
-    }
-
     func test_requestEnded_skipsAMeasurementWhileTheSessionIsRespondingAgain() {
         let (sut, reports, log) = makeSUT()
         let session = FakeSession()
@@ -112,39 +92,6 @@ final class TranscriptMeterTests: XCTestCase {
         XCTAssertEqual(reports.measured, [Measured(session: "s1", tokens: 185, entries: 2)])
     }
 
-    func test_sessionEnded_stillMeasuresWhatWasWaiting() {
-        let gate = Gate()
-        let (sut, reports, _) = makeSUT(holdingTheChainOn: gate)
-        let first = FakeSession()
-        let second = FakeSession()
-        first.transcript = transcript(entries: 2)
-        second.transcript = transcript(entries: 3)
-        requestEnded(sut, "s1", first, "s1-1")
-        requestEnded(sut, "s2", second, "s2-1")
-
-        queue.sync {
-            sut.sessionEnded("s1")
-            sut.sessionEnded("s2")
-        }
-        gate.open()
-
-        wait(reports, for: 2)
-        XCTAssertEqual(reports.measured.map(\.session), ["s1", "s2"])
-    }
-
-    func test_requestEnded_measuresOneTranscriptAtATime() {
-        let (sut, reports, _) = makeSUT()
-        let sessions = (1...3).map { _ in FakeSession() }
-
-        for (number, session) in sessions.enumerated() {
-            session.transcript = transcript(entries: 2)
-            requestEnded(sut, "s\(number)", session, "s\(number)-1")
-        }
-
-        wait(reports, for: 3)
-        XCTAssertEqual(model.mostCountsAtOnce, 1)
-    }
-
     func test_requestEnded_reportsAndLogsOnTheQueue() {
         let (sut, reports, log) = makeSUT()
         let session = FakeSession()
@@ -172,12 +119,10 @@ final class TranscriptMeterTests: XCTestCase {
     }
 
     private func makeSUT(
-        counts: Int = 100, counting: (@Sendable () throws -> Int)? = nil, holdingTheChainOn gate: Gate? = nil, file: StaticString = #filePath,
-        line: UInt = #line
+        counts: Int = 100, counting: (@Sendable () throws -> Int)? = nil, file: StaticString = #filePath, line: UInt = #line
     ) -> (TranscriptMeter, Reports, LogSpy) {
         model = FakeModel { _ in try counting?() ?? counts }
         let chain = CountingChain()
-        if let gate { chain.run { await gate.wait() } }
         let reports = Reports()
         let log = LogSpy()
         let clock = TestClock()

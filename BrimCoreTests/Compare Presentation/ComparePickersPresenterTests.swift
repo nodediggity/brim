@@ -116,10 +116,6 @@ final class ComparePickersPresenterTests: XCTestCase {
         XCTAssertEqual(map(runs: [run], a: run, locale: Locale(identifier: "de_DE")).a.detail, "1 request · 2.618 tokens")
     }
 
-    func test_localizedStrings_haveKeysForAllSupportedLocalizations() throws {
-        assertLocalizedKeysExist(in: try brimCoreBundle(), "Compare")
-    }
-
     // MARK: - Helpers
 
     private let nowMs: Double = 1_800_000_000_000

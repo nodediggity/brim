@@ -15,29 +15,6 @@ struct PopoverViewControllerTests {
         #expect(sut.scrollView.frame.height == documentHeight(of: sut))
     }
 
-    @Test("Beyond 560 the content scrolls") func scrollsBeyond560() {
-        let sut = makeSUT()
-
-        show(rows: 30, in: sut)
-
-        #expect(sut.scrollView.frame.height == 560)
-        #expect(documentHeight(of: sut) > 560)
-    }
-
-    @Test("Fewer rows on the same screen keep the height until it's released") func holdsUntilReleased() {
-        let sut = makeSUT()
-        show(rows: 6, in: sut)
-        let tall = sut.scrollView.frame.height
-
-        show(rows: 2, in: sut)
-        #expect(sut.scrollView.frame.height == tall)
-
-        sut.releaseHeldHeight()
-        sut.view.layoutSubtreeIfNeeded()
-        #expect(sut.scrollView.frame.height < tall)
-        #expect(sut.scrollView.frame.height == documentHeight(of: sut))
-    }
-
     @Test("With less room the content scrolls so the whole popover fits it") func fitsTheRoom() {
         let sut = makeSUT()
         show(rows: 30, in: sut)

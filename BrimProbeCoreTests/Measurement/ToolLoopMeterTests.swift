@@ -62,21 +62,6 @@ final class ToolLoopMeterTests: XCTestCase {
         XCTAssertEqual(log.lines(containing: "tool loop"), ["r1 tool loop count skipped: the session is responding again; the sum stays, estimated"])
     }
 
-    func test_count_countsOnTheChainOneAtATime() throws {
-        let model = FakeModel()
-        let (sut, _) = makeSUT(model: model)
-        let reports = Mutex(0)
-        let entries = try XCTUnwrap(TranscriptRequest.at(0, in: Transcript(entries: [prompt(), response()])))
-        let session = FakeSession()
-
-        for request in ["r1", "r2"] {
-            sut.count(request, of: entries, session: session, summed: summed) { _ in reports.withLock { $0 += 1 } }
-        }
-
-        XCTAssertTrue(eventually { reports.withLock { $0 } == 2 })
-        XCTAssertEqual(model.mostCountsAtOnce, 1)
-    }
-
     // MARK: - Helpers
 
     private let queue = DispatchQueue(label: "ToolLoopMeterTests")

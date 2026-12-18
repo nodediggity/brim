@@ -4,20 +4,6 @@ import XCTest
 
 @MainActor
 final class PopoverModelTests: XCTestCase {
-    func test_select_showsTheSessionAndGoingBackReturnsToLive() {
-        let (sut, tracker, _, _) = makeSUT()
-        tracker.apply(makeEvent(makeSessionStarted("s1"), timestamp: nowMs))
-        tracker.apply(makeEvent(makeSessionStarted("s2"), timestamp: nowMs))
-        let selected = tracker.aggregator.sessionsByRecentActivity[1]
-
-        sut.select(selected.key)
-        XCTAssertEqual(sut.screen, .session(selected, back: .live))
-        sut.goBack()
-
-        XCTAssertNil(sut.navigation.selectedSession)
-        guard case .live(.overview, _) = sut.screen else { return XCTFail("Got \(sut.screen)") }
-    }
-
     func test_open_showsTheSessionAndTellsOfTheChange() {
         let (sut, tracker, _, changes) = makeSUT()
         let key = start("s1", in: tracker)

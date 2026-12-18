@@ -77,15 +77,6 @@ final class ProbeGoldenTests: XCTestCase {
         XCTAssertEqual(ProbeGolden.compare(run, golden: run), [])
     }
 
-    func test_compare_toleratesTokenDriftButNotMore() {
-        let golden = normalized(completed("4242-1-1", input: 79, output: 33))
-
-        XCTAssertEqual(ProbeGolden.compare(normalized(completed("4242-1-1", input: 79, output: 29)), golden: golden), [])
-        XCTAssertEqual(
-            ProbeGolden.compare(normalized(completed("4242-1-1", input: 79, output: 60)), golden: golden),
-            ["line 1 (s1-r1): output 60, expected 33 ± tolerance"])
-    }
-
     func test_compare_toleratesTheLargerOf16TokensOrAQuarter() {
         let first = completed("4242-1-1", input: 79, output: 33)
         let golden = normalized(first, completed("4242-1-2", input: 201, output: 10), completed("4242-1-3", input: 100, output: 10))

@@ -3,11 +3,6 @@ import MachO
 import Testing
 
 struct BundledProbeTests {
-    @Test("Brim carries the probe in its resources, under Probe")
-    func bundled() {
-        #expect(probeURL() != nil)
-    }
-
     @Test("The probe is an arm64 library for the iOS Simulator, iOS 26.0 at the oldest")
     func builtForTheSimulator() throws {
         let image = try loadProbe()

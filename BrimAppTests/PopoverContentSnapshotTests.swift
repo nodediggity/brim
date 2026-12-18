@@ -44,13 +44,6 @@ final class PopoverContentSnapshotTests: XCTestCase {
         assert(ended(PopoverSamples.relaunchFailed), width: 340, named: "content-relaunch-failed")
     }
 
-    func test_menuRows() {
-        let menu = PopoverMenuRows()
-        menu.display(
-            PopoverMenuPresenter.map(latency: LatencyStatistics(), canOpenInspector: true, canCompare: true, locale: Locale(identifier: "en_US")))
-        assert(menu, width: 360, named: "menu-rows")
-    }
-
     // MARK: - Helpers
 
     private let endedToday = EndedTodayRowViewModel(

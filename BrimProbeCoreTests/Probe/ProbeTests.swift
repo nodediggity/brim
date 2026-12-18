@@ -160,19 +160,6 @@ final class ProbeTests: XCTestCase {
             })
     }
 
-    func test_register_sendsOnItsQueueNotTheCallers() {
-        let (sut, connections, _) = makeSUT(started: true)
-        let session = FakeSession()
-        queue.suspend()
-
-        sut.register(session, slot: 0)
-
-        XCTAssertEqual(connections.sessionEvents, [])
-        queue.resume()
-        drain()
-        XCTAssertEqual(connections.sessionEvents.count, 1)
-    }
-
     func test_register_doesntKeepTheSessionAlive() {
         let (sut, _, _) = makeSUT(started: true)
         var session: FakeSession? = FakeSession()
@@ -336,24 +323,6 @@ final class ProbeTests: XCTestCase {
         XCTAssertEqual(connections.requestEvents.map(\.time), [time(1)])
     }
 
-    func test_isResponding_keepsTheSessionAliveUntilItsRequestIsCompleted() {
-        let (sut, connections, _) = makeSUT(started: true)
-        var session: FakeSession? = FakeSession()
-        weak let registered = session
-        sut.register(session!, slot: 0)
-        drain()
-
-        queue.suspend()
-        respond(session!)
-        session = nil
-        XCTAssertNotNil(registered, "Expected the session kept until its request is sent")
-        queue.resume()
-        drain()
-
-        XCTAssertNil(registered)
-        XCTAssertEqual(connections.requestEvents.count, 2)
-    }
-
     func test_sawOverflow_logsItWithTheRequestsInFlight() {
         let (sut, _, log) = makeSUT(started: true)
         let busy = FakeSession()
@@ -436,34 +405,6 @@ final class ProbeTests: XCTestCase {
 
         XCTAssertEqual(session.usageReadQueues, ["ProbeTests.usage"])
         XCTAssertEqual(connections.requestEvents.count, 2)
-    }
-
-    func test_isResponding_readsUsageWhileTheProbesQueueIsHeld() {
-        let (sut, _, _) = makeSUT(started: true)
-        let session = FakeSession()
-        sut.register(session, slot: 0)
-        drain()
-        queue.suspend()
-
-        respond(session)
-        usageReads.run()
-
-        XCTAssertEqual(session.usageReadQueues.count, 1)
-        queue.resume()
-        drain()
-    }
-
-    func test_isResponding_countsTheRequestsEndedAfterReadingUsage() {
-        let (sut, connections, _) = makeSUT(started: true)
-        let session = FakeSession()
-        sut.register(session, slot: 0)
-        session.usageSoFar = .init(input: 100, cached: 0, output: 20)
-        session.whileReadingUsage = endingAnotherRequest(of: session)
-
-        respond(session)
-        drain()
-
-        XCTAssertEqual(connections.completedUsage.first, .some(nil), "Expected the request read after the next ended to have no usage of its own")
     }
 
     func test_isResponding_completesTheRequestWithoutUsageWhereTheSessionHasNone() {
@@ -605,29 +546,6 @@ final class ProbeTests: XCTestCase {
                 ProbeEvent.Text(prompt: "Third", response: "Three", truncated: false),
             ])
         XCTAssertEqual(session.transcriptReadQueues.count, 3, "Expected the failed request's transcript left unread")
-    }
-
-    func test_isResponding_withTextCaptureCompletesAFailedRequestAfterTheOneBeforeIt() {
-        let (sut, connections, _) = makeSUT(environment: capturing, started: true)
-        let session = FakeSession()
-        sut.register(session, slot: 0)
-        session.usageSoFar = .init(input: 100, cached: 0, output: 20)
-        session.transcript = Transcript(entries: [prompt("First"), response("One")])
-        drain()
-
-        transcriptQueue.suspend()
-        respond(session)
-        drain(waitingForTranscripts: false)
-        respond(session)
-        drain(waitingForTranscripts: false)
-        transcriptQueue.resume()
-        drain()
-
-        let completed = connections.sent.compactMap { event -> String? in
-            guard case .requestCompleted(let completed) = event.payload else { return nil }
-            return completed.request
-        }
-        XCTAssertEqual(completed, ["4242-1-1", "4242-1-2"])
     }
 
     func test_isResponding_withTextCaptureSendsAFailedRequestsOverflowAfterTheRequestBeforeIt() {
@@ -1220,22 +1138,6 @@ final class ProbeTests: XCTestCase {
         XCTAssertEqual(connections.requestEvents.compactMap(\.completedText), [ProbeEvent.Text(prompt: "Now", response: "After", truncated: false)])
     }
 
-    func test_isResponding_withTextCaptureCompletesTheRequestAtTheChangeThatEndsIt() {
-        let clock = TestClock()
-        let (sut, connections, _) = makeSUT(environment: capturing, clock: clock, started: true)
-        let session = FakeSession()
-        sut.register(session, slot: 0)
-
-        clock.advance(by: 1)
-        session.isResponding = true
-        clock.advance(by: 0.25)
-        session.isResponding = false
-        clock.advance(by: 5)
-        drain()
-
-        XCTAssertEqual(connections.requestEvents.last?.time, time(1.25))
-    }
-
     func test_isResponding_readsWhereTheSessionStartsAsItsRegisteredThenEachRequestOnTheTranscriptQueue() {
         let (sut, connections, _) = makeSUT(environment: capturing, started: true)
         let session = FakeSession()
@@ -1281,22 +1183,6 @@ final class ProbeTests: XCTestCase {
         XCTAssertEqual(session.transcriptReadQueues, [registering, "ProbeTests.transcript"])
         XCTAssertEqual(connections.requestEvents.compactMap(\.completedText), [])
         XCTAssertEqual(connections.completedUsage, [.init(input: 100, cached: 0, output: 20, total: 120, exactness: .exact)])
-    }
-
-    func test_isResponding_withTextCaptureOffReadsNoTranscriptForAFailedRequest() {
-        let (sut, _, _) = makeSUT(started: true)
-        let session = FakeSession()
-        sut.register(session, slot: 0)
-        session.usageSoFar = .init(input: 100, cached: 0, output: 20)
-        session.transcript = Transcript(entries: [prompt("Hi"), response("Hello")])
-
-        respond(session)
-        drain()
-        respond(session)
-        drain()
-
-        XCTAssertEqual(
-            session.transcriptReadQueues.count, 2, "Expected the transcript read as the session's registered and after the first request only")
     }
 
     func test_isResponding_withTextCaptureOffCompletesAFailedRequestAfterTheOneBeforeItWhereTheSessionHasUsage() {

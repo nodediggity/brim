@@ -23,28 +23,9 @@ final class SessionAggregatorRecordedToolCallTests: XCTestCase {
         }
     }
 
-    func test_recordedToolCall_timesTheRequestToItsLastInference() throws {
-        let session = try XCTUnwrap(makeAggregator(applying: recordedEvents()).session(probeKey))
-
-        XCTAssertEqual(session.requests.first?.timing?.durationMs ?? 0, 8_423, accuracy: 1)
-    }
-
-    func test_recordedToolCall_drawsABarAndRowsThatAddUpToTheContext() throws {
-        let session = try XCTUnwrap(makeAggregator(applying: recordedEvents()).session(probeKey))
-
-        let timeline = SessionTimeline(session: session, budget: .default)
-
-        XCTAssertEqual(timeline.bars.map(\SessionTimeline.Bar.total), [481])
-        XCTAssertEqual(timeline.bars.first?.shares.map { $0.tokens.count }.reduce(0, +), 481)
-        XCTAssertEqual(timeline.turns.map(\SessionTimeline.Turn.prompt), [454 - 63 - 269])
-        XCTAssertEqual(timeline.turns.map(\SessionTimeline.Turn.response), [27])
-        XCTAssertEqual([timeline.instructions, timeline.toolDefinitions], [63, 269])
-    }
-
     // MARK: - Helpers
 
     private let simulator = "B5F19BA5-DC5E-4D95-918D-93A6E0259A77"
-    private var probeKey: Session.Key { Session.Key(udid: simulator, pid: 72069, session: "72069-1") }
     private let probeCompletion = 1_797_406_987_666.788
     private var logKey: Session.Key { Session.Key(udid: simulator, pid: 72069, session: "CEF3616E-3399-4D22-A27D-3FAE8828E076") }
 

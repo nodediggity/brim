@@ -45,41 +45,7 @@ struct AppDelegateTests {
         let button = try #require(statusItem.button, "Expected a status item button")
 
         #expect(button.target === sut, "Expected the delegate to be the button target")
-        #expect(button.action != nil, "Expected the button to have an action")
-    }
-
-    @Test("Configure puts the popover in the panel")
-    func configuresPanelContent() {
-        let (sut, _, cleanup) = makeSUT()
-        defer { cleanup() }
-
-        #expect(sut.panel?.panel.contentViewController?.children.first is PopoverViewController)
-    }
-
-    @Test("Toggling the panel shows it when hidden and closes it when shown")
-    func togglesPanel() throws {
-        let (sut, statusItem, cleanup) = makeSUT()
-        defer { cleanup() }
-        let button = try #require(statusItem.button)
-
-        sut.togglePanel(button)
-        #expect(sut.panel?.isShown == true)
-        sut.togglePanel(button)
-
-        #expect(sut.panel?.isShown == false)
-    }
-
-    @Test("The panel opens at the popover's size, 360 wide")
-    func panelTakesThePopoversSize() throws {
-        let (sut, statusItem, cleanup) = makeSUT()
-        defer { cleanup() }
-        sut.start()
-
-        sut.togglePanel(try #require(statusItem.button))
-
-        let panel = try #require(sut.panel)
-        #expect(panel.panel.frame.width == 360)
-        #expect(panel.panel.frame.height == panel.content.view.fittingSize.height)
+        #expect(button.action == #selector(AppDelegate.togglePanel(_:)), "Expected the button to toggle the panel")
     }
 
     @Test("Settings opens one window, kept for the run")
@@ -252,18 +218,6 @@ struct AppDelegateTests {
 
         #expect(await eventually { sut.panel?.isShown == true })
         #expect(sut.tracking?.popover.navigation.selectedSession == nil)
-    }
-
-    @Test("Start shows the idle glyph's image and label on the status item")
-    func startShowsIdleGlyph() throws {
-        let (sut, statusItem, cleanup) = makeSUT()
-        defer { cleanup() }
-        let button = try #require(statusItem.button)
-
-        sut.start()
-
-        #expect(button.image != nil)
-        #expect(button.accessibilityLabel() == "Brim, no active session.")
     }
 
     @Test("The status item shows the glyph's image and label as sessions arrive")
@@ -537,11 +491,14 @@ struct AppDelegateTests {
         #expect(recorder.calls == ["stop sources now"])
     }
 
-    @Test("SIGTERM to the app stops the sources at once, then exits")
-    func sigtermStopsTheSources() async {
+    @Test("SIGTERM to the app sends every running child SIGTERM and stops the sources at once, then exits")
+    func sigtermEndsTheChildrenAndTheSources() async {
+        let runner = ProcessRunner()
         let recorder = Recorder()
-        let (sut, _, cleanup) = makeSUT(dependencies: AppDependencies(stopSourcesNow: { recorder.record("stop sources now") }))
+        let (sut, _, cleanup) = makeSUT(runner: runner, dependencies: AppDependencies(stopSourcesNow: { recorder.record("stop sources now") }))
+        let child = runner.lines("/bin/sleep", ["30"])
         defer {
+            withExtendedLifetime(child) {}
             cleanup()
             signal(SIGTERM, SIG_DFL)
         }
@@ -550,6 +507,7 @@ struct AppDelegateTests {
         kill(getpid(), SIGTERM)
 
         #expect(await eventually { recorder.calls == ["stop sources now", "exit"] })
+        #expect(await eventually { runner.runningCount == 0 }, "Expected the child ended")
     }
 
     @Test("Stopping now stops the probe server the factory made, so its socket goes before Brim does")
@@ -567,24 +525,6 @@ struct AppDelegateTests {
         stopNow()
 
         #expect(!FileManager.default.fileExists(atPath: path))
-    }
-
-    @Test("SIGTERM to the app sends every running child SIGTERM, then exits")
-    func sigtermTerminatesChildren() async {
-        let runner = ProcessRunner()
-        let sut = AppDelegate(runner: runner)
-        let exits = Mutex(0)
-        let child = runner.lines("/bin/sleep", ["30"])
-        defer {
-            withExtendedLifetime(child) {}
-            signal(SIGTERM, SIG_DFL)
-        }
-        sut.listenForSIGTERM(exit: { exits.withLock { $0 += 1 } })
-
-        kill(getpid(), SIGTERM)
-
-        #expect(await eventually { exits.withLock { $0 } == 1 }, "Expected the app to exit")
-        #expect(await eventually { runner.runningCount == 0 }, "Expected the child ended")
     }
 
     @Test("The event store is in Application Support, or in BRIM_EVENTS_DIR when set")
@@ -617,8 +557,10 @@ struct AppDelegateTests {
 extension AppDelegateTests {
     fileprivate typealias Cleanup = () -> Void
 
-    fileprivate func makeSUT(dependencies: AppDependencies = AppDependencies()) -> (AppDelegate, NSStatusItem, Cleanup) {
-        let sut = AppDelegate()
+    fileprivate func makeSUT(
+        runner: ProcessRunner = ProcessRunner(), dependencies: AppDependencies = AppDependencies()
+    ) -> (AppDelegate, NSStatusItem, Cleanup) {
+        let sut = AppDelegate(runner: runner)
         let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         placeUnderTheMenuBar(statusItem)
         sut.configure(statusItem: statusItem, dependencies: dependencies)

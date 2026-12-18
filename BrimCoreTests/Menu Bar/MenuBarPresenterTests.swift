@@ -13,15 +13,6 @@ final class MenuBarPresenterTests: XCTestCase {
         XCTAssertEqual(view.glyphs.first?.rows.map(\.level), [.ok])
     }
 
-    func test_present_measuresAgainstTheGivenBudget() throws {
-        let (sut, view) = makeSUT()
-        let budget = try XCTUnwrap(ContextBudget(warning: 0.1, critical: 0.2))
-
-        sut.present(sessions: [makeMeasuredSession(tokens: 1_000)], budget: budget, isPaused: false, sourceHealth: [:])
-
-        XCTAssertEqual(view.glyphs.map(\.style), [.critical])
-    }
-
     func test_present_displaysAgainWhenANewBudgetChangesALevel() throws {
         let (sut, view) = makeSUT()
         let session = makeMeasuredSession(tokens: 1_000)

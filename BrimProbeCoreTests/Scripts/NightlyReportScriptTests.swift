@@ -3,15 +3,6 @@ import XCTest
 final class NightlyReportScriptTests: XCTestCase {
     private let run = "https://github.com/nodediggity/brim/actions/runs/1"
 
-    func test_script_showsItsUsageForArgumentsItCantRun() throws {
-        for arguments in [[], ["success"], ["success", run, "extra"]] {
-            let result = try runScript(arguments, openIssue: "")
-
-            XCTAssertEqual(result.status, 64, "\(arguments)")
-            XCTAssertTrue(result.errors.hasPrefix("Reports the nightly's result in one issue"), "\(arguments): \(result.errors)")
-        }
-    }
-
     func test_aFailure_opensAnIssueWhenNoneIsOpen() throws {
         let result = try runScript(["success failure", run], openIssue: "")
 

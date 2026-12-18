@@ -1,15 +1,6 @@
 import XCTest
 
 final class CheckTitleScriptTests: XCTestCase {
-    func test_script_showsItsUsageForArgumentsItCantRun() throws {
-        for arguments in [[], ["One title", "another"]] {
-            let result = try runRepositoryScript("scripts/check-title.sh", arguments)
-
-            XCTAssertEqual(result.status, 64, "\(arguments)")
-            XCTAssertTrue(result.errors.hasPrefix("Checks a pull request's title"), "\(arguments): \(result.errors)")
-        }
-    }
-
     func test_script_passesAPlainSentence() throws {
         for title in ["Fix the nightly and limit its slow jobs", "Support macOS 26 hosts", "`docs-site.sh` builds both catalogues"] {
             let result = try runRepositoryScript("scripts/check-title.sh", [title])

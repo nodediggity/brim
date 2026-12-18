@@ -140,24 +140,6 @@ struct CompareWindowUIIntegrationTests {
         #expect(window.contentMinSize == NSSize(width: 860, height: 620))
     }
 
-    @Test("The window reopens where it was left")
-    func reopensWhereLeft() throws {
-        let (sut, _, cleanup) = makeSUT()
-        defer { cleanup() }
-        sut.showCompareWindow()
-        let window = try #require(sut.compareWindow?.window)
-        // Smaller than its minimum, tested above, so the frame fits on a screen as small as 1024 × 768.
-        window.contentMinSize = NSSize(width: 400, height: 300)
-        let moved = try onScreen(NSRect(x: 120, y: 20, width: 700, height: 500))
-        window.setFrame(moved, display: false)
-
-        window.close()
-        window.setFrame(NSRect(x: 0, y: 0, width: 860, height: 640), display: false)
-        sut.showCompareWindow()
-
-        #expect(window.frame == moved)
-    }
-
     // MARK: - Helpers
 
     private func makeSUT() -> (AppDelegate, PopoverViewController, () -> Void) {

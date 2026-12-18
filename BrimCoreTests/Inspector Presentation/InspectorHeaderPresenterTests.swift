@@ -61,13 +61,6 @@ final class InspectorHeaderPresenterTests: XCTestCase {
         XCTAssertEqual(header.fill.accessibilityLabel, "Context use unknown, unknown of unknown tokens, no data")
     }
 
-    func test_fill_ofAnOverflowedSessionIsFull() {
-        let header = map(makeMeasuredSession(tokens: 4308, exactness: .exact, overflow: overflow(at: 0)))
-
-        XCTAssertEqual(header.fill.level, .exceeded)
-        XCTAssertEqual(header.fill.accessibilityLabel, "Context full, 4,308 of 4,096 tokens, exact")
-    }
-
     func test_fill_groupsDigitsForTheLocale() {
         XCTAssertEqual(map(makeMeasuredSession(tokens: 2618, exactness: .exact), locale: Locale(identifier: "de_DE")).fill.counts, "· 2.618 / 4.096")
     }

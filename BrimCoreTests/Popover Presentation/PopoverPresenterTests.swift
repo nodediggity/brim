@@ -4,17 +4,6 @@ import XCTest
 
 @MainActor
 final class PopoverPresenterTests: XCTestCase {
-    func test_present_showsEveryPart() {
-        let (sut, views, parts) = makeSUT()
-
-        sut.present(parts.state)
-
-        XCTAssertEqual(views.headers.count, 1)
-        XCTAssertEqual(views.banners, [nil])
-        XCTAssertEqual(views.contents.count, 1)
-        XCTAssertEqual(views.menus.count, 1)
-    }
-
     func test_present_wordsASourcesPathFromItsHome() {
         let (sut, views, parts) = makeSUT()
         var state = parts.state

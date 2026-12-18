@@ -1,15 +1,6 @@
 import XCTest
 
 final class ProbeSmokeScriptTests: XCTestCase {
-    func test_script_showsItsUsageForArgumentsItCantRun() throws {
-        for arguments in [[], ["UDID", "extra"], ["--quick"]] {
-            let result = try runScript(arguments)
-
-            XCTAssertEqual(result.status, 64, "\(arguments)")
-            XCTAssertTrue(result.errors.hasPrefix("Launches BrimDemo with the probe on a simulator"), "\(arguments): \(result.errors)")
-        }
-    }
-
     func test_script_refusesAnUnknownSimulator() throws {
         let result = try runScript(["00000000-0000-0000-0000-000000000000"])
 

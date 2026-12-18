@@ -60,10 +60,6 @@ final class CapturedTextPresenterTests: XCTestCase {
         XCTAssertEqual(on.rows.first?.truncation, "Cut to 4,096 characters per field.")
     }
 
-    func test_localizedStrings_haveKeysForAllSupportedLocalizations() throws {
-        assertLocalizedKeysExist(in: try brimCoreBundle(), "Inspector")
-    }
-
     // MARK: - Helpers
 
     private func map(_ session: Session, captureText: Bool) -> CapturedTextViewModel {

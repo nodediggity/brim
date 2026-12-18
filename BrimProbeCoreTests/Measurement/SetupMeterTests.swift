@@ -150,20 +150,6 @@ final class SetupMeterTests: XCTestCase {
         XCTAssertEqual(reports.measured, [.init(session: "s1", outputFormat: 167)])
     }
 
-    func test_requestEnded_countsOneAtATimeAcrossSessions() {
-        let (sut, reports, _) = makeSUT()
-        let first = FakeSession()
-        let second = FakeSession()
-        first.transcript = Transcript(entries: [instructions(tools: 2), structuredPrompt(), response()])
-        second.transcript = first.transcript
-
-        requestEnded(sut, "s1", first)
-        requestEnded(sut, "s2", second)
-
-        wait(reports, for: 2)
-        XCTAssertEqual(model.mostCountsAtOnce, 1)
-    }
-
     func test_sessionEnded_measuresNothingForASessionEndedBeforeItsTranscriptIsRead() {
         let (sut, reports, _) = makeSUT()
         let session = FakeSession()

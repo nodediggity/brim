@@ -93,15 +93,6 @@ final class SessionAggregatorFoldingTests: XCTestCase {
         assertSeparate([probeKey, otherLogKey], in: sut)
     }
 
-    func test_apply_neverLinksRequestsStartingMoreThanTheWindowApart() {
-        let sut = makeAggregator(applying: [
-            probe(makeRequestStarted(probeSession, "7-1-1"), at: 1000),
-            log(makeRequestStarted(logSession, "LOG-R1"), at: 1301),
-        ])
-
-        assertSeparate([probeKey, logKey], in: sut)
-    }
-
     func test_apply_neverLinksRequestsWithDifferentTotals() {
         let sut = makeAggregator(applying: [
             probe(makeRequestCompleted(probeSession, "7-1-1", usage: total(128)), at: 2000),

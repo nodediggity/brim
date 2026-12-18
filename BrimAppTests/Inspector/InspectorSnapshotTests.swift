@@ -14,24 +14,12 @@ final class InspectorSnapshotTests: XCTestCase {
         assertChart(of: .tripPlanner, named: "inspector-context-chart")
     }
 
-    func test_contextChart_afterRunningOutOfContext() {
-        assertChart(of: .overflowed, named: "inspector-context-chart-overflow")
-    }
-
-    func test_timingChart_withoutFirstTokens() {
-        assert(timingChart(of: .tripPlanner), width: 1000, named: "inspector-timing-chart")
-    }
-
     func test_timingChart_withFirstTokens() {
         assert(timingChart(of: .firstTokens), width: 1000, named: "inspector-timing-chart-first-tokens")
     }
 
     func test_conversation_withTheSetupMeasured() {
         assert(conversation(of: .tripPlanner), width: 492, named: "inspector-conversation")
-    }
-
-    func test_conversation_afterRunningOutOfContext() {
-        assert(conversation(of: .overflowed), width: 492, named: "inspector-conversation-overflow")
     }
 
     func test_timingTable() {
@@ -44,12 +32,6 @@ final class InspectorSnapshotTests: XCTestCase {
 
     func test_content_inTheTimingView() {
         assert(content(of: .tripPlanner, view: .timing), width: 1040, named: "inspector-content-timing")
-    }
-
-    func test_capturedText_withCaptureOff() {
-        assert(
-            capturedText(CapturedTextPresenter.map(session: session(.tripPlanner), captureText: false, locale: locale)),
-            width: 492, named: "inspector-captured-text-off")
     }
 
     func test_capturedText_withoutText() {

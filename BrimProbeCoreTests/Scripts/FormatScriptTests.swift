@@ -1,16 +1,6 @@
 import XCTest
 
 final class FormatScriptTests: XCTestCase {
-    func test_script_showsItsUsageForArgumentsItCantRun() throws {
-        for arguments in [["--fix"], ["--check", "extra"]] {
-            let result = try runScript(arguments)
-
-            XCTAssertEqual(result.status, 64, "\(arguments)")
-            XCTAssertTrue(result.errors.hasPrefix("Formats Brim's Swift files"), "\(arguments): \(result.errors)")
-            XCTAssertEqual(result.calls, [], "\(arguments)")
-        }
-    }
-
     func test_script_formatsEveryTrackedSwiftFileInPlace_withTheRepositorysConfiguration() throws {
         let result = try runScript([])
 

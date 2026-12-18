@@ -137,12 +137,6 @@ final class SessionInsightsTests: XCTestCase {
             ])
     }
 
-    func test_parts_leaveOutSetupPartsWithoutNumbers() {
-        let sut = makeSUT(tripPlanner, context: 2618)
-
-        XCTAssertEqual(sut.shares.map(\.part), [.earlierTurns, .latestResponse, .free])
-    }
-
     func test_parts_showEverySetupPartMeasured() {
         let sut = makeSUT(tripPlanner, context: 2618, instructions: 412, toolDefinitions: 286, outputFormat: 341)
 

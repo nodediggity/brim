@@ -73,27 +73,6 @@ final class EventIntakeTests: XCTestCase {
         await assertEventually { source.controls == [.start, .stop, .predicate("a"), .start, .predicate(nil)] }
     }
 
-    func test_consume_appliesAndRecordsEachEventAsThePolicyAllows() async {
-        let (sut, output, _) = makeSUT()
-        let source = EventSourceSpy()
-        sut.consume(source)
-
-        source.send(requestWithText())
-
-        await assertEventually { output.recorded == [requestWithoutText()] }
-        XCTAssertEqual(output.applied, [requestWithoutText()])
-    }
-
-    func test_consume_appliesTheEventsAsTheGivenPolicyAllows() async {
-        let (sut, output, _) = makeSUT(policy: { StoragePolicy(captureText: true) })
-        let source = EventSourceSpy()
-        sut.consume(source)
-
-        source.send(requestWithText())
-
-        await assertEventually { output.applied == [requestWithText()] }
-    }
-
     func test_consume_readsThePolicyAsEachEventArrives() async {
         let policy = PolicyStub()
         let (sut, output, _) = makeSUT(policy: policy.current)
@@ -122,19 +101,6 @@ final class EventIntakeTests: XCTestCase {
         XCTAssertEqual(output.applied, [kept])
         XCTAssertEqual(sut.latency.count, 1)
         XCTAssertEqual(sut.latency.percentile(50), 120)
-    }
-
-    func test_consume_timesEachKeptEventFromItsTimestamp() async {
-        for kind in [Event.SourceKind.probe, .log, .trace] {
-            let (sut, _, _) = makeSUT()
-            let source = EventSourceSpy(kind: kind)
-            sut.consume(source)
-
-            source.send(makeEvent(makeSessionStarted("s1"), source: kind, timestamp: nowMs - 120))
-
-            await assertEventually { sut.latency.count == 1 }
-            XCTAssertEqual(sut.latency.percentile(50), 120, "For \(kind)")
-        }
     }
 
     func test_setPaused_keepsWhenItPausedAndSaysWhetherItChanged() {

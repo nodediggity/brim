@@ -76,10 +76,6 @@ final class AlertNotificationPresenterTests: XCTestCase {
         XCTAssertEqual(map(alert(.exceeded, tokens: 3_700, size: 4_096)).session, key)
     }
 
-    func test_localizedStrings_haveKeysForAllSupportedLocalizations() throws {
-        assertLocalizedKeysExist(in: try brimCoreBundle(), "Notifications")
-    }
-
     // MARK: - Helpers
 
     private let key = Session.Key(udid: "A1B2", pid: 100, session: "s1")

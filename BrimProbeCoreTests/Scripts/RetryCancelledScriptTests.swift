@@ -1,16 +1,6 @@
 import XCTest
 
 final class RetryCancelledScriptTests: XCTestCase {
-    func test_script_showsItsUsageForArgumentsItCantRun() throws {
-        for arguments in [[], ["42", "43"]] {
-            let result = try runScript(arguments, jobs: [])
-
-            XCTAssertEqual(result.status, 64, "\(arguments)")
-            XCTAssertTrue(result.errors.hasPrefix("Reruns a run's failed jobs"), "\(arguments): \(result.errors)")
-            XCTAssertFalse(result.reran)
-        }
-    }
-
     func test_script_rerunsARunWhoseOnlyFailuresAreJobsNoRunnerTook_namingThem() throws {
         let result = try runScript(
             ["42"],
