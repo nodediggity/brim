@@ -1,37 +1,37 @@
 import BrimCore
 import Cocoa
-import Testing
+import XCTest
 
 @testable import BrimApp
 
 @MainActor
-struct PopoverContentStackTests {
-    @Test("The empty Live screen shows its cards, then the Ended today row, which opens the ended sessions") func emptyLive() throws {
-        let sut = PopoverContentStack()
+final class PopoverContentStackTests: XCTestCase {
+    func test_display_ofTheEmptyLiveScreenShowsItsCardsThenTheEndedTodayRowWhichOpensTheEndedSessions() throws {
+        let sut = makeSUT()
         var shown = 0
         sut.onShowEnded = { shown += 1 }
 
         sut.display(.live(.empty(cards()), endedToday: endedToday))
 
-        #expect(sut.arrangedSubviews.count == 2)
-        let row = try #require(sut.arrangedSubviews.last as? PressableRow)
-        #expect(row.accessibilityLabel() == "Ended today, 3 sessions")
-        #expect(row.accessibilityHelp() == "Lists today's ended sessions")
-        #expect(row.accessibilityRole() == .button)
+        XCTAssertEqual(sut.arrangedSubviews.count, 2)
+        let row = try XCTUnwrap(sut.arrangedSubviews.last as? PressableRow)
+        XCTAssertEqual(row.accessibilityLabel(), "Ended today, 3 sessions")
+        XCTAssertEqual(row.accessibilityHelp(), "Lists today's ended sessions")
+        XCTAssertEqual(row.accessibilityRole(), .button)
         row.press()
-        #expect(shown == 1)
+        XCTAssertEqual(shown, 1)
     }
 
-    @Test("Without sessions ended today there's no Ended today row") func noEndedRow() {
-        let sut = PopoverContentStack()
+    func test_display_withoutSessionsEndedTodayShowsNoEndedTodayRow() {
+        let sut = makeSUT()
 
         sut.display(.live(.empty(cards()), endedToday: nil))
 
-        #expect(sut.arrangedSubviews.count == 1)
+        XCTAssertEqual(sut.arrangedSubviews.count, 1)
     }
 
-    @Test("An overview row selects its session, and its context menu's items name it") func overviewRow() throws {
-        let sut = PopoverContentStack()
+    func test_overviewRow_selectsItsSessionAndItsContextMenusItemsNameIt() throws {
+        let sut = makeSUT()
         var selected: [Session.Key] = []
         var actions: [SessionMenuItem.Action] = []
         var keys: [Session.Key] = []
@@ -44,30 +44,30 @@ struct PopoverContentStackTests {
 
         sut.display(.live(.overview(overview), endedToday: nil))
         let rows = descendants(of: sut).compactMap { $0 as? SessionListRowView }
-        let row = try #require(rows.last)
+        let row = try XCTUnwrap(rows.last)
         row.press()
-        try #require(row.menu).performActionForItem(at: 0)
+        try XCTUnwrap(row.menu).performActionForItem(at: 0)
 
         let expected = overview.groups.flatMap(\.apps).flatMap(\.sessions)
-        #expect(rows.map(\.key) == expected.map(\.key))
-        #expect(selected == [row.key])
-        #expect(actions == [.rename])
-        #expect(keys == [row.key])
+        XCTAssertEqual(rows.map(\.key), expected.map(\.key))
+        XCTAssertEqual(selected, [row.key])
+        XCTAssertEqual(actions, [.rename])
+        XCTAssertEqual(keys, [row.key])
     }
 
-    @Test("An overview tile reports the filter it chooses") func tileFilter() throws {
-        let sut = PopoverContentStack()
+    func test_overviewTile_reportsTheFilterItChooses() throws {
+        let sut = makeSUT()
         var chosen: [SessionFilter?] = []
         sut.onFilter = { chosen.append($0) }
 
         sut.display(.live(.overview(PopoverSamples.overview()), endedToday: nil))
-        try #require(descendants(of: sut).compactMap { $0 as? SummaryTileView }.last).press()
+        try XCTUnwrap(descendants(of: sut).compactMap { $0 as? SummaryTileView }.last).press()
 
-        #expect(chosen == [.ranOutOfContext])
+        XCTAssertEqual(chosen, [.ranOutOfContext])
     }
 
-    @Test("The session screen shows its layout, whose actions menu names the session") func focus() throws {
-        let sut = PopoverContentStack()
+    func test_display_ofTheSessionScreenShowsItsLayoutWhoseActionsMenuNamesTheSession() throws {
+        let sut = makeSUT()
         var actions: [SessionMenuItem.Action] = []
         var keys: [Session.Key] = []
         sut.onSessionAction = {
@@ -77,81 +77,82 @@ struct PopoverContentStackTests {
         let focus = PopoverSamples.focus(.tripPlanner, name: "Trip planner chat")
 
         sut.display(.session(back: "All sessions", session: focus))
-        let view = try #require(sut.arrangedSubviews.lazy.compactMap { $0 as? FocusView }.first)
+        let view = try XCTUnwrap(sut.arrangedSubviews.lazy.compactMap { $0 as? FocusView }.first)
         view.onAction(.clearName)
 
-        #expect(actions == [.clearName])
-        #expect(keys == [focus.session.header.key])
+        XCTAssertEqual(actions, [.clearName])
+        XCTAssertEqual(keys, [focus.session.header.key])
     }
 
-    @Test("The Ended screen goes back, and says when there are no sessions") func endedScreen() throws {
-        let sut = PopoverContentStack()
+    func test_display_ofTheEndedScreenGoesBackAndSaysWhenThereAreNoSessions() throws {
+        let sut = makeSUT()
         var backs = 0
         sut.onBack = { backs += 1 }
 
         sut.display(.ended(back: "Active sessions", groups: [], emptyText: "No sessions"))
-        let back = try #require(sut.arrangedSubviews.first as? NSButton)
+        let back = try XCTUnwrap(sut.arrangedSubviews.first as? NSButton)
         back.performClick(nil)
 
-        #expect(sut.arrangedSubviews.count == 2)
-        #expect(back.title == "Active sessions")
-        #expect((sut.arrangedSubviews.last as? NSTextField)?.stringValue == "No sessions")
-        #expect(backs == 1)
+        XCTAssertEqual(sut.arrangedSubviews.count, 2)
+        XCTAssertEqual(back.title, "Active sessions")
+        XCTAssertEqual((sut.arrangedSubviews.last as? NSTextField)?.stringValue, "No sessions")
+        XCTAssertEqual(backs, 1)
     }
 
-    @Test("A selected session shows under its way back, replacing the screen before") func sessionScreen() {
-        let sut = PopoverContentStack()
+    func test_display_ofASelectedSessionShowsItUnderItsWayBackReplacingTheScreenBefore() {
+        let sut = makeSUT()
         sut.display(.live(.overview(PopoverSamples.overview()), endedToday: endedToday))
 
         sut.display(.session(back: "All sessions", session: PopoverSamples.focus(.overflowed)))
 
-        #expect(sut.arrangedSubviews.count == 2)
-        #expect((sut.arrangedSubviews.first as? NSButton)?.title == "All sessions")
-        #expect(sut.arrangedSubviews.last is FocusView)
+        XCTAssertEqual(sut.arrangedSubviews.count, 2)
+        XCTAssertEqual((sut.arrangedSubviews.first as? NSButton)?.title, "All sessions")
+        XCTAssertTrue(sut.arrangedSubviews.last is FocusView)
     }
 
-    @Test("A row focused from the keyboard keeps the focus as the same screen is redrawn") func focusKept() throws {
+    func test_display_ofTheSameScreenKeepsTheKeyboardFocusOnARow() throws {
         PressableRow.keyboardReaches = { true }
         defer { PressableRow.keyboardReaches = PressableRow.systemKeyboardReach }
-        let (sut, window) = inWindow(PopoverContentStack())
+        let (sut, window) = inWindow(makeSUT())
         defer { window.close() }
         let overview = PopoverContentViewModel.live(.overview(PopoverSamples.overview()), endedToday: endedToday)
         sut.display(overview)
 
-        let row = try #require(descendants(of: sut).compactMap { $0 as? SessionListRowView }.last)
+        let row = try XCTUnwrap(descendants(of: sut).compactMap { $0 as? SessionListRowView }.last)
         window.makeFirstResponder(row)
         sut.display(overview)
-        let focusedRow = try #require(window.firstResponder as? SessionListRowView)
-        #expect(focusedRow !== row)
-        #expect(focusedRow.key == row.key)
+        let focusedRow = try XCTUnwrap(window.firstResponder as? SessionListRowView)
+        XCTAssertFalse(focusedRow === row)
+        XCTAssertEqual(focusedRow.key, row.key)
 
-        window.makeFirstResponder(try #require(descendants(of: sut).compactMap { $0 as? SummaryTileView }.last))
+        let tile = try XCTUnwrap(descendants(of: sut).compactMap { $0 as? SummaryTileView }.last)
+        window.makeFirstResponder(tile)
         sut.display(overview)
-        #expect((window.firstResponder as? SummaryTileView)?.accessibilityLabel() == "1 ran out of context")
+        XCTAssertEqual((window.firstResponder as? SummaryTileView)?.accessibilityLabel(), "1 ran out of context")
 
-        window.makeFirstResponder(try #require(descendants(of: sut).last { $0.accessibilityLabel() == endedToday.accessibilityLabel }))
+        let endedRow = try XCTUnwrap(descendants(of: sut).last { $0.accessibilityLabel() == endedToday.accessibilityLabel })
+        window.makeFirstResponder(endedRow)
         sut.display(overview)
-        #expect((window.firstResponder as? NSView)?.accessibilityLabel() == endedToday.accessibilityLabel)
+        XCTAssertEqual((window.firstResponder as? NSView)?.accessibilityLabel(), endedToday.accessibilityLabel)
     }
 
-    @Test("A navigation tells VoiceOver the layout changed, naming the new screen's first element; an update tells nothing") func layoutChanged() {
-        let sut = PopoverContentStack()
+    func test_display_ofANavigationTellsVoiceOverTheLayoutChangedNamingTheNewScreensFirstElementAndAnUpdateTellsNothing() {
+        let sut = makeSUT()
         var posted: [(NSAccessibility.Notification, [Any])] = []
         sut.postAccessibility = { _, notification, info in posted.append((notification, info?[.uiElements] as? [Any] ?? [])) }
         let overview = PopoverContentViewModel.live(.overview(PopoverSamples.overview()), endedToday: endedToday)
         sut.display(overview)
         sut.display(overview)
-        #expect(posted.isEmpty)
+        XCTAssertTrue(posted.isEmpty)
 
         sut.display(.session(back: "All sessions", session: PopoverSamples.focus(.overflowed)))
 
-        #expect(posted.map(\.0) == [.layoutChanged])
-        #expect(posted.first?.1.first as? NSView === sut.arrangedSubviews.first)
+        XCTAssertEqual(posted.map(\.0), [.layoutChanged])
+        XCTAssertTrue(posted.first?.1.first as? NSView === sut.arrangedSubviews.first)
     }
 
-    @Test("A relaunch failing is announced as its line appears on the same screen, not again when it's shown once more")
-    func announcesRelaunchFailure() {
-        let sut = PopoverContentStack()
+    func test_display_announcesARelaunchFailingAsItsLineAppearsOnTheSameScreenNotAgainWhenShownOnceMore() {
+        let sut = makeSUT()
         var announced: [String] = []
         sut.postAccessibility = { _, notification, info in
             if notification == .announcementRequested, let text = info?[.announcement] as? String { announced.append(text) }
@@ -164,7 +165,15 @@ struct PopoverContentStackTests {
         sut.display(.session(back: "All sessions", session: PopoverSamples.focus(.overflowed)))
         sut.display(failed)
 
-        #expect(announced == ["Relaunch failed: libBrimProbe.dylib isn't in Brim's bundle"])
+        XCTAssertEqual(announced, ["Relaunch failed: libBrimProbe.dylib isn't in Brim's bundle"])
+    }
+
+    // MARK: - Helpers
+
+    private func makeSUT(file: StaticString = #filePath, line: UInt = #line) -> PopoverContentStack {
+        let sut = PopoverContentStack()
+        trackForMemoryLeaks(sut, file: file, line: line)
+        return sut
     }
 
     private let endedToday = EndedTodayRowViewModel(
