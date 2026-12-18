@@ -1,178 +1,187 @@
 import BrimCore
 import Cocoa
-import Testing
+import XCTest
 
 @testable import BrimApp
 
 @MainActor
-struct ShownElementsMotionTests {
-    @Test("After a rebuild, an element with a new key fades in with live timing, and a kept one doesn't") func appears() throws {
+final class ShownElementsMotionTests: XCTestCase {
+    func test_play_afterARebuildFadesAnElementWithANewKeyInWithLiveTimingAndNotAKeptOne() throws {
+        let (motion, _) = makeMotion()
         let root = NSView()
         root.addSubview(Element("a"))
-        let shown = ShownElementsMotion.read(in: root, motion: MotionPlayer(reduceMotion: { false }))
+        let shown = ShownElementsMotion.read(in: root, motion: motion)
         let (kept, new) = (Element("a"), Element("b"))
         root.subviews = [kept, new]
 
-        ShownElementsMotion.play(from: shown, in: root, motion: MotionPlayer(reduceMotion: { false }))
+        ShownElementsMotion.play(from: shown, in: root, motion: motion)
 
-        let fade = try #require(new.layer?.animation(forKey: MotionPlayer.opacityKey) as? CABasicAnimation)
-        #expect(fade.fromValue as? Double == 0)
-        #expect(fade.duration == 0.2)
-        #expect(new.layer?.animation(forKey: MotionPlayer.offsetKey) == nil)
-        #expect(kept.layer?.animationKeys() ?? [] == [])
+        let fade = try XCTUnwrap(new.layer?.animation(forKey: MotionPlayer.opacityKey) as? CABasicAnimation)
+        XCTAssertEqual(fade.fromValue as? Double, 0)
+        XCTAssertEqual(fade.duration, 0.2)
+        XCTAssertNil(new.layer?.animation(forKey: MotionPlayer.offsetKey))
+        XCTAssertEqual(kept.layer?.animationKeys() ?? [], [])
     }
 
-    @Test("A kept element whose value didn't change is handed the one before, so it carries on what that was doing") func carriesOn() {
+    func test_play_handsAKeptElementWhoseValueDidntChangeTheOneBeforeSoItCarriesOnWhatThatWasDoing() {
+        let (motion, _) = makeMotion()
         let root = NSView()
         let old = Element("tokens", value: 400)
         root.subviews = [old, Element("fill", value: 0.1)]
-        let shown = ShownElementsMotion.read(in: root, motion: MotionPlayer(reduceMotion: { false }))
+        let shown = ShownElementsMotion.read(in: root, motion: motion)
         let (kept, changed) = (Element("tokens", value: 400), Element("fill", value: 0.2))
         root.subviews = [kept, changed]
 
-        ShownElementsMotion.play(from: shown, in: root, motion: MotionPlayer(reduceMotion: { false }))
+        ShownElementsMotion.play(from: shown, in: root, motion: motion)
 
-        #expect(kept.carriedOnFrom === old)
-        #expect(kept.eased == [])
-        #expect(changed.eased == [EasedValue(from: 0.1, to: 0.2)])
-        #expect(changed.carriedOnFrom == nil)
+        XCTAssertTrue(kept.carriedOnFrom === old)
+        XCTAssertEqual(kept.eased, [])
+        XCTAssertEqual(changed.eased, [EasedValue(from: 0.1, to: 0.2)])
+        XCTAssertNil(changed.carriedOnFrom)
     }
 
-    @Test("An element rebuilt while fading in carries on its fade from where it was; one that has arrived doesn't fade again")
-    func fadeCarriesOn() throws {
-        let motion = MotionPlayer(reduceMotion: { false })
+    func test_play_carriesTheFadeOfAnElementRebuiltWhileFadingInOnFromWhereItWasAndDoesntFadeOneThatHasArrivedAgain() throws {
+        let (motion, time) = makeMotion()
         let root = NSView()
         let empty = ShownElementsMotion.read(in: root, motion: motion)
         root.subviews = [Element("fading"), Element("arrived")]
         ShownElementsMotion.play(from: empty, in: root, motion: motion)
-        root.subviews[1].layer?.setValue(CACurrentMediaTime() - 1, forKey: ShownElementsMotion.enteredKey)
+        time.advance(by: 0.1)
+        root.subviews[1].layer?.setValue(time.time - 1, forKey: ShownElementsMotion.enteredKey)
         let shown = ShownElementsMotion.read(in: root, motion: motion)
         let (fading, arrived) = (Element("fading"), Element("arrived"))
         root.subviews = [fading, arrived]
 
         ShownElementsMotion.play(from: shown, in: root, motion: motion)
 
-        let fade = try #require(fading.layer?.animation(forKey: MotionPlayer.opacityKey))
-        #expect(fade.beginTime > 0)
-        #expect(arrived.layer?.animation(forKey: MotionPlayer.opacityKey) == nil)
+        let fade = try XCTUnwrap(fading.layer?.animation(forKey: MotionPlayer.opacityKey))
+        XCTAssertGreaterThan(fade.beginTime, 0)
+        XCTAssertNil(arrived.layer?.animation(forKey: MotionPlayer.opacityKey))
     }
 
-    @Test("Inside an element that appears, a new element doesn't fade again") func nested() {
+    func test_play_doesntFadeANewElementInsideOneThatAppearsAgain() {
+        let (motion, _) = makeMotion()
         let root = NSView()
-        let shown = ShownElementsMotion.read(in: root, motion: MotionPlayer(reduceMotion: { false }))
+        let shown = ShownElementsMotion.read(in: root, motion: motion)
         let (outer, inner) = (Element("card"), Element("row"))
         outer.addSubview(inner)
         root.addSubview(outer)
 
-        ShownElementsMotion.play(from: shown, in: root, motion: MotionPlayer(reduceMotion: { false }))
+        ShownElementsMotion.play(from: shown, in: root, motion: motion)
 
-        #expect(outer.layer?.animation(forKey: MotionPlayer.opacityKey) != nil)
-        #expect(inner.layer?.animationKeys() ?? [] == [])
+        XCTAssertNotNil(outer.layer?.animation(forKey: MotionPlayer.opacityKey))
+        XCTAssertEqual(inner.layer?.animationKeys() ?? [], [])
     }
 
-    @Test("A kept element whose value changed eases from its old value, given what stood for it before") func eases() {
+    func test_play_easesAKeptElementWhoseValueChangedFromItsOldValueGivenWhatStoodForItBefore() {
+        let (motion, _) = makeMotion()
         let root = NSView()
         let old = Element("tokens", value: 400)
         root.addSubview(old)
-        let shown = ShownElementsMotion.read(in: root, motion: MotionPlayer(reduceMotion: { false }))
+        let shown = ShownElementsMotion.read(in: root, motion: motion)
         let (unchanged, changed) = (Element("fill", value: 0.1), Element("tokens", value: 650))
         root.subviews = [unchanged, changed]
         root.subviews.first?.addSubview(NSView())
 
-        ShownElementsMotion.play(from: shown, in: root, motion: MotionPlayer(reduceMotion: { false }))
+        ShownElementsMotion.play(from: shown, in: root, motion: motion)
 
-        #expect(changed.eased == [EasedValue(from: 400, to: 650)])
-        #expect(changed.easedFrom === old)
-        #expect(unchanged.eased == [])
+        XCTAssertEqual(changed.eased, [EasedValue(from: 400, to: 650)])
+        XCTAssertTrue(changed.easedFrom === old)
+        XCTAssertEqual(unchanged.eased, [])
     }
 
-    @Test("A view without a key is only drawn, and never fades in") func keyless() {
+    func test_play_onlyDrawsAViewWithoutAKeyAndNeverFadesItIn() {
+        let (motion, _) = makeMotion()
         let root = NSView()
-        let shown = ShownElementsMotion.read(in: root, motion: MotionPlayer(reduceMotion: { false }))
+        let shown = ShownElementsMotion.read(in: root, motion: motion)
         let view = Element(nil)
         root.addSubview(view)
 
-        ShownElementsMotion.play(from: shown, in: root, motion: MotionPlayer(reduceMotion: { false }))
+        ShownElementsMotion.play(from: shown, in: root, motion: motion)
 
-        #expect(view.layer?.animationKeys() ?? [] == [])
+        XCTAssertEqual(view.layer?.animationKeys() ?? [], [])
     }
 
-    @Test("Of two elements with one key, the first counts") func duplicateKeys() {
+    func test_play_countsTheFirstOfTwoElementsWithOneKey() {
+        let (motion, _) = makeMotion()
         let root = NSView()
         root.subviews = [Element("n", value: 1), Element("n", value: 5)]
-        let shown = ShownElementsMotion.read(in: root, motion: MotionPlayer(reduceMotion: { false }))
+        let shown = ShownElementsMotion.read(in: root, motion: motion)
         let (first, second) = (Element("n", value: 2), Element("n", value: 2))
         root.subviews = [first, second]
 
-        ShownElementsMotion.play(from: shown, in: root, motion: MotionPlayer(reduceMotion: { false }))
+        ShownElementsMotion.play(from: shown, in: root, motion: motion)
 
-        #expect(first.eased == [EasedValue(from: 1, to: 2)])
-        #expect(second.eased == [])
+        XCTAssertEqual(first.eased, [EasedValue(from: 1, to: 2)])
+        XCTAssertEqual(second.eased, [])
     }
 
-    @Test("An element that fades in with another timing, as a control does with layout, fades without moving") func fadesWithItsTiming() throws {
+    func test_play_fadesAnElementThatFadesInWithAnotherTimingAsAControlDoesWithLayoutWithoutMovingIt() throws {
+        let (motion, _) = makeMotion()
         let root = NSView()
-        let shown = ShownElementsMotion.read(in: root, motion: MotionPlayer(reduceMotion: { false }))
+        let shown = ShownElementsMotion.read(in: root, motion: motion)
         let new = Element("relaunch", entrance: .fade(.layout))
         root.addSubview(new)
 
-        ShownElementsMotion.play(from: shown, in: root, motion: MotionPlayer(reduceMotion: { false }))
+        ShownElementsMotion.play(from: shown, in: root, motion: motion)
 
-        let fade = try #require(new.layer?.animation(forKey: MotionPlayer.opacityKey) as? CASpringAnimation)
-        #expect((fade.perceptualDuration * 1_000).rounded() == 300)
-        #expect(new.layer?.animation(forKey: MotionPlayer.offsetKey) == nil)
+        let fade = try XCTUnwrap(new.layer?.animation(forKey: MotionPlayer.opacityKey) as? CASpringAnimation)
+        XCTAssertEqual((fade.perceptualDuration * 1_000).rounded(), 300)
+        XCTAssertNil(new.layer?.animation(forKey: MotionPlayer.offsetKey))
     }
 
-    @Test("An element that enters by revealing settles down from 6 pt above with its own timing") func reveals() throws {
+    func test_play_settlesAnElementThatEntersByRevealingDownFrom6ptAboveWithItsOwnTiming() throws {
+        let (motion, _) = makeMotion()
         let root = NSView()
-        let shown = ShownElementsMotion.read(in: root, motion: MotionPlayer(reduceMotion: { false }))
+        let shown = ShownElementsMotion.read(in: root, motion: motion)
         let new = Element("failure", entrance: .reveal(.layout))
         root.addSubview(new)
 
-        ShownElementsMotion.play(from: shown, in: root, motion: MotionPlayer(reduceMotion: { false }))
+        ShownElementsMotion.play(from: shown, in: root, motion: motion)
 
-        let fade = try #require(new.layer?.animation(forKey: MotionPlayer.opacityKey) as? CASpringAnimation)
-        #expect((fade.perceptualDuration * 1_000).rounded() == 300)
-        let move = try #require(new.layer?.animation(forKey: MotionPlayer.offsetKey) as? CABasicAnimation)
-        #expect((move.fromValue as? NSValue)?.sizeValue.height == 6)
+        let fade = try XCTUnwrap(new.layer?.animation(forKey: MotionPlayer.opacityKey) as? CASpringAnimation)
+        XCTAssertEqual((fade.perceptualDuration * 1_000).rounded(), 300)
+        let move = try XCTUnwrap(new.layer?.animation(forKey: MotionPlayer.offsetKey) as? CABasicAnimation)
+        XCTAssertEqual((move.fromValue as? NSValue)?.sizeValue.height, 6)
     }
 
-    @Test("A gone element that revealed leaves as a picture moving up; a gone plain one goes at once") func leaves() throws {
+    func test_play_letsAGoneElementThatRevealedLeaveAsAPictureMovingUpAndAGonePlainOneGoAtOnce() throws {
+        let (motion, _) = makeMotion()
         let root = NSView(frame: NSRect(x: 0, y: 0, width: 100, height: 100))
         let revealed = Element("failure", entrance: .reveal(.layout))
         revealed.frame = NSRect(x: 10, y: 20, width: 30, height: 10)
         let card = NSView(frame: NSRect(x: 5, y: 5, width: 60, height: 40))
         card.addSubview(revealed)
         root.subviews = [card, Element("row")]
-        let shown = ShownElementsMotion.read(in: root, motion: MotionPlayer(reduceMotion: { false }))
+        let shown = ShownElementsMotion.read(in: root, motion: motion)
         root.subviews = []
 
-        ShownElementsMotion.play(from: shown, in: root, motion: MotionPlayer(reduceMotion: { false }))
+        ShownElementsMotion.play(from: shown, in: root, motion: motion)
 
-        let picture = try #require(root.subviews.first as? NSImageView)
-        #expect(root.subviews.count == 1)
-        #expect(picture.frame == NSRect(x: 15, y: 25, width: 30, height: 10))
-        let move = try #require(picture.layer?.animation(forKey: MotionPlayer.offsetKey) as? CABasicAnimation)
-        #expect((move.toValue as? NSValue)?.sizeValue.height == 6)
-        #expect((picture.layer?.animation(forKey: MotionPlayer.opacityKey) as? CABasicAnimation)?.toValue as? Double == 0)
+        let picture = try XCTUnwrap(root.subviews.first as? NSImageView)
+        XCTAssertEqual(root.subviews.count, 1)
+        XCTAssertEqual(picture.frame, NSRect(x: 15, y: 25, width: 30, height: 10))
+        let move = try XCTUnwrap(picture.layer?.animation(forKey: MotionPlayer.offsetKey) as? CABasicAnimation)
+        XCTAssertEqual((move.toValue as? NSValue)?.sizeValue.height, 6)
+        XCTAssertEqual((picture.layer?.animation(forKey: MotionPlayer.opacityKey) as? CABasicAnimation)?.toValue as? Double, 0)
     }
 
-    @Test("A revealed element inside one that's gone goes with it, at once") func leavesWithItsParent() {
+    func test_play_letsARevealedElementInsideOneThatsGoneGoWithItAtOnce() {
+        let (motion, _) = makeMotion()
         let root = NSView(frame: NSRect(x: 0, y: 0, width: 100, height: 100))
         let card = Element("card")
         card.addSubview(Element("failure", entrance: .reveal(.layout)))
         root.subviews = [card]
-        let shown = ShownElementsMotion.read(in: root, motion: MotionPlayer(reduceMotion: { false }))
+        let shown = ShownElementsMotion.read(in: root, motion: motion)
         root.subviews = []
 
-        ShownElementsMotion.play(from: shown, in: root, motion: MotionPlayer(reduceMotion: { false }))
+        ShownElementsMotion.play(from: shown, in: root, motion: motion)
 
-        #expect(root.subviews.isEmpty)
+        XCTAssertTrue(root.subviews.isEmpty)
     }
 
-    @Test("With Reduce Motion a revealed element leaves fading without moving; where its motion doesn't run, at once")
-    func leavesReduced() throws {
-        let reduced = MotionPlayer(reduceMotion: { true })
+    func test_play_withReduceMotionLetsARevealedElementLeaveFadingWithoutMovingAndWhereItsMotionDoesntRunAtOnce() throws {
+        let (reduced, _) = makeMotion(reduceMotion: true)
         let root = NSView(frame: NSRect(x: 0, y: 0, width: 100, height: 100))
         root.subviews = [Element("failure", entrance: .reveal(.layout)), Element("total", entrance: .reveal(.data))]
         let shown = ShownElementsMotion.read(in: root, motion: reduced)
@@ -180,13 +189,19 @@ struct ShownElementsMotionTests {
 
         ShownElementsMotion.play(from: shown, in: root, motion: reduced)
 
-        let picture = try #require(root.subviews.first)
-        #expect(root.subviews.count == 1)
-        #expect(picture.layer?.animation(forKey: MotionPlayer.opacityKey) != nil)
-        #expect(picture.layer?.animation(forKey: MotionPlayer.offsetKey) == nil)
+        let picture = try XCTUnwrap(root.subviews.first)
+        XCTAssertEqual(root.subviews.count, 1)
+        XCTAssertNotNil(picture.layer?.animation(forKey: MotionPlayer.opacityKey))
+        XCTAssertNil(picture.layer?.animation(forKey: MotionPlayer.offsetKey))
     }
 
     // MARK: - Helpers
+
+    /// Motion on a clock only the test moves.
+    private func makeMotion(reduceMotion: Bool = false) -> (MotionPlayer, ManualAnimationClock) {
+        let time = ManualAnimationClock()
+        return (MotionPlayer(reduceMotion: { reduceMotion }, clock: time.clock), time)
+    }
 
     private final class Element: NSView, ShownElement {
         let elementKey: String?

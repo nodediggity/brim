@@ -1,34 +1,33 @@
 import Cocoa
-import Testing
+import XCTest
 
 @testable import BrimApp
 
 @MainActor
-struct IdleMotionTests {
-    @Test("It runs once shown, and stops once no longer shown") func shown() {
+final class IdleMotionTests: XCTestCase {
+    func test_update_runsOnceShownAndStopsOnceNoLongerShown() {
         let (sut, runs) = makeSUT()
 
         sut.update(isShown: true)
         sut.update(isShown: true)
-        #expect(runs.log == ["start"])
+        XCTAssertEqual(runs.log, ["start"])
 
         sut.update(isShown: false)
-        #expect(runs.log == ["start", "stop"])
+        XCTAssertEqual(runs.log, ["start", "stop"])
     }
 
-    @Test("With Reduce Motion it doesn't run") func reduceMotion() {
-        let (sut, runs) = makeSUT(reduceMotion: true)
+    func test_update_withReduceMotionDoesntRun() {
+        let (sut, runs) = makeSUT(reduceMotion: { true })
 
         sut.update(isShown: true)
 
-        #expect(runs.log == [])
+        XCTAssertEqual(runs.log, [])
     }
 
-    @Test("It follows Reduce Motion as the setting changes") func followsTheSetting() {
+    func test_settingChange_followsReduceMotionAsItChanges() {
         let center = NotificationCenter()
         var reduceMotion = false
-        let runs = Runs()
-        let sut = IdleMotion(reduceMotion: { reduceMotion }, center: center, start: { runs.log.append("start") }, stop: { runs.log.append("stop") })
+        let (sut, runs) = makeSUT(reduceMotion: { reduceMotion }, center: center)
         sut.update(isShown: true)
 
         reduceMotion = true
@@ -36,28 +35,24 @@ struct IdleMotionTests {
         reduceMotion = false
         center.post(name: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil)
 
-        #expect(runs.log == ["start", "stop", "start"])
+        XCTAssertEqual(runs.log, ["start", "stop", "start"])
     }
 
-    @Test("Hidden, it doesn't start as the setting changes") func hiddenIgnoresTheSetting() {
+    func test_settingChange_whileHiddenDoesntStart() {
         let center = NotificationCenter()
-        let runs = Runs()
-        let sut = IdleMotion(reduceMotion: { false }, center: center, start: { runs.log.append("start") }, stop: { runs.log.append("stop") })
+        let (sut, runs) = makeSUT(center: center)
 
-        center.post(name: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil)
+        withExtendedLifetime(sut) {
+            center.post(name: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil)
+        }
 
-        #expect(runs.log == [])
-        _ = sut
+        XCTAssertEqual(runs.log, [])
     }
 
-    @Test("Following a window, it runs while the window is on screen, as a closed panel keeps its views")
-    func followsTheWindow() {
-        let runs = Runs()
+    func test_follow_runsWhileTheWindowIsOnScreenAsAClosedPanelKeepsItsViews() {
         let screen = Screen()
-        let window = NSWindow(contentRect: .zero, styleMask: [], backing: .buffered, defer: true)
-        let sut = IdleMotion(
-            reduceMotion: { false }, isOnScreen: { _ in screen.showsTheWindow }, center: NotificationCenter(),
-            start: { runs.log.append("start") }, stop: { runs.log.append("stop") })
+        let window = makeWindow()
+        let (sut, runs) = makeSUT(isOnScreen: { _ in screen.showsTheWindow })
 
         sut.follow(window)
         screen.showsTheWindow = false
@@ -67,22 +62,21 @@ struct IdleMotionTests {
         sut.follow(nil)
         NotificationCenter.default.post(name: NSWindow.didChangeOcclusionStateNotification, object: window)
 
-        #expect(runs.log == ["start", "stop", "start", "stop"])
+        XCTAssertEqual(runs.log, ["start", "stop", "start", "stop"])
     }
 
-    @Test("Another window's changes don't move it") func otherWindow() {
-        let runs = Runs()
+    func test_follow_isntMovedByAnotherWindowsChanges() {
         let screen = Screen()
-        let window = NSWindow(contentRect: .zero, styleMask: [], backing: .buffered, defer: true)
-        let sut = IdleMotion(
-            reduceMotion: { false }, isOnScreen: { _ in screen.showsTheWindow }, center: NotificationCenter(),
-            start: { runs.log.append("start") }, stop: { runs.log.append("stop") })
+        let window = makeWindow()
+        let (sut, runs) = makeSUT(isOnScreen: { _ in screen.showsTheWindow })
         sut.follow(window)
 
         screen.showsTheWindow = false
-        NotificationCenter.default.post(name: NSWindow.didChangeOcclusionStateNotification, object: NSWindow())
+        withExtendedLifetime(sut) {
+            NotificationCenter.default.post(name: NSWindow.didChangeOcclusionStateNotification, object: makeWindow())
+        }
 
-        #expect(runs.log == ["start"])
+        XCTAssertEqual(runs.log, ["start"])
     }
 
     // MARK: - Helpers
@@ -95,10 +89,21 @@ struct IdleMotionTests {
         var showsTheWindow = true
     }
 
-    private func makeSUT(reduceMotion: Bool = false) -> (IdleMotion, Runs) {
+    private func makeSUT(
+        reduceMotion: @escaping () -> Bool = { false }, isOnScreen: @escaping @MainActor (NSWindow) -> Bool = { _ in true },
+        center: NotificationCenter = NotificationCenter(), file: StaticString = #filePath, line: UInt = #line
+    ) -> (IdleMotion, Runs) {
         let runs = Runs()
         let sut = IdleMotion(
-            reduceMotion: { reduceMotion }, center: NotificationCenter(), start: { runs.log.append("start") }, stop: { runs.log.append("stop") })
+            reduceMotion: reduceMotion, isOnScreen: isOnScreen, center: center, start: { runs.log.append("start") },
+            stop: { runs.log.append("stop") })
+        trackForMemoryLeaks(sut, file: file, line: line)
         return (sut, runs)
+    }
+
+    private func makeWindow() -> NSWindow {
+        let window = NSWindow(contentRect: .zero, styleMask: [], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        return window
     }
 }

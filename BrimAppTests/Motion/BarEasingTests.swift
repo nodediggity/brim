@@ -1,115 +1,149 @@
 import BrimCore
 import Cocoa
-import Testing
+import XCTest
 
 @testable import BrimApp
 
 @MainActor
-struct BarEasingTests {
-    @Test("A row's bar grows from its old fill to its new one with data timing") func rowBar() async {
-        let sut = ContextBarView(fill: 0.6, color: .systemBlue, key: "bar")
+final class BarEasingTests: XCTestCase {
+    func test_ease_growsARowsBarFromItsOldFillToItsNewOneWithDataTiming() {
+        let (motion, time) = makeMotion()
+        let sut = makeSUT(fill: 0.6)
 
-        sut.ease(
-            EasedValue(from: 0.2, to: 0.6), from: ContextBarView(fill: 0.2, color: .systemBlue, key: "bar"),
-            with: MotionPlayer(reduceMotion: { false }))
+        sut.ease(EasedValue(from: 0.2, to: 0.6), from: ContextBarView(fill: 0.2, color: .systemBlue, key: "bar"), with: motion)
 
-        #expect(sut.drawnFill == 0.2)
-        #expect(sut.elementValue == 0.6)
-        #expect(await eventually { sut.drawnFill == 0.6 })
+        XCTAssertEqual(sut.drawnFill, 0.2)
+        XCTAssertEqual(sut.elementValue, 0.6)
+        time.advance(by: 0.1)
+        XCTAssertGreaterThan(sut.drawnFill, 0.2)
+        XCTAssertLessThan(sut.drawnFill, 0.6)
+        time.advance(by: 1)
+        XCTAssertEqual(sut.drawnFill, 0.6)
     }
 
-    @Test("A bar rebuilt while easing carries on from where it was, rather than jumping to its fill or starting again")
-    func rowBarCarriesOn() async throws {
-        let old = ContextBarView(fill: 0.6, color: .systemBlue, key: "bar")
-        old.ease(
-            EasedValue(from: 0.2, to: 0.6), from: ContextBarView(fill: 0.2, color: .systemBlue, key: "bar"),
-            with: MotionPlayer(reduceMotion: { false }))
-        try await Task.sleep(for: .milliseconds(120))
-        let sut = ContextBarView(fill: 0.6, color: .systemBlue, key: "bar")
+    func test_carryOn_whileEasingCarriesOnFromWhereItWasRatherThanJumpingToItsFillOrStartingAgain() {
+        let (motion, time) = makeMotion()
+        let old = makeSUT(fill: 0.6)
+        old.ease(EasedValue(from: 0.2, to: 0.6), from: ContextBarView(fill: 0.2, color: .systemBlue, key: "bar"), with: motion)
+        time.advance(by: 0.12)
+        let sut = makeSUT(fill: 0.6)
 
-        sut.carryOn(from: old, with: MotionPlayer(reduceMotion: { false }))
+        sut.carryOn(from: old, with: motion)
 
-        #expect(sut.drawnFill > 0.2 && sut.drawnFill < 0.6)
-        #expect(await eventually { sut.drawnFill == 0.6 })
+        XCTAssertEqual(sut.drawnFill, old.drawnFill, accuracy: 1e-9)
+        XCTAssertGreaterThan(sut.drawnFill, 0.2)
+        XCTAssertLessThan(sut.drawnFill, 0.6)
+        time.advance(by: 1)
+        XCTAssertEqual(sut.drawnFill, 0.6)
     }
 
-    @Test("A bar given a new fill while easing eases from what was drawn, not from the old fill") func rowBarRetargets() {
-        let old = ContextBarView(fill: 0.6, color: .systemBlue, key: "bar")
-        old.ease(
-            EasedValue(from: 0.2, to: 0.6), from: ContextBarView(fill: 0.2, color: .systemBlue, key: "bar"),
-            with: MotionPlayer(reduceMotion: { false }))
-        let sut = ContextBarView(fill: 0.8, color: .systemBlue, key: "bar")
+    func test_ease_toANewFillWhileEasingEasesFromWhatWasDrawnNotFromTheOldFill() {
+        let (motion, time) = makeMotion()
+        let old = makeSUT(fill: 0.6)
+        old.ease(EasedValue(from: 0.2, to: 0.6), from: ContextBarView(fill: 0.2, color: .systemBlue, key: "bar"), with: motion)
+        time.advance(by: 0.1)
+        let sut = makeSUT(fill: 0.8)
 
-        sut.ease(EasedValue(from: 0.6, to: 0.8), from: old, with: MotionPlayer(reduceMotion: { false }))
+        sut.ease(EasedValue(from: 0.6, to: 0.8), from: old, with: motion)
 
-        #expect(sut.drawnFill == old.drawnFill)
-        #expect(sut.drawnFill < 0.6)
+        XCTAssertEqual(sut.drawnFill, old.drawnFill)
+        XCTAssertGreaterThan(sut.drawnFill, 0.2)
+        XCTAssertLessThan(sut.drawnFill, 0.6)
     }
 
-    @Test("The focus's bar eases down to empty, drawing the parts it had") func segmentedBarEmpties() async {
+    func test_ease_easesTheFocussBarDownToEmptyDrawingThePartsItHad() {
+        let (motion, time) = makeMotion()
         let old = SegmentedContextBarView(bar(.parts([part(.instructions, 0.1), part(.latestResponse, 0.3)])))
-        let sut = SegmentedContextBarView(bar(.parts([])))
+        let sut = makeSegmentedSUT(bar(.parts([])))
 
-        sut.ease(EasedValue(from: 0.4, to: 0), from: old, with: MotionPlayer(reduceMotion: { false }))
+        sut.ease(EasedValue(from: 0.4, to: 0), from: old, with: motion)
 
-        #expect(sut.drawnFill == 0.4)
-        #expect(image(sut) != image(SegmentedContextBarView(bar(.parts([])))))
-        #expect(await eventually { sut.drawnFill == 0 })
+        XCTAssertEqual(sut.drawnFill, 0.4)
+        XCTAssertNotEqual(image(sut), image(SegmentedContextBarView(bar(.parts([])))))
+        time.advance(by: 1)
+        XCTAssertEqual(sut.drawnFill, 0)
     }
 
-    @Test("The focus's bar rebuilt while easing carries on") func segmentedBarCarriesOn() {
+    func test_carryOn_whileEasingCarriesTheFocussBarOn() {
+        let (motion, time) = makeMotion()
         let old = SegmentedContextBarView(bar(.single(0.6)))
-        old.ease(
-            EasedValue(from: 0.2, to: 0.6), from: ContextBarView(fill: 0.2, color: .systemBlue, key: "bar"),
-            with: MotionPlayer(reduceMotion: { false }))
-        let sut = SegmentedContextBarView(bar(.single(0.6)))
+        old.ease(EasedValue(from: 0.2, to: 0.6), from: ContextBarView(fill: 0.2, color: .systemBlue, key: "bar"), with: motion)
+        time.advance(by: 0.12)
+        let sut = makeSegmentedSUT(bar(.single(0.6)))
 
-        sut.carryOn(from: old, with: MotionPlayer(reduceMotion: { false }))
+        sut.carryOn(from: old, with: motion)
 
-        #expect(sut.drawnFill < 0.6)
+        XCTAssertEqual(sut.drawnFill, old.drawnFill, accuracy: 1e-9)
+        XCTAssertGreaterThan(sut.drawnFill, 0.2)
+        XCTAssertLessThan(sut.drawnFill, 0.6)
     }
 
-    @Test("With Reduce Motion a bar takes its new fill at once") func reduceMotion() {
-        let sut = ContextBarView(fill: 0.6, color: .systemBlue, key: "bar")
+    func test_ease_withReduceMotionTakesTheNewFillAtOnce() {
+        let (motion, _) = makeMotion(reduceMotion: true)
+        let sut = makeSUT(fill: 0.6)
 
-        sut.ease(EasedValue(from: 0.2, to: 0.6), from: sut, with: MotionPlayer(reduceMotion: { true }))
+        sut.ease(EasedValue(from: 0.2, to: 0.6), from: sut, with: motion)
 
-        #expect(sut.drawnFill == 0.6)
+        XCTAssertEqual(sut.drawnFill, 0.6)
     }
 
-    @Test("The focus's bar eases its whole fill, its parts in proportion") func segmentedBar() async throws {
-        let sut = SegmentedContextBarView(bar(.parts([part(.instructions, 0.1), part(.latestResponse, 0.3)])))
-        #expect(sut.elementValue == 0.4)
+    func test_ease_easesTheFocussBarsWholeFillItsPartsInProportion() {
+        let (motion, time) = makeMotion()
+        let sut = makeSegmentedSUT(bar(.parts([part(.instructions, 0.1), part(.latestResponse, 0.3)])))
+        XCTAssertEqual(sut.elementValue, 0.4)
 
-        sut.ease(EasedValue(from: 0.2, to: 0.4), from: SegmentedContextBarView(bar(.single(0.2))), with: MotionPlayer(reduceMotion: { false }))
+        sut.ease(EasedValue(from: 0.2, to: 0.4), from: SegmentedContextBarView(bar(.single(0.2))), with: motion)
 
-        #expect(sut.drawnFill == 0.2)
-        #expect(await eventually { sut.drawnFill == 0.4 })
+        XCTAssertEqual(sut.drawnFill, 0.2)
+        time.advance(by: 1)
+        XCTAssertEqual(sut.drawnFill, 0.4)
     }
 
-    @Test("A bar of stripes isn't the same element as a filled one, so it fades in in its place") func stripesKey() {
+    func test_elementKey_ofABarOfStripesIsntAFilledOnesSoItFadesInInItsPlace() {
         let filled = SegmentedContextBarView(bar(.single(0.9)))
         let striped = SegmentedContextBarView(bar(.stripes))
 
-        #expect(filled.elementKey != striped.elementKey)
-        #expect(striped.elementValue == nil)
-        #expect(StripedBarView(height: 6, cornerRadius: 3, key: "row stripes").elementKey == "row stripes")
-        #expect(StripedBarView(height: 6, cornerRadius: 3).elementKey == nil)
+        XCTAssertNotEqual(filled.elementKey, striped.elementKey)
+        XCTAssertNil(striped.elementValue)
+        XCTAssertEqual(StripedBarView(height: 6, cornerRadius: 3, key: "row stripes").elementKey, "row stripes")
+        XCTAssertNil(StripedBarView(height: 6, cornerRadius: 3).elementKey)
     }
 
-    @Test("A session row's bar, filled or striped, is known by its session") func rowKeys() {
+    func test_elementKey_ofASessionRowsBarFilledOrStripedIsItsSessions() {
         let rows = (PopoverSamples.overview().groups + PopoverSamples.overview(sessions: 2).groups).flatMap(\.apps).flatMap(\.sessions)
-        #expect(rows.contains { if case .fill = $0.bar { true } else { false } })
-        #expect(rows.contains { $0.bar == .stripes })
+        XCTAssertTrue(rows.contains { if case .fill = $0.bar { true } else { false } })
+        XCTAssertTrue(rows.contains { $0.bar == .stripes })
 
         for row in rows {
             let view = SessionListRowView(row)
             let barKeys = descendants(of: view).filter { $0 is ContextBarView || $0 is StripedBarView }.compactMap {
                 ($0 as? any ShownElement)?.elementKey
             }
-            #expect(barKeys.count == 1)
-            #expect(barKeys.allSatisfy { $0.hasSuffix("\(row.key)") && $0 != view.elementKey })
+            XCTAssertEqual(barKeys.count, 1)
+            XCTAssertTrue(barKeys.allSatisfy { $0.hasSuffix("\(row.key)") && $0 != view.elementKey })
         }
+    }
+
+    // MARK: - Helpers
+
+    private func makeSUT(fill: Double, file: StaticString = #filePath, line: UInt = #line) -> ContextBarView {
+        let sut = ContextBarView(fill: fill, color: .systemBlue, key: "bar")
+        trackForMemoryLeaks(sut, file: file, line: line)
+        return sut
+    }
+
+    private func makeSegmentedSUT(
+        _ viewModel: SegmentedContextBarViewModel, file: StaticString = #filePath, line: UInt = #line
+    ) -> SegmentedContextBarView {
+        let sut = SegmentedContextBarView(viewModel)
+        trackForMemoryLeaks(sut, file: file, line: line)
+        return sut
+    }
+
+    /// Motion on a clock only the test moves.
+    private func makeMotion(reduceMotion: Bool = false) -> (MotionPlayer, ManualAnimationClock) {
+        let time = ManualAnimationClock()
+        return (MotionPlayer(reduceMotion: { reduceMotion }, clock: time.clock), time)
     }
 
     private func image(_ view: NSView) -> Data? {

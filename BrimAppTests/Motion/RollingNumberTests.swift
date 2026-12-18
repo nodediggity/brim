@@ -1,120 +1,135 @@
 import BrimCore
 import Cocoa
-import Testing
+import XCTest
 
 @testable import BrimApp
 
 @MainActor
-struct RollingNumberTests {
-    @Test("A number that grew rolls up: the new one rises from below as the old one leaves upwards, on the data spring")
-    func rollsUp() throws {
-        let (old, new, container) = makeSUT(old: "400", new: "650")
+final class RollingNumberTests: XCTestCase {
+    func test_ease_ofANumberThatGrewRollsItUpTheNewOneRisingFromBelowAsTheOldOneLeavesUpwardsOnTheDataSpring() throws {
+        let (old, new, container, motion, _) = makeSUT(old: "400", new: "650")
 
-        new.ease(EasedValue(from: 400, to: 650), from: old, with: MotionPlayer(reduceMotion: { false }))
+        new.ease(EasedValue(from: 400, to: 650), from: old, with: motion)
 
-        #expect(offset(entering: new) == 8)
-        let leaving = try #require(container.subviews.compactMap { $0 as? NSTextField }.first { $0 !== new })
-        #expect(leaving.stringValue == "400")
-        #expect(leaving.frame.origin == new.frame.origin)
-        #expect(offset(leaving: leaving) == -8)
-        let spring = try #require(new.layer?.animation(forKey: MotionPlayer.offsetKey) as? CASpringAnimation)
-        #expect((spring.perceptualDuration * 100).rounded() == 45)
+        XCTAssertEqual(offset(entering: new), 8)
+        let leaving = try XCTUnwrap(container.subviews.compactMap { $0 as? NSTextField }.first { $0 !== new })
+        XCTAssertEqual(leaving.stringValue, "400")
+        XCTAssertEqual(leaving.frame.origin, new.frame.origin)
+        XCTAssertEqual(offset(leaving: leaving), -8)
+        let spring = try XCTUnwrap(new.layer?.animation(forKey: MotionPlayer.offsetKey) as? CASpringAnimation)
+        XCTAssertEqual((spring.perceptualDuration * 100).rounded(), 45)
     }
 
-    @Test("A number rebuilt mid-roll carries its roll on: the old value still leaves and the new one still rises, from when they began")
-    func carriesOn() throws {
-        let (old, rolling, _) = makeSUT(old: "400", new: "650")
-        rolling.ease(EasedValue(from: 400, to: 650), from: old, with: MotionPlayer(reduceMotion: { false }))
+    func test_carryOn_midRollCarriesTheRollOnTheOldValueStillLeavingAndTheNewOneStillRisingFromWhenTheyBegan() throws {
+        let (old, rolling, _, motion, time) = makeSUT(old: "400", new: "650")
+        rolling.ease(EasedValue(from: 400, to: 650), from: old, with: motion)
+        time.advance(by: 0.1)
         let container = FlippedView(frame: NSRect(x: 0, y: 0, width: 200, height: 40))
         let sut = RollingNumberLabel("650", style: .body, value: 650, key: "n")
         sut.frame = rolling.frame
         container.addSubview(sut)
 
-        sut.carryOn(from: rolling, with: MotionPlayer(reduceMotion: { false }))
+        let before = CACurrentMediaTime()
+        sut.carryOn(from: rolling, with: motion)
+        let after = CACurrentMediaTime()
 
-        let leaving = try #require(container.subviews.compactMap { $0 as? NSTextField }.first { $0 !== sut })
-        #expect(leaving.stringValue == "400")
-        #expect(offset(leaving: leaving) == -8)
-        #expect(offset(entering: sut) == 8)
-        #expect((sut.layer?.animation(forKey: MotionPlayer.offsetKey)?.beginTime ?? 0) > 0)
+        let leaving = try XCTUnwrap(container.subviews.compactMap { $0 as? NSTextField }.first { $0 !== sut })
+        XCTAssertEqual(leaving.stringValue, "400")
+        XCTAssertEqual(offset(leaving: leaving), -8)
+        XCTAssertEqual(offset(entering: sut), 8)
+        let layer = try XCTUnwrap(sut.layer)
+        // Begun 0.1 s back in Core Animation's time, which runs on while the roll is carried on.
+        let began = try XCTUnwrap(layer.animation(forKey: MotionPlayer.offsetKey)?.beginTime)
+        XCTAssertGreaterThanOrEqual(began, layer.convertTime(before, from: nil) - 0.1 - 1e-9)
+        XCTAssertLessThanOrEqual(began, layer.convertTime(after, from: nil) - 0.1 + 1e-9)
     }
 
-    @Test("A number whose roll has ended, or that never rolled, is shown at rest when rebuilt") func carriesNothingOn() async throws {
-        let (old, rolled, _) = makeSUT(old: "400", new: "650")
-        rolled.ease(EasedValue(from: 400, to: 650), from: old, with: MotionPlayer(reduceMotion: { false }))
-        try await Task.sleep(for: .milliseconds(800))
+    func test_carryOn_ofANumberWhoseRollHasEndedOrThatNeverRolledShowsItAtRest() {
+        let (old, rolled, _, motion, time) = makeSUT(old: "400", new: "650")
+        rolled.ease(EasedValue(from: 400, to: 650), from: old, with: motion)
+        time.advance(by: 1)
         let afterRoll = FlippedView(frame: NSRect(x: 0, y: 0, width: 200, height: 40))
         let rebuilt = RollingNumberLabel("650", style: .body, value: 650, key: "n")
         afterRoll.addSubview(rebuilt)
-        rebuilt.carryOn(from: rolled, with: MotionPlayer(reduceMotion: { false }))
-        #expect(afterRoll.subviews == [rebuilt])
+        rebuilt.carryOn(from: rolled, with: motion)
+        XCTAssertEqual(afterRoll.subviews, [rebuilt])
 
         let container = FlippedView(frame: NSRect(x: 0, y: 0, width: 200, height: 40))
         let sut = RollingNumberLabel("400", style: .body, value: 400, key: "n")
         container.addSubview(sut)
 
-        sut.carryOn(from: old, with: MotionPlayer(reduceMotion: { false }))
+        sut.carryOn(from: old, with: motion)
 
-        #expect(container.subviews == [sut])
-        #expect(sut.layer?.animationKeys() ?? [] == [])
+        XCTAssertEqual(container.subviews, [sut])
+        XCTAssertEqual(sut.layer?.animationKeys() ?? [], [])
     }
 
-    @Test("A number that fell rolls down") func rollsDown() throws {
-        let (old, new, container) = makeSUT(old: "650", new: "400")
+    func test_ease_ofANumberThatFellRollsItDown() throws {
+        let (old, new, container, motion, _) = makeSUT(old: "650", new: "400")
 
-        new.ease(EasedValue(from: 650, to: 400), from: old, with: MotionPlayer(reduceMotion: { false }))
+        new.ease(EasedValue(from: 650, to: 400), from: old, with: motion)
 
-        #expect(offset(entering: new) == -8)
-        let leaving = try #require(container.subviews.first { $0 !== new } as? NSTextField)
-        #expect(offset(leaving: leaving) == 8)
+        XCTAssertEqual(offset(entering: new), -8)
+        let leaving = try XCTUnwrap(container.subviews.first { $0 !== new } as? NSTextField)
+        XCTAssertEqual(offset(leaving: leaving), 8)
     }
 
-    @Test("A right-aligned number's old value keeps its trailing edge") func rightAligned() throws {
-        let (old, new, container) = makeSUT(old: "400", new: "1,650")
+    func test_ease_ofARightAlignedNumberKeepsTheOldValuesTrailingEdge() throws {
+        let (old, new, container, motion, _) = makeSUT(old: "400", new: "1,650")
         new.alignment = .right
         old.frame.size.width = 30
 
-        new.ease(EasedValue(from: 400, to: 1650), from: old, with: MotionPlayer(reduceMotion: { false }))
+        new.ease(EasedValue(from: 400, to: 1650), from: old, with: motion)
 
-        let leaving = try #require(container.subviews.first { $0 !== new })
-        #expect(leaving.frame.maxX == new.frame.maxX)
+        let leaving = try XCTUnwrap(container.subviews.first { $0 !== new })
+        XCTAssertEqual(leaving.frame.maxX, new.frame.maxX)
     }
 
-    @Test("The old number goes once it has left") func leavingGoes() async {
-        let (old, new, container) = makeSUT(old: "400", new: "650")
+    func test_ease_removesTheOldNumberOnceItHasLeft() throws {
+        let (old, new, container, motion, time) = makeSUT(old: "400", new: "650")
 
-        new.ease(EasedValue(from: 400, to: 650), from: old, with: MotionPlayer(reduceMotion: { false }))
+        new.ease(EasedValue(from: 400, to: 650), from: old, with: motion)
 
-        #expect(await eventually { container.subviews == [new] })
+        let leaving = try XCTUnwrap(container.subviews.first { $0 !== new })
+        let duration = try XCTUnwrap(leaving.layer?.animation(forKey: MotionPlayer.opacityKey)?.duration)
+        time.advance(by: duration - 0.01)
+        XCTAssertEqual(container.subviews, [new, leaving])
+        time.advance(by: 0.02)
+        XCTAssertEqual(container.subviews, [new])
     }
 
-    @Test("With Reduce Motion a number changes at once") func reduceMotion() {
-        let (old, new, container) = makeSUT(old: "400", new: "650")
+    func test_ease_withReduceMotionChangesANumberAtOnce() {
+        let (old, new, container, motion, _) = makeSUT(old: "400", new: "650", reduceMotion: true)
 
-        new.ease(EasedValue(from: 400, to: 650), from: old, with: MotionPlayer(reduceMotion: { true }))
+        new.ease(EasedValue(from: 400, to: 650), from: old, with: motion)
 
-        #expect(container.subviews == [new])
-        #expect(new.layer?.animationKeys() ?? [] == [])
+        XCTAssertEqual(container.subviews, [new])
+        XCTAssertEqual(new.layer?.animationKeys() ?? [], [])
     }
 
-    @Test("It's an element by its key, with its value") func element() {
+    func test_init_makesAnElementByItsKeyWithItsValue() {
         let label = RollingNumberLabel("650", style: .body, value: 650, key: "tokens")
 
-        #expect(label.elementKey == "tokens")
-        #expect(label.elementValue == 650)
+        XCTAssertEqual(label.elementKey, "tokens")
+        XCTAssertEqual(label.elementValue, 650)
     }
 
     // MARK: - Helpers
 
     /// Flipped, as the popover's stacks lay out top down; an offset up is then a negative y.
-    private func makeSUT(old: String, new: String) -> (RollingNumberLabel, RollingNumberLabel, NSView) {
+    private func makeSUT(
+        old: String, new: String, reduceMotion: Bool = false, file: StaticString = #filePath, line: UInt = #line
+    ) -> (RollingNumberLabel, RollingNumberLabel, NSView, MotionPlayer, ManualAnimationClock) {
         let container = FlippedView(frame: NSRect(x: 0, y: 0, width: 200, height: 40))
         let oldLabel = RollingNumberLabel(old, style: .body, value: nil, key: "n")
         oldLabel.frame = NSRect(x: 4, y: 6, width: 40, height: 18)
         let newLabel = RollingNumberLabel(new, style: .body, value: nil, key: "n")
         newLabel.frame = NSRect(x: 10, y: 6, width: 40, height: 18)
         container.addSubview(newLabel)
-        return (oldLabel, newLabel, container)
+        let time = ManualAnimationClock()
+        trackForMemoryLeaks(newLabel, file: file, line: line)
+        trackForMemoryLeaks(container, file: file, line: line)
+        return (oldLabel, newLabel, container, MotionPlayer(reduceMotion: { reduceMotion }, clock: time.clock), time)
     }
 
     /// Points it comes from, down the screen.
