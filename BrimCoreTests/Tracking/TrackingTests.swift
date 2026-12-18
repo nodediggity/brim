@@ -12,7 +12,8 @@ final class TrackingTests: XCTestCase {
 
         source.send(event(makeSessionStarted("s1")))
 
-        await assertEventually { !store.insertedEvents.isEmpty }
+        await source.waitUntilEventsTaken(1)
+        await store.waitUntilInserted(1)
         XCTAssertEqual(sut.popoverState.sessions.screen.sessions.map(\.key.session), ["s1"])
         XCTAssertEqual(glyphs.glyphs.last?.style, .ok)
         XCTAssertEqual(sut.popoverState.latency.count, 1)
@@ -28,8 +29,10 @@ final class TrackingTests: XCTestCase {
 
         source.send(event(makeRequestCompleted("s1", "r1", text: .init(prompt: "Hi"))))
 
-        await assertEventually { sut.popoverState.sessions.screen.sessions.first?.requests.first?.text?.prompt == "Hi" }
-        await assertEventually { store.insertedEvents.map(\.payload) == [makeRequestCompleted("s1", "r1", text: .init(prompt: "Hi"))] }
+        await source.waitUntilEventsTaken(1)
+        XCTAssertEqual(sut.popoverState.sessions.screen.sessions.first?.requests.first?.text?.prompt, "Hi")
+        await store.waitUntilInserted(1)
+        XCTAssertEqual(store.insertedEvents.map(\.payload), [makeRequestCompleted("s1", "r1", text: .init(prompt: "Hi"))])
     }
 
     func test_consume_leavesTextOutWhileCaptureIsOff() async {
@@ -40,7 +43,8 @@ final class TrackingTests: XCTestCase {
 
         source.send(event(makeRequestCompleted("s1", "r1", text: .init(prompt: "Hi"))))
 
-        await assertEventually { !store.insertedEvents.isEmpty }
+        await source.waitUntilEventsTaken(1)
+        await store.waitUntilInserted(1)
         XCTAssertNil(sut.popoverState.sessions.screen.sessions.first?.requests.first?.text)
         XCTAssertEqual(store.insertedEvents.map(\.payload), [makeRequestCompleted("s1", "r1")])
     }
@@ -54,8 +58,10 @@ final class TrackingTests: XCTestCase {
         sut.updateSettings { $0.setCaptureText(true) }
         source.send(event(makeRequestCompleted("s1", "r1", text: .init(prompt: "Hi"))))
 
-        await assertEventually { sut.popoverState.sessions.screen.sessions.first?.requests.first?.text?.prompt == "Hi" }
-        await assertEventually { store.insertedEvents.map(\.payload) == [makeRequestCompleted("s1", "r1", text: .init(prompt: "Hi"))] }
+        await source.waitUntilEventsTaken(1)
+        XCTAssertEqual(sut.popoverState.sessions.screen.sessions.first?.requests.first?.text?.prompt, "Hi")
+        await store.waitUntilInserted(1)
+        XCTAssertEqual(store.insertedEvents.map(\.payload), [makeRequestCompleted("s1", "r1", text: .init(prompt: "Hi"))])
     }
 
     func test_updateSettings_turningCaptureOffRemovesTheTextShownAndStoredAtOnce() async {
@@ -66,7 +72,7 @@ final class TrackingTests: XCTestCase {
         let source = EventSourceSpy(kind: .log)
         sut.consume(source)
         source.send(event(makeRequestCompleted("s1", "r1", text: .init(prompt: "Hi"))))
-        await assertEventually { !store.insertedEvents.isEmpty }
+        await store.waitUntilInserted(1)
         var shownOnChange: [String?] = []
         sut.onChange = { [weak sut] in shownOnChange.append(sut?.popoverState.sessions.screen.sessions.first?.requests.first?.text?.prompt ?? nil) }
 
@@ -76,9 +82,9 @@ final class TrackingTests: XCTestCase {
         XCTAssertFalse(sut.settings.captureText)
         XCTAssertEqual(settings.savedSettings.last?.captureText, false)
         XCTAssertEqual(shownOnChange.last, .some(nil), "Expected the last change told to show no text")
-        await assertEventually { store.messages.last == .removeCapturedText }
+        await store.waitUntil { $0.last == .removeCapturedText }
         source.send(event(makeRequestCompleted("s1", "r2", text: .init(prompt: "Again"))))
-        await assertEventually { store.insertedEvents.count == 2 }
+        await store.waitUntilInserted(2)
         XCTAssertEqual(store.insertedEvents.last?.payload, makeRequestCompleted("s1", "r2"))
     }
 
@@ -95,7 +101,7 @@ final class TrackingTests: XCTestCase {
         }
         let release = store.holdRetrievals()
         let restoring = Task { await sut.restore() }
-        await assertEventually { store.messages.contains { if case .retrieve = $0 { true } else { false } } }
+        await store.waitUntil { $0.contains { if case .retrieve = $0 { true } else { false } } }
 
         sut.updateSettings { $0.setCaptureText(false) }
         release()
@@ -116,14 +122,14 @@ final class TrackingTests: XCTestCase {
         XCTAssertEqual(sut.inspectorState.inspected?.captureText, true)
     }
 
-    func test_setPaused_dropsASourcesEventsAndShowsThePauseInTheMenuBar() async throws {
+    func test_setPaused_dropsASourcesEventsAndShowsThePauseInTheMenuBar() async {
         let (sut, store, glyphs, _, _) = makeSUT()
         let source = EventSourceSpy(kind: .log)
         sut.consume(source)
 
         sut.setPaused(true)
         source.send(event(makeSessionStarted("s1")))
-        try await Task.sleep(for: .milliseconds(50))
+        await source.waitUntilEventsTaken(1)
 
         XCTAssertTrue(sut.popoverState.sessions.screen.sessions.isEmpty)
         XCTAssertTrue(store.insertedEvents.isEmpty)
@@ -147,7 +153,8 @@ final class TrackingTests: XCTestCase {
 
         source.send(.reconnecting(attempt: 1))
 
-        await assertEventually { glyphs.glyphs.last?.sourceProblem == true }
+        await source.waitUntilHealthTaken(1)
+        XCTAssertEqual(glyphs.glyphs.last?.sourceProblem, true)
         XCTAssertEqual(sut.popoverState.sourceHealth, [.log: .reconnecting(attempt: 1)])
     }
 
@@ -165,16 +172,17 @@ final class TrackingTests: XCTestCase {
         XCTAssertTrue(store.insertedEvents.isEmpty)
     }
 
-    func test_launch_leavesTheLogSourceUnstartedWhenItIsTurnedOff() async throws {
+    func test_launch_leavesTheLogSourceUnstartedWhenItIsTurnedOff() async {
         let settings = SettingsStoreSpy()
         settings.stubbedSettings = Settings(logSourceEnabled: false)
         let (sut, _, _, _, _) = makeSUT(settings: settings)
         let source = EventSourceSpy(kind: .log)
+        let probe = EventSourceSpy(kind: .probe)
 
-        await sut.launch(makeSources: { [source] })
-        try await Task.sleep(for: .milliseconds(50))
+        await sut.launch(makeSources: { [source, probe] })
 
-        XCTAssertEqual(source.controls, [])
+        await probe.waitUntilControls([.start])
+        XCTAssertEqual(source.controls, [], "Expected nothing, the sources being controlled in the order asked")
     }
 
     func test_updateSettings_stopsAndStartsTheLogSourceAndKeepsTheSessionsShown() async {
@@ -184,14 +192,14 @@ final class TrackingTests: XCTestCase {
         sut.apply(event(makeSessionStarted("s1")))
 
         sut.updateSettings { $0.setLogSourceEnabled(false) }
-        await assertEventually { source.controls == [.start, .stop] }
+        await source.waitUntilControls([.start, .stop])
         XCTAssertEqual(sut.popoverState.sessions.screen.sessions.map(\.key.session), ["s1"])
 
         sut.updateSettings { $0.setLogSourceEnabled(true) }
-        await assertEventually { source.controls == [.start, .stop, .start] }
+        await source.waitUntilControls([.start, .stop, .start])
     }
 
-    func test_launch_leavesTheProbeSourceUnstartedWhenItIsTurnedOff() async throws {
+    func test_launch_leavesTheProbeSourceUnstartedWhenItIsTurnedOff() async {
         let settings = SettingsStoreSpy()
         settings.stubbedSettings = Settings(probeSourceEnabled: false)
         let (sut, _, _, _, _) = makeSUT(settings: settings)
@@ -200,8 +208,8 @@ final class TrackingTests: XCTestCase {
 
         await sut.launch(makeSources: { [probe, log] })
 
-        await assertEventually { log.controls == [.start] }
-        XCTAssertEqual(probe.controls, [])
+        await log.waitUntilControls([.start])
+        XCTAssertEqual(probe.controls, [], "Expected nothing, the sources being controlled in the order asked")
     }
 
     func test_updateSettings_stopsAndStartsTheProbeSourceAlone() async {
@@ -211,10 +219,10 @@ final class TrackingTests: XCTestCase {
         await sut.launch(makeSources: { [probe, log] })
 
         sut.updateSettings { $0.setProbeSourceEnabled(false) }
-        await assertEventually { probe.controls == [.start, .stop] }
+        await probe.waitUntilControls([.start, .stop])
 
         sut.updateSettings { $0.setProbeSourceEnabled(true) }
-        await assertEventually { probe.controls == [.start, .stop, .start] }
+        await probe.waitUntilControls([.start, .stop, .start])
         XCTAssertEqual(log.controls, [.start])
     }
 
@@ -226,7 +234,7 @@ final class TrackingTests: XCTestCase {
 
         await sut.launch(makeSources: { [source] })
 
-        await assertEventually { source.controls == [.predicate("subsystem == \"x\""), .start] }
+        await source.waitUntilControls([.predicate("subsystem == \"x\""), .start])
     }
 
     func test_updateSettings_givesTheLogSourceANewPredicate() async {
@@ -236,7 +244,7 @@ final class TrackingTests: XCTestCase {
 
         sut.updateSettings { $0.setPredicateOverride("subsystem == \"x\"") }
 
-        await assertEventually { source.controls == [.start, .predicate("subsystem == \"x\"")] }
+        await source.waitUntilControls([.start, .predicate("subsystem == \"x\"")])
     }
 
     func test_launch_restoresTheHistoryThenConsumesTheSourcesItMakes() async {
@@ -247,26 +255,29 @@ final class TrackingTests: XCTestCase {
         await sut.launch(makeSources: { [source] })
         source.send(event(makeSessionStarted("live")))
 
-        await assertEventually { Set(sut.popoverState.sessions.screen.sessions.map(\.key.session)) == ["restored", "live"] }
-        await assertEventually { store.insertedEvents.map(\.payload) == [makeSessionStarted("live")] }
+        await source.waitUntilEventsTaken(1)
+        XCTAssertEqual(Set(sut.popoverState.sessions.screen.sessions.map(\.key.session)), ["restored", "live"])
+        await store.waitUntilInserted(1)
+        XCTAssertEqual(store.insertedEvents.map(\.payload), [makeSessionStarted("live")])
     }
 
-    func test_launch_consumesNoSourceUntilTheHistoryIsRestored() async throws {
+    func test_launch_consumesNoSourceUntilTheHistoryIsRestored() async {
         let archive = HeldRestoreArchive()
         let sut = Tracking(
             menuBar: MenuBarGlyphViewSpy(), history: archive, names: SessionNamesStoreSpy(), settings: SettingsStoreSpy(),
             inspectorView: InspectorViewStoreSpy(), exportFiles: ExportFileWriterSpy(), storeFailed: { _ in })
         let source = EventSourceSpy(kind: .log)
         let launching = Task { await sut.launch(makeSources: { [source] }) }
-        await assertEventually { archive.isRestoring }
+        await archive.waitUntilRestoring()
 
         source.send(event(makeSessionStarted("live")))
-        try await Task.sleep(for: .milliseconds(50))
-        XCTAssertEqual(archive.saved, [], "Expected nothing saved while restoring")
+        XCTAssertFalse(source.isConsumed, "Expected no source consumed while restoring")
         archive.finishRestoring()
         await launching.value
 
-        await assertEventually { archive.saved.map(\.payload) == [makeSessionStarted("live")] }
+        await source.waitUntilEventsTaken(1)
+        await archive.waitUntilSaved(1)
+        XCTAssertEqual(archive.saved.map(\.payload), [makeSessionStarted("live")])
     }
 
     func test_start_loadsTheNamesSavedInTheLastSevenDays() {
@@ -311,7 +322,8 @@ final class TrackingTests: XCTestCase {
 
         time.advance(by: .seconds(86_400))
         sut.tick()
-        await assertEventually { self.deletions(in: store) == [self.nowMs + 601_000 + self.dayMs - 7 * self.dayMs] }
+        await store.waitUntil { !deletionsAsked(in: $0).isEmpty }
+        XCTAssertEqual(deletions(in: store), [nowMs + 601_000 + dayMs - 7 * dayMs])
     }
 
     func test_onChange_isToldOfEveryChange() async throws {
@@ -337,12 +349,15 @@ final class TrackingTests: XCTestCase {
             XCTAssertGreaterThan(changes, before, "Expected \(name) to tell onChange")
         }
 
+        let before = changes
         sut.consume(source)
         source.send(.running)
-        sut.watchSimulators(updates)
+        let watching = sut.watchSimulators(updates)
         monitor.yield([makeDevice(state: "Booted")])
-        let before = changes
-        await assertEventually { changes >= before + 2 }
+        monitor.finish()
+        await source.waitUntilHealthTaken(1)
+        await watching.value
+        XCTAssertGreaterThanOrEqual(changes, before + 2, "Expected a source's health and a simulator list to tell onChange")
     }
 
     func test_watchSimulators_bringsTheListsToThePopoversState() async {
@@ -350,10 +365,12 @@ final class TrackingTests: XCTestCase {
         let (updates, monitor) = AsyncStream<[SimulatorDevice]>.makeStream()
         let devices = [makeDevice(state: "Booted")]
 
-        sut.watchSimulators(updates)
+        let watching = sut.watchSimulators(updates)
         monitor.yield(devices)
+        monitor.finish()
 
-        await assertEventually { sut.popoverState.simulators == devices }
+        await watching.value
+        XCTAssertEqual(sut.popoverState.simulators, devices)
     }
 
     func test_apply_endsAnEditWhoseSessionIsNoLongerShownAlone() {
@@ -421,7 +438,8 @@ final class TrackingTests: XCTestCase {
         sut.updateSettings { $0.setRetentionDays(2) }
         sut.updateSettings { $0.setWarning(50) }
 
-        await assertEventually { self.deletions(in: store) == [self.nowMs - 2 * self.dayMs] }
+        await store.waitUntil { !deletionsAsked(in: $0).isEmpty }
+        XCTAssertEqual(deletions(in: store), [nowMs - 2 * dayMs])
         XCTAssertEqual(sut.popoverState.sessions.screen.sessions.map(\.key.session), ["s1"])
     }
 
@@ -449,7 +467,7 @@ final class TrackingTests: XCTestCase {
         XCTAssertEqual(sut.settings.retentionDays, 3)
         XCTAssertEqual(names.savedNames.count, saves.0)
         XCTAssertEqual(settings.savedSettings.count, saves.1)
-        await assertEventually { store.messages.last == .deleteAll }
+        await store.waitUntil { $0.last == .deleteAll }
     }
 
     func test_apply_alertsAgainstTheThresholdsInUse() {
@@ -777,7 +795,7 @@ final class TrackingTests: XCTestCase {
     }
 
     func test_deinit_releasesTheSourcesItConsumes() async {
-        weak var weakSource: EventSourceSpy?
+        let released: SpyRecord<Bool>
         do {
             let (sut, _, _, _, _) = makeSUT()
             let source = EventSourceSpy(kind: .log)
@@ -787,10 +805,10 @@ final class TrackingTests: XCTestCase {
             sut.watchSimulators(updates)
             source.send(event(makeSessionStarted("s1")))
             sut.tick()
-            weakSource = source
+            released = source.released
         }
 
-        await assertEventually { weakSource == nil }
+        await released.wait(until: { $0 }, "the source released")
     }
 
     // MARK: - Helpers
@@ -798,12 +816,19 @@ final class TrackingTests: XCTestCase {
     /// Holds a restore open until the test finishes it.
     private final class HeldRestoreArchive: EventArchive {
         let storagePolicy = StoragePolicy()
-        private let state = Mutex<(saved: [Event], restore: CheckedContinuation<Void, Never>?)>(([], nil))
+        private let state = SpyRecord<(saved: [Event], restore: CheckedContinuation<Void, Never>?)>(([], nil))
 
-        var saved: [Event] { state.withLock { $0.saved } }
-        var isRestoring: Bool { state.withLock { $0.restore != nil } }
+        var saved: [Event] { state.value.saved }
 
-        func save(_ event: Event) { state.withLock { $0.saved.append(event) } }
+        func waitUntilRestoring(file: StaticString = #filePath, line: UInt = #line) async {
+            await state.wait(until: { $0.restore != nil }, "the restore", file: file, line: line)
+        }
+
+        func waitUntilSaved(_ count: Int, file: StaticString = #filePath, line: UInt = #line) async {
+            await state.wait(until: { $0.saved.count >= count }, "\(count) saves", file: file, line: line)
+        }
+
+        func save(_ event: Event) { state.update { $0.saved.append(event) } }
         func setCaptureText(_ captureText: Bool) -> Int { 0 }
         func stored(since timestamp: Double) -> [Event] { [] }
         func setRetention(_ retention: Retention) {}
@@ -811,12 +836,12 @@ final class TrackingTests: XCTestCase {
         func applyRetention() {}
 
         func restore() async -> StoredEvents {
-            await withCheckedContinuation { continuation in state.withLock { $0.restore = continuation } }
+            await withCheckedContinuation { continuation in state.update { $0.restore = continuation } }
             return StoredEvents(events: [])
         }
 
         func finishRestoring() {
-            state.withLock { $0.restore }?.resume()
+            state.value.restore?.resume()
         }
     }
 
@@ -880,6 +905,10 @@ final class TrackingTests: XCTestCase {
     }
 
     private func deletions(in store: EventStoreSpy) -> [Double] {
-        store.messages.compactMap { if case .deleteEvents(let before) = $0 { before } else { nil } }
+        deletionsAsked(in: store.messages)
     }
+}
+
+private func deletionsAsked(in messages: [EventStoreSpy.Message]) -> [Double] {
+    messages.compactMap { if case .deleteEvents(let before) = $0 { before } else { nil } }
 }

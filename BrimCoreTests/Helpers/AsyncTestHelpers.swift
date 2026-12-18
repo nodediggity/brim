@@ -68,24 +68,6 @@ func suspendUntilCancelled() async {
     }
 }
 
-/// Whether `condition` holds within `timeout`, checking every few milliseconds.
-@MainActor
-func eventually(timeout: Duration = .seconds(5), _ condition: () async -> Bool) async -> Bool {
-    let deadline = ContinuousClock.now + timeout
-    while await !condition() {
-        guard ContinuousClock.now < deadline else { return false }
-        try? await Task.sleep(for: .milliseconds(5))
-    }
-    return true
-}
-
-/// Fails unless `condition` holds within `timeout`.
-@MainActor
-func assertEventually(timeout: Duration = .seconds(5), _ condition: () async -> Bool, file: StaticString = #filePath, line: UInt = #line) async {
-    let met = await eventually(timeout: timeout, condition)
-    XCTAssertTrue(met, "condition not met within \(timeout)", file: file, line: line)
-}
-
 /// A stream whose elements the test sends, counting what its consumer takes: a consumer that asks for the next
 /// element has handled the last one in full.
 final class PulledStream<Element: Sendable>: Sendable {
@@ -150,6 +132,9 @@ final class EventSourceSpy: LogPredicateReceiving {
     private let sentEvents = PulledStream<Event>()
     private let sentHealth = PulledStream<SourceHealth>()
     private let recorded = SpyRecord<[Control]>([])
+    private let consumed = SpyRecord(false)
+    /// Set as the spy goes, so a test can wait until nothing holds it.
+    let released = SpyRecord(false)
 
     enum Control: Equatable {
         case start, stop
@@ -160,7 +145,16 @@ final class EventSourceSpy: LogPredicateReceiving {
         self.kind = kind
     }
 
-    var events: AsyncStream<Event> { sentEvents.stream }
+    deinit {
+        released.update { $0 = true }
+    }
+
+    var events: AsyncStream<Event> {
+        consumed.update { $0 = true }
+        return sentEvents.stream
+    }
+    /// Whether anything has asked for its events.
+    var isConsumed: Bool { consumed.value }
     var healthUpdates: AsyncStream<SourceHealth> { sentHealth.stream }
     var controls: [Control] { recorded.value }
     var startCount: Int { controls.filter { $0 == .start }.count }

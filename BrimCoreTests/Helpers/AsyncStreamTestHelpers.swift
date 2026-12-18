@@ -47,26 +47,3 @@ private func consume<Element: Sendable>(
     }
     return await consumer.value
 }
-
-// TEMPORARY: the old timed collect, until its last callers are converted.
-func collect<Element: Sendable>(_ count: Int, from stream: AsyncStream<Element>, timeout: Duration) async -> [Element] {
-    await withTaskGroup(of: [Element]?.self) { group in
-        group.addTask {
-            var elements: [Element] = []
-            for await element in stream {
-                elements.append(element)
-                if elements.count == count { break }
-            }
-            return elements
-        }
-        group.addTask {
-            try? await Task.sleep(for: timeout)
-            return nil
-        }
-        let first = await group.next() ?? nil
-        group.cancelAll()
-        if let first { return first }
-        let partial = await group.next() ?? nil
-        return partial ?? []
-    }
-}

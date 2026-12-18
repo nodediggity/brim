@@ -123,9 +123,10 @@ extension TrackingTests {
         sut.apply(event(completed("s1", "r1", tokens: 2_100), origin: origin))
         sut.updateSettings { $0.setWarning(50) }
         let (updates, monitor) = AsyncStream<[SimulatorDevice]>.makeStream()
-        sut.watchSimulators(updates)
+        let watching = sut.watchSimulators(updates)
         monitor.yield([makeDevice(udid: "SIM-A", name: "iPhone 17 Pro", state: "Booted")])
-        await assertEventually { !sut.popoverState.simulators.isEmpty }
+        monitor.finish()
+        await watching.value
         sut.popover.rename(try key(of: "s1", in: sut), to: "Trip planner chat")
         store.stub { $0.retrieval = .success(StoredEvents(events: [started])) }
         let result = try await sut.prepareExport(locale: english)
@@ -197,7 +198,7 @@ extension TrackingTests {
         let retrievals = store.messages.count
         let release = store.holdRetrievals()
         let writing = Task { try await sut.writeExport(prepared, to: ExportDestination(folder: folder, includeText: true), locale: english) }
-        await assertEventually { store.messages.count > retrievals }
+        await store.waitUntil { $0.count > retrievals }
 
         sut.updateSettings { $0.setCaptureText(false) }
         release()
@@ -230,7 +231,7 @@ extension TrackingTests {
         store.stub { $0.retrieval = .success(StoredEvents(events: [started])) }
         let (first, second) = (ExportViewSpy(holds: true), ExportViewSpy())
         let running = Task { await sut.export(view: first, locale: english) }
-        await assertEventually { first.asked == 1 }
+        await first.waitUntilAsked()
 
         await sut.export(view: second, locale: english)
         await sut.exportInspected(view: second, locale: english)
@@ -245,7 +246,8 @@ extension TrackingTests {
     // MARK: - Helpers
 
     final class ExportViewSpy: ExportView {
-        private(set) var asked = 0
+        private let askedRecord = SpyRecord(0)
+        var asked: Int { askedRecord.value }
         private(set) var revealed: [[URL]] = []
         var destination: ExportDestination?
         private let holds: Bool
@@ -256,9 +258,13 @@ extension TrackingTests {
         }
 
         func chooseDestination(_ panel: ExportPanelViewModel) async -> ExportDestination? {
-            asked += 1
+            askedRecord.update { $0 += 1 }
             if holds { await withCheckedContinuation { held = $0 } }
             return destination
+        }
+
+        func waitUntilAsked(file: StaticString = #filePath, line: UInt = #line) async {
+            await askedRecord.wait(until: { $0 > 0 }, "the destination asked for", file: file, line: line)
         }
 
         func release() {
