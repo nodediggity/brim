@@ -6,7 +6,8 @@ public final class ProbeRelaunches {
         case failed(any Error)
     }
 
-    public typealias Launch = @Sendable (_ bundleID: String, _ udid: String, _ captureText: Bool) async throws -> Int32
+    /// Called on the main actor, so a launch that answers at once has ended by the time `relaunch` returns.
+    public typealias Launch = @MainActor @Sendable (_ bundleID: String, _ udid: String, _ captureText: Bool) async throws -> Int32
 
     private let configuration: ProbeRelaunchConfiguration
     private let simulators: @MainActor () -> [SimulatorDevice]
@@ -32,7 +33,8 @@ public final class ProbeRelaunches {
         relaunches.unavailability(of: process, bundleID: bundleID, simulators: simulators())
     }
 
-    /// Starts the relaunch, unless the app is already relaunching or can't be; the task ends with it.
+    /// Starts the relaunch, unless the app is already relaunching or can't be; the task ends with it. It runs at once
+    /// until the launch first waits.
     @discardableResult
     public func relaunch(_ process: ProcessID, bundleID: String?) -> Task<Void, Never>? {
         guard !isRunning(process), unavailability(of: process, bundleID: bundleID) == nil,
@@ -42,7 +44,7 @@ public final class ProbeRelaunches {
         changed()
         let launch = configuration.launch
         let captureText = captureText()
-        return Task { [weak self] in
+        return Task.immediate { [weak self] in
             let result = await Result { try await launch(bundleID, udid, captureText) }
             self?.finish(process, bundleID: bundleID, with: result)
         }
