@@ -58,31 +58,29 @@ final class InspectorMotionTests: XCTestCase {
         let sut = InspectorBarView()
         sut.motion = makeMotion()
         trackForMemoryLeaks(sut)
-        sut.display(header(requests: 3), view: .tokens, canCompare: true, session: planner.key)
+        sut.display(pane(requests: 3))
 
-        sut.display(header(requests: 4), view: .tokens, canCompare: true, session: planner.key)
+        sut.display(pane(requests: 4))
         XCTAssertTrue(rolled(in: sut))
 
         let other = PopoverSamples.aggregator([.recipeRemix]).sessionsByRecentActivity[0]
         let inputs = PopoverSamples.inputs(numbers: [:])
         sut.display(
-            InspectorHeaderPresenter.map(
-                session: other, number: 1, name: nil, simulators: inputs.simulators, host: inputs.host, budget: .default, locale: inputs.locale,
-                calendar: inputs.calendar),
-            view: .tokens, canCompare: true, session: other.key)
+            InspectorPaneViewModel(
+                header: InspectorHeaderPresenter.map(
+                    session: other, number: 1, name: nil, simulators: inputs.simulators, host: inputs.host, budget: .default,
+                    locale: inputs.locale, calendar: inputs.calendar),
+                content: InspectorContentPresenter.map(session: other, view: .tokens, captureText: false, budget: .default, locale: locale),
+                canCompare: true))
         XCTAssertFalse(rolled(in: sut))
     }
 
     func test_windowDisplay_rollsTheCountsAsTheSessionShownUpdatesWhileItsOnScreen() {
         let sut = InspectorWindowController()
         sut.motion = makeMotion()
-        func pane(_ requests: Int) -> InspectorWindowViewModel {
-            .session(
-                InspectorPaneViewModel(header: header(requests: requests), view: .tokens, content: content(requests: requests), canCompare: true))
-        }
-        sut.display(pane(3))
+        sut.display(.session(pane(requests: 3)))
 
-        sut.display(pane(4))
+        sut.display(.session(pane(requests: 4)))
 
         XCTAssertTrue(rolled(in: sut.fill))
     }
@@ -107,6 +105,10 @@ final class InspectorMotionTests: XCTestCase {
 
     private func content(requests: Int, view: InspectorView = .tokens) -> InspectorContentViewModel {
         InspectorContentPresenter.map(session: Self.session(requests: requests), view: view, captureText: false, budget: .default, locale: locale)
+    }
+
+    private func pane(requests: Int) -> InspectorPaneViewModel {
+        InspectorPaneViewModel(header: header(requests: requests), content: content(requests: requests), canCompare: true)
     }
 
     private func header(requests: Int) -> InspectorHeaderViewModel {

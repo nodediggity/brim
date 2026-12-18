@@ -3,6 +3,14 @@ public struct InspectorContentViewModel: Equatable, Sendable {
     public enum Chart: Equatable, Sendable {
         case tokens(ContextChartViewModel)
         case timing(TimingChartViewModel)
+
+        /// The view the chart is for.
+        public var view: InspectorView {
+            switch self {
+            case .tokens: .tokens
+            case .timing: .timing
+            }
+        }
     }
 
     /// The session shown, so a change of session isn't taken for an update of the one shown.

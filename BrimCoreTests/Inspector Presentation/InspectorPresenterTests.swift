@@ -32,7 +32,7 @@ final class InspectorPresenterTests: XCTestCase {
             [
                 .session(
                     InspectorPaneViewModel(
-                        header: header, view: .timing,
+                        header: header,
                         content: InspectorContentPresenter.map(session: session, view: .timing, captureText: false, budget: .default, locale: locale),
                         canCompare: false))
             ])

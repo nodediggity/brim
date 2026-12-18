@@ -40,26 +40,26 @@ enum PopoverComposer {
         let inspector = tracking.inspector
         popover.content.onOpenInspector = { [weak inspector] in inspector?.open(preferring: $0) }
         popover.menuRows.onOpenInspector = { [weak tracking] in tracking?.openInspector() }
-        popover.inspectorBar.onBack = { [weak inspector] in inspector?.closePane() }
+        popover.inspectorBar.back.onPress = { [weak inspector] in inspector?.closePane() }
         popover.inspectorContent.onOpenPrivacySettings = showPrivacySettings
         popover.inspectorBar.viewSwitch.onView = { [weak inspector] in inspector?.setView($0) }
-        popover.inspectorBar.onOpenInWindow = { [weak inspector] in
+        popover.inspectorBar.openInWindow.onPress = { [weak inspector] in
             inspector?.closePane()
             showInspectorWindow()
         }
         popover.menuRows.onCompare = { [weak tracking] in tracking?.openCompare() }
-        popover.inspectorBar.onCompare = { [weak tracking] in tracking?.compareInspected() }
+        popover.inspectorBar.compare.onPress = { [weak tracking] in tracking?.compareInspected() }
         popover.menuRows.onExport = { [weak tracking] in
             guard let tracking else { return }
-            ExportComposer.export(tracking.export, dependencies: dependencies)
+            ExportComposer.export({ await tracking.export(view: $0, locale: $1) }, dependencies: dependencies)
         }
-        popover.inspectorBar.onExport = { [weak tracking] in
+        popover.inspectorBar.export.onPress = { [weak tracking] in
             guard let tracking else { return }
-            ExportComposer.export(tracking.exportInspected, dependencies: dependencies)
+            ExportComposer.export({ await tracking.export(inspected: true, view: $0, locale: $1) }, dependencies: dependencies)
         }
         let compare = tracking.compare
-        popover.compareBar.onBack = { [weak compare] in compare?.closePane() }
-        popover.compareBar.onOpenInWindow = { [weak tracking] in
+        popover.compareBar.back.onPress = { [weak compare] in compare?.closePane() }
+        popover.compareBar.openInWindow.onPress = { [weak tracking] in
             tracking?.moveCompareToWindow()
             showCompareWindow()
         }

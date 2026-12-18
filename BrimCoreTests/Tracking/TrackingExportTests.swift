@@ -43,7 +43,7 @@ extension TrackingTests {
         XCTAssertEqual(prepared.key, try key(of: "s2", in: sut))
     }
 
-    func test_prepareInspectedExport_readsTheInspectedSession() async throws {
+    func test_prepareExportInspected_readsTheInspectedSession() async throws {
         let (sut, store, _, _, _) = makeSUT()
         let (first, second) = (event(makeSessionStarted("s1")), event(makeSessionStarted("s2"), at: nowMs + 1_000))
         [first, second].forEach(sut.apply)
@@ -53,17 +53,17 @@ extension TrackingTests {
         sut.popover.select(picked)
         store.stub { $0.retrieval = .success(StoredEvents(events: [first, second])) }
 
-        let result = try await sut.prepareInspectedExport(locale: english)
+        let result = try await sut.prepareExport(inspected: true, locale: english)
         let prepared = try XCTUnwrap(result)
 
         XCTAssertEqual(prepared.key, inspected)
     }
 
-    func test_prepareInspectedExport_withoutAnInspectedSessionIsNone() async throws {
+    func test_prepareExportInspected_withoutAnInspectedSessionIsNone() async throws {
         let (sut, _, _, _, _) = makeSUT()
         sut.apply(event(makeSessionStarted("s1")))
 
-        let prepared = try await sut.prepareInspectedExport(locale: english)
+        let prepared = try await sut.prepareExport(inspected: true, locale: english)
 
         XCTAssertNil(prepared)
     }
@@ -234,12 +234,12 @@ extension TrackingTests {
         await first.waitUntilAsked()
 
         await sut.export(view: second, locale: english)
-        await sut.exportInspected(view: second, locale: english)
+        await sut.export(inspected: true, view: second, locale: english)
 
         XCTAssertEqual(second.asked, 0)
         first.release()
         await running.value
-        await sut.exportInspected(view: second, locale: english)
+        await sut.export(inspected: true, view: second, locale: english)
         XCTAssertEqual(second.asked, 1)
     }
 

@@ -50,7 +50,7 @@ final class InspectorWindowController: PaneWindowController, InspectorWindowView
                 ShownElementsMotion.play(from: elements, in: fill, motion: motion)
             }
             shownSession = inspector.content.session
-            viewSwitch.display(inspector.header, view: inspector.view)
+            viewSwitch.display(inspector.header, view: inspector.content.chart.view)
             compare.title = inspector.header.compareTitle
             compare.toolTip = inspector.header.compareToolTip
             compare.isEnabled = inspector.canCompare

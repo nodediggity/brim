@@ -4,8 +4,8 @@ import Cocoa
 /// launches under its name.
 class PaneWindowController: NSWindowController, NSWindowDelegate {
     var onWillShow: () -> Void = {}
-    /// Presents what changed while the window shows.
-    var refresh: () -> Void = {}
+    /// Presents the pane as the window is shown, and on each refresh while it shows.
+    var present: () -> Void = {}
     /// Puts the window on screen in front, with Brim active, as it has no Dock icon.
     var orderFront: (NSWindow) -> Void = AppDependencies.orderFrontActive
     private(set) var isShown = false
@@ -28,6 +28,7 @@ class PaneWindowController: NSWindowController, NSWindowDelegate {
     /// The frame's name is held only while the window shows, since AppKit lets one window at a time hold it.
     override func showWindow(_ sender: Any?) {
         onWillShow()
+        present()
         guard let window else { return }
         let opens = !isShown
         if window.frameAutosaveName.isEmpty {
@@ -38,6 +39,11 @@ class PaneWindowController: NSWindowController, NSWindowDelegate {
         orderFront(window)
         // AppKit focuses the first control as the window opens; its focus ring should show only once the keyboard moves.
         if opens { window.makeFirstResponder(nil) }
+    }
+
+    /// Presents what changed while the window shows.
+    func refresh() {
+        if isShown { present() }
     }
 
     func windowWillClose(_ notification: Notification) {
