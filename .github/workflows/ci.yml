@@ -26,7 +26,9 @@ concurrency:
 jobs:
   versions:
     name: Versions
-    runs-on: ${{ inputs.image || 'xcode-27' }}
+    # Only the nightly lists a Mac's Xcodes and runtimes; otherwise the default Xcode and the newest runtime need no
+    # Mac of their own, and Probe finds that runtime on its machine.
+    runs-on: ${{ inputs.every-xcode && (inputs.image || 'xcode-27') || 'ubuntu-latest' }}
     timeout-minutes: 10
     outputs:
       xcodes: ${{ steps.list.outputs.xcodes }}
@@ -37,17 +39,16 @@ jobs:
         env:
           EVERY_XCODE: ${{ inputs.every-xcode }}
         run: |
-          sw_vers
-          runtimes=$(xcrun simctl list runtimes -j \
-            | jq -c '[.runtimes[] | select(.platform == "iOS" and .isAvailable and ((.version | split(".")[0] | tonumber) >= 27)) | .version]
-              | unique | sort_by(split(".") | map(tonumber))')
-          # Every Xcode and runtime in the nightly; otherwise the default Xcode and the newest runtime, as an older
-          # runtime's first boot and launch on these machines can take most of an hour.
           if [[ "$EVERY_XCODE" == true ]]; then
+            sw_vers
             xcodes=$(find /Applications -maxdepth 1 -name 'Xcode*.app' -type d | sort | jq -Rsc 'split("\n") | map(select(. != ""))')
+            runtimes=$(xcrun simctl list runtimes -j \
+              | jq -c '[.runtimes[] | select(.platform == "iOS" and .isAvailable and ((.version | split(".")[0] | tonumber) >= 27)) | .version]
+                | unique | sort_by(split(".") | map(tonumber))')
           else
+            # An older runtime's first boot and launch on these machines can take most of an hour.
             xcodes='["default"]'
-            runtimes=$(jq -c '.[-1:]' <<< "$runtimes")
+            runtimes='["newest"]'
           fi
           echo "Xcodes: $xcodes"
           echo "iOS runtimes: $runtimes"
@@ -92,55 +93,8 @@ jobs:
         with:
           name: CI_macOS-${{ strategy.job-index }}.xcresult
           path: .build/CI_macOS.xcresult
-  snapshots:
-    name: View snapshots
-    runs-on: ${{ inputs.image || 'xcode-27' }}
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-      - name: Make a 2× virtual display the main one
-        run: scripts/virtual-display.sh
-      - name: Run the view snapshots, or say why not
-        run: scripts/view-snapshots.sh -derivedDataPath .build -resultBundlePath .build/Snapshots.xcresult
-      - name: Keep the result bundle
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: Snapshots.xcresult
-          path: .build/Snapshots.xcresult
-  model:
-    name: Model integration
-    runs-on: ${{ inputs.image || 'xcode-27' }}
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v7
-      - name: Run the golden runs with the model, or say why not
-        run: scripts/model-integration.sh
-  docs:
-    name: Docs
-    runs-on: ${{ inputs.image || 'xcode-27' }}
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-      - name: Build the DocC catalogs as one site, warnings as errors
-        run: scripts/docs-site.sh .build/site .build
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: .build/site
-  entitlements:
-    name: Entitlements
-    runs-on: ${{ inputs.image || 'xcode-27' }}
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-      - name: Build Brim for release
-        run: >-
-          xcodebuild build -project BrimApp.xcodeproj -scheme CI_macOS -configuration Release -destination 'platform=macOS'
-          -derivedDataPath .build -quiet
-      - name: Check its entitlements
-        run: scripts/check-entitlements.sh .build/Build/Products/Release/Brim.app
   probe:
-    name: Probe on iOS ${{ matrix.runtime }}
+    name: ${{ matrix.runtime == 'newest' && 'Probe on the newest iOS' || format('Probe on iOS {0}', matrix.runtime) }}
     needs: versions
     runs-on: ${{ inputs.image || 'xcode-27' }}
     timeout-minutes: 45
@@ -156,6 +110,13 @@ jobs:
         env:
           RUNTIME: ${{ matrix.runtime }}
         run: |
+          if [[ "$RUNTIME" == newest ]]; then
+            RUNTIME=$(xcrun simctl list runtimes -j \
+              | jq -r '[.runtimes[] | select(.platform == "iOS" and .isAvailable and ((.version | split(".")[0] | tonumber) >= 27)) | .version]
+                | sort_by(split(".") | map(tonumber)) | last // empty')
+            [[ -n "$RUNTIME" ]] || { echo "No iOS 27 runtime"; exit 1; }
+            echo "The newest iOS runtime: $RUNTIME"
+          fi
           udid=$(xcrun simctl list devices available -j | jq -r --arg key "com.apple.CoreSimulator.SimRuntime.iOS-${RUNTIME//./-}" \
             '[.devices[$key][]? | select(.name | startswith("iPhone"))][0].udid // empty')
           [[ -n "$udid" ]] || { echo "No iPhone on iOS $RUNTIME"; exit 1; }
@@ -170,17 +131,57 @@ jobs:
       - uses: actions/checkout@v7
       - name: ShellCheck
         run: shellcheck --version && shellcheck scripts/*.sh
-  format:
-    name: Format
+  checks:
+    name: Checks
+    # One machine for the short checks. Each step after the first runs whatever failed before it, so one failure
+    # doesn't hide the others; View snapshots is last, as it makes the virtual display.
     runs-on: ${{ inputs.image || 'xcode-27' }}
-    timeout-minutes: 15
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v7
-      - name: Every Swift file is formatted, by the swift-format that ships with Xcode
+      - name: Format
+        timeout-minutes: 15
         run: xcrun swift-format --version && scripts/format.sh --check
+      - name: Docs
+        id: docs
+        if: ${{ !cancelled() }}
+        timeout-minutes: 30
+        run: scripts/docs-site.sh .build/site .build
+      - name: Keep the docs site for Pages
+        if: ${{ !cancelled() && steps.docs.outcome == 'success' }}
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: .build/site
+      - name: Entitlements
+        if: ${{ !cancelled() }}
+        timeout-minutes: 30
+        run: >-
+          xcodebuild build -project BrimApp.xcodeproj -scheme CI_macOS -configuration Release -destination 'platform=macOS'
+          -derivedDataPath .build -quiet
+          && scripts/check-entitlements.sh .build/Build/Products/Release/Brim.app
+      - name: Model integration
+        if: ${{ !cancelled() }}
+        timeout-minutes: 60
+        run: scripts/model-integration.sh
+      - name: Make a 2× virtual display the main one
+        id: display
+        if: ${{ !cancelled() }}
+        timeout-minutes: 10
+        run: scripts/virtual-display.sh
+      - name: View snapshots
+        id: snapshots
+        if: ${{ !cancelled() && steps.display.outcome == 'success' }}
+        timeout-minutes: 30
+        run: scripts/view-snapshots.sh -derivedDataPath .build -resultBundlePath .build/Snapshots.xcresult
+      - name: Keep the snapshots' result bundle
+        if: ${{ !cancelled() && steps.snapshots.outcome == 'failure' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: Snapshots.xcresult
+          path: .build/Snapshots.xcresult
   test:
     name: test
-    needs: [versions, build-and-test, snapshots, model, docs, entitlements, probe, scripts, format]
+    needs: [versions, build-and-test, probe, checks, scripts]
     if: always()
     runs-on: ubuntu-latest
     steps:
