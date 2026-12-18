@@ -24,6 +24,15 @@ final class ProbeRelaunchesTests: XCTestCase {
         XCTAssertEqual(changes.value, 1)
     }
 
+    func test_relaunch_aLaunchThatAnswersAtOnceHasEndedWhenRelaunchReturns() {
+        let (sut, _, changes) = makeSUT(launch: { _, _, _ in throw anyError() })
+
+        sut.relaunch(app, bundleID: "com.example.App")
+
+        XCTAssertEqual(state(of: app, in: sut), .failed(anyError()))
+        XCTAssertEqual(changes.value, 2)
+    }
+
     func test_relaunch_isClearedAndReportedOnceTheAppIsRelaunched() async {
         let relaunched = Box<[String]>([])
         let (sut, launches, changes) = makeSUT(relaunched: { relaunched.value.append("\($0) \($1)") })
@@ -144,14 +153,14 @@ final class ProbeRelaunchesTests: XCTestCase {
     private func makeSUT(
         simulators: @escaping @MainActor () -> [SimulatorDevice] = { [makeDevice(udid: bootedUDID, state: "Booted")] },
         probeServerIsOn: Bool = true, probeIsBundled: Bool = true, captureText: @escaping @MainActor () -> Bool = { false },
-        relaunched: @escaping @MainActor (String, Int32) -> Void = { _, _ in },
+        relaunched: @escaping @MainActor (String, Int32) -> Void = { _, _ in }, launch: ProbeRelaunches.Launch? = nil,
         file: StaticString = #filePath, line: UInt = #line
     ) -> (sut: ProbeRelaunches, launches: LaunchSpy, changes: Box<Int>) {
         let launches = LaunchSpy()
         let changes = Box(0)
         let configuration = ProbeRelaunchConfiguration(
             probeServerIsOn: probeServerIsOn, probeIsBundled: probeIsBundled,
-            launch: { try await launches.launch(bundleID: $0, udid: $1, captureText: $2) }, relaunched: relaunched)
+            launch: launch ?? { try await launches.launch(bundleID: $0, udid: $1, captureText: $2) }, relaunched: relaunched)
         let sut = ProbeRelaunches(configuration, simulators: simulators, captureText: captureText, changed: { changes.value += 1 })
         addTeardownBlock { launches.endWaiting() }
         trackForMemoryLeaks(sut, file: file, line: line)
