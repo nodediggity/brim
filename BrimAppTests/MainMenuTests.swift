@@ -1,72 +1,67 @@
 import AppKit
-import Testing
+import XCTest
 
 @testable import BrimApp
 
 @MainActor
-struct MainMenuTests {
+final class MainMenuTests: XCTestCase {
+    func test_appMenu_quitsBrimWithCommandQ() throws {
+        let appMenu = try XCTUnwrap(MainMenu.make().items.first?.submenu)
 
-    @Test("The app menu quits Brim with Command-Q")
-    func quits() throws {
-        let appMenu = try #require(MainMenu.make().items.first?.submenu)
-
-        let quit = try #require(appMenu.items.last)
-        #expect(quit.title == "Quit Brim")
-        #expect(quit.keyEquivalent == "q")
-        #expect(quit.keyEquivalentModifierMask == .command)
-        #expect(quit.action == #selector(NSApplication.terminate(_:)))
+        let quit = try XCTUnwrap(appMenu.items.last)
+        XCTAssertEqual(quit.title, "Quit Brim")
+        XCTAssertEqual(quit.keyEquivalent, "q")
+        XCTAssertEqual(quit.keyEquivalentModifierMask, .command)
+        XCTAssertEqual(quit.action, #selector(NSApplication.terminate(_:)))
     }
 
-    @Test("The app menu opens Settings with Command-comma")
-    func settings() throws {
-        let appMenu = try #require(MainMenu.make().items.first?.submenu)
+    func test_appMenu_opensSettingsWithCommandComma() throws {
+        let appMenu = try XCTUnwrap(MainMenu.make().items.first?.submenu)
 
-        let settings = try #require(appMenu.items.first)
-        #expect(settings.title == "Settings…")
-        #expect(settings.keyEquivalent == ",")
-        #expect(settings.keyEquivalentModifierMask == .command)
-        #expect(settings.action == #selector(AppDelegate.showSettings(_:)))
+        let settings = try XCTUnwrap(appMenu.items.first)
+        XCTAssertEqual(settings.title, "Settings…")
+        XCTAssertEqual(settings.keyEquivalent, ",")
+        XCTAssertEqual(settings.keyEquivalentModifierMask, .command)
+        XCTAssertEqual(settings.action, #selector(AppDelegate.showSettings(_:)))
     }
 
-    @Test("The Edit menu gives text fields undo, redo, cut, copy, paste and select all")
-    func edits() throws {
+    func test_editMenu_givesTextFieldsUndoRedoCutCopyPasteAndSelectAll() throws {
         let menu = MainMenu.make()
-        try #require(menu.items.count == 3)
-        let edit = try #require(menu.items[1].submenu)
+        XCTAssertEqual(menu.items.count, 3)
+        let edit = try XCTUnwrap(menu.items.dropFirst().first?.submenu)
 
-        #expect(edit.title == "Edit")
+        XCTAssertEqual(edit.title, "Edit")
         let items = edit.items.filter { !$0.isSeparatorItem }
-        #expect(items.map(\.title) == ["Undo", "Redo", "Cut", "Copy", "Paste", "Select All"])
-        #expect(items.map(\.keyEquivalent) == ["z", "z", "x", "c", "v", "a"])
-        #expect(items.map(\.keyEquivalentModifierMask) == [.command, [.command, .shift], .command, .command, .command, .command])
-        #expect(
-            items.map(\.action) == [
+        XCTAssertEqual(items.map(\.title), ["Undo", "Redo", "Cut", "Copy", "Paste", "Select All"])
+        XCTAssertEqual(items.map(\.keyEquivalent), ["z", "z", "x", "c", "v", "a"])
+        XCTAssertEqual(items.map(\.keyEquivalentModifierMask), [.command, [.command, .shift], .command, .command, .command, .command])
+        XCTAssertEqual(
+            items.map(\.action),
+            [
                 Selector(("undo:")), Selector(("redo:")), #selector(NSText.cut(_:)), #selector(NSText.copy(_:)),
                 #selector(NSText.paste(_:)), #selector(NSText.selectAll(_:)),
             ])
     }
 
-    @Test("The Window menu closes the key window with Command-W")
-    func closes() throws {
+    func test_windowMenu_closesTheKeyWindowWithCommandW() throws {
         let menu = MainMenu.make()
-        try #require(menu.items.count == 3)
-        let window = try #require(menu.items[2].submenu)
+        XCTAssertEqual(menu.items.count, 3)
+        let window = try XCTUnwrap(menu.items.dropFirst(2).first?.submenu)
 
-        #expect(window.title == "Window")
-        let close = try #require(window.items.first)
-        #expect(close.title == "Close")
-        #expect(close.keyEquivalent == "w")
-        #expect(close.keyEquivalentModifierMask == .command)
-        #expect(close.action == #selector(NSWindow.performClose(_:)))
+        XCTAssertEqual(window.title, "Window")
+        let close = try XCTUnwrap(window.items.first)
+        XCTAssertEqual(close.title, "Close")
+        XCTAssertEqual(close.keyEquivalent, "w")
+        XCTAssertEqual(close.keyEquivalentModifierMask, .command)
+        XCTAssertEqual(close.action, #selector(NSWindow.performClose(_:)))
     }
 
-    @Test("The main menu is installed as Brim launches")
-    func installed() {
+    func test_applicationWillFinishLaunching_installsTheMainMenu() {
         let previous = NSApp.mainMenu
         defer { NSApp.mainMenu = previous }
 
         AppDelegate().applicationWillFinishLaunching(Notification(name: NSApplication.willFinishLaunchingNotification))
 
-        #expect(NSApp.mainMenu?.items.first?.submenu?.items.last?.title == "Quit Brim")
+        XCTAssertEqual(NSApp.mainMenu?.items.first?.submenu?.items.last?.title, "Quit Brim")
     }
 }
