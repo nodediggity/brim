@@ -4,60 +4,53 @@ import XCTest
 
 @MainActor
 final class ProbeClientConnectionStateTests: XCTestCase {
-    func test_send_withNobodyListeningTellsOnceOfTheFailedConnect() throws {
-        let attempts = Mutex(0)
+    func test_send_withNobodyListeningTellsOnceOfTheFailedConnect() {
         let changes = Mutex<[ProbeClient.ConnectionChange]>([])
-        let sut = makeSUT(
-            path: try makeSocketPath(),
-            backoff: { _ in
-                attempts.withLock { $0 += 1 }
-                return .milliseconds(10)
-            }, stateHandler: { change in changes.withLock { $0.append(change) } })
+        let (sut, brim, retries) = makeClient(stateHandler: { change in changes.withLock { $0.append(change) } })
 
         sut.send(makeEvent(1))
+        retries.fire()
+        retries.fire()
 
-        XCTAssertTrue(eventually { attempts.withLock { $0 } >= 3 })
+        XCTAssertEqual(brim.connectAttempts, 3)
         XCTAssertEqual(changes.withLock { $0 }, [.disconnected(reason: "connect: No such file or directory (errno 2)")])
     }
 
-    func test_send_tellsOnceOfTheConnection() throws {
-        let path = try makeSocketPath()
-        let listener = try TestListener(path: path)
+    func test_send_tellsOnceOfTheConnection() {
         let changes = Mutex<[ProbeClient.ConnectionChange]>([])
-        let sut = makeSUT(path: path, stateHandler: { change in changes.withLock { $0.append(change) } })
+        let (sut, brim, _) = makeClient(stateHandler: { change in changes.withLock { $0.append(change) } })
+        brim.listen()
 
         (1...3).map(makeEvent).forEach(sut.send)
 
-        XCTAssertEqual(try XCTUnwrap(listener.accept()).readLines(3).count, 3)
+        XCTAssertEqual(brim.connections.first?.lines.count, 3)
         XCTAssertEqual(changes.withLock { $0 }, [.connected(dropped: 0)])
     }
 
-    func test_connecting_afterDropsTellsOfThem() throws {
-        let path = try makeSocketPath()
+    func test_connecting_afterDropsTellsOfThem() {
         let changes = Mutex<[ProbeClient.ConnectionChange]>([])
-        let sut = makeSUT(path: path, capacity: 2, stateHandler: { change in changes.withLock { $0.append(change) } })
+        let (sut, brim, retries) = makeClient(capacity: 2, stateHandler: { change in changes.withLock { $0.append(change) } })
         (1...5).map(makeEvent).forEach(sut.send)
         XCTAssertEqual(sut.statistics().droppedSinceReport, 3)
 
-        let listener = try TestListener(path: path)
+        brim.listen()
+        retries.fire()
 
-        XCTAssertEqual(try XCTUnwrap(listener.accept()).readLines(3).count, 3)
+        XCTAssertEqual(brim.connections.first?.lines.count, 3)
         XCTAssertEqual(changes.withLock { $0.last }, .connected(dropped: 3))
     }
 
     func test_send_afterBrimClosesTellsOfTheFailedWriteThenOfTheNewConnection() throws {
-        let path = try makeSocketPath()
-        let listener = try TestListener(path: path)
         let changes = Mutex<[ProbeClient.ConnectionChange]>([])
-        let sut = makeSUT(path: path, stateHandler: { change in changes.withLock { $0.append(change) } })
+        let (sut, brim, retries) = makeClient(stateHandler: { change in changes.withLock { $0.append(change) } })
+        brim.listen()
         sut.send(makeEvent(1))
-        let first = try XCTUnwrap(listener.accept())
-        XCTAssertEqual(first.readLines(1), [line(of: makeEvent(1))])
-        first.close()
+        try XCTUnwrap(brim.connections.first).closeByBrim()
 
         sut.send(makeEvent(2))
+        retries.fire()
 
-        XCTAssertEqual(try XCTUnwrap(listener.accept()).readLines(2), [line(of: makeReport(dropped: 0)), line(of: makeEvent(2))])
+        XCTAssertEqual(brim.connections.last?.lines, [line(of: makeReport(dropped: 0)), line(of: makeEvent(2))])
         XCTAssertEqual(
             changes.withLock { $0 },
             [

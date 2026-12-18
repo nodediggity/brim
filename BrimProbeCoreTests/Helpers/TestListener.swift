@@ -2,6 +2,8 @@ import Foundation
 import XCTest
 
 /// A listening socket standing in for Brim, which the tests accept and read on.
+///
+/// Each wait ends as soon as the client connects, writes or closes; its timeout only stops a broken test hanging.
 final class TestListener {
     let path: String
     private let fd: Int32
@@ -30,7 +32,7 @@ final class TestListener {
 
     /// The next connection, or `nil` when none comes within `timeout`.
     func accept(timeout: Duration = .seconds(1)) -> TestConnection? {
-        guard wait(for: fd, timeout: timeout) else { return nil }
+        guard hasInput(on: fd, within: timeout) else { return nil }
         let connection = Darwin.accept(fd, nil, nil)
         return connection >= 0 ? TestConnection(fd: connection) : nil
     }
@@ -59,20 +61,12 @@ final class TestConnection {
                 continue
             }
             let left = deadline - ContinuousClock.now
-            guard left > .zero, wait(for: fd, timeout: left) else { break }
+            guard left > .zero, hasInput(on: fd, within: left) else { break }
             let read = Darwin.read(fd, &buffer, buffer.count)
             guard read > 0 else { break }
             pending.append(contentsOf: buffer[..<read])
         }
         return lines.map { Data($0) }
-    }
-
-    /// Up to `count` bytes, as soon as any have come within `timeout`.
-    func readBytes(_ count: Int, timeout: Duration = .seconds(2)) -> Data {
-        var buffer = [UInt8](repeating: 0, count: count)
-        guard wait(for: fd, timeout: timeout) else { return Data() }
-        let read = Darwin.read(fd, &buffer, count)
-        return read > 0 ? Data(buffer[..<read]) : Data()
     }
 
     /// Whether the client closed its end within `timeout`, reading whatever it sent before.
@@ -81,17 +75,10 @@ final class TestConnection {
         var buffer = [UInt8](repeating: 0, count: 65_536)
         while true {
             let left = deadline - ContinuousClock.now
-            guard left > .zero, wait(for: fd, timeout: left) else { return false }
+            guard left > .zero, hasInput(on: fd, within: left) else { return false }
             let read = Darwin.read(fd, &buffer, buffer.count)
             guard read > 0 else { return read == 0 }
         }
-    }
-
-    /// Whether the client closed its end within `timeout`, with nothing more sent.
-    func isClosedByClient(timeout: Duration = .seconds(1)) -> Bool {
-        guard wait(for: fd, timeout: timeout) else { return false }
-        var byte: UInt8 = 0
-        return Darwin.read(fd, &byte, 1) == 0
     }
 
     func close() {
@@ -102,7 +89,7 @@ final class TestConnection {
 }
 
 /// Whether `fd` has something to read, or a connection to accept, within `timeout`.
-private func wait(for fd: Int32, timeout: Duration) -> Bool {
+private func hasInput(on fd: Int32, within timeout: Duration) -> Bool {
     var descriptor = pollfd(fd: fd, events: Int16(POLLIN), revents: 0)
     let milliseconds = Int32(timeout.components.seconds * 1_000 + timeout.components.attoseconds / 1_000_000_000_000_000)
     return poll(&descriptor, 1, max(milliseconds, 1)) == 1
@@ -115,15 +102,5 @@ extension XCTestCase {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         return directory.appending(path: "probe.sock").path
-    }
-
-    /// Waits up to `timeout` for `condition`, checking every 10 ms.
-    nonisolated func eventually(timeout: Duration = .seconds(2), _ condition: () -> Bool) -> Bool {
-        let deadline = ContinuousClock.now + timeout
-        while !condition() {
-            guard ContinuousClock.now < deadline else { return false }
-            Thread.sleep(forTimeInterval: 0.01)
-        }
-        return true
     }
 }
