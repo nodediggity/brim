@@ -30,12 +30,14 @@ extension XCTestCase {
         return (sut, path)
     }
 
-    /// Waits a little, since a socket's handler holds the server while it finishes, as when a probe has just closed.
+    /// Waits for the server's events to finish, which it does as it goes: a socket's handler can hold it a moment
+    /// longer, as when a probe has just closed.
     @MainActor
     func trackServerForMemoryLeaks(_ sut: ProbeServer, file: StaticString = #filePath, line: UInt = #line) {
+        let events = sut.events
         addTeardownBlock { @MainActor [weak sut] in
-            let freed = await eventually { sut == nil }
-            XCTAssertTrue(freed, "Instance should have been deallocated. Potential memory leak.", file: file, line: line)
+            _ = await allElements(of: events, file: file, line: line)
+            XCTAssertNil(sut, "Instance should have been deallocated. Potential memory leak.", file: file, line: line)
         }
     }
 }
@@ -84,10 +86,22 @@ func permissions(of path: String) throws -> Int {
     try (FileManager.default.attributesOfItem(atPath: path)[.posixPermissions] as? Int) ?? -1
 }
 
+/// Fails unless the server's health is `expected`, or becomes it within five seconds. Each health update is the server
+/// saying its health changed, so it is checked again only then.
 func assertHealth(_ sut: ProbeServer, _ expected: SourceHealth, file: StaticString = #filePath, line: UInt = #line) async {
-    _ = await eventually { await sut.health == expected }
-    let health = await sut.health
-    XCTAssertEqual(health, expected, file: file, line: line)
+    guard await sut.health != expected else { return }
+    let reached = XCTestExpectation(description: "health \(expected)")
+    let watcher = Task {
+        for await _ in sut.healthUpdates where await sut.health == expected {
+            reached.fulfill()
+            return
+        }
+    }
+    if await XCTWaiter().fulfillment(of: [reached], timeout: 5) != .completed {
+        watcher.cancel()
+        let health = await sut.health
+        XCTAssertEqual(health, expected, file: file, line: line)
+    }
 }
 
 /// A probe's end of a connection, which never raises `SIGPIPE`.

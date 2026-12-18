@@ -8,6 +8,14 @@ func collect<Element: Sendable>(
     await consume(stream, "\(count) elements", file: file, line: line) { elements in elements.count == count }
 }
 
+/// Every element until the stream finishes. Fails when it hasn't finished within five seconds, and then cancels the
+/// iteration, which ends the stream.
+func allElements<Element: Sendable>(
+    of stream: AsyncStream<Element>, file: StaticString = #filePath, line: UInt = #line
+) async -> [Element] {
+    await consume(stream, "the stream to finish", file: file, line: line) { _ in false }
+}
+
 /// Reads the stream up to the first element meeting `condition`, and gives it. Fails when none has arrived within
 /// five seconds, and then cancels the iteration, which ends the stream.
 func first<Element: Sendable>(
