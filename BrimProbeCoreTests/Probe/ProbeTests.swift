@@ -821,7 +821,7 @@ final class ProbeTests: XCTestCase {
         }
     }
 
-    func test_isResponding_measuresTheSessionsSetupAfterEachRequest() {
+    func test_isResponding_measuresTheSessionsSetupAfterEachRequest() async {
         let counting = FakeModel()
         let (sut, connections, _) = makeSUT(model: counting, started: true)
         let session = FakeSession()
@@ -835,8 +835,9 @@ final class ProbeTests: XCTestCase {
         respond(session)
         drain()
 
-        let measured = eventually { connections.setupMeasurements == [.init(session: "4242-1", instructions: 0)] }
-        XCTAssertTrue(measured, "Got \(connections.setupMeasurements)")
+        await countsFinished()
+
+        XCTAssertEqual(connections.setupMeasurements, [.init(session: "4242-1", instructions: 0)])
         XCTAssertEqual(
             session.transcriptReadQueues, [registering, "ProbeTests.transcript", "ProbeTests.transcript"],
             "Expected the request's read, then the meter's")
@@ -868,12 +869,13 @@ final class ProbeTests: XCTestCase {
         XCTAssertEqual(session.transcriptReadQueues, [registering])
     }
 
-    func test_isResponding_readsEachRequestsUsageInTheOrderTheRequestsEnded() {
+    func test_isResponding_readsEachRequestsUsageInTheOrderTheRequestsEnded() async {
         let (sut, connections, _) = makeSUT(readingUsageOnItsOwnQueue: true, started: true)
         let session = FakeSession()
         sut.register(session, slot: 0)
         session.usageSoFar = .init(input: 100, cached: 0, output: 20)
         let slowFirstRead = Mutex(true)
+        // A read slower than the gap between the two requests' reads, as the scheduler under test runs on real time.
         session.whileReadingUsage = {
             if slowFirstRead.withLock({
                 defer { $0 = false }
@@ -882,16 +884,18 @@ final class ProbeTests: XCTestCase {
                 Thread.sleep(forTimeInterval: 0.2)
             }
         }
+        let completed = expectation(description: "Both requests completed")
+        completed.expectedFulfillmentCount = 2
+        connections.whileSendingACompletion = { completed.fulfill() }
 
         respond(session)
         respond(session)
 
-        let deadline = Date() + 2
-        while connections.completedUsage.count < 2, Date() < deadline { Thread.sleep(forTimeInterval: 0.01) }
+        await fulfillment(of: [completed], timeout: 2)
         XCTAssertEqual(connections.completedUsage, [nil, .init(input: 100, cached: 0, output: 20, total: 120, exactness: .estimated)])
     }
 
-    func test_isResponding_measuresTheTranscriptWhereTheSessionHasNoUsage() {
+    func test_isResponding_measuresTheTranscriptWhereTheSessionHasNoUsage() async {
         let (sut, connections, _) = makeSUT(environment: notMeasuringSetup, model: FakeModel(), started: true)
         let session = FakeSession()
         session.transcript = Transcript(entries: [prompt("Hi")])
@@ -900,11 +904,12 @@ final class ProbeTests: XCTestCase {
         respond(session)
         drain()
 
-        let measured = eventually { connections.sent.map(\.payload).contains(.transcriptMeasured(session: "4242-1", tokens: 0, entries: 1)) }
-        XCTAssertTrue(measured)
+        await countsFinished()
+
+        XCTAssertTrue(connections.sent.map(\.payload).contains(.transcriptMeasured(session: "4242-1", tokens: 0, entries: 1)))
     }
 
-    func test_isResponding_measuresNoTranscriptWhereTheSessionHasUsage() {
+    func test_isResponding_measuresNoTranscriptWhereTheSessionHasUsage() async {
         let (sut, connections, _) = makeSUT(environment: notMeasuringSetup, model: FakeModel(), started: true)
         let session = FakeSession()
         session.usageSoFar = .init(input: 100, cached: 0, output: 20)
@@ -914,13 +919,13 @@ final class ProbeTests: XCTestCase {
         drain()
         respond(session)
         drain()
-        Thread.sleep(forTimeInterval: 0.1)
+        await countsFinished()
 
         XCTAssertEqual(session.transcriptReadQueues.count, 2, "Expected only the registration's read and the first request's")
         XCTAssertFalse(connections.sent.contains { if case .transcriptMeasured = $0.payload { true } else { false } })
     }
 
-    func test_isResponding_countsForTheSetupAndTheTranscriptOneAtATime() {
+    func test_isResponding_countsForTheSetupAndTheTranscriptOneAtATime() async {
         let counting = FakeModel()
         let (sut, connections, _) = makeSUT(model: counting, started: true)
         let session = FakeSession()
@@ -932,8 +937,10 @@ final class ProbeTests: XCTestCase {
         respond(session)
         drain()
 
-        let measured = eventually { connections.setupMeasurements.count == 1 && counting.countsAsked.count == 2 }
-        XCTAssertTrue(measured)
+        await countsFinished()
+
+        XCTAssertEqual(connections.setupMeasurements.count, 1)
+        XCTAssertEqual(counting.countsAsked.count, 2)
         XCTAssertEqual(counting.mostCountsAtOnce, 1)
     }
 
@@ -1208,7 +1215,7 @@ final class ProbeTests: XCTestCase {
         XCTAssertEqual(completed, ["4242-1-1", "4242-1-2"])
     }
 
-    func test_isResponding_completesARequestThatCalledAToolWithTheSystemsSumAsEstimatedThenWithWhatItLeftHeldCountedAtItsEnd() {
+    func test_isResponding_completesARequestThatCalledAToolWithTheSystemsSumAsEstimatedThenWithWhatItLeftHeldCountedAtItsEnd() async {
         let clock = TestClock()
         let (sut, connections, log) = makeSUT(environment: notMeasuringSetup, model: countingEntries, clock: clock, started: true)
         let session = FakeSession()
@@ -1223,7 +1230,7 @@ final class ProbeTests: XCTestCase {
         clock.advance(by: 5)
         drain()
 
-        XCTAssertTrue(eventually { connections.completedUsage.count == 2 })
+        await countsFinished()
         XCTAssertEqual(
             connections.requestEvents.filter(\.isCompletion),
             [
@@ -1235,7 +1242,7 @@ final class ProbeTests: XCTestCase {
         XCTAssertEqual(log.lines(containing: "tool loop").first, "4242-1-1 tool loop: counting what's held")
     }
 
-    func test_isResponding_withTextCaptureCompletesARequestThatCalledAToolWithItsTextOnce() {
+    func test_isResponding_withTextCaptureCompletesARequestThatCalledAToolWithItsTextOnce() async {
         let (sut, connections, _) = makeSUT(environment: capturing, model: countingEntries, started: true)
         let session = FakeSession()
         sut.register(session, slot: 0)
@@ -1245,13 +1252,13 @@ final class ProbeTests: XCTestCase {
         respond(session)
         drain()
 
-        XCTAssertTrue(eventually { connections.completedUsage.count == 2 })
+        await countsFinished()
         XCTAssertEqual(connections.completedUsage, [estimatedSum, counted(input: 300, output: 100)])
         XCTAssertEqual(
             connections.requestEvents.compactMap(\.completedText), [ProbeEvent.Text(prompt: "Weather?", response: "Sunny.", truncated: false)])
     }
 
-    func test_isResponding_findsAToolLoopInTheRequestAfterOneWithoutByPosition() {
+    func test_isResponding_findsAToolLoopInTheRequestAfterOneWithoutByPosition() async {
         let (sut, connections, _) = makeSUT(environment: notMeasuringSetup, model: countingEntries, started: true)
         let session = FakeSession()
         sut.register(session, slot: 0)
@@ -1264,13 +1271,13 @@ final class ProbeTests: XCTestCase {
         respond(session)
         drain()
 
-        XCTAssertTrue(eventually { connections.completedUsage.count == 3 })
+        await countsFinished()
         XCTAssertEqual(
             connections.completedUsage,
             [.init(input: 100, cached: 0, output: 20, total: 120, exactness: .exact), estimatedSum, counted(input: 500, output: 100)])
     }
 
-    func test_isResponding_givesTheRequestAfterAToolLoopOnlyItsOwnUsage() {
+    func test_isResponding_givesTheRequestAfterAToolLoopOnlyItsOwnUsage() async {
         let (sut, connections, _) = makeSUT(environment: notMeasuringSetup, model: countingEntries, started: true)
         let session = FakeSession()
         sut.register(session, slot: 0)
@@ -1278,7 +1285,7 @@ final class ProbeTests: XCTestCase {
         session.transcript = Transcript(entries: [prompt("Weather?"), toolCalls(), toolOutput(), response("Sunny.")])
         respond(session)
         drain()
-        XCTAssertTrue(eventually { connections.completedUsage.count == 2 })
+        await countsFinished()
         session.usageSoFar = .init(input: 1_727, cached: 0, output: 102)
         session.transcript = Transcript(entries: [
             prompt("Weather?"), toolCalls(), toolOutput(), response("Sunny."), prompt("Thanks"), response("Bye."),
@@ -1291,7 +1298,7 @@ final class ProbeTests: XCTestCase {
             [estimatedSum, counted(input: 300, output: 100), .init(input: 500, cached: 0, output: 30, total: 530, exactness: .exact)])
     }
 
-    func test_isResponding_leavesAToolLoopWithTheSumWhereTheSessionIsRespondingAgainBeforeItsCount() {
+    func test_isResponding_leavesAToolLoopWithTheSumWhereTheSessionIsRespondingAgainBeforeItsCount() async {
         let (sut, connections, log) = makeSUT(environment: notMeasuringSetup, model: countingEntries, started: true)
         let session = FakeSession()
         sut.register(session, slot: 0)
@@ -1305,11 +1312,12 @@ final class ProbeTests: XCTestCase {
         transcriptQueue.resume()
         drain()
 
-        XCTAssertTrue(eventually { !log.lines(containing: "count skipped").isEmpty })
+        await countsFinished()
+        XCTAssertEqual(log.lines(containing: "count skipped").count, 1)
         XCTAssertEqual(connections.completedUsage, [estimatedSum])
     }
 
-    func test_isResponding_leavesItsPlaceForARequestThatLeftNoAnswerAsAThrowingToolLeavesIt() {
+    func test_isResponding_leavesItsPlaceForARequestThatLeftNoAnswerAsAThrowingToolLeavesIt() async {
         let (sut, connections, _) = makeSUT(environment: notMeasuringSetup, model: countingEntries, started: true)
         let session = FakeSession()
         sut.register(session, slot: 0)
@@ -1322,7 +1330,7 @@ final class ProbeTests: XCTestCase {
         respond(session)
         drain()
 
-        XCTAssertTrue(eventually { connections.completedUsage.count == 3 })
+        await countsFinished()
         XCTAssertEqual(
             connections.completedUsage,
             [.init(input: 272, cached: 0, output: 19, total: 291, exactness: .exact), estimatedSum, counted(input: 300, output: 100)])
@@ -1388,6 +1396,7 @@ final class ProbeTests: XCTestCase {
     private let capturing = ["BRIM_SOCKET": "/tmp/probe.sock", "BRIM_CAPTURE_TEXT": "1"]
     private let notMeasuringSetup = ["BRIM_SOCKET": "/tmp/probe.sock", "BRIM_PROBE_MEASURE_SETUP": "0"]
     private let transcriptQueue = DispatchQueue(label: "ProbeTests.transcript")
+    private let chain = CountingChain()
 
     private func prompt(_ text: String) -> Transcript.Entry {
         .prompt(Transcript.Prompt(segments: [.text(.init(content: text))]))
@@ -1432,7 +1441,7 @@ final class ProbeTests: XCTestCase {
         let now = now
         let sut = Probe(
             environment: environment, origin: origin ?? self.origin, model: model ?? self.model, queue: queue, transcriptQueue: transcriptQueue,
-            contextSizeQueue: contextSizeQueue, clock: { clock.now(from: now) }, connect: connections.connect,
+            contextSizeQueue: contextSizeQueue, clock: { clock.now(from: now) }, chain: chain, connect: connections.connect,
             readUsage: readingUsageOnItsOwnQueue ? nil : usageReads.schedule, stopwatch: stopwatch, log: log)
         trackForMemoryLeaks(sut)
         if started {
@@ -1453,6 +1462,14 @@ final class ProbeTests: XCTestCase {
         queue.sync {}
         guard waitingForTranscripts else { return }
         transcriptQueue.sync {}
+        queue.sync {}
+    }
+
+    /// Lets the meters read the transcripts a drain left them, then the counts they ask for and what those send.
+    private func countsFinished() async {
+        transcriptQueue.sync {}
+        queue.sync {}
+        await chain.run {}.value
         queue.sync {}
     }
 

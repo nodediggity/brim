@@ -55,6 +55,7 @@ public final class Probe: @unchecked Sendable {
         transcriptQueue: DispatchQueue = DispatchQueue(label: "sh.brim.probe.transcript", qos: .utility),
         contextSizeQueue: DispatchQueue = DispatchQueue(label: "sh.brim.probe.context-size", qos: .utility),
         clock: @escaping @Sendable () -> Date = Date.init,
+        chain: CountingChain = CountingChain(),
         connect: @escaping Connect = { ProbeClient(path: $0, statusReport: $1, stateHandler: $2) },
         readUsage: ScheduleUsageRead? = nil,
         stopwatch: any ProbeStopwatch = SignpostStopwatch(),
@@ -79,7 +80,6 @@ public final class Probe: @unchecked Sendable {
         self.log = log
         guard model.countsTokens else { return }
         // The meters count on the model the app is using, so one count runs at a time.
-        let chain = CountingChain()
         if environment["BRIM_PROBE_MEASURE_SETUP"] != "0" {
             setupMeter = SetupMeter(
                 queue: queue, transcriptQueue: transcriptQueue, chain: chain, model: model, clock: clock, log: log,
