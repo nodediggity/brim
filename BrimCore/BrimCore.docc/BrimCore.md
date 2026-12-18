@@ -151,7 +151,7 @@ Brim watches apps that use Foundation Models in the iOS Simulator. It reads thei
 - ``MenuBarGlyph``
 - ``MenuBarGlyphView``
 
-### Popover state
+### Popover
 
 - ``PopoverModel``
 - ``PopoverNavigation``
@@ -159,8 +159,6 @@ Brim watches apps that use Foundation Models in the iOS Simulator. It reads thei
 - ``PopoverSessions``
 - ``PopoverState``
 - ``SessionFilter``
-
-### Popover presentation
 
 - ``PopoverPresenter``
 - ``PopoverInputs``
@@ -174,15 +172,11 @@ Brim watches apps that use Foundation Models in the iOS Simulator. It reads thei
 - ``SessionCardPresenter``
 - ``SessionComparisonPresenter``
 
-### Popover views
-
 - ``PopoverHeaderView``
 - ``PopoverContentView``
 - ``PopoverMenuView``
 - ``PopoverPaneView``
 - ``PausedBannerView``
-
-### Popover view models
 
 - ``PopoverHeaderViewModel``
 - ``PopoverContentViewModel``
@@ -232,8 +226,6 @@ Brim watches apps that use Foundation Models in the iOS Simulator. It reads thei
 - ``InspectedSession``
 - ``InspectorState``
 
-### Inspector presentation
-
 - ``InspectorPresenter``
 - ``InspectorHeaderPresenter``
 - ``InspectorContentPresenter``
@@ -242,8 +234,6 @@ Brim watches apps that use Foundation Models in the iOS Simulator. It reads thei
 - ``TimingPresenter``
 - ``CapturedTextPresenter``
 - ``InspectorWindowView``
-
-### Inspector view models
 
 - ``InspectorWindowViewModel``
 - ``InspectorPlaceholderViewModel``
@@ -262,15 +252,11 @@ Brim watches apps that use Foundation Models in the iOS Simulator. It reads thei
 - ``ComparedRuns``
 - ``CompareState``
 
-### Compare presentation
-
 - ``ComparePresenter``
 - ``CompareContentPresenter``
 - ``ComparePickersPresenter``
 - ``ComparisonPresenter``
 - ``CompareWindowView``
-
-### Compare view models
 
 - ``CompareWindowViewModel``
 - ``ComparePaneViewModel``
@@ -291,8 +277,6 @@ Brim watches apps that use Foundation Models in the iOS Simulator. It reads thei
 - ``ExportFileWriter``
 - ``AtomicFileWriter``
 - ``PreparedExport``
-
-### Export presentation
 
 - ``ExportFlow``
 - ``ExportView``
