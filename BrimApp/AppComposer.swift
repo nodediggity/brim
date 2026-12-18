@@ -43,8 +43,16 @@ enum AppComposer {
                 notificationLogger.notice(
                     "Notification \(notification.identifier, privacy: .public) not shown: \(String(describing: drop), privacy: .public)")
             },
+            repeating: repeating,
             orderFront: AppDependencies.orderFrontActive,
             listenForNotificationClicks: { notifications.onOpen = $0 })
+    }
+
+    /// A second's leeway lets the system batch the wake-up; the common modes keep it ticking while a menu is open.
+    static func repeating(every interval: TimeInterval, _ action: @escaping @MainActor () -> Void) {
+        let timer = Timer(timeInterval: interval, repeats: true) { _ in MainActor.assumeIsolated { action() } }
+        timer.tolerance = 1
+        RunLoop.main.add(timer, forMode: .common)
     }
 
     /// Posts each alert as it's due, worded with its session as it is then.

@@ -28,8 +28,8 @@ final class StatusItemGlyphViewTests: XCTestCase {
     // MARK: - Helpers
 
     private func makeSUT() throws -> (StatusItemGlyphView, NSStatusBarButton) {
-        let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        addTeardownBlock { @MainActor in NSStatusBar.system.removeStatusItem(statusItem) }
+        let statusItem = NSStatusBar.offScreen.statusItem(withLength: NSStatusItem.variableLength)
+        addTeardownBlock { @MainActor in NSStatusBar.offScreen.removeStatusItem(statusItem) }
         let button = try XCTUnwrap(statusItem.button)
         return (StatusItemGlyphView(statusItem: statusItem), button)
     }

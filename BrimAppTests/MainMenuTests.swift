@@ -60,14 +60,12 @@ struct MainMenuTests {
         #expect(close.action == #selector(NSWindow.performClose(_:)))
     }
 
-    @Test("Configuring the app delegate installs the main menu")
+    @Test("The main menu is installed as Brim launches")
     func installed() {
         let previous = NSApp.mainMenu
         defer { NSApp.mainMenu = previous }
-        let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        defer { NSStatusBar.system.removeStatusItem(statusItem) }
 
-        AppDelegate().configure(statusItem: statusItem)
+        AppDelegate().applicationWillFinishLaunching(Notification(name: NSApplication.willFinishLaunchingNotification))
 
         #expect(NSApp.mainMenu?.items.first?.submenu?.items.last?.title == "Quit Brim")
     }

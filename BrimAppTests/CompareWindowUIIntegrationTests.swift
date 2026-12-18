@@ -144,7 +144,7 @@ struct CompareWindowUIIntegrationTests {
 
     private func makeSUT() -> (AppDelegate, PopoverViewController, () -> Void) {
         let sut = AppDelegate()
-        let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        let statusItem = NSStatusBar.offScreen.statusItem(withLength: NSStatusItem.variableLength)
         placeUnderTheMenuBar(statusItem)
         sut.configure(statusItem: statusItem)
         let popover = sut.panel?.content as! PopoverViewController
@@ -154,7 +154,7 @@ struct CompareWindowUIIntegrationTests {
                 sut.compareWindow?.close()
                 sut.inspectorWindow?.close()
                 sut.panel?.close()
-                NSStatusBar.system.removeStatusItem(statusItem)
+                NSStatusBar.offScreen.removeStatusItem(statusItem)
             }
         )
     }

@@ -54,7 +54,12 @@ func button(titled title: String, in view: NSView) -> NSButton? {
     descendants(of: view).compactMap { $0 as? NSButton }.first { $0.title == title }
 }
 
-/// A test host lays no status item out in the menu bar, leaving it at the screen's bottom with no room below.
+extension NSStatusBar {
+    /// A status bar of the tests' own. Its items have buttons in windows, as the menu bar's do, but never go on screen.
+    @MainActor static let offScreen = NSStatusBar()
+}
+
+/// An off-screen status item sits at the screen's bottom with no room below, so it's moved to the menu bar's place.
 @MainActor
 func placeUnderTheMenuBar(_ statusItem: NSStatusItem) {
     guard let window = statusItem.button?.window, let visible = NSScreen.main?.visibleFrame else { return }

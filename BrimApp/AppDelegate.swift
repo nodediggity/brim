@@ -12,7 +12,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     /// Made the first time the inspector moves to its window, then kept for the run.
     private(set) var inspectorWindow: InspectorWindowController?
     private(set) var compareWindow: CompareWindowController?
-    private var ticks: Timer?
+    private var started = false
     private var dependencies = AppDependencies()
     private let runner: ProcessRunner
     private var sigterm: (any DispatchSourceSignal)?
@@ -21,6 +21,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         self.runner = runner
     }
     private(set) var launching: Task<Void, Never>?
+
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        NSApp.mainMenu = MainMenu.make()
+    }
 
     func applicationDidFinishLaunching(_ aNotification: Notification) {
         listenForSIGTERM()
@@ -32,17 +36,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     func start() {
         tracking?.start()
-        guard ticks == nil else { return }
+        guard !started else { return }
+        started = true
         if let simulatorUpdates = dependencies.simulatorUpdates {
             tracking?.watchSimulators(simulatorUpdates())
         }
-        let ticks = Timer(timeInterval: 5, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.tracking?.tick() }
-        }
-        // A second's leeway lets the system batch the wake-up; the common modes keep it ticking while a menu is open.
-        ticks.tolerance = 1
-        RunLoop.main.add(ticks, forMode: .common)
-        self.ticks = ticks
+        dependencies.repeating(5) { [weak self] in self?.tracking?.tick() }
         let makeSources = dependencies.makeSources
         launching = Task { [weak tracking] in
             await tracking?.launch(makeSources: makeSources)
@@ -52,8 +51,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     func configure(
         statusItem: NSStatusItem, dependencies: AppDependencies = AppDependencies()
     ) {
-        NSApp.mainMenu = MainMenu.make()
-
         if let button = statusItem.button {
             button.target = self
             button.action = #selector(togglePanel(_:))
