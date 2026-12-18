@@ -20,7 +20,7 @@ struct InspectorWindowUIIntegrationTests {
 
         let window = try #require(sut.inspectorWindow?.window)
         #expect(!popover.isGrown)
-        #expect(window.isVisible)
+        #expect(sut.inspectorWindow?.isShown == true)
         #expect(window.title.hasPrefix("Notes — "))
         #expect(window.subtitle.hasSuffix("0 requests"))
         #expect(sut.inspectorWindow?.placeholder.isHidden == true)

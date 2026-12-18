@@ -58,7 +58,7 @@ struct AppDelegateTests {
         sut.showSettings(nil)
 
         #expect(sut.settingsWindow === window)
-        #expect(window.window?.isVisible == true)
+        #expect(window.isShown)
     }
 
     @Test("The popover's Settings… row opens Settings")
@@ -69,7 +69,7 @@ struct AppDelegateTests {
 
         popover.menuRows.rows[3].press()
 
-        #expect(sut.settingsWindow?.window?.isVisible == true)
+        #expect(sut.settingsWindow?.isShown == true)
     }
 
     @Test("With every source off, the popover's Open Sources Settings… opens Settings on its Sources tab")
@@ -86,7 +86,7 @@ struct AppDelegateTests {
         try #require(button(titled: "Open Sources Settings…", in: popover.content)).performClick(nil)
 
         let settings = try #require(sut.settingsWindow)
-        #expect(settings.window?.isVisible == true)
+        #expect(settings.isShown)
         #expect(settings.tabs.selectedTabViewItemIndex == 1)
     }
 
@@ -104,7 +104,7 @@ struct AppDelegateTests {
         try #require(button(titled: "Open Privacy Settings", in: inspector.content)).performClick(nil)
 
         let settings = try #require(sut.settingsWindow)
-        #expect(settings.window?.isVisible == true)
+        #expect(settings.isShown)
         #expect(settings.tabs.selectedTabViewItemIndex == 2)
     }
 
@@ -121,7 +121,7 @@ struct AppDelegateTests {
         try #require(button(titled: "Open Privacy Settings", in: popover.inspectorContent)).performClick(nil)
 
         let settings = try #require(sut.settingsWindow)
-        #expect(settings.window?.isVisible == true)
+        #expect(settings.isShown)
         #expect(settings.tabs.selectedTabViewItemIndex == 2)
     }
 

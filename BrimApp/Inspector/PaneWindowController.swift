@@ -6,6 +6,9 @@ class PaneWindowController: NSWindowController, NSWindowDelegate {
     var onWillShow: () -> Void = {}
     /// Presents what changed while the window shows.
     var refresh: () -> Void = {}
+    /// Puts the window on screen in front, with Brim active, as it has no Dock icon.
+    var orderFront: (NSWindow) -> Void = AppDependencies.orderFrontActive
+    private(set) var isShown = false
     private let frameName: String
 
     init(frameName: String, minimumHeight: CGFloat) {
@@ -25,17 +28,20 @@ class PaneWindowController: NSWindowController, NSWindowDelegate {
     /// The frame's name is held only while the window shows, since AppKit lets one window at a time hold it.
     override func showWindow(_ sender: Any?) {
         onWillShow()
-        let opens = window?.isVisible == false
-        if let window, window.frameAutosaveName.isEmpty {
+        guard let window else { return }
+        let opens = !isShown
+        if window.frameAutosaveName.isEmpty {
             if !window.setFrameUsingName(frameName) { window.center() }
             window.setFrameAutosaveName(frameName)
         }
-        super.showWindow(sender)
+        isShown = true
+        orderFront(window)
         // AppKit focuses the first control as the window opens; its focus ring should show only once the keyboard moves.
-        if opens { window?.makeFirstResponder(nil) }
+        if opens { window.makeFirstResponder(nil) }
     }
 
     func windowWillClose(_ notification: Notification) {
+        isShown = false
         window?.setFrameAutosaveName("")
     }
 }

@@ -13,6 +13,7 @@ enum PopoverComposer {
         let popover = PopoverViewController()
         _ = popover.view
         let panel = MenuBarPanelController(content: popover)
+        panel.orderFront = dependencies.orderFront
         let presenter = PopoverPresenter(
             header: popover.header, banner: popover.banner, content: popover.content, menu: popover.menuRows, pane: popover,
             host: dependencies.hostModel)

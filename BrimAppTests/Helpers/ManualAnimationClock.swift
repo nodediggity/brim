@@ -19,12 +19,12 @@ final class ManualAnimationClock {
             frames: { _, tick in
                 let id = self.take()
                 self.ticks[id] = tick
-                return { [weak self] in self?.ticks[id] = nil }
+                return { self.ticks[id] = nil }
             },
             after: { delay, action in
                 let id = self.take()
                 self.calls[id] = (self.time + delay, action)
-                return { [weak self] in self?.calls[id] = nil }
+                return { self.calls[id] = nil }
             })
     }
 

@@ -10,6 +10,7 @@ enum SettingsComposer {
         -> SettingsWindowController
     {
         let window = SettingsWindowController()
+        window.orderFront = dependencies.orderFront
         let adapter = SettingsPresentationAdapter(
             tracking: tracking, notifier: notifier, check: dependencies.checkPredicate,
             presenter: SettingsPresenter(

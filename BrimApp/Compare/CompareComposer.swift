@@ -5,8 +5,9 @@ import Cocoa
 /// Compare's runs.
 @MainActor
 enum CompareComposer {
-    static func window(tracking: Tracking) -> CompareWindowController {
+    static func window(tracking: Tracking, dependencies: AppDependencies) -> CompareWindowController {
         let window = CompareWindowController()
+        window.orderFront = dependencies.orderFront
         let presenter = ComparePresenter(window: WeakCompareWindowView(window))
         window.onWillShow = { [weak tracking] in
             guard let tracking else { return }
@@ -15,7 +16,7 @@ enum CompareComposer {
         }
         connect(window.content.pickers, to: tracking.compare)
         window.refresh = { [weak tracking, weak window] in
-            guard let tracking, window?.window?.isVisible == true else { return }
+            guard let tracking, window?.isShown == true else { return }
             presenter.present(tracking.compareState)
         }
         return window
