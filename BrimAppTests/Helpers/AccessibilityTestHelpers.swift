@@ -1,7 +1,7 @@
 import ApplicationServices
 import Cocoa
 
-/// An element as VoiceOver meets it, read through the accessibility API from outside the main thread.
+/// An element as VoiceOver meets it, read through the accessibility API.
 struct SpokenElement: Sendable {
     let role: String
     /// What VoiceOver reads as its name: its description, else its title, else its text.
@@ -30,14 +30,11 @@ func spokenElements(in view: NSView, size: NSSize = NSSize(width: 1040, height: 
     window.animationBehavior = .none
     window.orderFront(nil)
     defer { window.close() }
-    let pid = getpid()
-    let spoken = await Task.detached {
-        let app = AXUIElementCreateApplication(pid)
-        let windows = attribute(kAXWindowsAttribute, of: app) as? [AXUIElement] ?? []
-        guard let window = windows.first(where: { attribute(kAXTitleAttribute, of: $0) as? String == title }) else { return [SpokenElement]() }
-        return element(window).children.filter { $0.name != title }
-    }.value
-    return spoken
+    // The app answers its own accessibility requests on the thread that asks, and its views are main-thread only.
+    let app = AXUIElementCreateApplication(getpid())
+    let windows = attribute(kAXWindowsAttribute, of: app) as? [AXUIElement] ?? []
+    guard let shown = windows.first(where: { attribute(kAXTitleAttribute, of: $0) as? String == title }) else { return [] }
+    return element(shown).children.filter { $0.name != title }
 }
 
 private func element(_ element: AXUIElement) -> SpokenElement {
