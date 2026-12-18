@@ -1,179 +1,161 @@
 import BrimCore
 import Cocoa
-import Testing
+import XCTest
 
 @testable import BrimApp
 
 @MainActor
-struct SettingsUIIntegrationTests {
-    @Test("Showing the window presents the saved settings")
-    func showsTheSavedSettings() {
-        let (sut, _, cleanup) = makeSUT(saved: Settings(warningPercent: 70, retentionDays: 30))
-        defer { cleanup() }
+final class SettingsUIIntegrationTests: XCTestCase {
+    func test_showWindow_presentsTheSavedSettings() {
+        let (sut, _, _) = makeSUT(saved: Settings(warningPercent: 70, retentionDays: 30))
 
         sut.showWindow(nil)
 
-        #expect(sut.budget.warning.slider.integerValue == 70)
-        #expect(sut.data.retentionValue.stringValue == "30 days")
+        XCTAssertEqual(sut.budget.warning.slider.integerValue, 70)
+        XCTAssertEqual(sut.data.retentionValue.stringValue, "30 days")
     }
 
-    @Test("Moving a threshold saves it, and the window shows the pair as it now is")
-    func thresholds() {
-        let (sut, store, cleanup) = makeSUT()
-        defer { cleanup() }
+    func test_movingAThreshold_savesItAndShowsThePairAsItNowIs() {
+        let (sut, store, _) = makeSUT()
         sut.showWindow(nil)
 
         sut.budget.onWarningChange(90)
 
-        #expect(store.saved.map { [$0.warningPercent, $0.criticalPercent] } == [90, 95])
-        #expect(sut.budget.critical.value.stringValue == "95%")
+        XCTAssertEqual(store.saved.map { [$0.warningPercent, $0.criticalPercent] }, [90, 95])
+        XCTAssertEqual(sut.budget.critical.value.stringValue, "95%")
 
         sut.budget.onRestoreDefaults()
 
-        #expect(sut.budget.warning.value.stringValue == "60%")
+        XCTAssertEqual(sut.budget.warning.value.stringValue, "60%")
     }
 
-    @Test("Turning the log and probe sources off and changing the retention save them")
-    func sourceAndRetention() {
-        let (sut, store, cleanup) = makeSUT()
-        defer { cleanup() }
+    func test_turningTheSourcesOffAndChangingTheRetention_savesThem() {
+        let (sut, store, _) = makeSUT()
         sut.showWindow(nil)
 
         sut.sources.onLogSourceEnabled(false)
         sut.sources.onProbeSourceEnabled(false)
         sut.data.onRetentionDays(14)
 
-        #expect(store.saved?.logSourceEnabled == false)
-        #expect(store.saved?.probeSourceEnabled == false)
-        #expect(sut.sources.probeSwitch.state == .off)
-        #expect(store.saved?.retentionDays == 14)
-        #expect(sut.sources.logSwitch.state == .off)
-        #expect(sut.data.retentionValue.stringValue == "14 days")
+        XCTAssertEqual(store.saved?.logSourceEnabled, false)
+        XCTAssertEqual(store.saved?.probeSourceEnabled, false)
+        XCTAssertEqual(sut.sources.probeSwitch.state, .off)
+        XCTAssertEqual(store.saved?.retentionDays, 14)
+        XCTAssertEqual(sut.sources.logSwitch.state, .off)
+        XCTAssertEqual(sut.data.retentionValue.stringValue, "14 days")
     }
 
-    @Test("Turning text capture on saves it and shows it; turning it off again saves that")
-    func captureText() {
-        let (sut, store, cleanup) = makeSUT()
-        defer { cleanup() }
+    func test_turningTextCaptureOnAndOff_savesItAndShowsIt() {
+        let (sut, store, _) = makeSUT()
         sut.showWindow(nil)
 
         sut.data.onCaptureText(true)
-        #expect(store.saved?.captureText == true)
-        #expect(sut.data.captureSwitch.state == .on)
+        XCTAssertEqual(store.saved?.captureText, true)
+        XCTAssertEqual(sut.data.captureSwitch.state, .on)
 
         sut.data.onCaptureText(false)
-        #expect(store.saved?.captureText == false)
-        #expect(sut.data.captureSwitch.state == .off)
+        XCTAssertEqual(store.saved?.captureText, false)
+        XCTAssertEqual(sut.data.captureSwitch.state, .off)
     }
 
-    @Test("A predicate the log tool rejects shows why; one it accepts is applied, and Use default goes back")
-    func predicate() async {
-        let (sut, store, cleanup) = makeSUT(check: { $0 == "nonsense" ? .rejected(reason: "Couldn't parse it.") : .accepted })
-        defer { cleanup() }
+    func test_applyPredicate_showsWhyTheLogToolRejectsOneAppliesOneItAcceptsAndUseDefaultGoesBack() {
+        let (sut, store, _) = makeSUT(check: { $0 == "nonsense" ? .rejected(reason: "Couldn't parse it.") : .accepted })
         sut.showWindow(nil)
 
         sut.sources.onApplyPredicate("nonsense")
 
-        #expect(await eventually { sut.sources.problemText.stringValue.hasSuffix("Couldn't parse it.") && !sut.sources.problem.isHidden })
-        #expect(store.saved == nil)
+        XCTAssertTrue(sut.sources.problemText.stringValue.hasSuffix("Couldn't parse it."))
+        XCTAssertFalse(sut.sources.problem.isHidden)
+        XCTAssertNil(store.saved)
 
         sut.sources.onApplyPredicate("subsystem == \"x\"")
 
-        #expect(await eventually { store.saved?.predicateOverride == "subsystem == \"x\"" })
-        #expect(sut.sources.problem.isHidden)
+        XCTAssertEqual(store.saved?.predicateOverride, "subsystem == \"x\"")
+        XCTAssertTrue(sut.sources.problem.isHidden)
 
         sut.sources.onUseDefault()
 
-        #expect(store.saved?.predicateOverride == nil)
-        #expect(sut.sources.editor.string == LogStreamCommand.defaultPredicate)
+        XCTAssertNil(store.saved?.predicateOverride)
+        XCTAssertEqual(sut.sources.editor.string, LogStreamCommand.defaultPredicate)
     }
 
-    @Test("Stored at reveals the store's folder in Finder")
-    func revealsTheStore() {
+    func test_showStore_revealsTheStoresFolderInFinder() {
         var revealed: [URL] = []
-        let (sut, _, cleanup) = makeSUT(reveal: { revealed.append($0) })
-        defer { cleanup() }
+        let (sut, _, _) = makeSUT(reveal: { revealed.append($0) })
 
         sut.data.onShowStore()
 
-        #expect(revealed == [storeDirectory])
+        XCTAssertEqual(revealed, [storeDirectory])
     }
 
-    @Test("Delete all data, once confirmed, empties the history")
-    func deletesAll() async {
+    func test_deleteAllOnceConfirmed_emptiesTheHistory() async {
         let archive = EventArchiveStub()
-        let (sut, _, cleanup) = makeSUT(archive: archive)
-        defer { cleanup() }
+        let (sut, _, tracking) = makeSUT(archive: archive)
         sut.showWindow(nil)
         sut.data.confirm = { _, confirmed in confirmed() }
 
         sut.data.deleteAll.performClick(nil)
 
-        #expect(await eventually { archive.deletions == 1 })
+        await tracking.settled()
+        XCTAssertEqual(archive.deletions, 1)
     }
 
-    @Test("Turning notifications off saves it; turning them on saves it and asks for permission")
-    func notificationsSwitch() async {
+    func test_notificationsSwitch_savesOffAndOnAskingForPermissionWhenTurnedOn() {
         let delivery = NotificationDeliverySpy(authorization: .undecided)
-        let (sut, store, cleanup) = makeSUT(delivery: delivery)
-        defer { cleanup() }
+        let (sut, store, _) = makeSUT(delivery: delivery)
         sut.showWindow(nil)
 
         sut.budget.onNotificationsEnabled(false)
-        #expect(store.saved?.notificationsEnabled == false)
-        #expect(delivery.requests == 0)
+        XCTAssertEqual(store.saved?.notificationsEnabled, false)
+        XCTAssertEqual(delivery.requests, 0)
 
         sut.budget.onNotificationsEnabled(true)
 
-        #expect(store.saved?.notificationsEnabled == true)
-        #expect(await eventually { delivery.requests == 1 })
+        XCTAssertEqual(store.saved?.notificationsEnabled, true)
+        XCTAssertEqual(delivery.requests, 1)
     }
 
-    @Test("Notifications turned off in System Settings show once the permission is read, and it's read again when a tab is chosen")
-    func deniedCaption() async {
+    func test_showWindowAndChoosingATab_readThePermissionShowingNotificationsTurnedOffInSystemSettings() {
         let delivery = NotificationDeliverySpy(authorization: .denied)
-        let (sut, _, cleanup) = makeSUT(delivery: delivery)
-        defer { cleanup() }
+        let (sut, _, _) = makeSUT(delivery: delivery)
 
         sut.showWindow(nil)
-        #expect(await eventually { !sut.budget.deniedCaption.isHidden })
+        XCTAssertFalse(sut.budget.deniedCaption.isHidden)
 
         delivery.authorization = .authorized
         sut.tabs.selectedTabViewItemIndex = 1
         sut.tabs.selectedTabViewItemIndex = 0
 
-        #expect(await eventually { sut.budget.deniedCaption.isHidden })
+        XCTAssertTrue(sut.budget.deniedCaption.isHidden)
     }
 
-    @Test("The caption follows a permission the user gives elsewhere, such as at a notification's prompt, while the window is open")
-    func captionFollowsThePermission() async {
+    func test_permissionGivenElsewhereWhileOpen_isFollowedByTheCaption() async {
         let delivery = NotificationDeliverySpy(authorization: .authorized)
         let notifier = AlertNotifier(delivery: delivery) { _, _ in }
-        let (sut, _, cleanup) = makeSUT(notifier: notifier)
-        defer { cleanup() }
+        let (sut, _, _) = makeSUT(notifier: notifier)
         sut.showWindow(nil)
         await notifier.refreshAuthorization()
 
         delivery.authorization = .denied
         await notifier.refreshAuthorization()
 
-        #expect(!sut.budget.deniedCaption.isHidden)
+        XCTAssertFalse(sut.budget.deniedCaption.isHidden)
     }
 
-    @Test("Closed and let go, the window and what it's connected to are released")
-    func released() async {
+    func test_closeAndLetGo_releasesTheWindowAndWhatItsConnectedTo() {
         weak var weakWindow: SettingsWindowController?
         let tracking = makeTracking()
-        do {
-            let sut = SettingsComposer.window(
-                tracking: tracking, notifier: AlertNotifier(delivery: NullNotificationDelivery()) { _, _ in }, dependencies: AppDependencies(),
-                locale: locale)
+        let notifier = AlertNotifier(delivery: NullNotificationDelivery()) { _, _ in }
+
+        // AppKit keeps the window's controller in the autorelease pool as it's shown and closed.
+        autoreleasepool {
+            let sut = SettingsComposer.window(tracking: tracking, notifier: notifier, dependencies: AppDependencies(), locale: locale)
             sut.showWindow(nil)
             sut.close()
             weakWindow = sut
         }
 
-        #expect(await eventually { weakWindow == nil })
+        XCTAssertNil(weakWindow)
     }
 
     // MARK: - Helpers
@@ -181,12 +163,14 @@ struct SettingsUIIntegrationTests {
     private let locale = Locale(identifier: "en_US")
     private let storeDirectory = URL(fileURLWithPath: "/Users/me/Library/Application Support/Brim/events")
 
+    /// Its permission reads and predicate checks answer at once, so what they start is done when the action returns.
     private func makeSUT(
         saved: Settings? = nil, archive: any EventArchive = NullEventArchive(),
         check: @escaping @MainActor (String) -> LogPredicateChecker.Outcome = { _ in .accepted },
         reveal: @escaping @MainActor (URL) -> Void = { _ in },
-        delivery: any NotificationDelivery = NullNotificationDelivery(), notifier: AlertNotifier? = nil
-    ) -> (sut: SettingsWindowController, store: SettingsStoreStub, cleanup: () -> Void) {
+        delivery: any NotificationDelivery = NullNotificationDelivery(), notifier: AlertNotifier? = nil,
+        file: StaticString = #filePath, line: UInt = #line
+    ) -> (sut: SettingsWindowController, store: SettingsStoreStub, tracking: Tracking) {
         let store = SettingsStoreStub(saved: saved)
         let tracking = makeTracking(archive: archive, store: store)
         var dependencies = AppDependencies()
@@ -195,7 +179,12 @@ struct SettingsUIIntegrationTests {
         dependencies.revealInFinder = reveal
         let notifier = notifier ?? AlertNotifier(delivery: delivery) { _, _ in }
         let sut = SettingsComposer.window(tracking: tracking, notifier: notifier, dependencies: dependencies, locale: locale)
-        return (sut, store, { withExtendedLifetime((tracking, notifier)) { sut.close() } })
+        trackForMemoryLeaks(sut, file: file, line: line)
+        // The window holds the tracking and the notifier weakly, as the app delegate keeps them.
+        addTeardownBlock { [weak sut] in
+            withExtendedLifetime((tracking, notifier)) { sut?.close() }
+        }
+        return (sut, store, tracking)
     }
 
     private func makeTracking(archive: any EventArchive = NullEventArchive(), store: any SettingsStore = NullSettingsStore()) -> Tracking {
@@ -203,7 +192,6 @@ struct SettingsUIIntegrationTests {
             menuBar: MenuBarGlyphViewDummy(), history: archive, names: NullSessionNamesStore(), settings: store,
             inspectorView: NullInspectorViewStore(), exportFiles: AtomicFileWriter(), storeFailed: { _ in })
     }
-
 }
 
 @MainActor
