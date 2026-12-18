@@ -30,6 +30,8 @@ A ``ProbeEvent`` is what the probe sends: a payload, the time, and its origin (t
 ### The connection
 
 - ``ProbeClient``
+- ``ProbeConnection``
+- ``ProbeConnectionFailure``
 - ``ProbeSocketPath``
 - ``DropOldestBuffer``
 

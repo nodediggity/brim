@@ -11,6 +11,10 @@ public final class ProbeClient: @unchecked Sendable {
     /// Told when the connection comes up or goes down, not of every failed retry. Called on the client's queue, so it must
     /// not call back into the client.
     public typealias StateHandler = @Sendable (ConnectionChange) -> Void
+    /// Opens a connection to the socket at `path`, to be used on `queue`, without waiting.
+    public typealias Connect = @Sendable (_ path: String, _ queue: DispatchQueue) -> Result<any ProbeConnection, ProbeConnectionFailure>
+    /// Runs `retry` on `queue` once `delay` has passed.
+    public typealias ScheduleRetry = @Sendable (_ delay: Duration, _ queue: DispatchQueue, _ retry: @escaping @Sendable () -> Void) -> Void
 
     public static let defaultCapacity = 1_024
     /// The longest line Brim takes, without its newline; Brim closes the connection on a longer one.
@@ -54,7 +58,9 @@ public final class ProbeClient: @unchecked Sendable {
     private let backoff: Backoff
     private let statusReport: StatusReport
     private let stateHandler: StateHandler?
-    private let queue = DispatchQueue(label: "sh.brim.probe.client", qos: .utility)
+    private let queue: DispatchQueue
+    private let connectToBrim: Connect
+    private let scheduleRetry: ScheduleRetry
     private var buffer: DropOldestBuffer<Data>
     /// Written before the buffer, and kept out of it so it never drops an event.
     private var pendingReport: Line?
@@ -64,9 +70,7 @@ public final class ProbeClient: @unchecked Sendable {
     private var current: Line?
     /// Bytes of `current` already written.
     private var written = 0
-    private var fd: Int32 = -1
-    /// The connection's, made when the socket first fills, and resumed only while waiting for room.
-    private var writeSource: (any DispatchSourceWrite)?
+    private var connection: (any ProbeConnection)?
     private var isWaitingForRoom = false
     /// Failures since an event's line was last written whole, so a Brim that accepts and closes can't make the client spin.
     private var attempt = 0
@@ -76,14 +80,23 @@ public final class ProbeClient: @unchecked Sendable {
     private var sent = 0
     private var isClosed = false
 
+    /// Connects to Brim's socket at `path` with `connect`, and retries after each failure with `scheduleRetry`.
     public init(
         path: String, capacity: Int = defaultCapacity, backoff: @escaping Backoff = defaultBackoff, statusReport: @escaping StatusReport,
-        stateHandler: StateHandler? = nil
+        stateHandler: StateHandler? = nil, queue: DispatchQueue = DispatchQueue(label: "sh.brim.probe.client", qos: .utility),
+        connect: Connect? = nil, scheduleRetry: ScheduleRetry? = nil
     ) {
         self.path = path
         self.backoff = backoff
         self.statusReport = statusReport
         self.stateHandler = stateHandler
+        self.queue = queue
+        connectToBrim = connect ?? { ProbeSocket.connect(to: $0, on: $1) }
+        self.scheduleRetry =
+            scheduleRetry ?? { delay, queue, retry in
+                let nanoseconds = delay.components.seconds * 1_000_000_000 + delay.components.attoseconds / 1_000_000_000
+                queue.asyncAfter(deadline: .now() + .nanoseconds(Int(nanoseconds)), execute: retry)
+            }
         buffer = DropOldestBuffer(capacity: capacity)
     }
 
@@ -108,7 +121,7 @@ public final class ProbeClient: @unchecked Sendable {
     public func statistics() -> Statistics {
         queue.sync {
             let inFlight = (current.map { $0.reportedDrops == nil ? 1 : 0 } ?? 0) + (resend == nil ? 0 : 1)
-            return Statistics(isConnected: fd >= 0, queued: buffer.count + inFlight, sent: sent, droppedSinceReport: buffer.dropped)
+            return Statistics(isConnected: connection != nil, queued: buffer.count + inFlight, sent: sent, droppedSinceReport: buffer.dropped)
         }
     }
 
@@ -124,18 +137,18 @@ public final class ProbeClient: @unchecked Sendable {
 
     private func pump() {
         guard !isClosed, current != nil || resend != nil || !buffer.isEmpty || buffer.dropped > 0 else { return }
-        if fd < 0 {
+        if connection == nil {
             guard !retryPending else { return }
             connect()
-            guard fd >= 0 else { return }
+            guard connection != nil else { return }
         }
         if !isWaitingForRoom { flush() }
     }
 
     private func connect() {
-        switch ProbeSocket.connect(to: path) {
-        case .success(let socket):
-            fd = socket
+        switch connectToBrim(path, queue) {
+        case .success(let opened):
+            connection = opened
             let dropped = buffer.dropped
             if dropped > 0 || hasConnected { pendingReport = report() }
             hasConnected = true
@@ -143,16 +156,14 @@ public final class ProbeClient: @unchecked Sendable {
         case .failure(let failure):
             attempt += 1
             tell(.disconnected(reason: failure.description))
-            scheduleRetry()
+            retry()
         }
     }
 
-    private func scheduleRetry() {
+    private func retry() {
         guard !retryPending else { return }
         retryPending = true
-        let delay = backoff(attempt)
-        let nanoseconds = delay.components.seconds * 1_000_000_000 + delay.components.attoseconds / 1_000_000_000
-        queue.asyncAfter(deadline: .now() + .nanoseconds(Int(nanoseconds))) {
+        scheduleRetry(backoff(attempt), queue) {
             self.retryPending = false
             self.pump()
         }
@@ -160,11 +171,11 @@ public final class ProbeClient: @unchecked Sendable {
 
     /// Writes the report, a line to resend, then queued lines, until none is left or the socket is full.
     private func flush() {
-        while let line = current ?? nextLine() {
+        while let connection, let line = current ?? nextLine() {
             current = line
-            let result = line.data.withUnsafeBytes { Darwin.write(fd, $0.baseAddress! + written, $0.count - written) }
-            if result >= 0 {
-                written += result
+            switch line.data.withUnsafeBytes({ connection.write(UnsafeRawBufferPointer(rebasing: $0[written...])) }) {
+            case .success(let count):
+                written += count
                 if written == line.data.count {
                     if let reported = line.reportedDrops {
                         buffer.acknowledgeDropped(reported)
@@ -175,41 +186,21 @@ public final class ProbeClient: @unchecked Sendable {
                     current = nil
                     written = 0
                 }
-                continue
-            }
-            let code = errno
-            switch code {
-            case EINTR:
-                continue
-            case EAGAIN:
-                waitUntilWritable()
-            default:
+            case .failure(let failure) where failure.code == EAGAIN:
+                isWaitingForRoom = true
+                connection.whenWritable { [weak self] in
+                    self?.isWaitingForRoom = false
+                    self?.flush()
+                }
+                return
+            case .failure(let failure):
                 disconnect()
                 attempt += 1
-                tell(.disconnected(reason: ProbeSocket.Failure("write", code: code).description))
-                scheduleRetry()
+                tell(.disconnected(reason: failure.description))
+                retry()
+                return
             }
-            return
         }
-    }
-
-    /// Brim closing its end counts as writable, and the write then fails.
-    private func waitUntilWritable() {
-        if writeSource == nil {
-            let source = DispatchSource.makeWriteSource(fileDescriptor: fd, queue: queue)
-            source.setEventHandler { [weak self] in
-                guard let self else { return }
-                self.writeSource?.suspend()
-                self.isWaitingForRoom = false
-                self.flush()
-            }
-            // Dispatch may watch the descriptor until the source is cancelled, so it's closed only then.
-            let fd = fd
-            source.setCancelHandler { Darwin.close(fd) }
-            writeSource = source
-        }
-        isWaitingForRoom = true
-        writeSource?.resume()
     }
 
     private func nextLine() -> Line? {
@@ -246,16 +237,8 @@ public final class ProbeClient: @unchecked Sendable {
         current = nil
         pendingReport = nil
         written = 0
-        guard fd >= 0 else { return }
-        if let source = writeSource {
-            source.cancel()
-            // A suspended source must be resumed to be released, and to run its cancel handler.
-            if !isWaitingForRoom { source.resume() }
-            writeSource = nil
-            isWaitingForRoom = false
-        } else {
-            Darwin.close(fd)
-        }
-        fd = -1
+        connection?.close()
+        connection = nil
+        isWaitingForRoom = false
     }
 }

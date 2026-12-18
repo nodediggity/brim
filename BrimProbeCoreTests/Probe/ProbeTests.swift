@@ -1434,7 +1434,8 @@ final class ProbeTests: XCTestCase {
 
     private func makeSUT(
         environment: [String: String] = ["BRIM_SOCKET": "/tmp/probe.sock"], origin: ProbeEvent.Origin? = nil, model: FakeModel? = nil,
-        clock: TestClock = TestClock(), readingUsageOnItsOwnQueue: Bool = false, started: Bool = false
+        clock: TestClock = TestClock(), readingUsageOnItsOwnQueue: Bool = false, started: Bool = false, file: StaticString = #filePath,
+        line: UInt = #line
     ) -> (Probe, Connections, LogSpy) {
         let connections = Connections()
         let log = LogSpy()
@@ -1443,7 +1444,9 @@ final class ProbeTests: XCTestCase {
             environment: environment, origin: origin ?? self.origin, model: model ?? self.model, queue: queue, transcriptQueue: transcriptQueue,
             contextSizeQueue: contextSizeQueue, clock: { clock.now(from: now) }, chain: chain, connect: connections.connect,
             readUsage: readingUsageOnItsOwnQueue ? nil : usageReads.schedule, stopwatch: stopwatch, log: log)
-        trackForMemoryLeaks(sut)
+        trackForMemoryLeaks(sut, file: file, line: line)
+        // The sessions a test made end as it returns, and what that queues holds the probe until it runs.
+        addTeardownBlock { @MainActor in self.drain() }
         if started {
             sut.start(.init(state: .hooked, runtime: "iOS 27.1"))
         }

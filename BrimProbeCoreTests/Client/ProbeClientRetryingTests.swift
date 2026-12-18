@@ -10,51 +10,50 @@ final class ProbeClientRetryingTests: XCTestCase {
         XCTAssertEqual(delays, [250, 500, 1_000, 2_000, 4_000, 5_000, 5_000, 5_000].map(Duration.milliseconds))
     }
 
-    func test_send_withNobodyListeningRetriesCountingTheAttemptsUp() throws {
+    func test_send_withNobodyListeningRetriesAfterTheBackoffCountingTheAttemptsUp() {
         let attempts = Mutex<[Int]>([])
-        let sut = makeSUT(
-            path: try makeSocketPath(),
-            backoff: { attempt in
-                attempts.withLock { $0.append(attempt) }
-                return .milliseconds(10)
-            })
+        let (sut, brim, retries) = makeClient(backoff: { attempt in
+            attempts.withLock { $0.append(attempt) }
+            return .milliseconds(attempt * 100)
+        })
 
         sut.send(makeEvent(1))
+        retries.fire()
+        retries.fire()
 
-        XCTAssertTrue(eventually { attempts.withLock { $0.count } >= 3 })
-        XCTAssertEqual(attempts.withLock { Array($0.prefix(3)) }, [1, 2, 3])
+        XCTAssertEqual(brim.connectAttempts, 3)
+        XCTAssertEqual(retries.delays, [100, 200, 300].map(Duration.milliseconds))
+        XCTAssertEqual(attempts.withLock { $0 }, [1, 2, 3])
     }
 
-    func test_send_deliversWhatsQueuedOnceBrimListens() throws {
-        let path = try makeSocketPath()
-        let sut = makeSUT(path: path)
+    func test_send_deliversWhatsQueuedOnceBrimListens() {
+        let (sut, brim, retries) = makeClient()
         let events = (1...3).map(makeEvent)
         events.forEach(sut.send)
         XCTAssertEqual(sut.statistics().queued, 3)
 
-        let listener = try TestListener(path: path)
+        brim.listen()
+        retries.fire()
 
-        XCTAssertEqual(try XCTUnwrap(listener.accept()).readLines(3), events.map(line(of:)))
+        XCTAssertEqual(brim.connections.first?.lines, events.map(line(of:)))
     }
 
-    func test_send_whileARetryIsPendingWaitsForIt() throws {
-        let path = try makeSocketPath()
-        let sut = makeSUT(path: path, backoff: { _ in .milliseconds(500) })
+    func test_send_whileARetryIsPendingWaitsForIt() {
+        let (sut, brim, retries) = makeClient()
         sut.send(makeEvent(1))
-        XCTAssertEqual(sut.statistics().queued, 1)
-        let listener = try TestListener(path: path)
+        brim.listen()
 
         sut.send(makeEvent(2))
 
-        XCTAssertNil(listener.accept(timeout: .milliseconds(150)), "Expected the send to wait for the pending retry")
-        XCTAssertEqual(try XCTUnwrap(listener.accept()).readLines(2), [line(of: makeEvent(1)), line(of: makeEvent(2))])
+        XCTAssertEqual(brim.connectAttempts, 1, "Expected the send to wait for the pending retry")
+        retries.fire()
+        XCTAssertEqual(brim.connections.first?.lines, [line(of: makeEvent(1)), line(of: makeEvent(2))])
     }
 
-    func test_connecting_afterDropsSendsAReportOfThemFirst() throws {
-        let path = try makeSocketPath()
+    func test_connecting_afterDropsSendsAReportOfThemFirst() {
         let reported = Mutex<[Int]>([])
-        let sut = makeSUT(
-            path: path, capacity: 2,
+        let (sut, brim, retries) = makeClient(
+            capacity: 2,
             statusReport: { dropped in
                 reported.withLock { $0.append(dropped) }
                 return makeReport(dropped: dropped)
@@ -62,62 +61,60 @@ final class ProbeClientRetryingTests: XCTestCase {
         (1...5).map(makeEvent).forEach(sut.send)
         XCTAssertEqual(sut.statistics().droppedSinceReport, 3)
 
-        let listener = try TestListener(path: path)
+        brim.listen()
+        retries.fire()
 
-        XCTAssertEqual(
-            try XCTUnwrap(listener.accept()).readLines(3), [line(of: makeReport(dropped: 3)), line(of: makeEvent(4)), line(of: makeEvent(5))])
+        XCTAssertEqual(brim.connections.first?.lines, [line(of: makeReport(dropped: 3)), line(of: makeEvent(4)), line(of: makeEvent(5))])
         XCTAssertEqual(reported.withLock { $0 }, [3])
         XCTAssertEqual(sut.statistics(), .init(isConnected: true, queued: 0, sent: 2, droppedSinceReport: 0))
     }
 
-    func test_send_refusesALineLongerThanBrimTakesAndCountsItAsDropped() throws {
-        let listener = try TestListener(path: makeSocketPath())
-        let sut = makeSUT(path: listener.path)
+    func test_send_refusesALineLongerThanBrimTakesAndCountsItAsDropped() {
+        let (sut, brim, _) = makeClient()
+        brim.listen()
 
         sut.send(makeEvent(1, lineLength: ProbeClient.maxLineLength + 1))
         sut.send(makeEvent(2))
 
-        XCTAssertEqual(try XCTUnwrap(listener.accept()).readLines(2), [line(of: makeReport(dropped: 1)), line(of: makeEvent(2))])
+        XCTAssertEqual(brim.connections.first?.lines, [line(of: makeReport(dropped: 1)), line(of: makeEvent(2))])
         XCTAssertEqual(sut.statistics(), .init(isConnected: true, queued: 0, sent: 1, droppedSinceReport: 0))
     }
 
-    func test_send_writesALineAsLongAsBrimTakes() throws {
-        let listener = try TestListener(path: makeSocketPath())
-        let sut = makeSUT(path: listener.path)
+    func test_send_writesALineAsLongAsBrimTakes() {
+        let (sut, brim, _) = makeClient()
+        brim.listen()
         let event = makeEvent(1, lineLength: ProbeClient.maxLineLength)
 
         sut.send(event)
 
-        XCTAssertEqual(try XCTUnwrap(listener.accept()).readLines(1, timeout: .seconds(5)), [line(of: event)])
+        XCTAssertEqual(brim.connections.first?.lines, [line(of: event)])
     }
 
     func test_send_whileConnectedReportsARefusedLineOnceNothingElseIsQueued() throws {
-        let listener = try TestListener(path: makeSocketPath())
-        let sut = makeSUT(path: listener.path)
+        let (sut, brim, _) = makeClient()
+        brim.listen()
         sut.send(makeEvent(1))
-        let connection = try XCTUnwrap(listener.accept())
-        XCTAssertEqual(connection.readLines(1), [line(of: makeEvent(1))])
+        let connection = try XCTUnwrap(brim.connections.first)
 
         sut.send(makeEvent(2, lineLength: ProbeClient.maxLineLength + 1))
-        XCTAssertEqual(connection.readLines(1), [line(of: makeReport(dropped: 1))])
         sut.send(makeEvent(3))
 
-        XCTAssertEqual(connection.readLines(1), [line(of: makeEvent(3))])
+        XCTAssertEqual(connection.lines, [line(of: makeEvent(1)), line(of: makeReport(dropped: 1)), line(of: makeEvent(3))])
         XCTAssertEqual(sut.statistics().droppedSinceReport, 0)
     }
 
     func test_send_whileConnectedReportsTheDropsAfterTheQueueDrains() throws {
-        let listener = try TestListener(path: makeSocketPath())
-        let sut = makeSUT(path: listener.path, capacity: 10)
-        let events = (1...300).map(makeLargeEvent)
+        let (sut, brim, _) = makeClient(capacity: 10)
+        brim.listen(room: 0)
+        let events = (1...300).map(makeEvent)
         events.forEach(sut.send)
-        XCTAssertGreaterThan(sut.statistics().droppedSinceReport, 0, "Expected the buffer to drop")
+        XCTAssertEqual(sut.statistics().droppedSinceReport, 289)
 
-        let lines = try XCTUnwrap(listener.accept()).readLines(301, timeout: .seconds(1))
+        try XCTUnwrap(brim.connections.first).read()
 
-        let delivered = lines.count - 1
-        XCTAssertEqual(lines.last, line(of: makeReport(dropped: 300 - delivered)))
-        XCTAssertEqual(Array(lines.dropLast()), events.map(line(of:)).filter(lines.contains), "Expected the events before the report, in order")
+        XCTAssertEqual(
+            brim.connections.first?.lines, ([events[0]] + events.suffix(10)).map(line(of:)) + [line(of: makeReport(dropped: 289))],
+            "Expected the line in flight, then the newest events, then the report")
         XCTAssertEqual(sut.statistics().droppedSinceReport, 0)
     }
 }

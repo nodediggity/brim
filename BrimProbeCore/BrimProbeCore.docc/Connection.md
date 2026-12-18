@@ -18,6 +18,8 @@ Brim closes a connection on a line longer than 1 MiB, ``ProbeClient/maxLineLengt
 
 The socket is non-blocking and never raises `SIGPIPE`, and a write interrupted by a signal is simply made again. When the socket is full, the client waits for room with the connection's write source, and goes on from where the line stopped. The source is cancelled when the connection goes, and the descriptor is closed only then, once dispatch has stopped watching it. ``ProbeClient/close()`` disconnects and discards what's queued, and later sends do nothing; a client let go without it disconnects too.
 
+The client writes through a ``ProbeConnection``, which its ``ProbeClient/Connect`` opens: the socket, unless it's given another. Its retries wait on its ``ProbeClient/ScheduleRetry``, by default a timer on its queue. The tests give it a connection in memory and retries they fire, so its rules run with no socket and no clock.
+
 ### Brim missing, and back
 
 The client connects when it first has something to send. When nothing listens, it tries again after 0.25, 0.5, 1, 2 and 4 seconds, then every 5: a failed connect costs microseconds, and a Brim started after the app hears from it within seconds. Only one retry waits at a time, and sends while it waits only add to the buffer.
