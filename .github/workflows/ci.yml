@@ -133,6 +133,8 @@ jobs:
       - uses: actions/checkout@v7
       - name: ShellCheck
         run: shellcheck --version && shellcheck scripts/*.sh
+      - name: Links
+        run: scripts/check-links.sh
   checks:
     name: Checks
     # One machine for the short checks. Each step after the first runs whatever failed before it, so one failure
