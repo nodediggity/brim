@@ -1,33 +1,36 @@
 import BrimCore
 import Cocoa
-import Testing
+import XCTest
 
 @testable import BrimApp
 
 @MainActor
-struct PopoverViewControllerTests {
-    @Test("The content fits its height, 360 wide") func fits() {
+final class PopoverViewControllerTests: XCTestCase {
+    func test_content_fitsItsHeight360Wide() {
         let sut = makeSUT()
 
         show(rows: 2, in: sut)
 
-        #expect(sut.view.fittingSize.width == 360)
-        #expect(sut.scrollView.frame.height == documentHeight(of: sut))
+        XCTAssertEqual(sut.view.fittingSize.width, 360)
+        XCTAssertEqual(sut.scrollView.frame.height, documentHeight(of: sut))
     }
 
-    @Test("With less room the content scrolls so the whole popover fits it") func fitsTheRoom() {
+    func test_releaseHeldHeight_withLessRoomScrollsTheContentSoTheWholePopoverFits() {
         let sut = makeSUT()
         show(rows: 30, in: sut)
 
         sut.releaseHeldHeight(within: 400)
         sut.view.layoutSubtreeIfNeeded()
 
-        #expect(sut.view.fittingSize.height == 400)
+        XCTAssertEqual(sut.view.fittingSize.height, 400)
     }
 
-    private func makeSUT() -> PopoverViewController {
+    // MARK: - Helpers
+
+    private func makeSUT(file: StaticString = #filePath, line: UInt = #line) -> PopoverViewController {
         let sut = PopoverViewController()
         sut.view.layoutSubtreeIfNeeded()
+        trackForMemoryLeaks(sut, file: file, line: line)
         return sut
     }
 
