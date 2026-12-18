@@ -6,7 +6,7 @@ final class ProcessRunnerEscalationTests: XCTestCase {
         let pidFile = try makeTemporaryDirectory().appendingPathComponent("pid").path
         let runner = ProcessRunner(gracePeriod: .milliseconds(300))
 
-        for try await _ in runner.lines("/bin/sh", ["-c", pidWritingScript(pidFile, then: ignoringSIGTERM("echo ready; exec sleep 30"))]) {
+        for try await _ in runner.lines("/bin/sh", ["-c", ignoringSIGTERM(pidWritingScript(pidFile, then: "echo ready; exec sleep 30"))]) {
             break
         }
 
@@ -20,7 +20,7 @@ final class ProcessRunnerEscalationTests: XCTestCase {
         let runner = ProcessRunner(gracePeriod: .milliseconds(100))
 
         _ = try? await runner.output(
-            "/bin/sh", ["-c", pidWritingScript(pidFile, then: ignoringSIGTERM("exec sleep 30"))], timeout: .milliseconds(300))
+            "/bin/sh", ["-c", ignoringSIGTERM(pidWritingScript(pidFile, then: "exec sleep 30"))], timeout: .milliseconds(300))
 
         try await assertEnds(pidIn: pidFile)
     }
@@ -28,7 +28,7 @@ final class ProcessRunnerEscalationTests: XCTestCase {
     func test_terminateAll_killsAChildIgnoringSIGTERMBeforeReturning() async throws {
         let pidFile = try makeTemporaryDirectory().appendingPathComponent("pid").path
         let runner = ProcessRunner(gracePeriod: .milliseconds(200))
-        let stream = runner.lines("/bin/sh", ["-c", pidWritingScript(pidFile, then: ignoringSIGTERM("exec sleep 30"))])
+        let stream = runner.lines("/bin/sh", ["-c", ignoringSIGTERM(pidWritingScript(pidFile, then: "exec sleep 30"))])
         let consumer = Task { try await collectLines(stream) }
         try await waitForFile(pidFile)
         let start = ContinuousClock.now
@@ -57,6 +57,7 @@ final class ProcessRunnerEscalationTests: XCTestCase {
 
     // MARK: - Helpers
 
+    /// Sets the trap first, so a test that signals the child once it has written its pid can't reach it before the trap.
     private func ignoringSIGTERM(_ command: String) -> String {
         "trap '' TERM; \(command)"
     }
