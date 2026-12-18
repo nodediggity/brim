@@ -76,14 +76,11 @@ struct InspectorMotionTests {
 
     @Test("The window's counts roll as the session shown updates, while it's on screen") func window() {
         let sut = InspectorWindowController()
-        sut.motion = MotionPlayer(reduceMotion: { false })
+        sut.motion = MotionPlayer(reduceMotion: { false }, windowIsShown: { _ in true })
         func pane(_ requests: Int) -> InspectorWindowViewModel {
             .session(
                 InspectorPaneViewModel(header: header(requests: requests), view: .tokens, content: content(requests: requests), canCompare: true))
         }
-        // A hidden window shows its changes at rest. Ordered in directly, it doesn't save its frame under its name.
-        sut.window?.orderFront(nil)
-        defer { sut.window?.orderOut(nil) }
         sut.display(pane(3))
 
         sut.display(pane(4))

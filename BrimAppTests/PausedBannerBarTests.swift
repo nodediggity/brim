@@ -81,16 +81,14 @@ struct PausedBannerBarTests {
         #expect(resumes == 1)
     }
 
-    /// In a flipped container, as in the popover, with its window on screen, where the banner's exit plays.
+    /// In a flipped container, as in the popover, in a window taken to be on screen, where the banner's exit plays.
     private func makeShownSUT() -> (PausedBannerBar, NSWindow) {
         let sut = PausedBannerBar()
         let container = FlippedView(frame: CGRect(x: 0, y: 0, width: 360, height: 100))
         sut.frame = CGRect(x: 10, y: 4, width: 340, height: 44)
         container.addSubview(sut)
-        let window = NSWindow(contentRect: container.frame, styleMask: [], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        let window = ShownTestWindow(contentRect: container.frame)
         window.contentView = container
-        window.orderFront(nil)
         return (sut, window)
     }
 

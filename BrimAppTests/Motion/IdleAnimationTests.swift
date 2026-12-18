@@ -12,16 +12,16 @@ struct IdleAnimationTests {
         #expect(descendants(of: view).compactMap { ($0 as? IdleSymbolView)?.effect } == [.iterativeVariableColor])
     }
 
-    @Test("A symbol's effect runs while its window is on screen, and stops once the window is ordered out", .displayAwake, .reduceMotionOff)
+    @Test("A symbol's effect runs while its window is on screen, and stops once the window is ordered out", .reduceMotionOff)
     func symbolOnScreen() async throws {
         let symbol = IdleSymbolView(image: NSImage(), effect: .pulse)
         let (_, window) = try await shown(symbol)
         defer { window.close() }
         #expect(symbol.isAnimating)
 
-        window.orderOut(nil)
+        window.hide()
 
-        #expect(await eventually { !symbol.isAnimating })
+        #expect(!symbol.isAnimating)
     }
 
     @Test("A responding session's row pulses its dot") func respondingRow() {
@@ -31,8 +31,7 @@ struct IdleAnimationTests {
     }
 
     @Test(
-        "The Listening mark pings while on screen, a ring growing to 1.5 times and fading over 1.6 s after 1.2 s, again and again", .displayAwake,
-        .reduceMotionOff)
+        "The Listening mark pings while on screen, a ring growing to 1.5 times and fading over 1.6 s after 1.2 s, again and again", .reduceMotionOff)
     func ping() async throws {
         let (view, window) = try await shown(
             EmptyStateCardViews.make(
@@ -48,12 +47,12 @@ struct IdleAnimationTests {
         #expect(parts.first { $0.keyPath == "transform.scale" }?.toValue as? Double == 1.5)
         #expect(parts.first { $0.keyPath == "opacity" }?.toValue as? Double == 0)
 
-        window.orderOut(nil)
-        #expect(await eventually { animation("brim.motion.ping", in: view) == nil })
+        window.hide()
+        #expect(animation("brim.motion.ping", in: view) == nil)
         window.close()
     }
 
-    @Test("The Listening mark's ring takes a new size or colour at once, so the ping never grows from elsewhere", .displayAwake, .reduceMotionOff)
+    @Test("The Listening mark's ring takes a new size or colour at once, so the ping never grows from elsewhere", .reduceMotionOff)
     func pingResizesAtOnce() async throws {
         let mark = ListeningMark(frame: NSRect(x: 0, y: 0, width: 40, height: 40))
         mark.appearance = NSAppearance(named: .aqua)
@@ -75,7 +74,7 @@ struct IdleAnimationTests {
         #expect(keys.filter { $0 != "brim.motion.ping" } == [])
     }
 
-    @Test("A reconnecting source's ring turns about its centre, a turn a second, again and again", .displayAwake, .reduceMotionOff)
+    @Test("A reconnecting source's ring turns about its centre, a turn a second, again and again", .reduceMotionOff)
     func reconnecting() async throws {
         let header = PopoverHeaderBar()
         header.display(
@@ -97,13 +96,10 @@ struct IdleAnimationTests {
 
     // MARK: - Helpers
 
-    /// On screen, as the idle animations run only then.
-    private func shown(_ view: NSView) async throws -> (NSView, NSWindow) {
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 360, height: 200), styleMask: [], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+    /// In a window taken to be on screen, as the idle animations run only then.
+    private func shown(_ view: NSView) async throws -> (NSView, ShownTestWindow) {
+        let window = ShownTestWindow(contentRect: NSRect(x: 0, y: 0, width: 360, height: 200))
         window.contentView?.addSubview(view)
-        window.orderFront(nil)
-        try #require(await eventually { window.occlusionState.contains(.visible) })
         return (view, window)
     }
 
