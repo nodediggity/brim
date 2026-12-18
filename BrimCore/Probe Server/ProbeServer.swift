@@ -76,7 +76,7 @@ public actor ProbeServer: EventSource {
             listener = try listen()
             failure = nil
         } catch {
-            failure = error.problem
+            failure = error
         }
         updateHealth()
     }
@@ -96,14 +96,14 @@ public actor ProbeServer: EventSource {
         hostContextSize = size
     }
 
-    private func listen() throws(SetupFailure) -> any DispatchSourceRead {
-        guard let address = UnixSocket.address(path) else { throw SetupFailure(.socketPathTooLong(path: path, limit: UnixSocket.maxPathLength)) }
+    private func listen() throws(SourceHealth.Problem) -> any DispatchSourceRead {
+        guard let address = UnixSocket.address(path) else { throw .socketPathTooLong(path: path, limit: UnixSocket.maxPathLength) }
         try prepareDirectory()
         try removeLeftoverSocket(at: address)
         let fd: Int32
         switch UnixSocket.listen(at: address, path: path) {
         case .success(let listening): fd = listening
-        case .failure(let failure): throw SetupFailure(.socketNotSetUp(reason: failure.description))
+        case .failure(let failure): throw .socketNotSetUp(reason: failure.description)
         }
         let source = DispatchSource.makeReadSource(fileDescriptor: fd, queue: queue)
         source.setEventHandler { [weak self] in self?.assumeIsolated { $0.acceptPending(on: fd) } }
@@ -112,33 +112,33 @@ public actor ProbeServer: EventSource {
         return source
     }
 
-    private func prepareDirectory() throws(SetupFailure) {
+    private func prepareDirectory() throws(SourceHealth.Problem) {
         let directory = (path as NSString).deletingLastPathComponent
         do {
             try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         } catch {
-            throw SetupFailure(.socketDirectoryNotCreated(directory: directory, reason: error.localizedDescription))
+            throw .socketDirectoryNotCreated(directory: directory, reason: error.localizedDescription)
         }
         guard ownsDirectory else { return }
         do {
             try UnixSocket.makePrivate(directory)
         } catch {
-            throw SetupFailure(.socketNotSetUp(reason: "\(error) on \(directory)"))
+            throw .socketNotSetUp(reason: "\(error) on \(directory)")
         }
     }
 
     /// One left by a Brim that crashed is removed; a live one belongs to another Brim, which taking it would cut off.
-    private func removeLeftoverSocket(at address: sockaddr_un) throws(SetupFailure) {
+    private func removeLeftoverSocket(at address: sockaddr_un) throws(SourceHealth.Problem) {
         guard let isSocket = UnixSocket.isSocket(at: path) else { return }
-        guard isSocket else { throw SetupFailure(.socketPathTaken(path: path)) }
+        guard isSocket else { throw .socketPathTaken(path: path) }
         if case .success(let fd) = UnixSocket.connect(to: address) {
             Foundation.close(fd)
-            throw SetupFailure(.anotherBrimListening(path: path))
+            throw .anotherBrimListening(path: path)
         }
         do {
             try UnixSocket.remove(at: path)
         } catch {
-            throw SetupFailure(.socketNotSetUp(reason: error.description))
+            throw .socketNotSetUp(reason: error.description)
         }
     }
 
@@ -283,13 +283,5 @@ public actor ProbeServer: EventSource {
         guard new != health else { return }
         health = new
         healthContinuation.yield(new)
-    }
-}
-
-private struct SetupFailure: Error {
-    let problem: SourceHealth.Problem
-
-    init(_ problem: SourceHealth.Problem) {
-        self.problem = problem
     }
 }

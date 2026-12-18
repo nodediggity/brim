@@ -29,7 +29,6 @@ public final class Tracking {
     private let menuBar: MenuBarPresenter
     private let now: () -> Date
     private let calendar: Calendar
-    private let history: any EventArchive
     private var isExporting = false
     private let exporter: SessionExporter
     private let relaunching: ProbeRelaunchConfiguration
@@ -47,7 +46,6 @@ public final class Tracking {
         self.menuBar = MenuBarPresenter(view: menuBar)
         settingsStore = settings
         inspectorViewStore = inspectorView
-        self.history = history
         self.relaunching = relaunching
         self.now = now
         self.calendar = calendar

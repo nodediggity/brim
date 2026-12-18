@@ -1,7 +1,7 @@
 /// How a source is doing, as one value however many upstreams it has.
 public enum SourceHealth: Sendable, Hashable {
     /// What is wrong with a source, as data a view can word in any language.
-    public enum Problem: Sendable, Hashable {
+    public enum Problem: Error, Sendable, Hashable {
         /// `reason` is already localised.
         case unreadableFile(name: String, reason: String)
         /// Lines are numbered from 1.
