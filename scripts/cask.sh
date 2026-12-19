@@ -30,6 +30,7 @@ cask "brim" do
   depends_on macos: :golden_gate
 
   app "Brim.app"
+  binary "#{appdir}/Brim.app/Contents/Helpers/brim"
 
   zap trash: [
     "~/Library/Containers/bar.brim.app",

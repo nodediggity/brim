@@ -39,13 +39,15 @@ xcodebuild build -project BrimApp.xcodeproj -scheme CI_macOS -configuration Rele
 
 echo "Checking its signatures…"
 scripts/check-entitlements.sh "$app"
-if grep -q get-task-allow < <(codesign -d --entitlements - --xml "$app" 2> /dev/null); then
-  fail "Brim.app carries com.apple.security.get-task-allow, which notarisation refuses"
-fi
-for code in "$app" "$app/Contents/Frameworks/BrimCore.framework" "$app/Contents/Resources/Probe/libBrimProbe.dylib"; do
+for code in "$app" "$app/Contents/Helpers/brim" "$app/Contents/Frameworks/BrimCore.framework" \
+  "$app/Contents/Resources/Probe/libBrimProbe.dylib"; do
+  name=${code#"$derived/Build/Products/Release/"}
+  if grep -q get-task-allow < <(codesign -d --entitlements - --xml "$code" 2> /dev/null); then
+    fail "$name carries com.apple.security.get-task-allow, which notarisation refuses"
+  fi
   details=$(codesign -dvv "$code" 2>&1)
   if ! grep -q "^Authority=Developer ID Application: .* ($team)$" <<< "$details" || ! grep -q "^Timestamp=" <<< "$details"; then
-    fail "${code#"$derived/Build/Products/Release/"} isn't signed with Developer ID and a timestamp"
+    fail "$name isn't signed with Developer ID and a timestamp"
   fi
 done
 codesign --verify --deep --strict "$app"
