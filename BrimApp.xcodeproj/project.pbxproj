@@ -1419,6 +1419,7 @@
 		F874500630B1DF6E003533B1 /* Debug configuration for PBXNativeTarget "BrimCLI" */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/BrimCLI.entitlements;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_HARDENED_RUNTIME = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -1428,6 +1429,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID_PREFIX).cli";
 				PRODUCT_MODULE_NAME = BrimCLI;
 				PRODUCT_NAME = brim;
+				SKIP_BUILDING_DOCUMENTATION = YES;
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_STRICT_CONCURRENCY = complete;
@@ -1440,6 +1442,7 @@
 		F874500730B1DF6E003533B1 /* Release configuration for PBXNativeTarget "BrimCLI" */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/BrimCLI.entitlements;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_HARDENED_RUNTIME = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -1449,6 +1452,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID_PREFIX).cli";
 				PRODUCT_MODULE_NAME = BrimCLI;
 				PRODUCT_NAME = brim;
+				SKIP_BUILDING_DOCUMENTATION = YES;
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_STRICT_CONCURRENCY = complete;
