@@ -28,7 +28,7 @@ brew install --cask nodediggity/tap/brim
 
 Or download `Brim-<version>.dmg` from the [latest release](https://github.com/nodediggity/brim/releases/latest), open it and drag Brim to Applications. Brim is signed with a Developer ID and notarised by Apple, so it opens without a warning, even on a Mac that's offline.
 
-Brim appears in the menu bar. It doesn't check for updates, so update it with `brew upgrade --cask brim` or by downloading the new release. To remove it and everything it has stored, run `brew uninstall --zap --cask brim`. Without Homebrew, quit Brim, delete it from Applications and delete `~/Library/Containers/bar.brim.app`. If you had Brim 0.9.1 or earlier, delete `~/Library/Containers/sh.brim.app` too.
+Brim appears in the menu bar, and Homebrew also installs the [`brim` command](docs/command-line.md). Brim doesn't check for updates, so update it with `brew upgrade --cask brim` or by downloading the new release. To remove it and everything it has stored, run `brew uninstall --zap --cask brim`. Without Homebrew, quit Brim, delete it from Applications and delete `~/Library/Containers/bar.brim.app`. If you had Brim 0.9.1 or earlier, delete `~/Library/Containers/sh.brim.app` too.
 
 ## Requirements
 
@@ -51,6 +51,7 @@ The `demo` scenario runs three sessions at once. One ends partway, and one fills
 
 - [Usage](docs/usage.md): the menu bar, the popover, sessions and Settings.
 - [The Inspector, Compare and Export](docs/inspector-and-compare.md): a session request by request, two runs side by side, and saving a session.
+- [The command line](docs/command-line.md): checking what a run used from a script or a coding agent.
 - [How it works](docs/how-it-works.md): the simulator's log, the probe, and how exact each number is.
 - [Troubleshooting](docs/troubleshooting.md): when sessions don't appear, or the model isn't available.
 - [Privacy](docs/privacy.md): what Brim reads and stores. Nothing leaves your Mac.
@@ -62,9 +63,9 @@ The `demo` scenario runs three sessions at once. One ends partway, and one fills
 git clone https://github.com/nodediggity/brim.git
 cd brim
 scripts/bootstrap.sh
-xcodebuild build -project BrimApp.xcodeproj -scheme CI_macOS -configuration Release \
+xcodebuild build -project BrimApp.xcodeproj -scheme CI_macOS \
   -destination 'platform=macOS' -derivedDataPath .build -quiet
-open .build/Build/Products/Release/Brim.app
+open .build/Build/Products/Debug/Brim.app
 ```
 
 A build of your own is signed for your Mac only. To sign it with your own team, set `DEVELOPMENT_TEAM` in `Config/Local.xcconfig`, which `scripts/bootstrap.sh` creates.
