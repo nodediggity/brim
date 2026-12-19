@@ -36,4 +36,4 @@ Token counts depend on the model, which changes with macOS. The Simulator uses y
 
 ## The App Sandbox
 
-Brim runs in the App Sandbox. Apart from files you choose, it can read only the simulators' devices folder, the simulator runtimes that macOS mounts and the folder of Brim 0.9.1 or earlier, which it copies from once. It makes no network connections. [Privacy](privacy.md) has more.
+The app runs in the App Sandbox; the [`brim` command](command-line.md) doesn't. Apart from files you choose, it can read only the simulators' devices folder, the simulator runtimes that macOS mounts and the folder of Brim 0.9.1 or earlier, which it copies from once. It makes no network connections. [Privacy](privacy.md) has more.

@@ -95,6 +95,12 @@ Each alert is worded through ``Tracking/notification(for:locale:)``. It's posted
 
 Changes reach the presenters through closures, not an observer framework. Each part tells one `onChange`, and ``Tracking`` fans it out.
 
+### The command
+
+`brim`, in `Brim.app/Contents/Helpers`, is a second composition root, the `BrimCLI` target. `CommandLineTool` in `BrimCore` runs a whole command: it reads the arguments, launches the app, follows its events and returns the exit code. The simulators, the launcher, the event sources, the clock and the output are passed in, so the tests run whole commands on scripted events, without a simulator or a model. Only `BrimCLI` imports Foundation Models, for the model's context size.
+
+The command opens a probe socket of its own and points the app it launches there, so it can run beside Brim.
+
 ### The probe
 
 The probe that runs inside the apps is `libBrimProbe.dylib`. It's built for the iOS Simulator, and carried in Brim's resources under `Probe`. The probe is three targets:

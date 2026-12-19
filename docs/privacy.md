@@ -8,7 +8,7 @@ While it runs, Brim reads Foundation Models' lines from the logs of the booted i
 
 ## Prompt and response text
 
-Off by default. With **Capture prompt and response text** on in **Settings › Privacy & data**, apps you relaunch with the probe also send each prompt and response, so you can read them in the Inspector. Turning it off deletes captured text, including from history. An exported session includes it only if you tick **Include captured text**.
+Off by default. With **Capture prompt and response text** on in **Settings › Privacy & data**, apps you relaunch with the probe also send each prompt and response, so you can read them in the Inspector. Turning it off deletes captured text, including from history. An exported session includes it only if you tick **Include captured text**. The [`brim` command](command-line.md) captures and prints it only with `--include-text`, and stores nothing itself.
 
 ## What Brim stores, and for how long
 
@@ -16,4 +16,4 @@ Brim keeps the events it reads in a database in its own folder, inside its App S
 
 ## What leaves your Mac
 
-Nothing. Brim makes no network connections at all: no update checks, no crash reports, no analytics. Its App Sandbox doesn't let it reach the network, and it's open source, so you can check both.
+Nothing. Brim makes no network connections at all: no update checks, no crash reports, no analytics. The app's sandbox doesn't let it reach the network. The `brim` command runs outside the sandbox, but makes no connections either. Both are open source, so you can check.

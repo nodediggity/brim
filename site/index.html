@@ -169,6 +169,30 @@
     </picture>
   </section>
 
+  <section class="section wrap" id="command">
+    <div class="oss">
+      <div>
+        <p class="eyebrow">For scripts and agents</p>
+        <h2>Let your agent check its own work.</h2>
+        <p>The <code>brim</code> command runs your app, counts what each request used, and fails if it went over your limit. Use it in a script, or tell a coding agent to run it after changing a prompt.</p>
+        <div class="arrow-links">
+          <a href="https://github.com/nodediggity/brim/blob/main/docs/command-line.md">The command line →</a>
+        </div>
+      </div>
+      <div class="terminal">
+        <div class="terminal-bar" aria-hidden="true"><i></i><i></i><i></i><span>Terminal</span></div>
+<pre style="font-size:12px"><span class="p">$ </span>brim run com.example.Chat --requests 3 --max-context 75%
+
+  #   Input   Output       Context    Time
+  1      79       35      114 (3%)   2.9 s
+  2     412      120     532 (13%)   4.6 s
+  3   2,950      310   3,260 (80%)   6.1 s
+
+FAILED  the most context used was 3,260 (80%); the limit is 75%</pre>
+      </div>
+    </div>
+  </section>
+
   <section class="section wrap" id="privacy">
     <div class="dark-band">
       <div>

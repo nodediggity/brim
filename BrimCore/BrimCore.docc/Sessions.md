@@ -60,6 +60,8 @@ Two sources can report one real session under different IDs, as the log and a pr
 
 The request just reported may match exactly one request of exactly one other session of the process, one that no source of this session reported. The two sessions are then folded into one.
 
+Within a folded session, a source's report can come too late to be close. A report that matches no request closely is therefore also matched to the one request it overlaps in time, because a session runs one request at a time. The same rules on sources and totals apply. A fold takes the close matches first.
+
 The session kept is the one the probe reported. Failing that, it's the one that a `session.started` announced, then the one that started first, then the one whose key sorts first. The kept session keeps what it holds, and fills what it lacks from the other.
 
 When two reports of a request merge, the earlier start and the latest completion are kept, and what's missing is filled. The other report's usage replaces the kept one's when it's strictly more exact. On equal exactness, a usage with a total is kept over one without, and then the log's usage is kept. In a tool loop, the framework's usage, which the probe reports, adds up every inference's input. The log's last inference is what the session holds.
