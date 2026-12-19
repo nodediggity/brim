@@ -29,6 +29,12 @@ final class DocImageTests: XCTestCase {
         }
     }
 
+    func test_linkPreview() {
+        let appearance = NSAppearance(named: .aqua)!
+        let popover = popover(content: .session(back: "All sessions", session: DocSamples.focus(.chat, name: "Trip planner chat")))
+        attach(DocFrame.linkPreview(panel: image(of: popover.view, width: 360, in: appearance), in: appearance), named: "link-preview")
+    }
+
     func test_sessionThatRanOutOfContext() {
         for (scheme, appearance) in schemes {
             let popover = popover(content: .session(back: "All sessions", session: DocSamples.focus(.stories, name: "The lighthouse keeper")))

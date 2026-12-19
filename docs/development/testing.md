@@ -61,6 +61,6 @@ Run the sanitizers before you merge a change to the probe. Afterwards, put the n
 scripts/doc-images.sh
 ```
 
-The pictures in `docs/images` are drawn from the app's own views, in light and dark, by `DocImageTests`. The sessions come from `DocSamples`, with apps a reader would recognise, and `DocFrame` puts each view on a backdrop, in a window or below a menu bar. The script runs the `DocImages` plan on a 2× display and saves every picture the tests attach.
+The pictures in `docs/images` are drawn from the app's own views, in light and dark, by `DocImageTests`. The sessions come from `DocSamples`, with apps a reader would recognise, and `DocFrame` puts each view on a backdrop, in a window or below a menu bar. The script runs the `DocImages` plan on a 2× display and saves every picture the tests attach, the website's link preview among them.
 
 Run it after a change to a view the docs show, and commit the pictures with the change.

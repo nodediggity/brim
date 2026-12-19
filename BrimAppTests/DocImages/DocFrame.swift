@@ -92,6 +92,41 @@ enum DocFrame {
         return panel(window, in: appearance)
     }
 
+    /// The site's link preview: the name and the promise beside the top of `panel`, which runs off the bottom edge.
+    static func linkPreview(panel: NSImage, in appearance: NSAppearance) -> Data {
+        render(size: NSSize(width: 1200, height: 630), in: appearance) { bounds in
+            drawBackdrop(in: bounds, appearance: appearance)
+            let ink = NSColor(srgbRed: 0.07, green: 0.07, blue: 0.09, alpha: 1)
+            let left: CGFloat = 80
+
+            let logo = NSRect(x: left, y: bounds.maxY - 128, width: 48, height: 48)
+            ink.setStroke()
+            let frame = NSBezierPath(roundedRect: logo.insetBy(dx: 2.4, dy: 2.4), xRadius: 11, yRadius: 11)
+            frame.lineWidth = 4.8
+            frame.stroke()
+            NSColor(srgbRed: 0.23, green: 0.36, blue: 0.86, alpha: 1).setFill()
+            NSBezierPath(roundedRect: NSRect(x: logo.minX + 13, y: logo.minY + 13, width: 22, height: 13), xRadius: 3.6, yRadius: 3.6).fill()
+            "Brim".draw(
+                at: NSPoint(x: logo.maxX + 16, y: logo.minY + 1),
+                withAttributes: [.font: NSFont.systemFont(ofSize: 38, weight: .bold), .foregroundColor: ink])
+
+            let grey = NSColor(srgbRed: 0.53, green: 0.56, blue: 0.62, alpha: 1)
+            let headline = NSFont.systemFont(ofSize: 58, weight: .heavy)
+            "Your context window,".draw(at: NSPoint(x: left, y: 360), withAttributes: [.font: headline, .foregroundColor: ink])
+            "at a glance.".draw(at: NSPoint(x: left, y: 292), withAttributes: [.font: headline, .foregroundColor: grey])
+            let body: [NSAttributedString.Key: Any] = [
+                .font: NSFont.systemFont(ofSize: 25), .foregroundColor: NSColor(srgbRed: 0.23, green: 0.25, blue: 0.28, alpha: 1),
+            ]
+            "A menu bar meter for your on-device model's".draw(at: NSPoint(x: left, y: 220), withAttributes: body)
+            "4,096-token context window.".draw(at: NSPoint(x: left, y: 186), withAttributes: body)
+            "brim.bar".draw(
+                at: NSPoint(x: left, y: 72),
+                withAttributes: [.font: NSFont.monospacedSystemFont(ofSize: 22, weight: .medium), .foregroundColor: ink])
+
+            drawPanel(panel, at: NSPoint(x: bounds.maxX - 80 - panel.size.width, y: bounds.maxY - 64 - panel.size.height), appearance: appearance)
+        }
+    }
+
     /// `glyph` in a piece of menu bar, as the usage guide's table shows it.
     static func glyph(_ glyph: NSImage, in appearance: NSAppearance) -> Data {
         let size = NSSize(width: ceil(glyph.size.width) + 20, height: 26)
