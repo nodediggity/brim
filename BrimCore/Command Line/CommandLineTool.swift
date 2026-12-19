@@ -1,0 +1,217 @@
+import Foundation
+
+/// What the `brim` command does for its arguments. Everything outside it, the simulator and the model included, is
+/// reached through its `Dependencies`.
+public struct CommandLineTool: Sendable {
+    public enum ExitCode: Int32, Sendable {
+        case passed = 0
+        /// The app ran and the run didn't pass.
+        case didNotPass = 1
+        case couldNotFinish = 2
+    }
+
+    /// Which sources a command listens to.
+    public enum Listening: Sendable {
+        case logAndProbe, log
+    }
+
+    public struct Launch: Sendable, Hashable {
+        public var bundleID: String
+        public var udid: String
+        public var arguments: [String]
+        public var captureText: Bool
+
+        public init(bundleID: String, udid: String, arguments: [String], captureText: Bool) {
+            self.bundleID = bundleID
+            self.udid = udid
+            self.arguments = arguments
+            self.captureText = captureText
+        }
+    }
+
+    public struct Dependencies: Sendable {
+        public var simulators: @Sendable () async throws -> [SimulatorDevice]
+        public var folderExists: @Sendable (_ path: String) -> Bool
+        /// Gives the installed app's bundle identifier.
+        public var install: @Sendable (_ app: String, _ udid: String) async throws -> String
+        public var listen: @Sendable (Listening) async throws -> AsyncStream<CommandInput>
+        /// Gives the app's process id.
+        public var launch: @Sendable (Launch) async throws -> Int32
+        public var isRunning: @Sendable (_ pid: Int32) -> Bool
+        public var readFile: @Sendable (_ path: String) throws -> Data
+        public var print: @Sendable (String) -> Void
+        public var printError: @Sendable (String) -> Void
+        public var now: @Sendable () -> Date
+
+        public init(
+            simulators: @escaping @Sendable () async throws -> [SimulatorDevice], folderExists: @escaping @Sendable (String) -> Bool,
+            install: @escaping @Sendable (String, String) async throws -> String,
+            listen: @escaping @Sendable (Listening) async throws -> AsyncStream<CommandInput>,
+            launch: @escaping @Sendable (Launch) async throws -> Int32, isRunning: @escaping @Sendable (Int32) -> Bool,
+            readFile: @escaping @Sendable (String) throws -> Data, print: @escaping @Sendable (String) -> Void,
+            printError: @escaping @Sendable (String) -> Void, now: @escaping @Sendable () -> Date
+        ) {
+            self.simulators = simulators
+            self.folderExists = folderExists
+            self.install = install
+            self.listen = listen
+            self.launch = launch
+            self.isRunning = isRunning
+            self.readFile = readFile
+            self.print = print
+            self.printError = printError
+            self.now = now
+        }
+    }
+
+    private let dependencies: Dependencies
+    private let version: String
+    private let locale: Locale
+
+    public init(dependencies: Dependencies, version: String, locale: Locale) {
+        self.dependencies = dependencies
+        self.version = version
+        self.locale = locale
+    }
+
+    public func run(arguments: [String]) async -> ExitCode {
+        do {
+            switch try command(arguments) {
+            case .help:
+                dependencies.print(CommandWording.help(locale: locale))
+                return .passed
+            case .version:
+                dependencies.print(version)
+                return .passed
+            case .run(let options): return try await run(options)
+            case .watch(let options): return try await watch(options)
+            case .compare(let options): return try compare(options)
+            }
+        } catch {
+            dependencies.printError(CommandWording.failure(error, locale: locale))
+            return .couldNotFinish
+        }
+    }
+
+    private func command(_ arguments: [String]) throws(CommandFailure) -> BrimCommand {
+        do {
+            return try BrimCommand(arguments: arguments)
+        } catch {
+            throw .usage(error)
+        }
+    }
+}
+
+extension CommandLineTool {
+    private func run(_ options: BrimCommand.RunOptions) async throws -> ExitCode {
+        let device = try SimulatorChoice.choose(options.device, from: try await dependencies.simulators())
+        var bundleID = options.app
+        // A bundle identifier may end in `.app` too, so only a path, or a folder that's there, is an app to install.
+        if options.app.contains("/") || dependencies.folderExists(options.app) {
+            bundleID = try await dependencies.install(options.app, device.udid)
+        }
+        // Listening first, so nothing the app does as it starts is missed.
+        let inputs = try await dependencies.listen(.logAndProbe)
+        let pid = try await dependencies.launch(
+            Launch(bundleID: bundleID, udid: device.udid, arguments: options.appArguments, captureText: options.includeText))
+        dependencies.printError(CommandWording.waiting(for: bundleID, requests: options.requests, on: device, locale: locale))
+        let report = try await report(of: pid, from: inputs, options: options, device: device)
+        if options.json {
+            dependencies.print(String(decoding: try RunReportFile.encoded(report, exportedAt: dependencies.now()), as: UTF8.self).trimmingNewline)
+        } else {
+            dependencies.print(RunReportPresenter.text(of: report, bundleID: bundleID, includeText: options.includeText, locale: locale))
+        }
+        return report.verdict == .passed ? .passed : .didNotPass
+    }
+
+    private func report(
+        of pid: Int32, from inputs: AsyncStream<CommandInput>, options: BrimCommand.RunOptions, device: SimulatorDevice
+    ) async throws -> RunReport {
+        var progress = RunProgress(pid: Int(pid), expectedRequests: options.requests, captureText: options.includeText)
+        var time = Duration.zero
+        var reportedProbe: SourceHealth.Problem?
+        for await input in inputs {
+            switch input {
+            case .event(let event):
+                progress.apply(event, at: time)
+                if event.origin.pid == Int(pid), let problem = event.probeProblem, problem != reportedProbe {
+                    reportedProbe = problem
+                    dependencies.printError(CommandWording.problem(problem, locale: locale))
+                }
+            case .time(let now):
+                time = now
+                if let ending = progress.ending(at: time, appIsRunning: dependencies.isRunning(pid)) {
+                    let finished = progress.finishedRequests
+                    guard ending != .appQuit || finished >= options.requests ?? 1 else {
+                        throw CommandFailure.appQuit(finished: finished, expected: options.requests)
+                    }
+                    return RunReport(progress: progress, ending: ending, limit: options.maxContext, device: device)
+                }
+                guard time < .seconds(options.timeout) else {
+                    throw CommandFailure.timedOut(seconds: options.timeout, finished: progress.finishedRequests, expected: options.requests)
+                }
+            }
+        }
+        throw CommandFailure.interrupted
+    }
+}
+
+extension CommandLineTool {
+    private func watch(_ options: BrimCommand.WatchOptions) async throws -> ExitCode {
+        let policy = StoragePolicy(captureText: false)
+        var sessions = SessionAggregator()
+        for await case .event(let event) in try await dependencies.listen(.log) {
+            guard options.app == nil || event.origin.bundleID == options.app, let event = policy.storable(event) else { continue }
+            if options.json {
+                dependencies.print(String(decoding: try EventEncoder.encode(event), as: UTF8.self))
+                continue
+            }
+            guard let key = sessions.apply(event), let session = sessions.session(key) else { continue }
+            if let line = WatchPresenter.line(for: event, in: session, locale: locale) { dependencies.print(line) }
+        }
+        return .passed
+    }
+
+    private func compare(_ options: BrimCommand.CompareOptions) throws -> ExitCode {
+        let (before, after) = (try sessions(in: options.before), try sessions(in: options.after))
+        if options.json {
+            dependencies.print(String(decoding: try RunComparisonFile.encoded(before: before, after: after), as: UTF8.self).trimmingNewline)
+        } else {
+            dependencies.print(RunComparisonPresenter.text(before: before, after: after, locale: locale))
+        }
+        return .passed
+    }
+
+    private func sessions(in path: String) throws(CommandFailure) -> [Session] {
+        guard let data = try? dependencies.readFile(path) else { throw .unreadableFile(path: path) }
+        do {
+            let sessions = try RunReportFile.sessions(in: data)
+            guard !sessions.isEmpty else { throw RunReportFile.Unreadable.notARun }
+            return sessions
+        } catch RunReportFile.Unreadable.newerVersion {
+            throw .newerRun(path: path)
+        } catch {
+            throw .notARun(path: path)
+        }
+    }
+}
+
+extension String {
+    /// Printing adds a line's end, so the JSON's own goes.
+    fileprivate var trimmingNewline: String {
+        hasSuffix("\n") ? String(dropLast()) : self
+    }
+}
+
+extension Event {
+    /// What the app's probe says is wrong with itself.
+    fileprivate var probeProblem: SourceHealth.Problem? {
+        guard case .probeStatus(let status) = payload else { return nil }
+        let app = origin.process ?? origin.bundleID
+        return switch status.state {
+        case .degraded: .probeDegraded(app: app, detail: status.detail)
+        case .disabled: .probeOff(app: app, detail: status.detail)
+        case .loaded, .hooked: nil
+        }
+    }
+}

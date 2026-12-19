@@ -2,34 +2,41 @@ import Foundation
 
 /// The readable summary an export writes beside a session's events.
 public enum SessionSummary {
+    static let format = "brim-session-summary"
+
     /// Pretty-printed with sorted keys and a trailing newline, so two exports diff cleanly. A field without a value is
     /// left out. Times are ISO 8601 in UTC.
     public static func encoded(
         _ session: Session, foldedKeys: [Session.Key], title: String, device: SimulatorDevice?, budget: ContextBudget, exportedAt: Date
     ) throws -> Data {
-        let summary = Summary(session, foldedKeys: foldedKeys, title: title, device: device, budget: budget, exportedAt: exportedAt)
+        try encoded(
+            SessionSummaryDocument(
+                session, foldedKeys: foldedKeys, title: title, device: device, budget: budget, exportedAt: exportedAt))
+    }
+
+    static func encoded(_ document: some Encodable) throws -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-        var data = try encoder.encode(summary)
+        var data = try encoder.encode(document)
         data.append(UInt8(ascii: "\n"))
         return data
     }
 }
 
-private struct Summary: Encodable {
-    struct App: Encodable {
+struct SessionSummaryDocument: Codable {
+    struct App: Codable {
         var name: String?
         var bundleID: String?
         var pid: Int
     }
 
-    struct Device: Encodable {
+    struct Device: Codable {
         var udid: String?
         var name: String?
         var runtime: String?
     }
 
-    struct Setup: Encodable {
+    struct Setup: Codable {
         var instructions: Int?
         var toolDefinitions: Int?
         var toolCount: Int?
@@ -37,13 +44,13 @@ private struct Summary: Encodable {
         var exactness: Event.Exactness
     }
 
-    struct Overflow: Encodable {
+    struct Overflow: Codable {
         var request: Int?
         var tokenCount: Int?
         var contextSize: Int?
     }
 
-    struct Request: Encodable {
+    struct Request: Codable {
         var number: Int
         var input: Int?
         var cached: Int?
@@ -60,7 +67,7 @@ private struct Summary: Encodable {
         var failed: Bool?
     }
 
-    var format = "brim-session-summary"
+    var format = SessionSummary.format
     var version = 1
     var exportedAt: String
     var app: App
