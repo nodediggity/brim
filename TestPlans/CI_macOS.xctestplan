@@ -33,6 +33,7 @@
       "parallelizable": false,
       "skippedTests": [
         "CompareSnapshotTests",
+        "DocImageTests",
         "EmptyStateCardsSnapshotTests",
         "FocusSnapshotTests",
         "InspectorSnapshotTests",

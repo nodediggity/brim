@@ -1,0 +1,26 @@
+{
+  "configurations": [
+    {
+      "id": "0E5FCF1E-8494-42BD-99AE-0CA3E37F83DA",
+      "name": "Default",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {
+    "testExecutionOrdering": "random"
+  },
+  "testTargets": [
+    {
+      "parallelizable": false,
+      "selectedTests": [
+        "DocImageTests"
+      ],
+      "target": {
+        "containerPath": "container:BrimApp.xcodeproj",
+        "identifier": "F874375F30B1DF66003533B1",
+        "name": "BrimAppTests"
+      }
+    }
+  ],
+  "version": 1
+}
