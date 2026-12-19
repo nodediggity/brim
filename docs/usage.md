@@ -6,19 +6,16 @@ Brim lives in the menu bar. Click it to open the popover. Everything else is one
 
 The glyph is a window pane, with a percentage beside it. The pane fills from the bottom as the latest active session's context fills.
 
-| Glyph | When |
-|---|---|
-| Empty, dimmed | No active session. |
-| Filled, neutral | Below the warning level, 60% by default. |
-| Amber, a line breaking out of the pane | At or above the warning level. |
-| Red | At or above the critical level, 85% by default. |
-| Red capsule with a warning sign and **Full** | A request ran out of context, whatever the levels. |
-| Two values, one above the other | Two or more sessions are active at once. Brim shows the two latest, each as a percentage or **Full** in its level's colour. The pane follows the latest. |
-| Dashed, with pause bars, dimmed | Tracking is paused. |
-
-<img src="images/menu-bar-dark.png" alt="The menu bar with two sessions: the latest full, its pane red, the other at 8%" width="63">
-
-A small ring cut into the corner means a source has a problem. Open the popover to see which one.
+| Glyph | Looks like | When |
+|---|---|---|
+| <picture><source media="(prefers-color-scheme: dark)" srcset="images/glyph-idle-dark.png"><img src="images/glyph-idle-light.png" alt="An empty, dimmed pane" width="33"></picture> | Empty, dimmed | No active session. |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="images/glyph-ok-dark.png"><img src="images/glyph-ok-light.png" alt="A neutral pane at 38%" width="64"></picture> | Filled, neutral | Below the warning level, 60% by default. |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="images/glyph-warning-dark.png"><img src="images/glyph-warning-light.png" alt="An amber pane at 64%" width="66"></picture> | Amber, a line breaking out of the pane | At or above the warning level. |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="images/glyph-critical-dark.png"><img src="images/glyph-critical-light.png" alt="A red pane at 91%" width="64"></picture> | Red | At or above the critical level, 85% by default. |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="images/glyph-full-dark.png"><img src="images/glyph-full-light.png" alt="A red capsule saying Full" width="66"></picture> | Red capsule with a warning sign and **Full** | A request ran out of context, whatever the levels. |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="images/glyph-several-dark.png"><img src="images/glyph-several-light.png" alt="Full above 64%" width="57"></picture> | Two values, one above the other | Two or more sessions are active at once. Brim shows the two latest, each as a percentage or **Full** in its level's colour. The pane follows the latest. |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="images/glyph-paused-dark.png"><img src="images/glyph-paused-light.png" alt="A dashed pane with pause bars" width="64"></picture> | Dashed, with pause bars, dimmed | Tracking is paused. |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="images/glyph-source-problem-dark.png"><img src="images/glyph-source-problem-light.png" alt="A pane with a ring cut into its corner" width="64"></picture> | A small ring cut into the corner | A source has a problem. Open the popover to see which one. |
 
 A session counts as active until it ends, or until 10 minutes pass without a request.
 
@@ -28,7 +25,7 @@ The header shows the model the Simulator uses, which is your Mac's, as **macOS 2
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/popover-dark.png">
-  <img src="images/popover-light.png" alt="The popover with three sessions, one out of context" width="360">
+  <img src="images/popover-light.png" alt="The popover listing four sessions by simulator and app, with tiles counting the active, critical and out-of-context ones" width="456">
 </picture>
 
 The pause button freezes the numbers. Brim drops the events that arrive while it's paused, rather than holding them, and **Resume** carries on from there.
@@ -70,10 +67,13 @@ Escape steps back, and closes the popover from its first screen.
 
 Click a session to see it on its own. Beside its title, device and status is a ⋯ menu, where you can rename the session or [relaunch its app with the probe](how-it-works.md#the-probe).
 
-<img src="images/session-dark.png" alt="A session at 8%, with where its tokens go, turns left and its recent requests" width="360">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/session-dark.png">
+  <img src="images/session-light.png" alt="A trip planner chat at 64%, its context split into instructions, tools, output format and turns, with about 4 turns left and its recent requests" width="456">
+</picture>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/session-full-dark.png">
-  <img src="images/session-full-light.png" alt="A session that ran out of context, with what to try" width="360">
+  <img src="images/session-full-light.png" alt="A story session that ran out of context: request 3 needed 4,512 tokens, 416 over, with what to try" width="456">
 </picture>
 
 - **How full it is:** the percentage, the tokens used of the window's 4,096, and the tokens left. A badge says how the count was made: **EXACT**, **COUNTED** or **~ EST.** [How exact each number is](how-it-works.md#how-exact-each-number-is) explains the three.

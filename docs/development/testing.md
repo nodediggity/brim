@@ -2,13 +2,14 @@
 
 ## Test plans
 
-The `CI_macOS` scheme's tests are split into three test plans, in `TestPlans/`:
+The `CI_macOS` scheme's tests are split into four test plans, in `TestPlans/`:
 
 | Plan | What it runs |
 |---|---|
 | `CI_macOS` | The default: every test that runs on any Mac. |
 | `Snapshots` | The view snapshots, which need a 2× main display. `scripts/view-snapshots.sh` runs them, or says they weren't run and why. |
 | `Golden` | The golden test, which needs the model. `scripts/probe-golden.sh` runs it. |
+| `DocImages` | Not a test: it draws the pictures in `docs/images`. `scripts/doc-images.sh` runs it. |
 
 A test that needs a 2× display goes in `Snapshots`, and `CI_macOS` skips it. A test checks that the two plans agree.
 
@@ -53,3 +54,13 @@ The script builds `BrimDemo` and the probe with Thread Sanitizer and installs th
 The probe's events need somewhere to go. Have Brim running, or run `nc -lkU <path>` and set `BRIM_SOCKET=<path>`.
 
 Run the sanitizers before you merge a change to the probe. Afterwards, put the normal `BrimDemo` back, for example with `BRIM_DEMO_REINSTALL=1` on the next golden run.
+
+## The doc images
+
+```sh
+scripts/doc-images.sh
+```
+
+The pictures in `docs/images` are drawn from the app's own views, in light and dark, by `DocImageTests`. The sessions come from `DocSamples`, with apps a reader would recognise, and `DocFrame` puts each view on a backdrop, in a window or below a menu bar. The script runs the `DocImages` plan on a 2× display and saves every picture the tests attach.
+
+Run it after a change to a view the docs show, and commit the pictures with the change.
