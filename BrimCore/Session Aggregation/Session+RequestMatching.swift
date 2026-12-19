@@ -8,6 +8,13 @@ extension Session.Request {
         sources.isDisjoint(with: other.sources) && isClose(to: other) && totalAgrees(with: other)
     }
 
+    /// Whether `other` is another source's report of the same request of one session, however late it came: a session
+    /// runs one request at a time, so two that were running at once are one.
+    func overlaps(_ other: Session.Request) -> Bool {
+        sources.isDisjoint(with: other.sources) && totalAgrees(with: other)
+            && startedAt < other.completedAt ?? .infinity && other.startedAt < completedAt ?? .infinity
+    }
+
     private func isClose(to other: Session.Request) -> Bool {
         if abs(startedAt - other.startedAt) <= Self.matchWindowMs { return true }
         guard let completedAt, let otherCompletedAt = other.completedAt else { return false }

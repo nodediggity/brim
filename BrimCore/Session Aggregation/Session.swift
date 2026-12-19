@@ -176,9 +176,8 @@ extension Session {
         if let index = requests.firstIndex(where: { $0.id == id }) {
             return merge(report, at: index)
         }
-        guard let index = requests.indices.single(where: { requests[$0].isSameRequest(as: report) }) else {
-            return insertInStartOrder(report)
-        }
+        let match = requests.indices.single { requests[$0].isSameRequest(as: report) } ?? requests.indices.single { requests[$0].overlaps(report) }
+        guard let index = match else { return insertInStartOrder(report) }
         if reportedUnderOwnKey {
             renameRequest(at: index, to: report.id)
         } else {

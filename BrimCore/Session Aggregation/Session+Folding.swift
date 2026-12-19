@@ -15,7 +15,11 @@ extension Session {
         setupMeasured = setupMeasured || copy.setupMeasured
         endedAt = endedAt ?? copy.endedAt
         overflow = Overflow.folding(overflow, copy.overflow)
-        for request in copy.requests {
+        // The close matches first, so a request that merely overlaps can't take another's place.
+        let held = requests
+        let isClose = { (request: Request) in held.contains { $0.isSameRequest(as: request) } }
+        let (close, others) = (copy.requests.filter(isClose), copy.requests.filter { !isClose($0) })
+        for request in close + others {
             resolve(request, reportedUnderOwnKey: false)
         }
         for (alias, id) in copy.requestAliases {
