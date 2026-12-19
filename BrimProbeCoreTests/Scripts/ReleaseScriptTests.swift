@@ -90,20 +90,23 @@ final class ReleaseScriptTests: XCTestCase {
     }
 
     func test_script_failsAnAppCarryingTheDebuggingEntitlement_beforeMakingADiskImage() throws {
-        let result = try runScript(fakes: ["FAKE_GET_TASK_ALLOW": "1"])
+        for code in ["Brim.app", "Brim.app/Contents/Helpers/brim"] {
+            let result = try runScript(fakes: ["FAKE_GET_TASK_ALLOW": code])
 
-        XCTAssertEqual(result.status, 1)
-        XCTAssertTrue(result.errors.contains("get-task-allow"), result.errors)
-        XCTAssertFalse(result.calls.contains { $0.first == "hdiutil" })
+            XCTAssertEqual(result.status, 1, code)
+            XCTAssertTrue(result.errors.contains("\(code) carries com.apple.security.get-task-allow"), "\(code): \(result.errors)")
+            XCTAssertFalse(result.calls.contains { $0.first == "hdiutil" }, code)
+        }
     }
 
     func test_script_failsCodeNotSignedWithDeveloperID_namingIt() throws {
-        let result = try runScript(fakes: ["FAKE_UNSIGNED": "libBrimProbe.dylib"])
+        for code in ["libBrimProbe.dylib", "Contents/Helpers/brim"] {
+            let result = try runScript(fakes: ["FAKE_UNSIGNED": code])
 
-        XCTAssertEqual(result.status, 1)
-        XCTAssertTrue(result.errors.contains("libBrimProbe.dylib"), result.errors)
-        XCTAssertTrue(result.errors.contains("Developer ID"), result.errors)
-        XCTAssertFalse(result.calls.contains { $0.first == "hdiutil" })
+            XCTAssertEqual(result.status, 1, code)
+            XCTAssertTrue(result.errors.contains("\(code) isn't signed with Developer ID"), "\(code): \(result.errors)")
+            XCTAssertFalse(result.calls.contains { $0.first == "hdiutil" }, code)
+        }
     }
 
     // MARK: - Helpers
@@ -127,7 +130,7 @@ final class ReleaseScriptTests: XCTestCase {
     }
 
     /// Runs the script with `arguments`, or with `version` (the project's by default) and an output folder, and with fake build, signing and notarising tools, which record each call's arguments and behave as
-    /// `fakes` says: `FAKE_GIT_STATUS`, `FAKE_NOTARY_STATUS`, `FAKE_GET_TASK_ALLOW`, `FAKE_UNSIGNED` (a path's ending).
+    /// `fakes` says: `FAKE_GIT_STATUS`, `FAKE_NOTARY_STATUS`, `FAKE_GET_TASK_ALLOW` and `FAKE_UNSIGNED` (each a path's ending).
     private func runScript(
         _ arguments: [String]? = nil, version: String? = nil, environment: [String: String] = [:], fakes: [String: String] = [:],
         folderExists: Bool = false
@@ -150,12 +153,12 @@ final class ReleaseScriptTests: XCTestCase {
             "xcodebuild": #"""
             while [[ $# -gt 0 ]]; do [[ "$1" == -derivedDataPath ]] && derived=$2; shift; done
             app="$derived/Build/Products/Release/Brim.app"
-            mkdir -p "$app/Contents/Frameworks/BrimCore.framework" "$app/Contents/Resources/Probe"
-            touch "$app/Contents/Resources/Probe/libBrimProbe.dylib"
+            mkdir -p "$app/Contents/Frameworks/BrimCore.framework" "$app/Contents/Resources/Probe" "$app/Contents/Helpers"
+            touch "$app/Contents/Resources/Probe/libBrimProbe.dylib" "$app/Contents/Helpers/brim"
             """#,
             "codesign": #"""
             if [[ "$*" == *--entitlements* ]]; then
-              extra=""; [[ -n "${FAKE_GET_TASK_ALLOW:-}" ]] && extra="<key>com.apple.security.get-task-allow</key><true/>"
+              extra=""; [[ -n "${FAKE_GET_TASK_ALLOW:-}" && "${*: -1}" == *"$FAKE_GET_TASK_ALLOW" ]] && extra="<key>com.apple.security.get-task-allow</key><true/>"
               echo "<?xml version=\"1.0\"?><plist version=\"1.0\"><dict>$extra<key>com.apple.security.app-sandbox</key><true/><key>com.apple.security.files.user-selected.read-write</key><true/><key>com.apple.security.temporary-exception.files.absolute-path.read-only</key><array><string>/private/var/run/com.apple.security.cryptexd/mnt/</string></array><key>com.apple.security.temporary-exception.files.home-relative-path.read-only</key><array><string>/Library/Developer/CoreSimulator/Devices/</string><string>/Library/Containers/sh.brim.app/</string></array></dict></plist>"
             elif [[ "$1" == -dv || "$1" == -dvv ]]; then
               if [[ -n "${FAKE_UNSIGNED:-}" && "${*: -1}" == *"$FAKE_UNSIGNED" ]]; then
