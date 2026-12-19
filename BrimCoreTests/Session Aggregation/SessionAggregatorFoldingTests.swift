@@ -132,6 +132,41 @@ final class SessionAggregatorFoldingTests: XCTestCase {
         assertSeparate([probeKey, logKey], in: sut)
     }
 
+    func test_apply_matchesALinkedSourcesLateReportOfARequestStillRunning() {
+        let sut = makeAggregator(
+            applying: finishedLinkingRequests + [
+                probe(makeRequestStarted(probeSession, "7-1-2"), at: 5000),
+                log(makeRequestStarted(logSession, "LOG-R2"), at: 5420),
+                log(makeRequestCompleted(logSession, "LOG-R2", usage: total(178)), at: 9300),
+                probe(makeRequestCompleted(probeSession, "7-1-2", usage: total(178)), at: 9630),
+            ])
+
+        XCTAssertEqual(sut.session(probeKey)?.requests.map(\.id), ["7-1-1", "7-1-2"])
+        XCTAssertEqual(sut.session(probeKey)?.requests.map(\.sources), [[.log, .probe], [.log, .probe]])
+    }
+
+    func test_apply_doesNotMatchALinkedSourcesRequestThatRanAtAnotherTime() {
+        let sut = makeAggregator(
+            applying: finishedLinkingRequests + [
+                probe(makeRequestStarted(probeSession, "7-1-2"), at: 5000),
+                probe(makeRequestCompleted(probeSession, "7-1-2", usage: total(178)), at: 6000),
+                log(makeRequestStarted(logSession, "LOG-R3"), at: 7000),
+            ])
+
+        XCTAssertEqual(sut.session(probeKey)?.requests.map(\.id), ["7-1-1", "7-1-2", "LOG-R3"])
+    }
+
+    func test_apply_doesNotMatchALinkedSourcesOverlappingRequestWithAnotherTotal() {
+        let sut = makeAggregator(
+            applying: finishedLinkingRequests + [
+                probe(makeRequestStarted(probeSession, "7-1-2"), at: 5000),
+                probe(makeRequestCompleted(probeSession, "7-1-2", usage: total(178)), at: 9000),
+                log(makeRequestCompleted(logSession, "LOG-R2", usage: total(90), timing: .init(durationMs: 1000)), at: 7000),
+            ])
+
+        XCTAssertEqual(sut.session(probeKey)?.requests.count, 3)
+    }
+
     func test_apply_addsALinkedSourcesRequestOnItsOwnWhenItMatchesTwoRequestsOfTheSession() {
         let sut = makeAggregator(
             applying: linkingRequests + [
@@ -390,6 +425,13 @@ final class SessionAggregatorFoldingTests: XCTestCase {
         [
             probe(makeRequestStarted(probeSession, "7-1-1"), at: 1000),
             log(makeRequestStarted(logSession, "LOG-R1"), at: 1010),
+        ]
+    }
+
+    private var finishedLinkingRequests: [Event] {
+        linkingRequests + [
+            log(makeRequestCompleted(logSession, "LOG-R1", usage: total(100)), at: 2000),
+            probe(makeRequestCompleted(probeSession, "7-1-1", usage: total(100)), at: 2010),
         ]
     }
 
