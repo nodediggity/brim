@@ -52,6 +52,14 @@ final class BuiltCommandTests: XCTestCase {
         }
     }
 
+    /// macOS stops a program that claims an application identifier without a provisioning profile, which Brim has none of.
+    func test_claimsNoApplicationIdentifier() async throws {
+        let entitlements = try await ProcessRunner().output(
+            "/usr/bin/codesign", ["-d", "--entitlements", "-", "--xml", try commandURL().path], timeout: .seconds(30))
+
+        XCTAssertFalse(String(decoding: entitlements, as: UTF8.self).contains("application-identifier"))
+    }
+
     // MARK: - Helpers
 
     private func brim(_ arguments: String...) async throws -> String {

@@ -197,6 +197,16 @@ final class CommandLineToolTests: XCTestCase {
         XCTAssertTrue(result.output.contains("Session 2\n  #"), result.output)
     }
 
+    func test_run_judgesTheSessionThatUsedTheMostContext() async {
+        for limit in ["1000", "20%"] {
+            let events = [completed("r1", exact(1200, 300)), completed("r2", exact(79, 35), session: "s2", at: 10_000)]
+
+            let result = await run(["run", "com.example.Chat", "--requests", "2", "--max-context", limit], hearing: events)
+
+            XCTAssertEqual(result.lastLine, "FAILED  the most context used was 1,500 (37%); the limit is \(limit)")
+        }
+    }
+
     func test_run_saysWhenCountsAreNotExact() async {
         let usage = Event.TokenUsage(input: 79, output: 35, total: 114, exactness: .counted)
 
