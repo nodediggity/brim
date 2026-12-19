@@ -50,6 +50,8 @@ The events are written in timestamp order, with ties in stored order. They're wr
 
 ``CoreDataEventStore`` keeps events in a SQLite store, `events.sqlite`, in `Application Support/Brim/events/`. In the App Sandbox, that's inside the app's container. A store at `/dev/null` keeps the events in memory, for tests.
 
+**An earlier install.** Brim 0.9.1 and earlier had the bundle identifier `sh.brim.app`, and so another container. On launch, before the stores open, the app copies that container's store, its settings, session names and Inspector view, and its windows' frames, once. It copies only what this install doesn't have yet, and only reads the earlier container, through a read-only exception in its entitlements. A store moved by `BRIM_EVENTS_DIR` is left alone.
+
 - Each event is stored as its wire-format line, without its captured text. The text is kept in a record of its own, so it can be removed alone. Deleting an event deletes its text.
 - A sequence number records arrival order. The number is read from the store each time, so two stores on the same file can't hand out the same number.
 - Removed text must not survive on disk. The store uses SQLite's secure delete, which zeroes deleted content even in freed pages. It uses a rollback journal, deleted at each commit, rather than a write-ahead log, which would keep old pages around.

@@ -12,7 +12,7 @@ Off by default. With **Capture prompt and response text** on in **Settings › P
 
 ## What Brim stores, and for how long
 
-Brim keeps the events it reads in a database in its own folder, inside its App Sandbox container. **Settings › Privacy & data** shows where, and keeps them for 7 days by default, for between 1 and 90 days. **Delete all data…** deletes every stored event at once. Session names and settings are kept separately, in Brim's preferences.
+Brim keeps the events it reads in a database in its own folder, inside its App Sandbox container. **Settings › Privacy & data** shows where, and keeps them for 7 days by default, for between 1 and 90 days. **Delete all data…** deletes every stored event at once. Session names and settings are kept separately, in Brim's preferences. Brim 0.9.1 and earlier kept all of this in a folder under another name, `sh.brim.app`. A newer Brim copies it over on its first launch, and leaves that folder as it was.
 
 ## What leaves your Mac
 

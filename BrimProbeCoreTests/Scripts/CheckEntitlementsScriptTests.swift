@@ -40,7 +40,7 @@ final class CheckEntitlementsScriptTests: XCTestCase {
         ),
         (
             "com.apple.security.temporary-exception.files.home-relative-path.read-only",
-            "<array><string>/Library/Developer/CoreSimulator/Devices/</string></array>"
+            "<array><string>/Library/Developer/CoreSimulator/Devices/</string><string>/Library/Containers/sh.brim.app/</string></array>"
         ),
     ]
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Checks that a built Brim is signed with the hardened runtime and exactly the entitlements it ships with: the App
-# Sandbox, files the user picks, and two read-only exceptions, for the simulators' device set and the runtimes macOS
-# mounts as cryptexes.
+# Sandbox, files the user picks, and read-only exceptions for the simulators' device set, the runtimes macOS mounts as
+# cryptexes and the container of Brim's earlier bundle identifier.
 #
 # usage: scripts/check-entitlements.sh <Brim.app>
 #
@@ -15,7 +15,7 @@ expected='{
   "com.apple.security.app-sandbox": true,
   "com.apple.security.files.user-selected.read-write": true,
   "com.apple.security.temporary-exception.files.absolute-path.read-only": ["/private/var/run/com.apple.security.cryptexd/mnt/"],
-  "com.apple.security.temporary-exception.files.home-relative-path.read-only": ["/Library/Developer/CoreSimulator/Devices/"]
+  "com.apple.security.temporary-exception.files.home-relative-path.read-only": ["/Library/Developer/CoreSimulator/Devices/", "/Library/Containers/sh.brim.app/"]
 }'
 signed=$(codesign -d --entitlements - --xml "$1" 2>/dev/null | plutil -convert json -o - -)
 actual=$(jq -S 'del(."com.apple.security.get-task-allow")' <<< "$signed")
