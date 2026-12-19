@@ -5,7 +5,7 @@
 BUNDLE_ID_PREFIX = bar.brim
 
 // Brim's version, for every target; a release is tagged v<version>.
-MARKETING_VERSION = 0.10.0
+MARKETING_VERSION = 0.11.0
 
 // Apple Developer team ID. Empty builds ad hoc ("Sign to Run Locally"), which is enough for
 // running Brim on this Mac.
