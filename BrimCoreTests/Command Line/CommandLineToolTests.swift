@@ -425,13 +425,30 @@ final class CommandLineToolTests: XCTestCase {
 
     func test_helpAndVersion_printAndPass() async {
         let help = await run([], hearing: [])
-        for command in ["brim run", "brim watch", "brim compare", "--max-context", "--requests"] {
+        for command in ["brim run", "brim watch", "brim compare", "brim <command> --help"] {
             XCTAssertTrue(help.output.contains(command), "Expected \(command) in the help")
         }
         XCTAssertEqual(help.exitCode, .passed)
+        XCTAssertEqual(help.steps, [])
 
         let version = await run(["--version"], hearing: [])
         XCTAssertEqual(version.output, "1.2.3")
+    }
+
+    func test_helpForACommand_listsEveryOptionItTakes() async {
+        for (command, options) in [
+            ("run", ["--requests", "--max-context", "--device", "--timeout", "--json", "--include-text", "-- ", "Exit codes"]),
+            ("watch", ["--app", "--max-context", "--json", "Ctrl-C"]), ("compare", ["--json", "before.json", "after.json"]),
+        ] {
+            let help = await run([command, "--help"], hearing: [])
+
+            XCTAssertTrue(help.output.hasPrefix("brim \(command) "), help.output)
+            for option in options {
+                XCTAssertTrue(help.output.contains(option), "Expected \(option) in the help for \(command)")
+            }
+            XCTAssertEqual(help.output.components(separatedBy: "\n").filter { $0.count > 80 }, [], "Wider than a terminal")
+            XCTAssertEqual(help.exitCode, .passed)
+        }
     }
 
     func test_wrongArguments_sayWhatIsWrongAndRunNothing() async {
@@ -446,7 +463,8 @@ final class CommandLineToolTests: XCTestCase {
         ] {
             let result = await run(arguments, hearing: [])
 
-            XCTAssertEqual(result.errors, "brim: \(message) Try brim --help.")
+            let help = arguments == ["sessions"] ? "brim --help" : "brim \(arguments[0]) --help"
+            XCTAssertEqual(result.errors, "brim: \(message) Try \(help).")
             XCTAssertEqual(result.steps, [])
             XCTAssertEqual(result.exitCode, .couldNotFinish)
         }

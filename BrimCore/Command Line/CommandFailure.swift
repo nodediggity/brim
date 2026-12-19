@@ -1,6 +1,7 @@
 /// Why a command couldn't finish.
 public enum CommandFailure: Error, Sendable, Hashable {
-    case usage(BrimCommand.UsageError)
+    /// `topic` is the command whose help would say what it takes.
+    case usage(BrimCommand.UsageError, topic: BrimCommand.Topic?)
     case noSimulatorBooted
     case severalSimulatorsBooted([String])
     case simulatorNotBooted(String)

@@ -3,8 +3,14 @@ public enum BrimCommand: Sendable, Hashable {
     case run(RunOptions)
     case watch(WatchOptions)
     case compare(CompareOptions)
-    case help
+    /// The help for one command, or the menu of them all.
+    case help(Topic?)
     case version
+
+    /// The commands that have help of their own, by the names they're given.
+    public enum Topic: String, Sendable, Hashable, CaseIterable {
+        case run, watch, compare
+    }
 
     public struct RunOptions: Sendable, Hashable {
         /// A bundle identifier, or the path of a built app to install first.
@@ -61,8 +67,8 @@ extension BrimCommand {
     public init(arguments: [String]) throws(UsageError) {
         let command = arguments.first ?? "help"
         let ownArguments = arguments.prefix { $0 != "--" }
-        if ownArguments.contains(where: ["-h", "--help"].contains) || command == "help" {
-            self = .help
+        if ownArguments.contains(where: ["-h", "--help"].contains) {
+            self = .help(command.hasPrefix("-") || command == "help" ? nil : try Self.topic(command))
             return
         }
         var reader = ArgumentReader(ownArguments.dropFirst())
@@ -70,9 +76,27 @@ extension BrimCommand {
         case "run": self = .run(try Self.run(&reader, appArguments: Array(arguments.dropFirst(ownArguments.count + 1))))
         case "watch": self = .watch(try Self.watch(&reader))
         case "compare": self = .compare(try Self.compare(&reader))
+        case "help": self = .help(try Self.help(&reader))
         case "version", "--version": self = .version
         default: throw command.hasPrefix("-") ? .unknownOption(command) : .unknownCommand(command)
         }
+    }
+
+    private static func topic(_ name: String) throws(UsageError) -> Topic {
+        guard let topic = Topic(rawValue: name) else { throw .unknownCommand(name) }
+        return topic
+    }
+
+    private static func help(_ reader: inout ArgumentReader) throws(UsageError) -> Topic? {
+        var topic: Topic?
+        while let argument = reader.next() {
+            switch argument {
+            case .value(let name) where topic == nil: topic = try Self.topic(name)
+            case .value(let extra): throw .unexpectedArgument(extra)
+            case .option(let name): throw .unknownOption(name)
+            }
+        }
+        return topic
     }
 
     private static func run(_ reader: inout ArgumentReader, appArguments: [String]) throws(UsageError) -> RunOptions {

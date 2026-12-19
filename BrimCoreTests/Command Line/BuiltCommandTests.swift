@@ -4,7 +4,7 @@ import XCTest
 /// The command as it ships, inside Brim.app, doing what needs no simulator.
 final class BuiltCommandTests: XCTestCase {
     func test_helpComesFromTheAppsStringCatalog() async throws {
-        let help = try await brim("--help")
+        let help = try await brim("run", "--help")
 
         XCTAssertTrue(help.contains("brim run <app>"), help)
     }
