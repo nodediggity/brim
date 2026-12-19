@@ -61,13 +61,33 @@ brim compare before.json after.json
 
 It shows what [Compare](inspector-and-compare.md#comparing-runs) does in the app, and takes `--json` too. It also reads the `.summary.json` of a session exported from Brim. The model's responses vary from run to run, so expect small differences even when nothing has changed.
 
-## Watching
+## Watching as you work
 
 ```sh
-brim watch --app com.example.Chat
+brim watch
 ```
 
-`brim watch` prints a line for each request as it finishes, until you press Ctrl-C. It doesn't relaunch the app, so it suits UI tests, which launch the app themselves. It reads only the simulator's log, and prints a line for each step of a request that calls tools. With `--json`, each line is an event.
+Leave this running while you change your app and launch it as usual, from Xcode or a UI test. It prints each request as it finishes, in every booted simulator, until you press Ctrl-C. Each launch of the app starts a new run:
+
+```
+Chat · iPhone 17 (iOS 27.2) · run 1 · 14:02:10
+  1      79 in      35 out   context    114 (3%)     2.9 s
+  2     412 in     120 out   context   532 (13%)     4.6 s
+
+Chat · iPhone 17 (iOS 27.2) · run 2 · 14:05:41
+  1      79 in      31 out   context    110 (3%)     2.7 s
+  2     298 in     118 out   context   416 (10%)     4.1 s   -116 context
+```
+
+The last column compares each request's context with the same request in the app's last run on that simulator. It shows only changes of 10% or more, because responses vary from run to run. The comparison means something only if you take the same steps in the app each time.
+
+| Option | What it does |
+|---|---|
+| `--app <bundle id>` | Watches only this app. |
+| `--max-context <n or n%>` | Marks each request that goes over this. `brim` keeps watching, and the exit code doesn't change. |
+| `--json` | Prints each event as a line of JSON, without runs or comparisons. It can't be used with `--max-context`. |
+
+`brim watch` reads only the simulator's log, because an ordinary launch doesn't have the probe. A request that calls tools has a line for each step.
 
 ## Using it with a coding agent
 
