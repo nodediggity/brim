@@ -12,10 +12,8 @@
 Apps that use Apple's Foundation Models share a context window of 4,096 tokens between instructions, tools, output formats and every turn so far. Brim watches the apps you run in the iOS Simulator. Request by request, it shows how full each session is, what is using it and how many turns are left. You don't add anything to your app, and Brim makes no network connections.
 
 <p align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/popover-dark.png">
-  <img src="docs/images/popover-light.png" alt="Brim's popover below its menu bar glyph, watching four sessions in three apps: one at 64%, one critical and one out of context" width="456">
-</picture>
+  <img src="docs/images/popover-light.png" alt="Brim's popover in light mode, below its menu bar glyph, watching four sessions in three apps: one at 64%, one critical and one out of context" width="400">
+  <img src="docs/images/popover-dark.png" alt="The same popover in dark mode" width="400">
 </p>
 
 ## Install
