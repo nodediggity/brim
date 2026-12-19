@@ -51,7 +51,7 @@ git config blame.ignoreRevsFile .git-blame-ignore-revs
 
 ### Documentation
 
-`BrimCore/BrimCore.docc` explains how Brim is put together and why. The probe has its own catalogue, `BrimProbeCore/BrimProbeCore.docc`. Both are published at [nodediggity.github.io/brim](https://nodediggity.github.io/brim/). To build them:
+`BrimCore/BrimCore.docc` explains how Brim is put together and why. The probe has its own catalogue, `BrimProbeCore/BrimProbeCore.docc`. Both are published at [brim.bar/reference](https://brim.bar/reference/), beside the website in `site/`. To build them:
 
 ```sh
 xcodebuild docbuild -project BrimApp.xcodeproj -scheme CI_macOS -destination 'platform=macOS' -derivedDataPath .build \
