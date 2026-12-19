@@ -23,10 +23,12 @@ A session counts as active until it ends, or until 10 minutes pass without a req
 
 The header shows the model the Simulator uses, which is your Mac's, as **macOS 27.0 model**. Hover over it to see whether Apple Intelligence is on. The header also shows the two sources: **Log**, the simulators' log, and **Probe**, apps launched with the probe. A filled dot means a source is running, and a ring means it's off. A problem with a source shows under the header.
 
+<p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/popover-dark.png">
   <img src="images/popover-light.png" alt="The popover listing four sessions by simulator and app, with tiles counting the active, critical and out-of-context ones" width="456">
 </picture>
+</p>
 
 The pause button freezes the numbers. Brim drops the events that arrive while it's paused, rather than holding them, and **Resume** carries on from there.
 
@@ -67,14 +69,16 @@ Escape steps back, and closes the popover from its first screen.
 
 Click a session to see it on its own. Beside its title, device and status is a ⋯ menu, where you can rename the session or [relaunch its app with the probe](how-it-works.md#the-probe).
 
+<p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/session-dark.png">
-  <img src="images/session-light.png" alt="A trip planner chat at 64%, its context split into instructions, tools, output format and turns, with about 4 turns left and its recent requests" width="456">
+  <img src="images/session-light.png" alt="A trip planner chat at 64%, its context split into instructions, tools, output format and turns, with about 4 turns left and its recent requests" width="400">
 </picture>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/session-full-dark.png">
-  <img src="images/session-full-light.png" alt="A story session that ran out of context: request 3 needed 4,512 tokens, 416 over, with what to try" width="456">
+  <img src="images/session-full-light.png" alt="A story session that ran out of context: request 3 needed 4,512 tokens, 416 over, with what to try" width="400">
 </picture>
+</p>
 
 - **How full it is:** the percentage, the tokens used of the window's 4,096, and the tokens left. A badge says how the count was made: **EXACT**, **COUNTED** or **~ EST.** [How exact each number is](how-it-works.md#how-exact-each-number-is) explains the three.
 - **Where the tokens go:** the bar splits the context into **Instructions**, **Tool descriptions**, **Output format**, **Earlier turns** and the **Latest response**, with what's **Free**. The first three need the probe. Without it, the bar shows only the total. Two ticks mark the warning and critical levels.

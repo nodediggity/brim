@@ -4,10 +4,12 @@
 
 **Open Inspector** (⌘I) shows the session you're on, or the latest one, request by request. It opens in the popover. **Open in Window** gives it a window of its own, which stays open while you use the Simulator.
 
+<p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/inspector-dark.png">
   <img src="images/inspector-light.png" alt="The Inspector window: the context after each request stacked by part, projected to cross 85% on request 8 and overflow on request 10, with the conversation and timing below" width="900">
 </picture>
+</p>
 
 - **Tokens:** the context after each request, stacked by part, with up to eight projected requests and where the session would cross a level or overflow.
 - **Timing:** each request's time to its first token and to the end of its response. Time to first token comes from the log, because the probe doesn't measure it.
@@ -18,10 +20,12 @@
 
 **Compare Runs…** (⌘K), or **Compare…** in the Inspector, puts two sessions side by side. Typically they're the same flow, before and after a change to a prompt. Run A is the baseline and run B is the change. Pick each from its menu, or swap them. Brim suggests the session you're on as B, and that app's previous run as A.
 
+<p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/compare-dark.png">
   <img src="images/compare-light.png" alt="Compare: run B, sending its output format once, uses 13% less, ending at 2,277 tokens instead of 2,618" width="900">
 </picture>
+</p>
 
 A sentence sums up the difference. It says:
 
