@@ -17,7 +17,7 @@ The Checks job runs these steps, in order:
 | Step | What it checks |
 |---|---|
 | Format | Every Swift file is formatted, by the machine's swift-format (`scripts/format.sh --check`). |
-| Docs | The DocC catalogues build as one site with warnings as errors (`scripts/docs-site.sh`). The site is kept as the run's Pages artifact. |
+| Docs | The website and the DocC catalogues build as one site, the catalogues with warnings as errors (`scripts/site.sh`). The site is kept as the run's Pages artifact. |
 | Entitlements | Brim, built for release, is signed with exactly the entitlements it ships with (`scripts/check-entitlements.sh`). |
 | Model integration | The golden runs match, each tried twice at most (`scripts/model-integration.sh`). On a machine that can't run the model, the step passes and says it didn't run them, and why. |
 | View snapshots | The `Snapshots` plan passes on a 2× display. The step before it makes one (see [GitHub's machines](#githubs-machines)), so it goes last. On a machine without a 2× display, `scripts/view-snapshots.sh` passes and says it didn't run them, in the run's summary and as a notice. When a snapshot fails, the result bundle is kept as the run's artifact. |
@@ -53,12 +53,14 @@ A new iOS can change Foundation Models' log lines or the model's behaviour, and 
 
 ## The published site
 
-The Pages job publishes the DocC catalogues at [nodediggity.github.io/brim](https://nodediggity.github.io/brim/). To see the site as it's published, under `/brim`:
+The Pages job publishes [brim.bar](https://brim.bar). The website is the static pages in `site/`: plain HTML and one stylesheet, with no build step and nothing loaded from other sites. Its pictures come from `docs/images`, so `scripts/doc-images.sh` updates them too. The DocC catalogues are published under [brim.bar/reference](https://brim.bar/reference/). To see the site as it's published:
 
 ```sh
-scripts/docs-site.sh .build/pages/brim
-python3 -m http.server --directory .build/pages 8000   # then open http://localhost:8000/brim/
+scripts/site.sh .build/pages
+python3 -m http.server --directory .build/pages 8000   # then open http://localhost:8000/
 ```
+
+Keep the website's claims in step with the app and the README: its requirements, install commands, settings and privacy promises. A test checks that every local link on its pages works.
 
 ## Releases
 
