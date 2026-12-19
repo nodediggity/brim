@@ -156,7 +156,7 @@ final class ReleaseScriptTests: XCTestCase {
             "codesign": #"""
             if [[ "$*" == *--entitlements* ]]; then
               extra=""; [[ -n "${FAKE_GET_TASK_ALLOW:-}" ]] && extra="<key>com.apple.security.get-task-allow</key><true/>"
-              echo "<?xml version=\"1.0\"?><plist version=\"1.0\"><dict>$extra<key>com.apple.security.app-sandbox</key><true/><key>com.apple.security.files.user-selected.read-write</key><true/><key>com.apple.security.temporary-exception.files.absolute-path.read-only</key><array><string>/private/var/run/com.apple.security.cryptexd/mnt/</string></array><key>com.apple.security.temporary-exception.files.home-relative-path.read-only</key><array><string>/Library/Developer/CoreSimulator/Devices/</string></array></dict></plist>"
+              echo "<?xml version=\"1.0\"?><plist version=\"1.0\"><dict>$extra<key>com.apple.security.app-sandbox</key><true/><key>com.apple.security.files.user-selected.read-write</key><true/><key>com.apple.security.temporary-exception.files.absolute-path.read-only</key><array><string>/private/var/run/com.apple.security.cryptexd/mnt/</string></array><key>com.apple.security.temporary-exception.files.home-relative-path.read-only</key><array><string>/Library/Developer/CoreSimulator/Devices/</string><string>/Library/Containers/sh.brim.app/</string></array></dict></plist>"
             elif [[ "$1" == -dv || "$1" == -dvv ]]; then
               if [[ -n "${FAKE_UNSIGNED:-}" && "${*: -1}" == *"$FAKE_UNSIGNED" ]]; then
                 echo "CodeDirectory v=20400 size=1 flags=0x2(adhoc) hashes=1+1 location=embedded" >&2; echo "Signature=adhoc" >&2

@@ -12,6 +12,7 @@ enum AppComposer {
         let listSimulators = SimulatorMonitor.automatic { try await runner.output($0, $1, timeout: .seconds(10)) }
         let monitor = SimulatorMonitor(list: listSimulators)
         let storeURL = eventStoreURL(environment: environment)
+        if environment["BRIM_EVENTS_DIR"] == nil { bringOverEarlierInstall(storeDirectory: storeURL.deletingLastPathComponent()) }
         let sources = quittable(
             sourcesFactory(
                 environment: environment, runner: runner, monitor: monitor, readHostContextSize: { await readHostContextSize() }))
@@ -79,6 +80,20 @@ enum AppComposer {
             environment["BRIM_EVENTS_DIR"].map { URL(fileURLWithPath: $0, isDirectory: true, relativeTo: home).absoluteURL }
             ?? applicationSupport.appending(path: "Brim/events", directoryHint: .isDirectory)
         return directory.appending(path: "events.sqlite")
+    }
+
+    /// The earlier install's container is under the Mac user's home, which the sandbox's home isn't.
+    private static func bringOverEarlierInstall(storeDirectory: URL) {
+        let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "Brim", category: "earlier-install")
+        guard let home = getpwuid(getuid())?.pointee.pw_dir else { return }
+        let container = URL(fileURLWithPath: String(cString: home), isDirectory: true)
+            .appending(path: "Library/Containers/\(EarlierInstall.bundleIdentifier)", directoryHint: .isDirectory)
+        do {
+            let outcome = try EarlierInstall.bringOver(from: container, storeDirectory: storeDirectory, defaults: .standard)
+            logger.notice("Earlier install: \(String(describing: outcome), privacy: .public)")
+        } catch {
+            logger.error("Couldn't bring over the earlier install: \(String(describing: error), privacy: .public)")
+        }
     }
 
     private static func makeHistory(at storeURL: URL, storeFailed: @MainActor (any Error) -> Void) -> any EventArchive {
