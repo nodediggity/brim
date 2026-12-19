@@ -66,6 +66,9 @@
          <TestPlanReference
             reference = "container:TestPlans/Golden.xctestplan">
          </TestPlanReference>
+         <TestPlanReference
+            reference = "container:TestPlans/DocImages.xctestplan">
+         </TestPlanReference>
       </TestPlans>
    </TestAction>
    <LaunchAction

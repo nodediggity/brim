@@ -7,13 +7,19 @@ final class TestPlanTests: XCTestCase {
         XCTAssertFalse(classes.isEmpty)
         XCTAssertEqual(try plan("Snapshots").selected("BrimAppTests"), classes)
         XCTAssertEqual(try plan("Snapshots").targets, ["BrimAppTests"])
-        XCTAssertEqual(try plan("CI_macOS").skipped("BrimAppTests"), classes)
+        XCTAssertEqual(try plan("CI_macOS").skipped("BrimAppTests"), classes.union(["DocImageTests"]))
     }
 
     func test_theGoldenTest_runsInItsOwnPlanAndNotTheMainOne() throws {
         XCTAssertEqual(try plan("Golden").selected("BrimProbeCoreTests"), ["ProbeGoldenRunTests"])
         XCTAssertEqual(try plan("Golden").targets, ["BrimProbeCoreTests"])
         XCTAssertEqual(try plan("CI_macOS").skipped("BrimProbeCoreTests"), ["ProbeGoldenRunTests"])
+    }
+
+    func test_theDocImages_runInTheirOwnPlanAndNotTheMainOne() throws {
+        XCTAssertEqual(try plan("DocImages").selected("BrimAppTests"), ["DocImageTests"])
+        XCTAssertEqual(try plan("DocImages").targets, ["BrimAppTests"])
+        XCTAssertTrue(try plan("CI_macOS").skipped("BrimAppTests").contains("DocImageTests"))
     }
 
     func test_theMainPlan_runsEveryTestTarget() throws {
