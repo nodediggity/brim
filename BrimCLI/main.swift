@@ -6,7 +6,7 @@ setvbuf(stdout, nil, _IOLBF, 0)
 
 let session = CommandSession()
 let interruptions = session.endingOnSignals()
-let tool = CommandLineTool(dependencies: session.dependencies(), version: CommandSession.version, locale: .current)
+let tool = CommandLineTool(dependencies: session.dependencies(), version: CommandSession.version, locale: .current, timeZone: .current)
 let exitCode = await tool.run(arguments: Array(CommandLine.arguments.dropFirst()))
 await session.end()
 exit(exitCode.rawValue)

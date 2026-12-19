@@ -25,6 +25,8 @@ public enum BrimCommand: Sendable, Hashable {
 
     public struct WatchOptions: Sendable, Hashable {
         public var app: String?
+        /// Marks the requests that go over it.
+        public var maxContext: ContextLimit?
         public var json = false
 
         public init() {}
@@ -50,6 +52,7 @@ public enum BrimCommand: Sendable, Hashable {
         case missingApp
         case missingRuns
         case unexpectedArgument(String)
+        case notTogether(String, String)
     }
 }
 
@@ -97,11 +100,14 @@ extension BrimCommand {
         while let argument = reader.next() {
             switch argument {
             case .option("--app"): options.app = try reader.value(of: "--app") { $0 }
+            case .option("--max-context"): options.maxContext = try reader.value(of: "--max-context") { ContextLimit($0) }
             case .option("--json"): options.json = true
             case .option(let name): throw .unknownOption(name)
             case .value(let extra): throw .unexpectedArgument(extra)
             }
         }
+        // Each line of JSON is an event as it was heard, with nowhere to mark it.
+        guard options.maxContext == nil || !options.json else { throw .notTogether("--max-context", "--json") }
         return options
     }
 

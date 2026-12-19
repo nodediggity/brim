@@ -52,7 +52,7 @@ final class BrimCommandTests: XCTestCase {
         assertUsageError(.invalidValue(option: "--max-context", value: "lots"), "run", "com.example.Chat", "--max-context", "lots")
     }
 
-    func test_watch_takesAnAppAndJSON() throws {
+    func test_watch_takesAnAppAndALimitOrJSON() throws {
         var expected = BrimCommand.WatchOptions()
         XCTAssertEqual(try BrimCommand(arguments: ["watch"]), .watch(expected))
 
@@ -60,6 +60,12 @@ final class BrimCommandTests: XCTestCase {
         expected.json = true
 
         XCTAssertEqual(try BrimCommand(arguments: ["watch", "--app", "com.example.Chat", "--json"]), .watch(expected))
+
+        expected.json = false
+        expected.maxContext = .percent(75)
+
+        XCTAssertEqual(try BrimCommand(arguments: ["watch", "--app", "com.example.Chat", "--max-context", "75%"]), .watch(expected))
+        assertUsageError(.notTogether("--max-context", "--json"), "watch", "--json", "--max-context", "75%")
         assertUsageError(.unexpectedArgument("com.example.Chat"), "watch", "com.example.Chat")
         assertUsageError(.unknownOption("--requests"), "watch", "--requests", "3")
     }

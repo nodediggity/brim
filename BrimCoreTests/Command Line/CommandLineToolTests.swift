@@ -215,22 +215,112 @@ final class CommandLineToolTests: XCTestCase {
         XCTAssertTrue(result.output.contains("114 (3%) counted"), result.output)
     }
 
-    func test_watch_printsALineForEachFinishedRequestOfTheApp() async {
+    func test_watch_printsEachFinishedRequestOfTheAppUnderItsRun() async {
         let other = makeEvent(
             makeRequestCompleted("x", "y", usage: exact(1, 1)), origin: Event.Origin(udid: "SIM-A", pid: 7, bundleID: "com.example.Other"))
-        let overflow = makeEvent(.contextExceeded(.init(session: "s1")), origin: chat)
-        let events = [twoRequests[0], other, twoRequests[1], overflow]
+        let events = [twoRequests[0], other, twoRequests[1], overflow()]
 
         let result = await run(["watch", "--app", "com.example.Chat"], hearing: events)
 
         XCTAssertEqual(
             result.output,
             """
-            Chat · request 1 · 79 in, 35 out · context 114 (3%) · 2.9 s
-            Chat · request 2 · 1,200 in, 300 out · context 1,500 (37%) · 4.6 s
-            Chat · ran out of context
+            Chat · iPhone 17 (iOS 27.1) · run 1 · 10:19:57\u{202F}AM
+              1      79 in      35 out   context    114 (3%)     2.9 s
+              2   1,200 in     300 out   context 1,500 (37%)     4.6 s
+              ran out of context
             """)
         XCTAssertEqual(result.steps, ["listen log"])
+        XCTAssertEqual(result.exitCode, .passed)
+    }
+
+    func test_watch_startsANewRunWhenTheAppIsLaunchedAgainAndShowsLargeChanges() async {
+        let events = [
+            completed("r1", exact(100, 20)), completed("r2", exact(400, 100)), completed("r3", exact(900, 100)),
+            completed("r1", exact(100, 31), from: relaunched, at: 60_000), completed("r2", exact(350, 100), from: relaunched, at: 61_000),
+            completed("r3", exact(1000, 100), from: relaunched, at: 62_000), completed("r4", exact(2000, 100), from: relaunched, at: 63_000),
+        ]
+
+        let result = await run(["watch"], hearing: events)
+
+        XCTAssertEqual(
+            result.output.components(separatedBy: "\n").suffix(6),
+            [
+                "", "Chat · iPhone 17 (iOS 27.1) · run 2 · 10:21:00\u{202F}AM",
+                "  1     100 in      31 out   context    131 (3%)         —",
+                "  2     350 in     100 out   context   450 (11%)         —   -50 context",
+                "  3   1,000 in     100 out   context 1,100 (27%)         —   +100 context",
+                "  4   2,000 in     100 out   context 2,100 (51%)         —",
+            ])
+    }
+
+    func test_watch_comparesARunWithTheOneBeforeIt() async {
+        let third = Event.Origin(udid: "SIM-A", pid: 4444, bundleID: "com.example.Chat", process: "Chat")
+        let events = [completed("r1", exact(100, 0)), completed("r1", exact(200, 0), from: relaunched), completed("r1", exact(300, 0), from: third)]
+
+        let result = await run(["watch"], hearing: events)
+
+        XCTAssertTrue(result.output.contains("run 3"), result.output)
+        XCTAssertEqual(result.lastLine?.suffix(12), "+100 context")
+    }
+
+    func test_watch_comparesARunOnlyWithTheAppsOwnLastRunOnThatSimulator() async {
+        let other = Event.Origin(udid: "SIM-A", pid: 7, bundleID: "com.example.Other", process: "Other")
+        let elsewhere = Event.Origin(udid: "SIM-B", pid: 8, bundleID: "com.example.Chat", process: "Chat")
+        let events = [
+            completed("r1", exact(100, 0)), completed("r1", exact(500, 0), from: other), completed("r1", exact(900, 0), from: elsewhere),
+            completed("r1", exact(200, 0), from: relaunched),
+        ]
+
+        let result = await run(["watch"], hearing: events)
+
+        let lines = result.output.components(separatedBy: "\n")
+        XCTAssertEqual(
+            lines.filter { $0.contains("run") }.map { $0.components(separatedBy: " · ").dropLast().joined(separator: " · ") },
+            [
+                "Chat · iPhone 17 (iOS 27.1) · run 1", "Other · iPhone 17 (iOS 27.1) · run 1", "Chat · run 1",
+                "Chat · iPhone 17 (iOS 27.1) · run 2",
+            ])
+        XCTAssertEqual(lines.filter { $0.hasSuffix(" context") }.map { $0.suffix(12) }, ["+100 context"])
+    }
+
+    func test_watch_repeatsTheHeadingWhenAppsTakeTurns() async {
+        let other = Event.Origin(udid: "SIM-A", pid: 7, bundleID: "com.example.Other", process: "Other")
+        let events = [
+            completed("r1", exact(1, 1)), completed("r1", exact(1, 1), from: other), completed("r2", exact(1, 1), at: 10_000),
+        ]
+
+        let result = await run(["watch"], hearing: events)
+
+        let headings = result.output.components(separatedBy: "\n").filter { $0.contains("run") }
+        XCTAssertEqual(headings.map { $0.prefix(5) }, ["Chat ", "Other", "Chat "])
+        XCTAssertEqual(headings.first, headings.last)
+    }
+
+    func test_watch_namesTheSessionsOfARunThatHasSeveral() async {
+        let events = [
+            completed("r1", exact(100, 0), session: "s1"), completed("r2", exact(200, 0), session: "s2"),
+            completed("r3", exact(300, 0), session: "s1", at: 10_000),
+            completed("r1", exact(100, 0), session: "t1", from: relaunched, at: 60_000),
+            completed("r2", exact(260, 0), session: "t2", from: relaunched, at: 61_000),
+        ]
+
+        let result = await run(["watch"], hearing: events)
+
+        let lines = result.output.components(separatedBy: "\n").filter { !$0.contains("run") }
+        XCTAssertEqual(
+            lines.map { $0.contains("Session") ? $0 : String($0.prefix(15)) + ($0.hasSuffix(" context") ? $0.suffix(12) : "") },
+            [
+                "  1     100 in ", "  Session 2", "  1     200 in ", "  Session 1", "  2     300 in ", "", "  1     100 in ", "  Session 2",
+                "  1     260 in  +60 context",
+            ])
+    }
+
+    func test_watch_marksTheRequestsOverTheLimit() async {
+        let result = await run(["watch", "--max-context", "30%"], hearing: twoRequests)
+
+        let lines = result.output.components(separatedBy: "\n")
+        XCTAssertEqual(lines.map { $0.hasSuffix("over 30%") }, [false, false, true], result.output)
         XCTAssertEqual(result.exitCode, .passed)
     }
 
@@ -238,7 +328,12 @@ final class CommandLineToolTests: XCTestCase {
         let result = await run(
             ["watch"], hearing: [completed("r1", nil, durationMs: 1_800, failed: true), completed("r2", nil, durationMs: 900, at: 10_000)])
 
-        XCTAssertEqual(result.output, "Chat · request 1 · failed · 1.8 s\nChat · request 2 · not measured · 900 ms")
+        XCTAssertEqual(
+            result.output.components(separatedBy: "\n").dropFirst(),
+            [
+                "  1   failed                                         1.8 s",
+                "  2   not measured                                  900 ms",
+            ])
     }
 
     func test_watch_asJSONPrintsTheEventsWithoutTheirText() async throws {
@@ -346,6 +441,7 @@ final class CommandLineToolTests: XCTestCase {
             (["run", "a", "--requests", "0"], "--requests takes a whole number above 0, not 0."),
             (["run", "a", "--max-context", "x"], "--max-context takes a number of tokens or a percentage up to 100%, not x."),
             (["run", "a", "b"], "Didn't expect b. An app's own arguments go after --."),
+            (["watch", "--json", "--max-context", "9"], "--max-context doesn't work with --json here."),
             (["compare", "a"], "Give two saved runs: before, then after."),
         ] {
             let result = await run(arguments, hearing: [])
@@ -359,6 +455,7 @@ final class CommandLineToolTests: XCTestCase {
     // MARK: - Helpers
 
     private let chat = Event.Origin(udid: "SIM-A", pid: 4242, bundleID: "com.example.Chat", process: "Chat")
+    private let relaunched = Event.Origin(udid: "SIM-A", pid: 4343, bundleID: "com.example.Chat", process: "Chat")
     private let iPhone = makeDevice(udid: "SIM-A", name: "iPhone 17", state: "Booted")
 
     private var twoRequests: [Event] {
@@ -366,13 +463,17 @@ final class CommandLineToolTests: XCTestCase {
     }
 
     private func completed(
-        _ request: RequestID, _ usage: Event.TokenUsage?, session: SessionID = "s1", durationMs: Double? = nil, at milliseconds: Double = 0,
-        text: Event.RequestText? = nil, failed: Bool = false
+        _ request: RequestID, _ usage: Event.TokenUsage?, session: SessionID = "s1", from origin: Event.Origin? = nil,
+        durationMs: Double? = nil, at milliseconds: Double = 0, text: Event.RequestText? = nil, failed: Bool = false
     ) -> Event {
         makeEvent(
             makeRequestCompleted(
                 session, request, usage: usage, timing: durationMs.map { .init(durationMs: $0) }, contextSize: 4096, text: text, failed: failed),
-            origin: chat, timestamp: 1_760_178_000_000 + milliseconds)
+            origin: origin ?? chat, timestamp: 1_760_178_000_000 + milliseconds)
+    }
+
+    private func overflow() -> Event {
+        makeEvent(.contextExceeded(.init(session: "s1")), origin: chat, timestamp: 1_760_178_011_000)
     }
 
     private func times(_ seconds: ClosedRange<Int>) -> [CommandInput] {
@@ -454,7 +555,7 @@ final class CommandLineToolTests: XCTestCase {
                 print: { line in recorder.record.withLock { $0.output.append(line) } },
                 printError: { line in recorder.record.withLock { $0.errors.append(line) } },
                 now: { Date(timeIntervalSince1970: 1_800_000_000) }),
-            version: "1.2.3", locale: Locale(identifier: "en_US"))
+            version: "1.2.3", locale: Locale(identifier: "en_US"), timeZone: .gmt)
 
         let exitCode = await sut.run(arguments: arguments)
 
