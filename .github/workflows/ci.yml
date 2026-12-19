@@ -150,8 +150,8 @@ jobs:
         id: docs
         if: ${{ !cancelled() }}
         timeout-minutes: 30
-        run: scripts/docs-site.sh .build/site .build
-      - name: Keep the docs site for Pages
+        run: scripts/site.sh .build/site .build
+      - name: Keep the site for Pages
         if: ${{ !cancelled() && steps.docs.outcome == 'success' }}
         uses: actions/upload-pages-artifact@v5
         with:
@@ -198,7 +198,7 @@ jobs:
           for result in $RESULTS; do [[ "$result" == success ]] || exit 1; done
   pages:
     name: Pages
-    # Publishes the docs site from main, pushed or run by hand, once everything passed; not when the nightly calls CI.
+    # Publishes brim.bar from main, pushed or run by hand, once everything passed; not when the nightly calls CI.
     # Pages on a private repository needs a paid plan, so this waits until the repository is public.
     needs: [test]
     if: >-

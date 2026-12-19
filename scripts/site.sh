@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Builds Brim's DocC catalogs as one site for GitHub Pages: BrimCore's and BrimProbeCore's, with warnings as errors,
-# under a landing page, served from /brim.
+# Builds brim.bar for GitHub Pages: the website from site/ with the pictures from docs/images, and Brim's DocC
+# catalogs, BrimCore's and BrimProbeCore's with warnings as errors, as one reference under /reference.
 #
-# usage: scripts/docs-site.sh <site-folder> [derived-data-folder]
+# usage: scripts/site.sh <site-folder> [derived-data-folder]
 #
 # The site folder mustn't exist yet. The catalogs build in the derived data folder, .build/docs by default.
 set -euo pipefail
@@ -22,14 +22,19 @@ trap 'rm -rf "$work"' EXIT
 products="$derived/Build/Products/Debug"
 xcrun docc merge "$products/BrimCore.doccarchive" "$products/BrimProbeCore.doccarchive" \
   --synthesized-landing-page-name Brim --synthesized-landing-page-kind Documentation -o "$work/Brim.doccarchive"
-xcrun docc process-archive transform-for-static-hosting "$work/Brim.doccarchive" --output-path "$site" \
-  --hosting-base-path brim
+mkdir -p "$site"
+xcrun docc process-archive transform-for-static-hosting "$work/Brim.doccarchive" --output-path "$site/reference" \
+  --hosting-base-path reference
 
-# DocC's own page at the root is an empty shell; each page has its own, so the root can send visitors to the landing page.
-cat > "$site/index.html" <<'HTML'
+# DocC's own page at its root is an empty shell; each page has its own, so the root can send visitors to the landing page.
+cat > "$site/reference/index.html" <<'HTML'
 <!doctype html>
 <meta charset="utf-8">
 <title>Brim</title>
 <meta http-equiv="refresh" content="0; url=documentation/">
 <a href="documentation/">Brim's documentation</a>
 HTML
+
+cp -R site/. "$site/"
+mkdir -p "$site/images"
+cp docs/images/*.png "$site/images/"

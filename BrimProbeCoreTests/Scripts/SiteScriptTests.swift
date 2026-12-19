@@ -1,6 +1,6 @@
 import XCTest
 
-final class DocsSiteScriptTests: XCTestCase {
+final class SiteScriptTests: XCTestCase {
     func test_script_buildsTheCatalogsWithWarningsAsErrors() throws {
         let result = try runScript(["site", "derived"])
 
@@ -11,7 +11,7 @@ final class DocsSiteScriptTests: XCTestCase {
         XCTAssertTrue(build.contains("OTHER_DOCC_FLAGS=--warnings-as-errors"), build)
     }
 
-    func test_script_mergesBothCatalogsUnderALandingPage_forPagesUnderBrim() throws {
+    func test_script_mergesBothCatalogsUnderALandingPage_underReference() throws {
         let result = try runScript(["site", "derived"])
 
         XCTAssertEqual(result.status, 0, result.errors)
@@ -21,18 +21,44 @@ final class DocsSiteScriptTests: XCTestCase {
         XCTAssertTrue(merge.contains("--synthesized-landing-page-name Brim"), merge)
         let transform = try XCTUnwrap(result.calls.last)
         XCTAssertTrue(transform.hasPrefix("xcrun docc process-archive transform-for-static-hosting"), transform)
-        XCTAssertTrue(transform.contains("--output-path \(result.folder.path)/site"), transform)
-        XCTAssertTrue(transform.contains("--hosting-base-path brim"), transform)
-        XCTAssertTrue(FileManager.default.fileExists(atPath: "\(result.folder.path)/site/index.html"))
+        XCTAssertTrue(transform.contains("--output-path \(result.folder.path)/site/reference"), transform)
+        XCTAssertTrue(transform.contains("--hosting-base-path reference"), transform)
     }
 
-    func test_script_sendsTheSitesAddressToItsLandingPage() throws {
+    func test_script_sendsTheReferencesAddressToItsLandingPage() throws {
         let result = try runScript(["site", "derived"])
 
         XCTAssertEqual(result.status, 0, result.errors)
-        let index = try String(contentsOf: result.folder.appendingPathComponent("site/index.html"), encoding: .utf8)
+        let index = try String(contentsOf: result.folder.appendingPathComponent("site/reference/index.html"), encoding: .utf8)
         XCTAssertTrue(index.contains(#"<meta http-equiv="refresh" content="0; url=documentation/">"#), index)
         XCTAssertTrue(index.contains(#"<a href="documentation/">"#), index)
+    }
+
+    func test_script_putsTheWebsiteAndItsPicturesAtTheRoot() throws {
+        let result = try runScript(["site", "derived"])
+
+        XCTAssertEqual(result.status, 0, result.errors)
+        for page in [
+            "index.html", "download.html", "privacy.html", "404.html", "assets/site.css", "images/popover-light.png", "images/link-preview.png",
+        ] {
+            XCTAssertTrue(FileManager.default.fileExists(atPath: "\(result.folder.path)/site/\(page)"), page)
+        }
+    }
+
+    func test_script_leavesNoBrokenLinkOnTheWebsite() throws {
+        let result = try runScript(["site", "derived"])
+
+        XCTAssertEqual(result.status, 0, result.errors)
+        let site = result.folder.appendingPathComponent("site")
+        let pages = try FileManager.default.contentsOfDirectory(atPath: site.path).filter { $0.hasSuffix(".html") }
+        XCTAssertFalse(pages.isEmpty)
+        for page in pages {
+            let html = try String(contentsOf: site.appendingPathComponent(page), encoding: .utf8)
+            let links = html.matches(of: /(?:href|src|srcset)="([^"#]+)/).map { String($0.1) }
+            for link in links where !link.contains(":") {
+                XCTAssertTrue(FileManager.default.fileExists(atPath: site.appendingPathComponent(link).path), "\(page) links to \(link)")
+            }
+        }
     }
 
     func test_script_writesNoSiteWhenTheBuildFails() throws {
@@ -54,11 +80,12 @@ final class DocsSiteScriptTests: XCTestCase {
     // MARK: - Helpers
 
     /// Runs the script in a temporary folder, the given paths inside it, with an `xcodebuild` and an `xcrun` that record
-    /// their arguments, one call a line. The build makes empty archives; `docc` makes the folders it's asked for.
+    /// their arguments, one call a line. The build makes empty archives; `docc` makes the folders it's asked for, and, like
+    /// the real one, fails when the static site's parent folder is missing.
     private func runScript(
         _ arguments: [String], buildStatus: Int32 = 0, siteExists: Bool = false
     ) throws -> (status: Int32, errors: String, calls: [String], folder: URL) {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("docs-site-\(UUID().uuidString)")
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("site-\(UUID().uuidString)")
         let tools = folder.appendingPathComponent("tools")
         try FileManager.default.createDirectory(at: tools, withIntermediateDirectories: true)
         addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
@@ -79,7 +106,8 @@ final class DocsSiteScriptTests: XCTestCase {
             while [[ $# -gt 0 ]]; do
               case "$1" in
                 -o) mkdir -p "$2" ;;
-                --output-path) mkdir -p "$2" && touch "$2/index.html" ;;
+                --output-path) [[ -d "$(dirname "$2")" ]] || { echo "Error: The file doesn't exist." >&2; exit 1; }
+                  mkdir -p "$2" && touch "$2/index.html" ;;
               esac
               shift
             done
@@ -87,7 +115,7 @@ final class DocsSiteScriptTests: XCTestCase {
 
         let path = "\(tools.path):\(ProcessInfo.processInfo.environment["PATH"] ?? "/usr/bin:/bin")"
         let paths = arguments.map { folder.appendingPathComponent($0).path }
-        let result = try runRepositoryScript("scripts/docs-site.sh", paths, environment: ["PATH": path])
+        let result = try runRepositoryScript("scripts/site.sh", paths, environment: ["PATH": path])
         let recorded = (try? String(contentsOf: calls, encoding: .utf8)) ?? ""
         return (result.status, result.errors, recorded.split(separator: "\n").map(String.init), folder)
     }

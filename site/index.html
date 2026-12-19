@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Brim: your context window, at a glance</title>
+  <meta name="description" content="A macOS menu bar meter for your on-device model's 4,096-token context window. Watch it fill as you test your Foundation Models app in the Simulator.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Brim: your context window, at a glance">
+  <meta property="og:description" content="A menu bar meter for your on-device model's 4,096-token context window.">
+  <meta property="og:image" content="https://brim.bar/images/link-preview.png">
+  <meta property="og:url" content="https://brim.bar/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="./" aria-label="Brim home">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="6.5" y="11" width="11" height="6.5" rx="1.8" fill="#3b5bdb"/></svg>
+      Brim
+    </a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="#how">How it works</a>
+      <a href="#features">Features</a>
+      <a href="#privacy">Privacy</a>
+      <a href="https://github.com/nodediggity/brim/blob/main/docs/usage.md">Docs</a>
+      <a href="https://github.com/nodediggity/brim/releases">Changelog</a>
+    </nav>
+    <div class="header-actions">
+      <a class="btn btn-outline btn-sm" href="https://github.com/nodediggity/brim">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1.2l2 4.3 4.7.5-3.5 3.2 1 4.6L8 11.5l-4.2 2.3 1-4.6L1.3 6l4.7-.5z"/></svg>
+        GitHub
+      </a>
+      <a class="btn btn-dark btn-sm" href="download.html">Download</a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+  <section class="hero wrap">
+    <span class="pill-eyebrow">For Apple Foundation Models · macOS 27</span>
+    <h1>Your context window,<br><span class="dim">at a glance.</span></h1>
+    <p class="lede">A menu bar meter for your on-device model's 4,096-token context window. Watch it fill as you tap through your app in the Simulator, and see exactly what's using it.</p>
+    <div class="ctas">
+      <a class="btn btn-dark" href="download.html">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M8 2v8m-3.5-3.5L8 10l3.5-3.5M3 13.5h10"/></svg>
+        Download for Mac
+      </a>
+      <a class="btn btn-light" href="https://github.com/nodediggity/brim">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M5.5 4.5L2 8l3.5 3.5m5-7L14 8l-3.5 3.5"/></svg>
+        View source on GitHub
+      </a>
+    </div>
+    <p class="fine">Free and open source · macOS 27 · Apple silicon</p>
+
+    <picture class="shot">
+      <source media="(prefers-color-scheme: dark)" srcset="images/popover-dark.png">
+      <img src="images/popover-light.png" width="456" alt="Brim's popover below its menu bar glyph, watching four sessions in three apps: one at 64%, one critical and one out of context">
+    </picture>
+  </section>
+
+  <section class="section wrap" id="how">
+    <p class="eyebrow">The problem</p>
+    <div class="split-head">
+      <h2>4,096 tokens go fast. You usually find out when a request fails.</h2>
+      <p>Instructions, tool descriptions, output formats and every turn of the conversation share one small window. Brim keeps it in view the way a battery meter does: no recordings, no print statements, and nothing to add to the app you're testing.</p>
+    </div>
+
+    <div class="states">
+      <div class="state">
+        <picture><source media="(prefers-color-scheme: dark)" srcset="images/glyph-idle-dark.png"><img src="images/glyph-idle-light.png" alt="An empty, dimmed pane"></picture>
+        <b>Idle</b><span>Nothing running</span>
+      </div>
+      <div class="state">
+        <picture><source media="(prefers-color-scheme: dark)" srcset="images/glyph-ok-dark.png"><img src="images/glyph-ok-light.png" alt="A pane at 38%"></picture>
+        <b>38%</b><span>Plenty of room</span>
+      </div>
+      <div class="state warning">
+        <picture><source media="(prefers-color-scheme: dark)" srcset="images/glyph-warning-dark.png"><img src="images/glyph-warning-light.png" alt="An amber pane at 64%"></picture>
+        <b>64%</b><span>A line breaks out of the pane</span>
+      </div>
+      <div class="state critical">
+        <picture><source media="(prefers-color-scheme: dark)" srcset="images/glyph-critical-dark.png"><img src="images/glyph-critical-light.png" alt="A red pane at 91%"></picture>
+        <b>91%</b><span>Red, almost full</span>
+      </div>
+      <div class="state exceeded">
+        <picture><source media="(prefers-color-scheme: dark)" srcset="images/glyph-full-dark.png"><img src="images/glyph-full-light.png" alt="A red capsule saying Full"></picture>
+        <b>Full</b><span>A request ran out of context</span>
+      </div>
+    </div>
+    <p class="caption">Every state changes shape as well as colour, and the levels are yours to set.</p>
+  </section>
+
+  <section class="section wrap" id="features">
+    <p class="eyebrow">Where it went</p>
+    <div class="split-head">
+      <h2>Not just how many tokens.<br>Which ones.</h2>
+      <p>Each session splits into the parts you can actually change, so you know whether to trim the instructions, shorten a tool description or summarise earlier turns.</p>
+    </div>
+
+    <div class="card breakdown">
+      <div class="breakdown-head">
+        <span class="total">2,618</span><span class="of">/ 4,096 tokens</span>
+        <span class="meta">5 requests in</span>
+      </div>
+      <div class="ctxbar" role="img" aria-label="Context bar: instructions 412, tool descriptions 286, output format 341, earlier turns 1,437 and latest response 142 tokens, out of 4,096.">
+        <i class="p-ins" style="width:10.1%"></i><i class="p-tool" style="width:7%"></i><i class="p-out" style="width:8.3%"></i><i class="p-earlier" style="width:35.1%"></i><i class="p-latest" style="width:3.5%"></i>
+        <i class="tick" style="left:60%"></i><i class="tick crit" style="left:85%"></i>
+      </div>
+      <div class="legend">
+        <div style="--c:var(--blue)">Instructions<b>412</b></div>
+        <div style="--c:var(--purple)">Tool descriptions<b>286</b></div>
+        <div style="--c:var(--teal)">Output format<b>341</b></div>
+        <div style="--c:var(--slate)">Earlier turns<b>1,437</b></div>
+        <div style="--c:var(--ink)">Latest response<b>142</b></div>
+      </div>
+    </div>
+
+    <div class="features">
+      <article class="feature">
+        <div class="art">
+          <ul class="measures">
+            <li><i class="badge-m exact">EXACT</i><span>from Apple's framework</span></li>
+            <li><i class="badge-m counted">COUNTED</i><span>with Apple's token counter</span></li>
+            <li><i class="badge-m estimate">~ EST.</i><span>a hint, never a fact</span></li>
+          </ul>
+        </div>
+        <h3>Honest numbers</h3>
+        <p>Every count says how it was made, so you know which ones to trust.</p>
+      </article>
+      <article class="feature">
+        <div class="art" aria-hidden="true">
+          <div class="ab">
+            A <i style="background:var(--slate);width:100%"></i>
+            B <i style="background:var(--blue);width:87%"></i>
+          </div>
+          <div class="delta">−341<span>tokens · 13%</span></div>
+        </div>
+        <h3>Compare two runs</h3>
+        <p>Reword a prompt, run it again, and see request by request whether it saved anything.</p>
+      </article>
+      <article class="feature">
+        <div class="art" aria-hidden="true">
+          <div class="projection">
+            <i style="height:22%"></i><i style="height:30%"></i><i style="height:38%"></i><i style="height:46%"></i><i style="height:56%"></i>
+            <i class="f" style="height:66%"></i><i class="f" style="height:76%"></i><i class="f" style="height:86%"></i><i class="f over" style="height:100%"></i>
+          </div>
+        </div>
+        <h3>See it coming</h3>
+        <p>Every request in turn, and a forecast of how many are left before it overflows.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="section wrap" id="inspector">
+    <p class="eyebrow">Request by request</p>
+    <div class="split-head">
+      <h2>Every request, and where it's heading.</h2>
+      <p>The Inspector (⌘I) shows the context after each request, split into its parts, and projects when it will cross your levels and run out. Compare (⌘K) lines up two runs, and Export saves a session to share.</p>
+    </div>
+    <picture class="shot wide-shot">
+      <source media="(prefers-color-scheme: dark)" srcset="images/inspector-dark.png">
+      <img src="images/inspector-light.png" width="1136" alt="The Inspector window: the context after each request stacked by part, projected to cross 85% on request 8 and run out on request 10, with the conversation and timing below">
+    </picture>
+  </section>
+
+  <section class="section wrap" id="privacy">
+    <div class="dark-band">
+      <div>
+        <p class="eyebrow">Privacy</p>
+        <h2>Everything stays on your Mac.</h2>
+        <p>Brim measures tokens, not words. Capturing prompt and response text is off until you turn it on, and history clears itself after seven days.</p>
+        <p><a href="privacy.html">Read the privacy policy →</a></p>
+      </div>
+      <dl class="kv">
+        <div><dt>Text capture</dt><dd>Off</dd></div>
+        <div><dt>Keep history</dt><dd>7 days</dd></div>
+        <div><dt>Network</dt><dd>None</dd></div>
+        <div><dt>Account</dt><dd>None needed</dd></div>
+        <div><dt>Source</dt><dd><a href="https://github.com/nodediggity/brim">Open, on GitHub</a></dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="section wrap">
+    <div class="oss">
+      <div>
+        <p class="eyebrow">Open source</p>
+        <h2>Free. Read every line.</h2>
+        <p>Brim is built in the open, in Swift and AppKit, under the MIT licence. Build it yourself, file an issue or send a pull request.</p>
+        <div class="arrow-links">
+          <a href="https://github.com/nodediggity/brim">Repository →</a>
+          <a href="https://github.com/nodediggity/brim/issues">Issues →</a>
+          <a href="https://github.com/nodediggity/brim/blob/main/CONTRIBUTING.md">Contributing →</a>
+        </div>
+      </div>
+      <div class="terminal">
+        <div class="terminal-bar" aria-hidden="true"><i></i><i></i><i></i><span>Terminal</span></div>
+<pre><span class="p">$ </span>git clone https://github.com/nodediggity/brim.git
+<span class="p">$ </span>cd brim && scripts/bootstrap.sh
+<span class="p">$ </span>open BrimApp.xcodeproj
+<span class="c"># Run the CI_macOS scheme. Brim appears in your menu bar.</span></pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta wrap">
+    <svg class="logo-xl" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5.5" fill="#fff" stroke="#111216" stroke-width="1.8"/><rect x="5.5" y="5.5" width="13" height="13" rx="2.5" fill="#3b5bdb"/></svg>
+    <h2>Catch it before it spills.</h2>
+    <p>One glance at the menu bar. Nothing to add to your app.</p>
+    <a class="btn btn-dark" href="download.html">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M8 2v8m-3.5-3.5L8 10l3.5-3.5M3 13.5h10"/></svg>
+      Download for Mac
+    </a>
+    <p class="fine">Free and open source · macOS 27 · Apple silicon</p>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <a class="brand" href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="6.5" y="11" width="11" height="6.5" rx="1.8" fill="#3b5bdb"/></svg>brim.bar</a>
+    <nav aria-label="Footer">
+      <a href="https://github.com/nodediggity/brim">GitHub</a>
+      <a href="https://github.com/nodediggity/brim/releases">Changelog</a>
+      <a href="https://github.com/nodediggity/brim/blob/main/docs/usage.md">Docs</a>
+      <a href="reference/">Reference</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="https://github.com/nodediggity/brim/issues/new/choose">Report an issue</a>
+    </nav>
+    <small>Not affiliated with Apple.</small>
+  </div>
+</footer>
+</body>
+</html>
