@@ -16,7 +16,7 @@ public enum RelaunchWording {
         popoverLocalized("Relaunch failed: \(message(for: error, locale: locale))", locale: locale)
     }
 
-    private static func message(for error: any Error, locale: Locale) -> String {
+    static func message(for error: any Error, locale: Locale) -> String {
         switch error {
         case let failure as ProbeLauncher.Failure:
             switch failure {

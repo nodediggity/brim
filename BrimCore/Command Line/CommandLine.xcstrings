@@ -1,0 +1,679 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "%@ (%@)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (%@)"
+          }
+        }
+      }
+    },
+    "%@ in, %@ out": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ in, %@ out"
+          }
+        }
+      }
+    },
+    "%@ isn't a saved run. Make one with brim run --json.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ isn't a saved run. Make one with brim run --json."
+          }
+        }
+      }
+    },
+    "%@ needs a value.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ needs a value."
+          }
+        }
+      }
+    },
+    "%@ takes a whole number above 0, not %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ takes a whole number above 0, not %@."
+          }
+        }
+      }
+    },
+    "%@ was saved by a newer version of Brim.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ was saved by a newer version of Brim."
+          }
+        }
+      }
+    },
+    "%@ · ran out of context": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · ran out of context"
+          }
+        }
+      }
+    },
+    "%lld of %lld requests finished": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld of %#@expected@ finished"
+          },
+          "substitutions": {
+            "expected": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg request"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg requests"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld requests": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld request"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld requests"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld requests finished": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld request finished"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld requests finished"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "--max-context takes a number of tokens or a percentage up to 100%, not %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "--max-context takes a number of tokens or a percentage up to 100%, not %@."
+          }
+        }
+      }
+    },
+    "After": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After"
+          }
+        }
+      }
+    },
+    "Before": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before"
+          }
+        }
+      }
+    },
+    "Can't read %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't read %@."
+          }
+        }
+      }
+    },
+    "Context": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Context"
+          }
+        }
+      }
+    },
+    "Context used": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Context used"
+          }
+        }
+      }
+    },
+    "Didn't expect %@. An app's own arguments go after --.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Didn't expect %@. An app's own arguments go after --."
+          }
+        }
+      }
+    },
+    "Difference: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Difference: %@"
+          }
+        }
+      }
+    },
+    "FAILED  %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FAILED  %@"
+          }
+        }
+      }
+    },
+    "Give the app's bundle identifier, or the path of a built app.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Give the app's bundle identifier, or the path of a built app."
+          }
+        }
+      }
+    },
+    "Give two saved runs: before, then after.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Give two saved runs: before, then after."
+          }
+        }
+      }
+    },
+    "Input": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Input"
+          }
+        }
+      }
+    },
+    "Input tokens per request": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Input tokens per request"
+          }
+        }
+      }
+    },
+    "Listening stopped before the run was over.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listening stopped before the run was over."
+          }
+        }
+      }
+    },
+    "More than one booted simulator is called %@. Give its UDID instead.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More than one booted simulator is called %@. Give its UDID instead."
+          }
+        }
+      }
+    },
+    "No booted simulator is called %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No booted simulator is called %@."
+          }
+        }
+      }
+    },
+    "No simulator is booted.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No simulator is booted."
+          }
+        }
+      }
+    },
+    "Output": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Output"
+          }
+        }
+      }
+    },
+    "PASSED  %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PASSED  %@"
+          }
+        }
+      }
+    },
+    "Request %lld, prompt:": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request %lld, prompt:"
+          }
+        }
+      }
+    },
+    "Request %lld, response:": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request %lld, response:"
+          }
+        }
+      }
+    },
+    "Session %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Session %lld"
+          }
+        }
+      }
+    },
+    "Several simulators are booted: %@. Choose one with --device.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Several simulators are booted: %@. Choose one with --device."
+          }
+        }
+      }
+    },
+    "Stopped after 10 quiet seconds. Use --requests to say how many requests to wait for.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopped after 10 quiet seconds. Use --requests to say how many requests to wait for."
+          }
+        }
+      }
+    },
+    "The app quit: %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app quit: %@."
+          }
+        }
+      }
+    },
+    "The runs have %lld and %lld sessions; only those in both were compared.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The runs have %lld and %lld sessions; only those in both were compared."
+          }
+        }
+      }
+    },
+    "There's no app at %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There's no app at %@."
+          }
+        }
+      }
+    },
+    "There's no command %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There's no command %@."
+          }
+        }
+      }
+    },
+    "There's no option %@ here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There's no option %@ here."
+          }
+        }
+      }
+    },
+    "Time": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time"
+          }
+        }
+      }
+    },
+    "Timed out after %lld s: %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timed out after %lld s: %@."
+          }
+        }
+      }
+    },
+    "Try brim --help.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try brim --help."
+          }
+        }
+      }
+    },
+    "Waiting for %@ on %@ to make requests, then go quiet…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for %@ on %@ to make requests, then go quiet…"
+          }
+        }
+      }
+    },
+    "Waiting for %lld requests from %@ on %@…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for %#@requests@ from %2$@ on %3$@…"
+          },
+          "substitutions": {
+            "requests": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg request"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg requests"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "a request failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a request failed"
+          }
+        }
+      }
+    },
+    "a session ran out of context": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a session ran out of context"
+          }
+        }
+      }
+    },
+    "brim: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "brim: %@"
+          }
+        }
+      }
+    },
+    "context %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "context %@"
+          }
+        }
+      }
+    },
+    "failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "failed"
+          }
+        }
+      }
+    },
+    "help": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runs an app in the iOS Simulator and shows what its Foundation Models requests used.\n\nbrim run <app> [options] [-- app arguments]\n    Relaunches an app and checks what its requests used. <app> is the bundle\n    identifier of an installed app, or the path of a built one to install first.\n\n    --requests <n>          Stop after n finished requests. Without it, stop after\n                            10 quiet seconds.\n    --max-context <n|n%>    Fail if any session uses more context than this: a\n                            number of tokens, or a percentage of its window.\n    --device <name|UDID>    The simulator, needed when several are booted.\n    --timeout <seconds>     Give up after this long. 120 by default.\n    --json                  Print JSON, which brim compare can read.\n    --include-text          Include prompts and responses.\n\nbrim compare <before.json> <after.json> [--json]\n    Shows what changed between two runs saved with brim run --json.\n\nbrim watch [--app <bundle id>] [--json]\n    Prints each request as it finishes, in every booted simulator, until Ctrl-C.\n\nbrim --help, brim --version\n\nExit codes: 0, passed; 1, the app ran but didn't pass; 2, couldn't finish."
+          }
+        }
+      }
+    },
+    "no request finished": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no request finished"
+          }
+        }
+      }
+    },
+    "not every request could be measured": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not every request could be measured"
+          }
+        }
+      }
+    },
+    "request %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "request %lld"
+          }
+        }
+      }
+    },
+    "the most context used was %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the most context used was %@"
+          }
+        }
+      }
+    },
+    "the most context used was %@; the limit is %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the most context used was %@; the limit is %@"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

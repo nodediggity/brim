@@ -1,0 +1,15 @@
+/// Why a command couldn't finish.
+public enum CommandFailure: Error, Sendable, Hashable {
+    case usage(BrimCommand.UsageError)
+    case noSimulatorBooted
+    case severalSimulatorsBooted([String])
+    case simulatorNotBooted(String)
+    case ambiguousSimulator(String)
+    case timedOut(seconds: Int, finished: Int, expected: Int?)
+    case appQuit(finished: Int, expected: Int?)
+    /// A source stopped before the run was over.
+    case interrupted
+    case unreadableFile(path: String)
+    case notARun(path: String)
+    case newerRun(path: String)
+}
