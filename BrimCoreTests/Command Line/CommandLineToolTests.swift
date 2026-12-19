@@ -160,13 +160,15 @@ final class CommandLineToolTests: XCTestCase {
             [iPhone, makeDevice(udid: "SIM-D", name: "iPhone 17", state: "Booted")])
     }
 
-    func test_run_saysWhySimctlFailed() async {
+    func test_run_saysWhenTheAppCouldNotBeLaunchedAndWhatSimctlSaid() async {
         let error = ProcessRunner.NonZeroExit(
-            command: ["simctl"], status: 4, endedBySignal: false, standardError: "The request was denied: com.example.Chat isn't installed.\n")
+            command: ["simctl"], status: 4, endedBySignal: false, standardError: "Simulator device failed to launch.\n")
 
         let result = await run(["run", "com.example.Chat"], hearing: [], launchError: error)
 
-        XCTAssertEqual(result.errors, "brim: The request was denied: com.example.Chat isn't installed.")
+        XCTAssertEqual(
+            result.errors,
+            "brim: Couldn't launch com.example.Chat on iPhone 17 (iOS 27.1). Is it installed?\nSimulator device failed to launch.")
         XCTAssertEqual(result.exitCode, .couldNotFinish)
     }
 
@@ -220,6 +222,13 @@ final class CommandLineToolTests: XCTestCase {
             """)
         XCTAssertEqual(result.steps, ["listen log"])
         XCTAssertEqual(result.exitCode, .passed)
+    }
+
+    func test_watch_saysWhenARequestFailedOrWasNotMeasured() async {
+        let result = await run(
+            ["watch"], hearing: [completed("r1", nil, durationMs: 1_800, failed: true), completed("r2", nil, durationMs: 900, at: 10_000)])
+
+        XCTAssertEqual(result.output, "Chat · request 1 · failed · 1.8 s\nChat · request 2 · not measured · 900 ms")
     }
 
     func test_watch_asJSONPrintsTheEventsWithoutTheirText() async throws {

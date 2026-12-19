@@ -5,6 +5,8 @@ public enum CommandFailure: Error, Sendable, Hashable {
     case severalSimulatorsBooted([String])
     case simulatorNotBooted(String)
     case ambiguousSimulator(String)
+    /// `simulator` names it as shown, and `reason` is what `simctl` said.
+    case notLaunched(bundleID: String, simulator: String, reason: String)
     case timedOut(seconds: Int, finished: Int, expected: Int?)
     case appQuit(finished: Int, expected: Int?)
     /// A source stopped before the run was over.

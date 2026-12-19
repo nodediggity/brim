@@ -56,6 +56,9 @@ enum CommandWording {
         case .simulatorNotBooted(let name): commandLocalized("No booted simulator is called \(name).", locale: locale)
         case .ambiguousSimulator(let name):
             commandLocalized("More than one booted simulator is called \(name). Give its UDID instead.", locale: locale)
+        case .notLaunched(let bundleID, let simulator, let reason):
+            [commandLocalized("Couldn't launch \(bundleID) on \(simulator). Is it installed?", locale: locale), reason]
+                .filter { !$0.isEmpty }.joined(separator: "\n")
         case .timedOut(let seconds, let finished, let expected):
             commandLocalized("Timed out after \(seconds) s: \(finishedRequests(finished, of: expected, locale: locale)).", locale: locale)
         case .appQuit(let finished, let expected):

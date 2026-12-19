@@ -101,6 +101,18 @@ final class RunProgressTests: XCTestCase {
         XCTAssertEqual(sut.finishedRequests, 1)
     }
 
+    func test_finishedRequests_leavesOutTheLogsRequestsOfASessionTheProbeReports() {
+        var sut = makeSUT(expecting: 2)
+        sut.apply(makeEvent(makeRequestStarted("s1", "r1"), timestamp: 1_000), at: .seconds(1))
+        sut.apply(makeEvent(makeRequestStarted("log", "l1"), source: .log, timestamp: 1_010), at: .seconds(1))
+        sut.apply(makeEvent(makeRequestCompleted("s1", "r1", usage: exact(79, 35)), timestamp: 2_000), at: .seconds(2))
+
+        sut.apply(makeEvent(makeRequestCompleted("log", "l2", usage: exact(90, 10)), source: .log, timestamp: 9_000), at: .seconds(9))
+
+        XCTAssertEqual(sut.sessions.map(\.requests.count), [2])
+        XCTAssertEqual(sut.finishedRequests, 1)
+    }
+
     func test_finishedRequests_takesTheLogsWordWithoutTheProbe() {
         var sut = makeSUT(expecting: 1)
 

@@ -223,6 +223,17 @@
         }
       }
     },
+    "Couldn't launch %@ on %@. Is it installed?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't launch %@ on %@. Is it installed?"
+          }
+        }
+      }
+    },
     "Didn't expect %@. An app's own arguments go after --.": {
       "extractionState": "manual",
       "localizations": {
@@ -637,6 +648,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "not every request could be measured"
+          }
+        }
+      }
+    },
+    "not measured": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not measured"
           }
         }
       }
