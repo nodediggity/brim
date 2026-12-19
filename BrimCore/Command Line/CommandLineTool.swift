@@ -79,8 +79,8 @@ public struct CommandLineTool: Sendable {
     public func run(arguments: [String]) async -> ExitCode {
         do {
             switch try command(arguments) {
-            case .help:
-                dependencies.print(CommandWording.help(locale: locale))
+            case .help(let topic):
+                dependencies.print(CommandWording.help(for: topic, locale: locale))
                 return .passed
             case .version:
                 dependencies.print(version)
@@ -99,7 +99,7 @@ public struct CommandLineTool: Sendable {
         do {
             return try BrimCommand(arguments: arguments)
         } catch {
-            throw .usage(error)
+            throw .usage(error, topic: arguments.first.flatMap(BrimCommand.Topic.init))
         }
     }
 }

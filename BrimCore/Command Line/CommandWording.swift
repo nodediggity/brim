@@ -7,8 +7,14 @@ func commandLocalized(_ value: String.LocalizationValue, locale: Locale) -> Stri
 
 /// Words the command's help, its progress and why it couldn't finish.
 enum CommandWording {
-    static func help(locale: Locale) -> String {
-        commandLocalized("help", locale: locale)
+    /// What `topic` takes, or the menu of commands.
+    static func help(for topic: BrimCommand.Topic?, locale: Locale) -> String {
+        switch topic {
+        case .run: commandLocalized("help run", locale: locale)
+        case .watch: commandLocalized("help watch", locale: locale)
+        case .compare: commandLocalized("help compare", locale: locale)
+        case nil: commandLocalized("help", locale: locale)
+        }
     }
 
     static func waiting(for bundleID: String, requests: Int?, on device: SimulatorDevice, locale: Locale) -> String {
@@ -49,7 +55,8 @@ enum CommandWording {
 
     private static func message(for failure: CommandFailure, locale: Locale) -> String {
         switch failure {
-        case .usage(let error): [message(for: error, locale: locale), commandLocalized("Try brim --help.", locale: locale)].joined(separator: " ")
+        case .usage(let error, let topic):
+            [message(for: error, locale: locale), commandLocalized("Try \(helpCommand(for: topic)).", locale: locale)].joined(separator: " ")
         case .noSimulatorBooted: commandLocalized("No simulator is booted.", locale: locale)
         case .severalSimulatorsBooted(let names):
             commandLocalized("Several simulators are booted: \(names.joined(separator: ", ")). Choose one with --device.", locale: locale)
@@ -68,6 +75,10 @@ enum CommandWording {
         case .notARun(let path): commandLocalized("\(path) isn't a saved run. Make one with brim run --json.", locale: locale)
         case .newerRun(let path): commandLocalized("\(path) was saved by a newer version of Brim.", locale: locale)
         }
+    }
+
+    private static func helpCommand(for topic: BrimCommand.Topic?) -> String {
+        ["brim", topic?.rawValue, "--help"].compactMap(\.self).joined(separator: " ")
     }
 
     private static func finishedRequests(_ finished: Int, of expected: Int?, locale: Locale) -> String {

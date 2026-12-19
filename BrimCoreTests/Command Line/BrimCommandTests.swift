@@ -82,9 +82,17 @@ final class BrimCommandTests: XCTestCase {
     }
 
     func test_helpAndVersion() throws {
-        for arguments in [[], ["help"], ["--help"], ["-h"], ["run", "--help"], ["watch", "-h"]] {
-            XCTAssertEqual(try BrimCommand(arguments: arguments), .help, "\(arguments)")
+        for arguments in [[], ["help"], ["--help"], ["-h"], ["--json", "--help"]] {
+            XCTAssertEqual(try BrimCommand(arguments: arguments), .help(nil), "\(arguments)")
         }
+        for topic in BrimCommand.Topic.allCases {
+            for arguments in [[topic.rawValue, "--help"], [topic.rawValue, "--json", "-h"], ["help", topic.rawValue]] {
+                XCTAssertEqual(try BrimCommand(arguments: arguments), .help(topic), "\(arguments)")
+            }
+        }
+        assertUsageError(.unknownCommand("sessions"), "help", "sessions")
+        assertUsageError(.unknownCommand("sessions"), "sessions", "--help")
+        assertUsageError(.unexpectedArgument("watch"), "help", "run", "watch")
         XCTAssertEqual(try BrimCommand(arguments: ["--version"]), .version)
         XCTAssertEqual(try BrimCommand(arguments: ["version"]), .version)
     }

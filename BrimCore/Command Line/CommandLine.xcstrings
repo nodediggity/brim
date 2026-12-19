@@ -531,13 +531,13 @@
         }
       }
     },
-    "Try brim --help.": {
+    "Try %@.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Try brim --help."
+            "value": "Try %@."
           }
         }
       }
@@ -647,7 +647,40 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Runs an app in the iOS Simulator and shows what its Foundation Models requests used.\n\nbrim run <app> [options] [-- app arguments]\n    Relaunches an app and checks what its requests used. <app> is the bundle\n    identifier of an installed app, or the path of a built one to install first.\n\n    --requests <n>          Stop after n finished requests. Without it, stop after\n                            10 quiet seconds.\n    --max-context <n|n%>    Fail if any session uses more context than this: a\n                            number of tokens, or a percentage of its window.\n    --device <name|UDID>    The simulator, needed when several are booted.\n    --timeout <seconds>     Give up after this long. 120 by default.\n    --json                  Print JSON, which brim compare can read.\n    --include-text          Include prompts and responses.\n\nbrim compare <before.json> <after.json> [--json]\n    Shows what changed between two runs saved with brim run --json.\n\nbrim watch [--app <bundle id>] [--max-context <n|n%>] [--json]\n    Prints each request as it finishes, in every booted simulator, until Ctrl-C.\n    Leave it running: each launch of an app starts a new run, compared with that\n    app's last one. --max-context marks the requests that go over it.\n\nbrim --help, brim --version\n\nExit codes: 0, passed; 1, the app ran but didn't pass; 2, couldn't finish."
+            "value": "Shows what an app's Foundation Models requests use, in the iOS Simulator.\n\nUsage: brim <command> [options]\n\nCommands:\n  run <app>                   Run an app and check what its requests used.\n  watch                       Follow apps as you launch them yourself.\n  compare <before> <after>    Show what changed between two saved runs.\n\nExamples:\n  brim run com.example.Chat --requests 3 --max-context 75%\n  brim watch\n  brim compare before.json after.json\n\nUse brim <command> --help for a command's options, and brim --version for the\nversion. The guide, with instructions for coding agents, is at\nhttps://github.com/nodediggity/brim/blob/main/docs/command-line.md"
+          }
+        }
+      }
+    },
+    "help compare": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "brim compare <before> <after> [options]\n\nShows what changed between two runs saved with brim run --json. It also reads\nthe .summary.json of a session exported from Brim.\n\nOptions:\n  --json                  Print JSON.\n\nExample:\n  brim run com.example.Chat --requests 3 --json > before.json\n  brim run com.example.Chat --requests 3 --json > after.json\n  brim compare before.json after.json"
+          }
+        }
+      }
+    },
+    "help run": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "brim run <app> [options] [-- app arguments]\n\nRelaunches an app, waits for its requests and checks what they used. <app> is\nthe bundle identifier of an installed app, or the path of a built one, such as\nbuild/Chat.app, to install first.\n\nOptions:\n  --requests <n>          Stop after n finished requests. Without it, stop after\n                          10 quiet seconds.\n  --max-context <n|n%>    Fail if any session uses more context than this: a\n                          number of tokens, or a percentage of its window.\n  --device <name|UDID>    The simulator. Needed when several are booted.\n  --timeout <seconds>     Give up after this long. 120 by default.\n  --json                  Print JSON, which brim compare can read.\n  --include-text          Include the prompts and responses.\n  -- <arguments>          Pass everything after -- to the app.\n\nExit codes:\n  0  The run passed.\n  1  The app ran, but went over the limit, ran out of context, had a request\n     fail, or couldn't be fully measured.\n  2  The run couldn't finish. Standard error says why.\n\nExamples:\n  brim run com.example.Chat --requests 3 --max-context 75%\n  brim run build/Chat.app --requests 3 --json -- -scenario long > after.json"
+          }
+        }
+      }
+    },
+    "help watch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "brim watch [options]\n\nPrints each request as it finishes, in every booted simulator, until Ctrl-C.\nLeave it running and launch your app as usual. Each launch starts a new run,\nand a change of 10% or more since the app's last run is shown.\n\nOptions:\n  --app <bundle id>       Watch only this app.\n  --max-context <n|n%>    Mark the requests that use more context than this.\n                          Doesn't work with --json.\n  --json                  Print each event as a line of JSON.\n\nExamples:\n  brim watch\n  brim watch --app com.example.Chat --max-context 75%"
           }
         }
       }
