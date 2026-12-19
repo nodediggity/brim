@@ -35,7 +35,7 @@ golden="$files/golden-$runtime-$run.ndjson"
 [[ $record == 1 || -f "$golden" ]] || { echo "error: no $golden (record one with --record)" >&2; exit 1; }
 
 xcrun simctl bootstatus "$udid" -b > /dev/null
-if [[ "${BRIM_DEMO_REINSTALL:-}" == 1 ]] || ! xcrun simctl get_app_container "$udid" sh.brim.BrimDemo > /dev/null 2>&1; then
+if [[ "${BRIM_DEMO_REINSTALL:-}" == 1 ]] || ! xcrun simctl get_app_container "$udid" bar.brim.BrimDemo > /dev/null 2>&1; then
   echo "Building and installing BrimDemo…"
   xcodebuild -project BrimApp.xcodeproj -scheme BrimDemo -configuration Debug -destination "id=$udid" \
     -derivedDataPath .build/demo build -quiet
@@ -46,7 +46,7 @@ work=$(mktemp -d /tmp/brim-golden.XXXXXX)
 events="$work/events.ndjson"
 pids=()
 cleanup() {
-  xcrun simctl terminate "$udid" sh.brim.BrimDemo 2> /dev/null || true
+  xcrun simctl terminate "$udid" bar.brim.BrimDemo 2> /dev/null || true
   for pid in ${pids[@]+"${pids[@]}"}; do kill "$pid" 2> /dev/null || true; done
 }
 trap cleanup EXIT
@@ -61,7 +61,7 @@ for _ in $(seq 1 20); do [[ -S "$work/probe.sock" ]] && break; sleep 0.25; done
 echo "Running $run on $udid ($runtime); requests can take a minute or more on a slow host…"
 # Rebuilt every run, so the run is of the probe as it is now.
 BRIM_PROBE_REBUILD=1 BRIM_CONSOLE=1 BRIM_SOCKET="$work/probe.sock" BRIM_CAPTURE_TEXT=$capture SIMCTL_CHILD_BRIM_PROBE_TEST_STALL_MS="$stall" \
-  scripts/launch-with-probe.sh sh.brim.BrimDemo "$udid" -- -scenario "$scenario" > "$work/app.log" 2>&1 &
+  scripts/launch-with-probe.sh bar.brim.BrimDemo "$udid" -- -scenario "$scenario" > "$work/app.log" 2>&1 &
 pids+=($!)
 disown
 # The console stays attached while the app runs, so wait for the scenario's result (≤ 5 min).

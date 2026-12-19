@@ -51,9 +51,9 @@ public final class Probe: @unchecked Sendable {
         environment: [String: String],
         origin: ProbeEvent.Origin,
         model: any ProbeModel,
-        queue: DispatchQueue = DispatchQueue(label: "sh.brim.probe", qos: .utility),
-        transcriptQueue: DispatchQueue = DispatchQueue(label: "sh.brim.probe.transcript", qos: .utility),
-        contextSizeQueue: DispatchQueue = DispatchQueue(label: "sh.brim.probe.context-size", qos: .utility),
+        queue: DispatchQueue = DispatchQueue(label: "bar.brim.probe", qos: .utility),
+        transcriptQueue: DispatchQueue = DispatchQueue(label: "bar.brim.probe.transcript", qos: .utility),
+        contextSizeQueue: DispatchQueue = DispatchQueue(label: "bar.brim.probe.context-size", qos: .utility),
         clock: @escaping @Sendable () -> Date = Date.init,
         chain: CountingChain = CountingChain(),
         connect: @escaping Connect = { ProbeClient(path: $0, statusReport: $1, stateHandler: $2) },
@@ -390,7 +390,7 @@ private enum OverheadSection: String, CaseIterable {
 
 /// Apart from the probe's queue, so a read waiting behind other work there can't come after the next request has ended;
 /// serial, so the reads hand their snapshots to the probe's queue in the order the requests ended.
-private let usageQueue = DispatchQueue(label: "sh.brim.probe.usage", qos: .userInitiated)
+private let usageQueue = DispatchQueue(label: "bar.brim.probe.usage", qos: .userInitiated)
 
 /// A session the probe follows, held weakly so the app's references alone decide its life.
 private final class TrackedSession: @unchecked Sendable {

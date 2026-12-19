@@ -9,7 +9,7 @@ public protocol ProbeStopwatch: Sendable {
 
 /// Times each section with the system's clocks, inside a signpost interval for Instruments.
 public struct SignpostStopwatch: ProbeStopwatch {
-    private let signposter = OSSignposter(subsystem: "sh.brim.probe", category: .pointsOfInterest)
+    private let signposter = OSSignposter(subsystem: "bar.brim.probe", category: .pointsOfInterest)
 
     public init() {}
 

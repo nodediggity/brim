@@ -39,7 +39,7 @@ runtime=$(xcrun simctl list devices -j | jq -r --arg udid "$udid" \
 boot=${PROBE_SMOKE_BOOT_SECONDS:-600}
 echo "Booting $udid ($runtime)…"
 within "$boot" xcrun simctl bootstatus "$udid" -b > /dev/null || { echo "error: $udid didn't boot within $boot s" >&2; exit 1; }
-if ! xcrun simctl get_app_container "$udid" sh.brim.BrimDemo > /dev/null 2>&1; then
+if ! xcrun simctl get_app_container "$udid" bar.brim.BrimDemo > /dev/null 2>&1; then
   echo "Building BrimDemo…"
   within 900 xcodebuild -project BrimApp.xcodeproj -scheme BrimDemo -configuration Debug -destination "id=$udid" \
     -derivedDataPath .build/demo build -quiet || { echo "error: BrimDemo didn't build within 900 s" >&2; exit 1; }
@@ -52,7 +52,7 @@ work=$(mktemp -d /tmp/brim-smoke.XXXXXX)
 events="$work/events.ndjson"
 listener=
 cleanup() {
-  xcrun simctl terminate "$udid" sh.brim.BrimDemo 2> /dev/null || true
+  xcrun simctl terminate "$udid" bar.brim.BrimDemo 2> /dev/null || true
   [[ -n "$listener" ]] && kill "$listener" 2> /dev/null || true
 }
 trap cleanup EXIT
@@ -63,7 +63,7 @@ for _ in $(seq 1 20); do [[ -S "$work/probe.sock" ]] && break; sleep 0.25; done
 [[ -S "$work/probe.sock" ]] || { echo "error: nc didn't open $work/probe.sock" >&2; exit 1; }
 
 echo "Launching BrimDemo on $udid ($runtime) with the probe…"
-BRIM_SOCKET="$work/probe.sock" within 600 scripts/launch-with-probe.sh sh.brim.BrimDemo "$udid" > "$work/launch.log" 2>&1 \
+BRIM_SOCKET="$work/probe.sock" within 600 scripts/launch-with-probe.sh bar.brim.BrimDemo "$udid" > "$work/launch.log" 2>&1 \
   || { cat "$work/launch.log" >&2; echo "error: BrimDemo didn't launch within 600 s" >&2; exit 1; }
 
 statuses() { jq -c 'select(.type == "probe.status") | .data' "$events" 2> /dev/null || true; }

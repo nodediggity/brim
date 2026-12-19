@@ -234,7 +234,7 @@ final class DataSettingsViewTests: XCTestCase {
 
         XCTAssertEqual(sut.retentionValue.stringValue, "30 days")
         XCTAssertEqual(sut.stepper.integerValue, 30)
-        XCTAssertEqual(sut.storedAt.stringValue, "~/Library/Containers/sh.brim.BrimApp/Data/Library/Application Support/Brim/events")
+        XCTAssertEqual(sut.storedAt.stringValue, "~/Library/Containers/bar.brim.BrimApp/Data/Library/Application Support/Brim/events")
         XCTAssertEqual(sut.storedAt.toolTip, "Show in Finder")
         XCTAssertEqual(sut.restoredValue.stringValue, "1,204 events")
         XCTAssertFalse(sut.restoredRow.isHidden)

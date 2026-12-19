@@ -95,7 +95,7 @@ final class SettingsPresenterTests: XCTestCase {
     func test_map_wordsTheDataTab() {
         let data = map(
             Settings(retentionDays: 1),
-            storeDirectory: URL(fileURLWithPath: "/Users/me/Library/Containers/sh.brim.BrimApp/Data/Library/Application Support/Brim/events"),
+            storeDirectory: URL(fileURLWithPath: "/Users/me/Library/Containers/bar.brim.BrimApp/Data/Library/Application Support/Brim/events"),
             home: URL(fileURLWithPath: "/Users/me")
         ).data
 
@@ -103,7 +103,7 @@ final class SettingsPresenterTests: XCTestCase {
         XCTAssertEqual(data.retention, .init(title: "Keep history for", number: 1, range: 1...90, text: "1 day"))
         XCTAssertEqual(map(Settings(retentionDays: 30)).data.retention.text, "30 days")
         XCTAssertEqual(data.storedAtTitle, "Stored at")
-        XCTAssertEqual(data.storedAt, "~/Library/Containers/sh.brim.BrimApp/Data/Library/Application Support/Brim/events")
+        XCTAssertEqual(data.storedAt, "~/Library/Containers/bar.brim.BrimApp/Data/Library/Application Support/Brim/events")
         XCTAssertEqual(data.storedAtHelp, "Show in Finder")
         XCTAssertEqual(data.deleteTitle, "Delete all data…")
         XCTAssertEqual(

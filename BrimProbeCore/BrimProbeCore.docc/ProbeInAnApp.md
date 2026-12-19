@@ -96,7 +96,7 @@ Nothing in the probe force-unwraps, uses `try!` or calls `fatalError`.
 
 ### Log lines
 
-``SystemProbeLog`` writes the probe's lines to the unified log, subsystem `sh.brim.probe`, category `probe`, as public. They carry identifiers, states and reasons, never the app's text.
+``SystemProbeLog`` writes the probe's lines to the unified log, subsystem `bar.brim.probe`, category `probe`, as public. They carry identifiers, states and reasons, never the app's text.
 
 | Line | When |
 |---|---|
@@ -127,7 +127,7 @@ Nothing in the probe force-unwraps, uses `try!` or calls `fatalError`.
 Read the lines with this command:
 
 ```sh
-xcrun simctl spawn booted log stream --level info --predicate 'subsystem == "sh.brim.probe"'
+xcrun simctl spawn booted log stream --level info --predicate 'subsystem == "bar.brim.probe"'
 ```
 
 Use `--level debug` to see the debug line.

@@ -1,14 +1,14 @@
-{"data":{"dropped":0,"runtime":"iOS 27.2","state":"loaded"},"origin":{"bundleID":"sh.brim.BrimDemo","pid":0,"process":"BrimDemo"},"source":"probe","ts":0,"type":"probe.status","v":1}
-{"data":{"detail":"init(model:SystemLanguageModel,tools:,instructions:String?) (table 27.0 used for 27.2)","runtime":"iOS 27.2","state":"hooked"},"origin":{"bundleID":"sh.brim.BrimDemo","pid":0,"process":"BrimDemo"},"source":"probe","ts":0,"type":"probe.status","v":1}
-{"data":{"model":"system","session":"s1"},"origin":{"bundleID":"sh.brim.BrimDemo","pid":0,"process":"BrimDemo"},"source":"probe","ts":0,"type":"session.started","v":1}
-{"data":{"exactness":"counted","instructions":60,"session":"s1"},"origin":{"bundleID":"sh.brim.BrimDemo","pid":0,"process":"BrimDemo"},"source":"probe","ts":0,"type":"setup.measured","v":1}
-{"data":{"request":"s1-r1","session":"s1"},"origin":{"bundleID":"sh.brim.BrimDemo","pid":0,"process":"BrimDemo"},"source":"probe","ts":0,"type":"request.started","v":1}
-{"data":{"request":"s1-r1","session":"s1","timing":{"durationMs":0},"usage":{"cached":0,"exactness":"exact","input":738,"output":400,"total":1138}},"origin":{"bundleID":"sh.brim.BrimDemo","pid":0,"process":"BrimDemo"},"source":"probe","ts":0,"type":"request.completed","v":1}
-{"data":{"request":"s1-r2","session":"s1"},"origin":{"bundleID":"sh.brim.BrimDemo","pid":0,"process":"BrimDemo"},"source":"probe","ts":0,"type":"request.started","v":1}
-{"data":{"request":"s1-r2","session":"s1","timing":{"durationMs":0},"usage":{"cached":0,"exactness":"exact","input":1817,"output":400,"total":2217}},"origin":{"bundleID":"sh.brim.BrimDemo","pid":0,"process":"BrimDemo"},"source":"probe","ts":0,"type":"request.completed","v":1}
-{"data":{"request":"s1-r3","session":"s1"},"origin":{"bundleID":"sh.brim.BrimDemo","pid":0,"process":"BrimDemo"},"source":"probe","ts":0,"type":"request.started","v":1}
-{"data":{"request":"s1-r3","session":"s1","timing":{"durationMs":0},"usage":{"cached":0,"exactness":"exact","input":2896,"output":400,"total":3296}},"origin":{"bundleID":"sh.brim.BrimDemo","pid":0,"process":"BrimDemo"},"source":"probe","ts":0,"type":"request.completed","v":1}
-{"data":{"request":"s1-r4","session":"s1"},"origin":{"bundleID":"sh.brim.BrimDemo","pid":0,"process":"BrimDemo"},"source":"probe","ts":0,"type":"request.started","v":1}
-{"data":{"contextSize":4096,"session":"s1","tokenCount":4099},"origin":{"bundleID":"sh.brim.BrimDemo","pid":0,"process":"BrimDemo"},"source":"probe","ts":0,"type":"context.exceeded","v":1}
-{"data":{"request":"s1-r4","session":"s1","timing":{"durationMs":0}},"origin":{"bundleID":"sh.brim.BrimDemo","pid":0,"process":"BrimDemo"},"source":"probe","ts":0,"type":"request.completed","v":1}
-{"data":{"session":"s1"},"origin":{"bundleID":"sh.brim.BrimDemo","pid":0,"process":"BrimDemo"},"source":"probe","ts":0,"type":"session.ended","v":1}
+{"data":{"dropped":0,"runtime":"iOS 27.2","state":"loaded"},"origin":{"bundleID":"bar.brim.BrimDemo","pid":0,"process":"BrimDemo"},"source":"probe","ts":0,"type":"probe.status","v":1}
+{"data":{"detail":"init(model:SystemLanguageModel,tools:,instructions:String?) (table 27.0 used for 27.2)","runtime":"iOS 27.2","state":"hooked"},"origin":{"bundleID":"bar.brim.BrimDemo","pid":0,"process":"BrimDemo"},"source":"probe","ts":0,"type":"probe.status","v":1}
+{"data":{"model":"system","session":"s1"},"origin":{"bundleID":"bar.brim.BrimDemo","pid":0,"process":"BrimDemo"},"source":"probe","ts":0,"type":"session.started","v":1}
+{"data":{"exactness":"counted","instructions":60,"session":"s1"},"origin":{"bundleID":"bar.brim.BrimDemo","pid":0,"process":"BrimDemo"},"source":"probe","ts":0,"type":"setup.measured","v":1}
+{"data":{"request":"s1-r1","session":"s1"},"origin":{"bundleID":"bar.brim.BrimDemo","pid":0,"process":"BrimDemo"},"source":"probe","ts":0,"type":"request.started","v":1}
+{"data":{"request":"s1-r1","session":"s1","timing":{"durationMs":0},"usage":{"cached":0,"exactness":"exact","input":738,"output":400,"total":1138}},"origin":{"bundleID":"bar.brim.BrimDemo","pid":0,"process":"BrimDemo"},"source":"probe","ts":0,"type":"request.completed","v":1}
+{"data":{"request":"s1-r2","session":"s1"},"origin":{"bundleID":"bar.brim.BrimDemo","pid":0,"process":"BrimDemo"},"source":"probe","ts":0,"type":"request.started","v":1}
+{"data":{"request":"s1-r2","session":"s1","timing":{"durationMs":0},"usage":{"cached":0,"exactness":"exact","input":1817,"output":400,"total":2217}},"origin":{"bundleID":"bar.brim.BrimDemo","pid":0,"process":"BrimDemo"},"source":"probe","ts":0,"type":"request.completed","v":1}
+{"data":{"request":"s1-r3","session":"s1"},"origin":{"bundleID":"bar.brim.BrimDemo","pid":0,"process":"BrimDemo"},"source":"probe","ts":0,"type":"request.started","v":1}
+{"data":{"request":"s1-r3","session":"s1","timing":{"durationMs":0},"usage":{"cached":0,"exactness":"exact","input":2896,"output":400,"total":3296}},"origin":{"bundleID":"bar.brim.BrimDemo","pid":0,"process":"BrimDemo"},"source":"probe","ts":0,"type":"request.completed","v":1}
+{"data":{"request":"s1-r4","session":"s1"},"origin":{"bundleID":"bar.brim.BrimDemo","pid":0,"process":"BrimDemo"},"source":"probe","ts":0,"type":"request.started","v":1}
+{"data":{"contextSize":4096,"session":"s1","tokenCount":4099},"origin":{"bundleID":"bar.brim.BrimDemo","pid":0,"process":"BrimDemo"},"source":"probe","ts":0,"type":"context.exceeded","v":1}
+{"data":{"request":"s1-r4","session":"s1","timing":{"durationMs":0}},"origin":{"bundleID":"bar.brim.BrimDemo","pid":0,"process":"BrimDemo"},"source":"probe","ts":0,"type":"request.completed","v":1}
+{"data":{"session":"s1"},"origin":{"bundleID":"bar.brim.BrimDemo","pid":0,"process":"BrimDemo"},"source":"probe","ts":0,"type":"session.ended","v":1}

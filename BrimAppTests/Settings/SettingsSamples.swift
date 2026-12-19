@@ -9,6 +9,6 @@ func makeSettingsViewModel(
     SettingsPresenter.map(
         settings: settings, notificationAuthorization: notificationAuthorization, isChecking: isChecking, predicateProblem: predicateProblem,
         restored: restored,
-        storeDirectory: URL(fileURLWithPath: "/Users/me/Library/Containers/sh.brim.BrimApp/Data/Library/Application Support/Brim/events"),
+        storeDirectory: URL(fileURLWithPath: "/Users/me/Library/Containers/bar.brim.BrimApp/Data/Library/Application Support/Brim/events"),
         home: URL(fileURLWithPath: "/Users/me"), locale: Locale(identifier: "en_US"))
 }

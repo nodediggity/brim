@@ -24,7 +24,7 @@ final class GoldenEventFileTests: XCTestCase {
     // MARK: - Helpers
 
     private func everyKindOfEvent() -> [ProbeEvent] {
-        let origin = ProbeEvent.Origin(udid: "6D2C-11", pid: 4242, bundleID: "sh.brim.BrimDemo", process: "BrimDemo")
+        let origin = ProbeEvent.Origin(udid: "6D2C-11", pid: 4242, bundleID: "bar.brim.BrimDemo", process: "BrimDemo")
         let bare = ProbeEvent.Origin(udid: nil, pid: 4242, bundleID: nil, process: "BrimDemo")
         let payloads: [ProbeEvent.Payload] = [
             .status(.init(state: .hooked, detail: "symbols found", runtime: "iOS 27.1", dropped: 2)),

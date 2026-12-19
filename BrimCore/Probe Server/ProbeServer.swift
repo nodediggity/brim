@@ -17,7 +17,7 @@ public actor ProbeServer: EventSource {
     private let user: uid_t
     private let now: @Sendable () -> Date
     /// The actor runs on it, so the sockets' handlers, which run there too, can assume its isolation.
-    private let queue = DispatchSerialQueue(label: "sh.brim.probe-server", qos: .userInitiated)
+    private let queue = DispatchSerialQueue(label: "bar.brim.probe-server", qos: .userInitiated)
     private let eventContinuation: AsyncStream<Event>.Continuation
     private let healthContinuation: AsyncStream<SourceHealth>.Continuation
     private var listener: (any DispatchSourceRead)?

@@ -40,7 +40,10 @@ final class CaskScriptTests: XCTestCase {
 
               app "Brim.app"
 
-              zap trash: "~/Library/Containers/sh.brim.app"
+              zap trash: [
+                "~/Library/Containers/bar.brim.app",
+                "~/Library/Containers/sh.brim.app",
+              ]
             end
 
             """)

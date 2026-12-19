@@ -405,17 +405,17 @@ final class AppDelegateTests: XCTestCase {
     }
 
     func test_probeSocketPath_isBrimProbeSockInTheHomeDirectoryTheAppsContainerInTheSandboxOrBRIM_SOCKETWhenSet() {
-        let home = URL(fileURLWithPath: "/Users/someone/Library/Containers/sh.brim.app/Data", isDirectory: true)
+        let home = URL(fileURLWithPath: "/Users/someone/Library/Containers/bar.brim.app/Data", isDirectory: true)
 
         XCTAssertEqual(
-            AppComposer.probeSocketPath(environment: [:], home: home), "/Users/someone/Library/Containers/sh.brim.app/Data/Brim/probe.sock")
+            AppComposer.probeSocketPath(environment: [:], home: home), "/Users/someone/Library/Containers/bar.brim.app/Data/Brim/probe.sock")
         XCTAssertEqual(AppComposer.probeSocketPath(environment: ["BRIM_SOCKET": "/tmp/p.sock"], home: home), "/tmp/p.sock")
         XCTAssertEqual(
             AppComposer.probeSocketPath(environment: ["BRIM_SOCKET": "tmp/p.sock"], home: home),
-            "/Users/someone/Library/Containers/sh.brim.app/Data/tmp/p.sock")
+            "/Users/someone/Library/Containers/bar.brim.app/Data/tmp/p.sock")
         XCTAssertEqual(
             AppComposer.probeSocketPath(environment: ["SIGNAL_SOCKET": "/tmp/p.sock"], home: home),
-            "/Users/someone/Library/Containers/sh.brim.app/Data/Brim/probe.sock")
+            "/Users/someone/Library/Containers/bar.brim.app/Data/Brim/probe.sock")
     }
 
     func test_relaunching_needsTheProbeServerWhichBRIM_PROBE_SERVER0LeavesOutAndTheProbeInBrimsBundle() {
