@@ -107,6 +107,22 @@ final class ProbeLauncherTests: XCTestCase {
         XCTAssertEqual(runs.calls.map { $0.environment["SIMCTL_CHILD_BRIM_CAPTURE_TEXT"] }, ["1", "0"])
     }
 
+    func test_relaunch_givesTheAppItsArgumentsAfterItsBundleID() async throws {
+        let (sut, runs) = try makeSUT()
+
+        _ = try await sut.relaunch(
+            bundleID: "com.example.App", udid: anyUDID(), captureText: false, arguments: ["-scenario", "long chat", "--terminate-running-process"])
+
+        XCTAssertEqual(
+            runs.calls.map(\.arguments),
+            [
+                [
+                    "launch", "--terminate-running-process", anyUDID(), "com.example.App", "-scenario", "long chat",
+                    "--terminate-running-process",
+                ]
+            ])
+    }
+
     func test_relaunch_givesThePidOnTheLastLineOfOutput() async throws {
         for output in ["com.example.App: 4242", "com.example.App: 4242\n", "launching\ncom.example.App:  4242 \n\n"] {
             let (sut, _) = try makeSUT(output: .success(Data(output.utf8)))
