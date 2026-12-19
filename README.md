@@ -9,7 +9,7 @@ Apps that use Apple's Foundation Models share a context window of 4,096 tokens b
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/popover-dark.png">
-  <img src="docs/images/popover-light.png" alt="Brim's popover watching three sessions of BrimDemo, one of them out of context" width="360">
+  <img src="docs/images/popover-light.png" alt="Brim's popover below its menu bar glyph, watching four sessions in three apps: one at 64%, one critical and one out of context" width="456">
 </picture>
 </p>
 

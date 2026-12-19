@@ -6,7 +6,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/inspector-dark.png">
-  <img src="images/inspector-light.png" alt="The Inspector's Tokens tab: the context after each request, up to an overflow" width="900">
+  <img src="images/inspector-light.png" alt="The Inspector window: the context after each request stacked by part, projected to cross 85% on request 8 and overflow on request 10, with the conversation and timing below" width="900">
 </picture>
 
 - **Tokens:** the context after each request, stacked by part, with up to eight projected requests and where the session would cross a level or overflow.
@@ -17,6 +17,11 @@
 ## Comparing runs
 
 **Compare Runs…** (⌘K), or **Compare…** in the Inspector, puts two sessions side by side. Typically they're the same flow, before and after a change to a prompt. Run A is the baseline and run B is the change. Pick each from its menu, or swap them. Brim suggests the session you're on as B, and that app's previous run as A.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/compare-dark.png">
+  <img src="images/compare-light.png" alt="Compare: run B, sending its output format once, uses 13% less, ending at 2,277 tokens instead of 2,618" width="900">
+</picture>
 
 A sentence sums up the difference. It says:
 
