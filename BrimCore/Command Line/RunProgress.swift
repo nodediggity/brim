@@ -39,9 +39,9 @@ public struct RunProgress: Sendable {
     }
 
     /// Only the probe sees a call return: the log completes a request once for each of a tool loop's inferences. So the
-    /// log's word is taken only for a request the probe didn't report.
+    /// log's word is taken only for a session the probe doesn't report.
     public var finishedRequests: Int {
-        returnedCalls.count + sessions.flatMap(\.requests).count { $0.isCompleted && !$0.sources.contains(.probe) }
+        returnedCalls.count + sessions.filter { !$0.sources.contains(.probe) }.flatMap(\.requests).count(where: \.isCompleted)
     }
 
     public mutating func apply(_ event: Event, at time: Duration) {

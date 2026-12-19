@@ -112,8 +112,8 @@ extension CommandLineTool {
         }
         // Listening first, so nothing the app does as it starts is missed.
         let inputs = try await dependencies.listen(.logAndProbe)
-        let pid = try await dependencies.launch(
-            Launch(bundleID: bundleID, udid: device.udid, arguments: options.appArguments, captureText: options.includeText))
+        let pid = try await launch(
+            Launch(bundleID: bundleID, udid: device.udid, arguments: options.appArguments, captureText: options.includeText), on: device)
         dependencies.printError(CommandWording.waiting(for: bundleID, requests: options.requests, on: device, locale: locale))
         let report = try await report(of: pid, from: inputs, options: options, device: device)
         if options.json {
@@ -122,6 +122,16 @@ extension CommandLineTool {
             dependencies.print(RunReportPresenter.text(of: report, bundleID: bundleID, includeText: options.includeText, locale: locale))
         }
         return report.verdict == .passed ? .passed : .didNotPass
+    }
+
+    private func launch(_ launch: Launch, on device: SimulatorDevice) async throws -> Int32 {
+        do {
+            return try await dependencies.launch(launch)
+        } catch let exit as ProcessRunner.NonZeroExit {
+            throw CommandFailure.notLaunched(
+                bundleID: launch.bundleID, simulator: CommandWording.simulator(device, locale: locale),
+                reason: exit.standardError.trimmingCharacters(in: .whitespacesAndNewlines))
+        }
     }
 
     private func report(
