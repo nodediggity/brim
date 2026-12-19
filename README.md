@@ -1,6 +1,11 @@
 # Brim
 
-[![CI](https://github.com/nodediggity/brim/actions/workflows/ci.yml/badge.svg)](https://github.com/nodediggity/brim/actions/workflows/ci.yml)
+[![CI](https://img.shields.io/github/actions/workflow/status/nodediggity/brim/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/nodediggity/brim/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/nodediggity/brim?style=flat-square&color=0a0a0c)](https://github.com/nodediggity/brim/releases/latest)
+[![macOS 27+](https://img.shields.io/badge/macOS-27%2B_·_Apple_silicon-0a0a0c?style=flat-square)](#requirements)
+[![Homebrew](https://img.shields.io/badge/brew-nodediggity%2Ftap%2Fbrim-orange?style=flat-square)](https://github.com/nodediggity/homebrew-tap)
+[![Docs](https://img.shields.io/badge/docs-DocC-1f6feb?style=flat-square)](https://nodediggity.github.io/brim/)
+[![License: MIT](https://img.shields.io/github/license/nodediggity/brim?style=flat-square&color=6e5aff)](LICENSE)
 
 > A menu bar meter for your on-device model's 4,096-token context window.
 
