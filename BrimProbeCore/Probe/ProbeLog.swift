@@ -9,9 +9,9 @@ public protocol ProbeLog: Sendable {
     func error(_ line: String)
 }
 
-/// The probe's lines in the unified log, under `sh.brim.probe`.
+/// The probe's lines in the unified log, under `bar.brim.probe`.
 public struct SystemProbeLog: ProbeLog {
-    private let logger = Logger(subsystem: "sh.brim.probe", category: "probe")
+    private let logger = Logger(subsystem: "bar.brim.probe", category: "probe")
 
     public init() {}
 

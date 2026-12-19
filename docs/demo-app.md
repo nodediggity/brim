@@ -10,7 +10,7 @@ Boot a simulator, then:
 xcodebuild -project BrimApp.xcodeproj -scheme BrimDemo -destination 'generic/platform=iOS Simulator' \
   -derivedDataPath .build build
 xcrun simctl install booted .build/Build/Products/Debug-iphonesimulator/BrimDemo.app
-xcrun simctl launch --console-pty booted sh.brim.BrimDemo -scenario demo
+xcrun simctl launch --console-pty booted bar.brim.BrimDemo -scenario demo
 ```
 
 The bundle identifier follows `BUNDLE_ID_PREFIX` in `Config/Local.xcconfig`.

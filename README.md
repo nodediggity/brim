@@ -28,7 +28,7 @@ brew install --cask nodediggity/tap/brim
 
 Or download `Brim-<version>.dmg` from the [latest release](https://github.com/nodediggity/brim/releases/latest), open it and drag Brim to Applications. Brim is signed with a Developer ID and notarised by Apple, so it opens without a warning, even on a Mac that's offline.
 
-Brim appears in the menu bar. It doesn't check for updates, so update it with `brew upgrade --cask brim` or by downloading the new release. To remove it and everything it has stored, run `brew uninstall --zap --cask brim`. Without Homebrew, quit Brim, delete it from Applications and delete `~/Library/Containers/sh.brim.app`.
+Brim appears in the menu bar. It doesn't check for updates, so update it with `brew upgrade --cask brim` or by downloading the new release. To remove it and everything it has stored, run `brew uninstall --zap --cask brim`. Without Homebrew, quit Brim, delete it from Applications and delete `~/Library/Containers/bar.brim.app`. If you had Brim 0.9.1 or earlier, delete `~/Library/Containers/sh.brim.app` too.
 
 ## Requirements
 
@@ -42,7 +42,7 @@ Brim appears in the menu bar. It doesn't check for updates, so update it with `b
 ```sh
 xcodebuild -project BrimApp.xcodeproj -scheme BrimDemo -destination 'generic/platform=iOS Simulator' -derivedDataPath .build build
 xcrun simctl install booted .build/Build/Products/Debug-iphonesimulator/BrimDemo.app
-xcrun simctl launch --console-pty booted sh.brim.BrimDemo -scenario demo
+xcrun simctl launch --console-pty booted bar.brim.BrimDemo -scenario demo
 ```
 
 The `demo` scenario runs three sessions at once. One ends partway, and one fills its context until it overflows. [The demo app](docs/demo-app.md) lists the other scenarios.

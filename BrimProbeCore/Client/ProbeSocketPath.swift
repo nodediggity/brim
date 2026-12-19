@@ -11,7 +11,7 @@ public enum ProbeSocketPath {
         if let socket = environment["BRIM_SOCKET"], !socket.isEmpty {
             path = socket
         } else if let home = environment["SIMULATOR_HOST_HOME"], !home.isEmpty {
-            path = home + "/Library/Containers/sh.brim.app/Data/Brim/probe.sock"
+            path = home + "/Library/Containers/bar.brim.app/Data/Brim/probe.sock"
         } else {
             return nil
         }

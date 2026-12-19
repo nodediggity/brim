@@ -249,7 +249,7 @@ final class ProbeGoldenTests: XCTestCase {
 
     // MARK: - Helpers
 
-    private let origin = ProbeEvent.Origin(udid: "6D2C-11", pid: 4242, bundleID: "sh.brim.BrimDemo", process: "BrimDemo")
+    private let origin = ProbeEvent.Origin(udid: "6D2C-11", pid: 4242, bundleID: "bar.brim.BrimDemo", process: "BrimDemo")
 
     private func event(_ payload: ProbeEvent.Payload) -> ProbeEvent {
         ProbeEvent(time: Date(timeIntervalSince1970: 1_760_178_000), origin: origin, payload: payload)
@@ -257,7 +257,7 @@ final class ProbeGoldenTests: XCTestCase {
 
     private func normalizedEvent(_ payload: ProbeEvent.Payload) -> ProbeEvent {
         ProbeEvent(
-            time: Date(timeIntervalSince1970: 0), origin: .init(udid: nil, pid: 0, bundleID: "sh.brim.BrimDemo", process: "BrimDemo"),
+            time: Date(timeIntervalSince1970: 0), origin: .init(udid: nil, pid: 0, bundleID: "bar.brim.BrimDemo", process: "BrimDemo"),
             payload: payload)
     }
 

@@ -83,7 +83,7 @@ public final class ProbeClient: @unchecked Sendable {
     /// Connects to Brim's socket at `path` with `connect`, and retries after each failure with `scheduleRetry`.
     public init(
         path: String, capacity: Int = defaultCapacity, backoff: @escaping Backoff = defaultBackoff, statusReport: @escaping StatusReport,
-        stateHandler: StateHandler? = nil, queue: DispatchQueue = DispatchQueue(label: "sh.brim.probe.client", qos: .utility),
+        stateHandler: StateHandler? = nil, queue: DispatchQueue = DispatchQueue(label: "bar.brim.probe.client", qos: .utility),
         connect: Connect? = nil, scheduleRetry: ScheduleRetry? = nil
     ) {
         self.path = path

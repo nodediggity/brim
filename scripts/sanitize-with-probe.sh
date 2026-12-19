@@ -29,7 +29,7 @@ out=$(mktemp /tmp/brim-sanitize.XXXXXX)
 # /usr/lib/libMainThreadChecker.dylib resolves inside the simulator's runtime.
 SIMCTL_CHILD_DYLD_INSERT_LIBRARIES="$probe:/usr/lib/libMainThreadChecker.dylib" \
 SIMCTL_CHILD_TSAN_OPTIONS="halt_on_error=0" \
-  ${socket[@]+"${socket[@]}"} xcrun simctl launch --console-pty --terminate-running-process "$udid" sh.brim.BrimDemo \
+  ${socket[@]+"${socket[@]}"} xcrun simctl launch --console-pty --terminate-running-process "$udid" bar.brim.BrimDemo \
     -scenario "$scenario" "$@" > "$out" 2>&1 &
 launcher=$!
 disown
@@ -39,7 +39,7 @@ for _ in $(seq 1 100); do
   grep -q "\[BrimDemo\] $scenario: \(completed\|failed\|context exceeded\)" "$out" && break
 done
 sleep 10  # the probe's last measurements, and any late reports
-xcrun simctl terminate "$udid" sh.brim.BrimDemo 2> /dev/null || true
+xcrun simctl terminate "$udid" bar.brim.BrimDemo 2> /dev/null || true
 kill "$launcher" 2> /dev/null || true
 
 grep '\[BrimDemo\]' "$out" || true
