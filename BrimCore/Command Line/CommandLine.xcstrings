@@ -12,13 +12,35 @@
         }
       }
     },
-    "%@ in, %@ out": {
+    "%@ context": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ in, %@ out"
+            "value": "%@ context"
+          }
+        }
+      }
+    },
+    "%@ doesn't work with %@ here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ doesn't work with %@ here."
+          }
+        }
+      }
+    },
+    "%@ in": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ in"
           }
         }
       }
@@ -45,6 +67,17 @@
         }
       }
     },
+    "%@ out": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ out"
+          }
+        }
+      }
+    },
     "%@ takes a whole number above 0, not %@.": {
       "extractionState": "manual",
       "localizations": {
@@ -63,17 +96,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ was saved by a newer version of Brim."
-          }
-        }
-      }
-    },
-    "%@ · ran out of context": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · ran out of context"
           }
         }
       }
@@ -625,7 +647,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Runs an app in the iOS Simulator and shows what its Foundation Models requests used.\n\nbrim run <app> [options] [-- app arguments]\n    Relaunches an app and checks what its requests used. <app> is the bundle\n    identifier of an installed app, or the path of a built one to install first.\n\n    --requests <n>          Stop after n finished requests. Without it, stop after\n                            10 quiet seconds.\n    --max-context <n|n%>    Fail if any session uses more context than this: a\n                            number of tokens, or a percentage of its window.\n    --device <name|UDID>    The simulator, needed when several are booted.\n    --timeout <seconds>     Give up after this long. 120 by default.\n    --json                  Print JSON, which brim compare can read.\n    --include-text          Include prompts and responses.\n\nbrim compare <before.json> <after.json> [--json]\n    Shows what changed between two runs saved with brim run --json.\n\nbrim watch [--app <bundle id>] [--json]\n    Prints each request as it finishes, in every booted simulator, until Ctrl-C.\n\nbrim --help, brim --version\n\nExit codes: 0, passed; 1, the app ran but didn't pass; 2, couldn't finish."
+            "value": "Runs an app in the iOS Simulator and shows what its Foundation Models requests used.\n\nbrim run <app> [options] [-- app arguments]\n    Relaunches an app and checks what its requests used. <app> is the bundle\n    identifier of an installed app, or the path of a built one to install first.\n\n    --requests <n>          Stop after n finished requests. Without it, stop after\n                            10 quiet seconds.\n    --max-context <n|n%>    Fail if any session uses more context than this: a\n                            number of tokens, or a percentage of its window.\n    --device <name|UDID>    The simulator, needed when several are booted.\n    --timeout <seconds>     Give up after this long. 120 by default.\n    --json                  Print JSON, which brim compare can read.\n    --include-text          Include prompts and responses.\n\nbrim compare <before.json> <after.json> [--json]\n    Shows what changed between two runs saved with brim run --json.\n\nbrim watch [--app <bundle id>] [--max-context <n|n%>] [--json]\n    Prints each request as it finishes, in every booted simulator, until Ctrl-C.\n    Leave it running: each launch of an app starts a new run, compared with that\n    app's last one. --max-context marks the requests that go over it.\n\nbrim --help, brim --version\n\nExit codes: 0, passed; 1, the app ran but didn't pass; 2, couldn't finish."
           }
         }
       }
@@ -663,13 +685,35 @@
         }
       }
     },
-    "request %lld": {
+    "over %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "request %lld"
+            "value": "over %@"
+          }
+        }
+      }
+    },
+    "ran out of context": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ran out of context"
+          }
+        }
+      }
+    },
+    "run %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "run %lld"
           }
         }
       }

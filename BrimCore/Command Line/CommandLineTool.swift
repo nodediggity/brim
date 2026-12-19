@@ -67,11 +67,13 @@ public struct CommandLineTool: Sendable {
     private let dependencies: Dependencies
     private let version: String
     private let locale: Locale
+    private let timeZone: TimeZone
 
-    public init(dependencies: Dependencies, version: String, locale: Locale) {
+    public init(dependencies: Dependencies, version: String, locale: Locale, timeZone: TimeZone) {
         self.dependencies = dependencies
         self.version = version
         self.locale = locale
+        self.timeZone = timeZone
     }
 
     public func run(arguments: [String]) async -> ExitCode {
@@ -170,6 +172,9 @@ extension CommandLineTool {
     private func watch(_ options: BrimCommand.WatchOptions) async throws -> ExitCode {
         let policy = StoragePolicy(captureText: false)
         var sessions = SessionAggregator()
+        var log = WatchLog(limit: options.maxContext, locale: locale, timeZone: timeZone)
+        // Looked up once each, whether or not it's found.
+        var simulators: [String: String?] = [:]
         for await case .event(let event) in try await dependencies.listen(.log) {
             guard options.app == nil || event.origin.bundleID == options.app, let event = policy.storable(event) else { continue }
             if options.json {
@@ -177,9 +182,18 @@ extension CommandLineTool {
                 continue
             }
             guard let key = sessions.apply(event), let session = sessions.session(key) else { continue }
-            if let line = WatchPresenter.line(for: event, in: session, locale: locale) { dependencies.print(line) }
+            if let udid = event.origin.udid, simulators[udid] == nil {
+                simulators[udid] = .some(await simulatorName(udid))
+            }
+            let simulator = event.origin.udid.flatMap { simulators[$0] ?? nil }
+            for line in log.lines(for: event, in: session, simulator: simulator) { dependencies.print(line) }
         }
         return .passed
+    }
+
+    private func simulatorName(_ udid: String) async -> String? {
+        let device = try? await dependencies.simulators().first { $0.udid == udid }
+        return device.map { CommandWording.simulator($0, locale: locale) }
     }
 
     private func compare(_ options: BrimCommand.CompareOptions) throws -> ExitCode {

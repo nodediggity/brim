@@ -89,6 +89,7 @@ enum CommandWording {
         case .missingApp: commandLocalized("Give the app's bundle identifier, or the path of a built app.", locale: locale)
         case .missingRuns: commandLocalized("Give two saved runs: before, then after.", locale: locale)
         case .unexpectedArgument(let argument): commandLocalized("Didn't expect \(argument). An app's own arguments go after --.", locale: locale)
+        case .notTogether(let option, let other): commandLocalized("\(option) doesn't work with \(other) here.", locale: locale)
         }
     }
 }
