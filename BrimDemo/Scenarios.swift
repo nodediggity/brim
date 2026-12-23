@@ -260,11 +260,14 @@ enum Scenario: String, CaseIterable, Identifiable, Sendable {
         {
             return .contextExceeded(tokenCount: info.tokenCount, contextSize: info.contextSize)
         }
+        #if !os(macOS)
+        // The Mac build starts at macOS 27, where `LanguageModelError` replaces this.
         if let error = error as? LanguageModelSession.GenerationError,
             case .exceededContextWindowSize = error
         {
             return .contextExceeded(tokenCount: nil, contextSize: nil)
         }
+        #endif
         return .failed(String(describing: error))
     }
 
