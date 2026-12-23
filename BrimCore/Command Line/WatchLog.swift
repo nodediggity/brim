@@ -2,7 +2,7 @@ import Foundation
 
 /// Words what `brim watch` sees as lines that are only ever added to, each launch of an app under a heading of its own.
 struct WatchLog {
-    /// One app on one simulator, whose launches are numbered and compared with each other.
+    /// One app on one simulator or on the Mac, whose launches are numbered and compared with each other.
     private struct App: Hashable {
         var udid: String?
         var name: String
@@ -38,16 +38,16 @@ struct WatchLog {
         self.timeZone = timeZone
     }
 
-    /// What to print for an event that `session` has already taken in.
-    mutating func lines(for event: Event, in session: Session, simulator: String?) -> [String] {
+    /// What to print for an event that `session` has already taken in. `device` is the simulator as named, or this Mac.
+    mutating func lines(for event: Event, in session: Session, device: String?) -> [String] {
         let process = session.key.processID
         switch event.payload {
         case .contextExceeded:
-            let place = place(of: session, simulator: simulator)
+            let place = place(of: session, device: device)
             return place.headings + ["  " + commandLocalized("ran out of context", locale: locale)]
         case .requestCompleted(let completed):
             guard let request = session.request(completed.request), let index = session.requests.firstIndex(of: request) else { return [] }
-            let (headings, number) = place(of: session, simulator: simulator)
+            let (headings, number) = place(of: session, device: device)
             let place = RequestPlace(session: number, request: index + 1)
             let notes = [change(to: request, at: place, in: process), excess(of: request, in: session)].compactMap(\.self)
             runs[process]?.contexts[place] = request.usage?.effectiveTotal
@@ -58,9 +58,9 @@ struct WatchLog {
     }
 
     /// The session's number in its run, and the headings it needs when the last line was about something else.
-    private mutating func place(of session: Session, simulator: String?) -> (headings: [String], session: Int) {
+    private mutating func place(of session: Session, device: String?) -> (headings: [String], session: Int) {
         let process = session.key.processID
-        var run = runs[process] ?? newRun(of: session, simulator: simulator)
+        var run = runs[process] ?? newRun(of: session, device: device)
         if !run.sessions.contains(session.key) { run.sessions.append(session.key) }
         runs[process] = run
         let number = (run.sessions.firstIndex(of: session.key) ?? 0) + 1
@@ -78,7 +78,7 @@ struct WatchLog {
         return (headings, number)
     }
 
-    private mutating func newRun(of session: Session, simulator: String?) -> Run {
+    private mutating func newRun(of session: Session, device: String?) -> Run {
         let process = session.key.processID
         let name = AppNameWording.appName(session.appName, pid: process.pid, locale: locale)
         let app = App(udid: process.udid, name: session.bundleID ?? name)
@@ -86,7 +86,7 @@ struct WatchLog {
         launches[app, default: []].append(process)
         let start = Date(timeIntervalSince1970: (session.requests.first?.startedAt ?? session.startedAt) / 1000)
         let heading = [
-            name, simulator, commandLocalized("run \(launches[app]?.count ?? 1)", locale: locale),
+            name, device, commandLocalized("run \(launches[app]?.count ?? 1)", locale: locale),
             start.formatted(Date.FormatStyle(date: .omitted, time: .standard, locale: locale, timeZone: timeZone)),
         ]
         return Run(heading: heading.compactMap(\.self).joined(separator: " · "), previous: previous)
