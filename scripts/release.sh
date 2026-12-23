@@ -40,7 +40,7 @@ xcodebuild build -project BrimApp.xcodeproj -scheme CI_macOS -configuration Rele
 echo "Checking its signatures…"
 scripts/check-entitlements.sh "$app"
 for code in "$app" "$app/Contents/Helpers/brim" "$app/Contents/Frameworks/BrimCore.framework" \
-  "$app/Contents/Resources/Probe/libBrimProbe.dylib"; do
+  "$app/Contents/Resources/Probe/libBrimProbe.dylib" "$app/Contents/Resources/Probe/macOS/libBrimProbe.dylib"; do
   name=${code#"$derived/Build/Products/Release/"}
   if grep -q get-task-allow < <(codesign -d --entitlements - --xml "$code" 2> /dev/null); then
     fail "$name carries com.apple.security.get-task-allow, which notarisation refuses"
