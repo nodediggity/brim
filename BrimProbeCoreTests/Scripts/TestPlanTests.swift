@@ -34,7 +34,8 @@ final class TestPlanTests: XCTestCase {
         XCTAssertEqual(try values("/Scheme/LaunchAction/BuildableProductRunnable/BuildableReference/@BuildableName", in: scheme), ["Brim.app"])
         XCTAssertEqual(try values("/Scheme/ProfileAction/@buildConfiguration", in: scheme), ["Release"])
         XCTAssertEqual(try values("/Scheme/ProfileAction/BuildableProductRunnable/BuildableReference/@BuildableName", in: scheme), ["Brim.app"])
-        XCTAssertEqual(try values("/Scheme/TestAction/TestPlans/TestPlanReference/@reference", in: scheme), ["container:TestPlans/CI_macOS.xctestplan"])
+        XCTAssertEqual(
+            try values("/Scheme/TestAction/TestPlans/TestPlanReference/@reference", in: scheme), ["container:TestPlans/CI_macOS.xctestplan"])
     }
 
     // MARK: - Helpers
