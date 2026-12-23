@@ -57,7 +57,7 @@ The `CI_macOS` scheme runs them all. The [testing guide](https://github.com/node
 
 **The golden test.** A golden test checks the probe's measurement of a real session. `scripts/probe-golden.sh` runs one of `BrimDemo`'s scenarios with the probe on a private socket. It compares the run's events with the scenario's golden file. A test also checks each golden file offline, against the raw capture it was recorded from. The [testing guide](https://github.com/nodediggity/brim/blob/main/docs/development/testing.md) says how to run and record the golden test, and `BrimProbeCore`'s catalogue says what it compares.
 
-**The smoke test.** `scripts/probe-smoke.sh` launches `BrimDemo` with the probe on a simulator, without a request. It checks that the probe hooks its runtime, so it runs without the model. CI runs it on each iOS 27 runtime that its machines have.
+**The smoke test.** `scripts/probe-smoke.sh` launches `BrimDemo` with the probe on a simulator, without a request. It checks that the probe hooks its runtime, so it runs without the model. CI runs it on each iOS 27 runtime that its machines have. `scripts/probe-smoke-mac.sh` does the same for the macOS probe, with `BrimDemo` running on the Mac.
 
 **The sanitizers.** `scripts/sanitize-with-probe.sh` runs a scenario with the probe under Thread Sanitizer and the Main Thread Checker. It's run by hand before a change to the probe is merged.
 
