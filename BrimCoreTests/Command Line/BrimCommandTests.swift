@@ -29,6 +29,20 @@ final class BrimCommandTests: XCTestCase {
             expected)
     }
 
+    func test_run_takesAMacAppByItsBundleIdentifier() throws {
+        var expected = BrimCommand.RunOptions(app: "com.example.Notes")
+        expected.mac = true
+
+        XCTAssertEqual(try runOptions("run", "com.example.Notes", "--mac"), expected)
+        XCTAssertEqual(try runOptions("run", "--mac", "com.example.Notes"), expected)
+    }
+
+    func test_run_refusesAMacAppOnASimulator() {
+        assertUsageError(.notTogether("--device", "--mac"), "run", "com.example.Notes", "--mac", "--device", "iPhone 17")
+        assertUsageError(.notTogether("--device", "--mac"), "run", "com.example.Notes", "--device", "iPhone 17", "--mac")
+        assertUsageError(.unknownOption("--mac=yes"), "run", "com.example.Notes", "--mac=yes")
+    }
+
     func test_run_passesWhatFollowsTwoDashesToTheApp() throws {
         let options = try runOptions("run", "com.example.Chat", "--json", "--", "-scenario", "demo", "--help", "--", "--requests")
 

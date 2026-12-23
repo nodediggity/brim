@@ -20,6 +20,8 @@ public enum BrimCommand: Sendable, Hashable {
         public var maxContext: ContextLimit?
         /// A booted simulator's name or UDID.
         public var device: String?
+        /// The app is a Mac app, given by its bundle identifier.
+        public var mac = false
         public var timeout: Int = 120
         public var json = false
         public var includeText = false
@@ -106,6 +108,7 @@ extension BrimCommand {
             case .option("--requests"): options.requests = try reader.value(of: "--requests", positive)
             case .option("--max-context"): options.maxContext = try reader.value(of: "--max-context") { ContextLimit($0) }
             case .option("--device"): options.device = try reader.value(of: "--device") { $0 }
+            case .option("--mac"): options.mac = true
             case .option("--timeout"): options.timeout = try reader.value(of: "--timeout", positive)
             case .option("--json"): options.json = true
             case .option("--include-text"): options.includeText = true
@@ -115,6 +118,7 @@ extension BrimCommand {
             }
         }
         guard !options.app.isEmpty else { throw .missingApp }
+        guard options.device == nil || !options.mac else { throw .notTogether("--device", "--mac") }
         options.appArguments = appArguments
         return options
     }
