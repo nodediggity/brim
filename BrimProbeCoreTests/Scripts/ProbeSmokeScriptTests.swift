@@ -34,6 +34,13 @@ final class ProbeSmokeScriptTests: XCTestCase {
         XCTAssertLessThan(ContinuousClock.now - started, .seconds(10))
     }
 
+    func test_macScript_takesNoArguments_andSaysHowToUseIt() throws {
+        let result = try runRepositoryScript("scripts/probe-smoke-mac.sh", ["--device"])
+
+        XCTAssertEqual(result.status, 64)
+        XCTAssertTrue(result.errors.hasPrefix("Launches BrimDemo on this Mac with the macOS probe"), result.errors)
+    }
+
     // MARK: - Helpers
 
     private func runScript(_ arguments: [String]) throws -> (status: Int32, errors: String) {
