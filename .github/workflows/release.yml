@@ -60,8 +60,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=${GITHUB_REF_NAME#v}
+          notes=$(scripts/release-notes.sh "$version")
           gh release create "$GITHUB_REF_NAME" "$OUT/Brim-$version.dmg" "$OUT/Brim-$version.dmg.sha256" \
-            --title "Brim $version" --generate-notes --verify-tag
+            --title "Brim $version" --notes "$notes" --generate-notes --verify-tag
       - name: Update the cask in nodediggity/homebrew-tap
         env:
           TAP_DEPLOY_KEY: ${{ secrets.TAP_DEPLOY_KEY }}
