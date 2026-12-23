@@ -32,7 +32,7 @@ enum CommandWording {
     static func probeNotLoaded(into app: String, locale: Locale) -> String {
         prefixed(
             commandLocalized(
-                "The probe didn't load into \(app), so only the log was heard. If the app isn't signed by your team, add com.apple.security.cs.disable-library-validation to its Debug entitlements.",
+                "The probe didn't load into \(app), so only the log was heard. If the app uses the hardened runtime, add com.apple.security.cs.disable-library-validation to its Debug entitlements.",
                 locale: locale), locale: locale)
     }
 

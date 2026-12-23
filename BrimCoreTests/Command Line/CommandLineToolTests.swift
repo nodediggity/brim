@@ -201,7 +201,7 @@ final class CommandLineToolTests: XCTestCase {
 
         XCTAssertEqual(
             result.errors.components(separatedBy: "\n").last,
-            "brim: The probe didn't load into Notes, so only the log was heard. If the app isn't signed by your team, add "
+            "brim: The probe didn't load into Notes, so only the log was heard. If the app uses the hardened runtime, add "
                 + "com.apple.security.cs.disable-library-validation to its Debug entitlements.")
         XCTAssertEqual(result.exitCode, .passed)
     }

@@ -553,13 +553,13 @@
         }
       }
     },
-    "The probe didn't load into %@, so only the log was heard. If the app isn't signed by your team, add com.apple.security.cs.disable-library-validation to its Debug entitlements.": {
+    "The probe didn't load into %@, so only the log was heard. If the app uses the hardened runtime, add com.apple.security.cs.disable-library-validation to its Debug entitlements.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The probe didn't load into %@, so only the log was heard. If the app isn't signed by your team, add com.apple.security.cs.disable-library-validation to its Debug entitlements."
+            "value": "The probe didn't load into %@, so only the log was heard. If the app uses the hardened runtime, add com.apple.security.cs.disable-library-validation to its Debug entitlements."
           }
         }
       }
