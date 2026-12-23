@@ -17,11 +17,11 @@ This creates `Config/Local.xcconfig` from the example. Set `DEVELOPMENT_TEAM` th
 ## Build and test
 
 ```sh
-xcodebuild test -project BrimApp.xcodeproj -scheme CI_macOS -destination 'platform=macOS'
+xcodebuild test -project BrimApp.xcodeproj -scheme BrimApp -destination 'platform=macOS'
 scripts/view-snapshots.sh
 ```
 
-Both must pass with no warnings. The `CI_macOS` scheme builds Brim, `BrimCore`, the probe and all their tests. `BrimDemo` has its own scheme. [Testing](docs/development/testing.md) explains the test plans, the probe's golden test and the sanitizers.
+Both must pass with no warnings. The `BrimApp` scheme runs Brim, and builds and tests it with `BrimCore`, the probe and all their tests. CI and the scripts use `CI_macOS`, which has the other test plans too. `BrimDemo` has its own scheme. [Testing](docs/development/testing.md) explains the test plans, the probe's golden test and the sanitizers.
 
 ## Make a change
 

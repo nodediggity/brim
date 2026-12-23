@@ -2,7 +2,7 @@
 
 ## Test plans
 
-The `CI_macOS` scheme's tests are split into four test plans, in `TestPlans/`:
+The `CI_macOS` scheme's tests are split into four test plans, in `TestPlans/`. `BrimApp`, the scheme for everyday work, has only the default.
 
 | Plan | What it runs |
 |---|---|
