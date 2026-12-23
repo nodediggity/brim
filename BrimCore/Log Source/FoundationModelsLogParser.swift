@@ -19,7 +19,8 @@ public struct FoundationModelsLogParser: Sendable {
     /// The host Mac's context size, which simulator sessions run against. Preferred, from the next line on,
     /// over the size a process logs, which can be the model's full window rather than a session's.
     public var hostContextSize: Int?
-    private let udid: String
+    /// Absent for the Mac's own log.
+    private let udid: String?
     private let bundleIdentifier: @Sendable (String) -> String?
     private var pending: [PendingKey: Pending] = [:]
     private var loggedContextSizes: [Int: Int] = [:]
@@ -37,7 +38,7 @@ public struct FoundationModelsLogParser: Sendable {
     /// Bounds the requests remembered when their processes end before they complete.
     private static let maxPending = 512
 
-    public init(udid: String, bundleIdentifier: @escaping @Sendable (String) -> String?) {
+    public init(udid: String?, bundleIdentifier: @escaping @Sendable (String) -> String?) {
         self.udid = udid
         self.bundleIdentifier = bundleIdentifier
     }
@@ -57,6 +58,10 @@ public struct FoundationModelsLogParser: Sendable {
         else { return [] }
         if isModelLine {
             diagnostics.modelLinesDecoded += 1
+        }
+        // The Mac's own apps and services use the model too, and would crowd out the apps being built.
+        if udid == nil, let path = entry.processImagePath, path.hasPrefix("/System/") || path.hasPrefix("/usr/") {
+            return []
         }
 
         let payloads =

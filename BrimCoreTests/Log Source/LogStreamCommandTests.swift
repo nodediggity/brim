@@ -12,6 +12,12 @@ final class LogStreamCommandTests: XCTestCase {
             ])
     }
 
+    func test_macArguments_streamTheMacsLogThroughThePredicate() {
+        XCTAssertEqual(LogStreamCommand.mac, "/usr/bin/log")
+        XCTAssertEqual(
+            LogStreamCommand.macArguments(predicate: "p"), ["stream", "--style", "ndjson", "--level", "info", "--signpost", "--predicate", "p"])
+    }
+
     func test_defaultPredicate_selectsTheFoundationModelsLinesAndTheContextSize() {
         XCTAssertEqual(
             LogStreamCommand.defaultPredicate,

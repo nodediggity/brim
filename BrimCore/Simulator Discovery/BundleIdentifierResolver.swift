@@ -1,8 +1,8 @@
 import Foundation
 import Synchronization
 
-/// Finds a simulator app's bundle identifier from its executable's path. The path comes from log content, so only an
-/// `Info.plist` directly inside a `.app` or `.appex` is read, and only up to 1 MiB.
+/// Finds an app's bundle identifier from its executable's path. The path comes from log content, so only an
+/// `Info.plist` directly inside a `.app` or `.appex`, or in a Mac app's `Contents`, is read, and only up to 1 MiB.
 public final class BundleIdentifierResolver: Sendable {
     public typealias ReadFile = @Sendable (_ path: String) -> Data?
 
@@ -18,26 +18,31 @@ public final class BundleIdentifierResolver: Sendable {
     }
 
     public func bundleIdentifier(forExecutable path: String) -> String? {
-        guard let bundle = Self.bundlePath(forExecutable: path) else { return nil }
+        guard let info = Self.infoPlistPath(forExecutable: path) else { return nil }
         // Held while reading, so each bundle is read once even when many streams ask at the same time.
         return cache.withLock { cache in
-            if let cached = cache[bundle] {
+            if let cached = cache[info] {
                 return cached
             }
-            let identifier = readFile(bundle + "/Info.plist").flatMap(Self.bundleIdentifier(fromInfoPlist:))
+            let identifier = readFile(info).flatMap(Self.bundleIdentifier(fromInfoPlist:))
             if cache.count >= Self.cacheLimit {
                 cache.removeAll()
             }
-            cache[bundle] = identifier
+            cache[info] = identifier
             return identifier
         }
     }
 
-    private static func bundlePath(forExecutable path: String) -> String? {
+    private static func infoPlistPath(forExecutable path: String) -> String? {
         guard path.hasPrefix("/"), !path.split(separator: "/").contains("..") else { return nil }
-        let bundle = (path as NSString).deletingLastPathComponent
-        guard bundle.hasSuffix(".app") || bundle.hasSuffix(".appex") else { return nil }
-        return bundle
+        let folder = (path as NSString).deletingLastPathComponent
+        if folder.hasSuffix(".app") || folder.hasSuffix(".appex") {
+            return folder + "/Info.plist"
+        }
+        if folder.hasSuffix(".app/Contents/MacOS") {
+            return (folder as NSString).deletingLastPathComponent + "/Info.plist"
+        }
+        return nil
     }
 
     private static func bundleIdentifier(fromInfoPlist data: Data) -> String? {
