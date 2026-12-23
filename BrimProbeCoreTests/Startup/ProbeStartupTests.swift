@@ -191,11 +191,13 @@ final class ProbeStartupTests: XCTestCase {
     // MARK: - Helpers
 
     private func start(
-        _ environment: [String: String], platform: ProbePlatform = .iOS, systemVersion: String = "27.0", table: String = twoRuntimes, hooks: HooksSpy = HooksSpy(),
+        _ environment: [String: String], platform: ProbePlatform = .iOS, systemVersion: String = "27.0", table: String = twoRuntimes,
+        hooks: HooksSpy = HooksSpy(),
         log: LogSpy = LogSpy()
     ) -> ProbeEvent.Status {
         ProbeStartup.start(
-            environment: environment, platform: platform, systemVersion: systemVersion, symbolTable: table, bundlePath: "/apps/Notes.app", hooks: hooks, log: log
+            environment: environment, platform: platform, systemVersion: systemVersion, symbolTable: table, bundlePath: "/apps/Notes.app",
+            hooks: hooks, log: log
         )
     }
 

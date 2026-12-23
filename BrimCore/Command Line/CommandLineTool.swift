@@ -161,7 +161,8 @@ extension CommandLineTool {
         let app = try MacApp.checked(path: path, bundleID: bundleID, entitlements: try await dependencies.entitlements(path))
         let socketPath = try dependencies.macSocketPath(app)
         let inputs = try await dependencies.listen(.logAndProbe(socketPath: socketPath))
-        let pid = try await launchOnMac(MacLaunch(app: app, socketPath: socketPath, arguments: options.appArguments, captureText: options.includeText))
+        let pid = try await launchOnMac(
+            MacLaunch(app: app, socketPath: socketPath, arguments: options.appArguments, captureText: options.includeText))
         let thisMac = CommandWording.thisMac(locale: locale)
         dependencies.printError(CommandWording.waiting(for: bundleID, requests: options.requests, on: thisMac, locale: locale))
         let (report, heardProbe) = try await report(of: pid, from: inputs, options: options, device: nil)

@@ -29,7 +29,10 @@ final class FoundationModelsLogParserLineTests: XCTestCase {
     func test_parse_leavesOutTheMacsOwnProcesses() {
         var sut = FoundationModelsLogParser(udid: nil, bundleIdentifier: { _ in nil })
 
-        for path in ["/System/Library/PrivateFrameworks/Writing.framework/writingd", "/usr/libexec/assistantd", "/System/Applications/Notes.app/Contents/MacOS/Notes"] {
+        for path in [
+            "/System/Library/PrivateFrameworks/Writing.framework/writingd", "/usr/libexec/assistantd",
+            "/System/Applications/Notes.app/Contents/MacOS/Notes",
+        ] {
             XCTAssertEqual(sut.parse(line: logLine(processImagePath: path)), [], path)
         }
         XCTAssertEqual(sut.parse(line: logLine(processImagePath: "/Users/me/Build/Notes.app/Contents/MacOS/Notes")).count, 1)

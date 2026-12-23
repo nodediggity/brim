@@ -26,7 +26,9 @@ public enum ProbeGuard {
         if let newest = tableRuntimes.max(by: RuntimeVersion.precedes), let newestMajor = RuntimeVersion.components(newest).first,
             major > newestMajor, environment[allowUntestedKey] != "1"
         {
-            return .disable(reason: "\(platform.rawValue) \(runtime) is newer than the probe's symbol table (newest: \(newest)); set \(allowUntestedKey)=1 to try it")
+            return .disable(
+                reason:
+                    "\(platform.rawValue) \(runtime) is newer than the probe's symbol table (newest: \(newest)); set \(allowUntestedKey)=1 to try it")
         }
         return .proceed
     }

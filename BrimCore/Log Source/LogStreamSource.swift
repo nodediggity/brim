@@ -125,7 +125,7 @@ public actor LogStreamSource: EventSource {
             return
         }
         let booted = Set(devices.filter(\.isBooted).map(\.udid))
-        for case let (udid?, stream) in streams where !booted.contains(udid) {
+        for case (let udid?, let stream) in streams where !booted.contains(udid) {
             stream.task.cancel()
             streams[udid] = nil
         }
@@ -150,7 +150,8 @@ public actor LogStreamSource: EventSource {
     }
 
     private func streamTask(
-        _ udid: String?, read: @escaping @Sendable (String) -> AsyncThrowingStream<String, any Error>, firstStream: AsyncThrowingStream<String, any Error>
+        _ udid: String?, read: @escaping @Sendable (String) -> AsyncThrowingStream<String, any Error>,
+        firstStream: AsyncThrowingStream<String, any Error>
     ) -> Task<Void, Never> {
         Task { [weak self, predicate, bundleIdentifier, wait, now] in
             var attempt = 0
