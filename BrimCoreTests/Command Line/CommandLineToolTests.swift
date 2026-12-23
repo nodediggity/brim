@@ -132,7 +132,9 @@ final class CommandLineToolTests: XCTestCase {
 
     func test_run_installsAnAppGivenItsPath() async {
         for app in ["build/Chat.app", "Chat.app"] {
-            let result = await run(["run", app, "--requests", "1"], hearing: twoRequests, folders: ["Chat.app"])
+            let result = await run(
+                ["run", app, "--requests", "1"], hearing: twoRequests, folders: ["Chat.app"],
+                files: ["\(app)/Info.plist": info("com.example.Chat", platform: "iPhoneSimulator")])
 
             XCTAssertEqual(result.steps, ["install \(app) on SIM-A", "listen logAndProbe", "launch"])
             XCTAssertEqual(result.launches.map(\.bundleID), ["com.example.Installed"])
@@ -143,6 +145,106 @@ final class CommandLineToolTests: XCTestCase {
         let result = await run(["run", "com.example.app", "--requests", "1"], hearing: twoRequests)
 
         XCTAssertEqual(result.launches.map(\.bundleID), ["com.example.app"])
+    }
+
+    func test_run_relaunchesAMacAppGivenItsPathAndReportsOnThisMac() async {
+        let result = await run(["run", "build/Notes.app", "--requests", "2"], hearing: twoRequests(from: notes), files: notesInfo)
+
+        XCTAssertEqual(
+            result.output,
+            """
+            Notes · This Mac · 2 requests
+
+              #   Input   Output       Context    Time
+              1      79       35      114 (3%)   2.9 s
+              2   1,200      300   1,500 (37%)   4.6 s
+
+            PASSED  the most context used was 1,500 (37%)
+            """)
+        XCTAssertEqual(result.errors, "Waiting for 2 requests from com.example.Notes on This Mac…")
+        XCTAssertEqual(result.steps, ["entitlements build/Notes.app", "listen logAndProbe at /tmp/brim/probe.sock", "launch on the Mac"])
+        XCTAssertEqual(
+            result.macLaunches,
+            [
+                .init(
+                    app: MacApp(path: "build/Notes.app", bundleID: "com.example.Notes", isSandboxed: false), socketPath: "/tmp/brim/probe.sock",
+                    arguments: [], captureText: false)
+            ])
+        XCTAssertEqual(result.exitCode, .passed)
+    }
+
+    func test_run_findsAMacAppByItsBundleIdentifierWhenToldItIsOne() async {
+        let result = await run(
+            ["run", "com.example.Notes", "--mac", "--requests", "2", "--include-text", "--", "-scenario", "demo"],
+            hearing: twoRequests(from: notes), macApps: ["com.example.Notes": "/Applications/Notes.app"])
+
+        XCTAssertEqual(result.steps.prefix(2), ["find com.example.Notes", "entitlements /Applications/Notes.app"])
+        XCTAssertEqual(result.macLaunches.map(\.app.path), ["/Applications/Notes.app"])
+        XCTAssertEqual(result.macLaunches.map(\.arguments), [["-scenario", "demo"]])
+        XCTAssertEqual(result.macLaunches.map(\.captureText), [true])
+        XCTAssertEqual(result.exitCode, .passed)
+    }
+
+    func test_run_listensInsideASandboxedMacAppsContainer() async {
+        let result = await run(
+            ["run", "build/Notes.app", "--requests", "2"], hearing: twoRequests(from: notes), files: notesInfo,
+            entitlements: entitlements(sandboxed: true))
+
+        XCTAssertEqual(result.steps.dropFirst().first, "listen logAndProbe at /Users/me/Library/Containers/com.example.Notes/Data/tmp/brim-1.sock")
+        XCTAssertEqual(result.macLaunches.map(\.socketPath), ["/Users/me/Library/Containers/com.example.Notes/Data/tmp/brim-1.sock"])
+    }
+
+    func test_run_saysWhenTheProbeDidNotLoadIntoAMacApp() async {
+        let fromTheLog = twoRequests(from: notes).map { Event(timestamp: $0.timestamp, source: .log, origin: $0.origin, payload: $0.payload) }
+
+        let result = await run(["run", "build/Notes.app", "--requests", "2"], hearing: fromTheLog, files: notesInfo)
+
+        XCTAssertEqual(
+            result.errors.components(separatedBy: "\n").last,
+            "brim: The probe didn't load into Notes, so only the log was heard. If the app isn't signed by your team, add "
+                + "com.apple.security.cs.disable-library-validation to its Debug entitlements.")
+        XCTAssertEqual(result.exitCode, .passed)
+    }
+
+    func test_run_saysWhyAMacAppCannotBeRun() async {
+        let releaseBuild = Data(#"<plist version="1.0"><dict/></plist>"#.utf8)
+        let notLaunched = NSError(domain: "Test", code: 1, userInfo: [NSLocalizedDescriptionKey: "The application can't be opened."])
+        let cases: [(String, Result)] = [
+            (
+                "brim: There's no Mac app com.example.Notes. Give the path of the built app instead.",
+                await run(["run", "com.example.Notes", "--mac"], hearing: [])
+            ),
+            (
+                "brim: build/Notes.app isn't a Debug build, so the probe can't load into it.",
+                await run(["run", "build/Notes.app"], hearing: [], files: notesInfo, entitlements: releaseBuild)
+            ),
+            (
+                "brim: com.example.Notes is sandboxed and hasn't been run yet, so it has no container for Brim's socket. Run it once, then try again.",
+                await run(
+                    ["run", "build/Notes.app"], hearing: [], files: notesInfo, entitlements: entitlements(sandboxed: true),
+                    macSocketError: MacSocketPath.Failure.noContainer(bundleID: "com.example.Notes"))
+            ),
+            (
+                "brim: build/Notes.app is a Mac app, so it doesn't run on a simulator. Leave out --device.",
+                await run(["run", "build/Notes.app", "--device", "iPhone 17"], hearing: [], files: notesInfo)
+            ),
+            (
+                "brim: build/Chat.app is built for iPhoneOS. Brim runs apps built for a simulator or for the Mac.",
+                await run(["run", "build/Chat.app"], hearing: [], files: ["build/Chat.app/Info.plist": info("com.example.Chat", platform: "iPhoneOS")])
+            ),
+            (
+                "brim: Couldn't launch com.example.Notes.\nThe application can't be opened.",
+                await run(["run", "build/Notes.app"], hearing: [], launchError: notLaunched, files: notesInfo)
+            ),
+            (
+                "brim: A copy of com.example.Notes that was running (pid 11) wouldn't quit, even when forced.",
+                await run(["run", "build/Notes.app"], hearing: [], launchError: MacAppLauncher.Failure.stillRunning(pid: 11), files: notesInfo)
+            ),
+        ]
+        for (message, result) in cases {
+            XCTAssertEqual(result.errors, message)
+            XCTAssertEqual(result.exitCode, .couldNotFinish, message)
+        }
     }
 
     func test_run_choosesTheSimulatorByNameOrUDID() async {
@@ -437,7 +539,7 @@ final class CommandLineToolTests: XCTestCase {
 
     func test_helpForACommand_listsEveryOptionItTakes() async {
         for (command, options) in [
-            ("run", ["--requests", "--max-context", "--device", "--timeout", "--json", "--include-text", "-- ", "Exit codes"]),
+            ("run", ["--requests", "--max-context", "--device", "--mac", "--timeout", "--json", "--include-text", "-- ", "Exit codes"]),
             ("watch", ["--app", "--max-context", "--json", "Ctrl-C"]), ("compare", ["--json", "before.json", "after.json"]),
         ] {
             let help = await run([command, "--help"], hearing: [])
@@ -475,6 +577,23 @@ final class CommandLineToolTests: XCTestCase {
     private let chat = Event.Origin(udid: "SIM-A", pid: 4242, bundleID: "com.example.Chat", process: "Chat")
     private let relaunched = Event.Origin(udid: "SIM-A", pid: 4343, bundleID: "com.example.Chat", process: "Chat")
     private let iPhone = makeDevice(udid: "SIM-A", name: "iPhone 17", state: "Booted")
+    private let notes = Event.Origin(pid: 4242, bundleID: "com.example.Notes", process: "Notes")
+    private var notesInfo: [String: Data] { ["build/Notes.app/Contents/Info.plist": info("com.example.Notes", platform: "MacOSX")] }
+
+    private func twoRequests(from origin: Event.Origin) -> [Event] {
+        [completed("r1", exact(79, 35), from: origin, durationMs: 2_900), completed("r2", exact(1200, 300), from: origin, durationMs: 4_600, at: 10_000)]
+    }
+
+    private func info(_ bundleID: String, platform: String) -> Data {
+        try! PropertyListSerialization.data(
+            fromPropertyList: ["CFBundleIdentifier": bundleID, "CFBundleSupportedPlatforms": [platform]], format: .xml, options: 0)
+    }
+
+    private func entitlements(sandboxed: Bool) -> Data {
+        var values = ["com.apple.security.get-task-allow": true]
+        values["com.apple.security.app-sandbox"] = sandboxed ? true : nil
+        return try! PropertyListSerialization.data(fromPropertyList: values, format: .xml, options: 0)
+    }
 
     private var twoRequests: [Event] {
         [completed("r1", exact(79, 35), durationMs: 2_900), completed("r2", exact(1200, 300), durationMs: 4_600, at: 10_000)]
@@ -510,6 +629,7 @@ final class CommandLineToolTests: XCTestCase {
         let errors: String
         let steps: [String]
         let launches: [CommandLineTool.Launch]
+        let macLaunches: [CommandLineTool.MacLaunch]
 
         var lastLine: String? { output.components(separatedBy: "\n").last }
         var lastError: String? { errors.components(separatedBy: "\n").last }
@@ -520,6 +640,7 @@ final class CommandLineToolTests: XCTestCase {
         var errors: [String] = []
         var steps: [String] = []
         var launches: [CommandLineTool.Launch] = []
+        var macLaunches: [CommandLineTool.MacLaunch] = []
     }
 
     private final class Recorder: Sendable {
@@ -529,19 +650,22 @@ final class CommandLineToolTests: XCTestCase {
     /// Hears the events, then enough time passing for a run that has its requests to end.
     private func run(
         _ arguments: [String], hearing events: [Event], folders: Set<String> = [], simulators: [SimulatorDevice]? = nil,
-        launchError: (any Error)? = nil, files: [String: Data] = [:]
+        launchError: (any Error)? = nil, files: [String: Data] = [:], macApps: [String: String] = [:], entitlements: Data? = nil,
+        macSocketError: (any Error)? = nil
     ) async -> Result {
         await run(
             arguments, inputs: events.map(CommandInput.event) + times(1...4), folders: folders, simulators: simulators, launchError: launchError,
-            files: files)
+            files: files, macApps: macApps, entitlements: entitlements, macSocketError: macSocketError)
     }
 
     private func run(
         _ arguments: [String], inputs: [CommandInput], appIsRunning: Bool = true, folders: Set<String> = [], simulators: [SimulatorDevice]? = nil,
-        launchError: (any Error)? = nil, files: [String: Data] = [:]
+        launchError: (any Error)? = nil, files: [String: Data] = [:], macApps: [String: String] = [:], entitlements: Data? = nil,
+        macSocketError: (any Error)? = nil
     ) async -> Result {
         let recorder = Recorder()
         let simulators = simulators ?? [iPhone]
+        let entitlements = entitlements ?? self.entitlements(sandboxed: false)
         let sut = CommandLineTool(
             dependencies: .init(
                 simulators: { simulators },
@@ -551,7 +675,13 @@ final class CommandLineToolTests: XCTestCase {
                     return "com.example.Installed"
                 },
                 listen: { listening in
-                    recorder.record.withLock { $0.steps.append("listen \(listening)") }
+                    let name =
+                        switch listening {
+                        case .logAndProbe(socketPath: nil): "logAndProbe"
+                        case .logAndProbe(socketPath: let socket?): "logAndProbe at \(socket)"
+                        case .log: "log"
+                        }
+                    recorder.record.withLock { $0.steps.append("listen \(name)") }
                     return AsyncStream { continuation in
                         for input in inputs { continuation.yield(input) }
                         continuation.finish()
@@ -561,6 +691,26 @@ final class CommandLineToolTests: XCTestCase {
                     recorder.record.withLock {
                         $0.steps.append("launch")
                         $0.launches.append(launch)
+                    }
+                    if let launchError { throw launchError }
+                    return 4242
+                },
+                findMacApp: { bundleID in
+                    recorder.record.withLock { $0.steps.append("find \(bundleID)") }
+                    return macApps[bundleID]
+                },
+                entitlements: { path in
+                    recorder.record.withLock { $0.steps.append("entitlements \(path)") }
+                    return entitlements
+                },
+                macSocketPath: { app in
+                    if let macSocketError { throw macSocketError }
+                    return app.isSandboxed ? "/Users/me/Library/Containers/\(app.bundleID)/Data/tmp/brim-1.sock" : "/tmp/brim/probe.sock"
+                },
+                launchMac: { launch in
+                    recorder.record.withLock {
+                        $0.steps.append("launch on the Mac")
+                        $0.macLaunches.append(launch)
                     }
                     if let launchError { throw launchError }
                     return 4242
@@ -580,7 +730,7 @@ final class CommandLineToolTests: XCTestCase {
         let record = recorder.record.withLock { $0 }
         return Result(
             exitCode: exitCode, output: record.output.joined(separator: "\n"), errors: record.errors.joined(separator: "\n"), steps: record.steps,
-            launches: record.launches)
+            launches: record.launches, macLaunches: record.macLaunches)
     }
 
     private func assertFails(

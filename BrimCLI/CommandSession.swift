@@ -1,3 +1,4 @@
+import AppKit
 import BrimCore
 import Foundation
 import FoundationModels
@@ -26,6 +27,7 @@ final class CommandSession: Sendable {
         let run: ProbeLauncher.Run = { try await runner.output($0, $1, environment: $2, timeout: $3) }
         let installer = AppInstaller(run: run)
         let launcher = ProbeLauncher(probePath: Self.probePath, socketPath: socketPath, run: run)
+        let macLauncher = MacAppLauncher(probePath: Self.macProbePath, system: Self.mac)
         return .init(
             simulators: simulators,
             folderExists: { path in
@@ -35,6 +37,14 @@ final class CommandSession: Sendable {
             install: { try await installer.install(app: $0, udid: $1) },
             listen: { [self] in try await listen(to: $0) },
             launch: { try await launcher.relaunch(bundleID: $0.bundleID, udid: $0.udid, captureText: $0.captureText, arguments: $0.arguments) },
+            findMacApp: { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0)?.path },
+            entitlements: { try await run("/usr/bin/codesign", ["-d", "--entitlements", "-", "--xml", $0], [:], .seconds(10)) },
+            macSocketPath: { [socketPath] app in
+                try MacSocketPath.path(
+                    for: app, home: FileManager.default.homeDirectoryForCurrentUser.path, commandSocket: socketPath, processID: getpid(),
+                    folderExists: { FileManager.default.fileExists(atPath: $0) })
+            },
+            launchMac: { try await macLauncher.relaunch($0.app, socketPath: $0.socketPath, captureText: $0.captureText, arguments: $0.arguments) },
             // A simulator's processes are the Mac's own.
             isRunning: { kill($0, 0) == 0 || errno == EPERM },
             readFile: { try Data(contentsOf: URL(fileURLWithPath: $0)) },
@@ -74,8 +84,8 @@ final class CommandSession: Sendable {
         opened.withLock { $0.log = log }
         await log.start()
         handHostContextSize(to: log)
-        if listening == .logAndProbe {
-            let server = ProbeServer(path: socketPath)
+        if case .logAndProbe(let socket) = listening {
+            let server = ProbeServer(path: socket ?? socketPath)
             events.append(server.events)
             opened.withLock { $0.server = server }
             await server.start()
@@ -128,4 +138,23 @@ final class CommandSession: Sendable {
     private static var probePath: String? {
         appBundle?.path(forResource: "libBrimProbe", ofType: "dylib", inDirectory: "Probe")
     }
+
+    private static var macProbePath: String? {
+        appBundle?.path(forResource: "libBrimProbe", ofType: "dylib", inDirectory: "Probe/macOS")
+    }
+
+    /// Running apps through Launch Services, as the Dock and Finder do.
+    private static let mac = MacAppLauncher.System(
+        running: { NSRunningApplication.runningApplications(withBundleIdentifier: $0).map(\.processIdentifier) },
+        quit: { _ = NSRunningApplication(processIdentifier: $0)?.terminate() },
+        forceQuit: { _ = NSRunningApplication(processIdentifier: $0)?.forceTerminate() },
+        isRunning: { kill($0, 0) == 0 || errno == EPERM },
+        wait: { try await Task.sleep(for: $0) },
+        open: { path, environment, arguments in
+            let configuration = NSWorkspace.OpenConfiguration()
+            configuration.environment = environment
+            configuration.arguments = arguments
+            configuration.createsNewApplicationInstance = true
+            return try await NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: path), configuration: configuration).processIdentifier
+        })
 }

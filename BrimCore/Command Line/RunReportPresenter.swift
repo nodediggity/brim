@@ -5,8 +5,8 @@ enum RunReportPresenter {
     static func text(of report: RunReport, bundleID: String, includeText: Bool, locale: Locale) -> String {
         let requests = report.sessions.reduce(0) { $0 + $1.requests.count }
         let app = report.sessions.lazy.compactMap(\.appName).first ?? bundleID
-        let simulator = report.device.map { CommandWording.simulator($0, locale: locale) }
-        let heading = [app, simulator, commandLocalized("\(requests) requests", locale: locale)].compactMap(\.self).joined(separator: " · ")
+        let place = report.device.map { CommandWording.simulator($0, locale: locale) } ?? CommandWording.thisMac(locale: locale)
+        let heading = [app, place, commandLocalized("\(requests) requests", locale: locale)].compactMap(\.self).joined(separator: " · ")
         var blocks = [[heading]]
         for (index, session) in report.sessions.enumerated() {
             let title = report.sessions.count > 1 ? [commandLocalized("Session \(index + 1)", locale: locale)] : []

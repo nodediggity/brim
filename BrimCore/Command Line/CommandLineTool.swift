@@ -11,8 +11,10 @@ public struct CommandLineTool: Sendable {
     }
 
     /// Which sources a command listens to.
-    public enum Listening: Sendable {
-        case logAndProbe, log
+    public enum Listening: Sendable, Hashable {
+        /// `socketPath` is where the probe reaches the command, the command's own when absent.
+        case logAndProbe(socketPath: String?)
+        case log
     }
 
     public struct Launch: Sendable, Hashable {
@@ -29,6 +31,20 @@ public struct CommandLineTool: Sendable {
         }
     }
 
+    public struct MacLaunch: Sendable, Hashable {
+        public var app: MacApp
+        public var socketPath: String
+        public var arguments: [String]
+        public var captureText: Bool
+
+        public init(app: MacApp, socketPath: String, arguments: [String], captureText: Bool) {
+            self.app = app
+            self.socketPath = socketPath
+            self.arguments = arguments
+            self.captureText = captureText
+        }
+    }
+
     public struct Dependencies: Sendable {
         public var simulators: @Sendable () async throws -> [SimulatorDevice]
         public var folderExists: @Sendable (_ path: String) -> Bool
@@ -37,6 +53,13 @@ public struct CommandLineTool: Sendable {
         public var listen: @Sendable (Listening) async throws -> AsyncStream<CommandInput>
         /// Gives the app's process id.
         public var launch: @Sendable (Launch) async throws -> Int32
+        /// The path of the Mac app Launch Services knows by this bundle identifier.
+        public var findMacApp: @Sendable (_ bundleID: String) -> String?
+        /// The property list of an app's entitlements, as `codesign` prints it.
+        public var entitlements: @Sendable (_ appPath: String) async throws -> Data
+        public var macSocketPath: @Sendable (MacApp) throws -> String
+        /// Gives the app's process id.
+        public var launchMac: @Sendable (MacLaunch) async throws -> Int32
         public var isRunning: @Sendable (_ pid: Int32) -> Bool
         public var readFile: @Sendable (_ path: String) throws -> Data
         public var print: @Sendable (String) -> Void
@@ -47,7 +70,9 @@ public struct CommandLineTool: Sendable {
             simulators: @escaping @Sendable () async throws -> [SimulatorDevice], folderExists: @escaping @Sendable (String) -> Bool,
             install: @escaping @Sendable (String, String) async throws -> String,
             listen: @escaping @Sendable (Listening) async throws -> AsyncStream<CommandInput>,
-            launch: @escaping @Sendable (Launch) async throws -> Int32, isRunning: @escaping @Sendable (Int32) -> Bool,
+            launch: @escaping @Sendable (Launch) async throws -> Int32, findMacApp: @escaping @Sendable (String) -> String?,
+            entitlements: @escaping @Sendable (String) async throws -> Data, macSocketPath: @escaping @Sendable (MacApp) throws -> String,
+            launchMac: @escaping @Sendable (MacLaunch) async throws -> Int32, isRunning: @escaping @Sendable (Int32) -> Bool,
             readFile: @escaping @Sendable (String) throws -> Data, print: @escaping @Sendable (String) -> Void,
             printError: @escaping @Sendable (String) -> Void, now: @escaping @Sendable () -> Date
         ) {
@@ -56,6 +81,10 @@ public struct CommandLineTool: Sendable {
             self.install = install
             self.listen = listen
             self.launch = launch
+            self.findMacApp = findMacApp
+            self.entitlements = entitlements
+            self.macSocketPath = macSocketPath
+            self.launchMac = launchMac
             self.isRunning = isRunning
             self.readFile = readFile
             self.print = print
@@ -106,18 +135,57 @@ public struct CommandLineTool: Sendable {
 
 extension CommandLineTool {
     private func run(_ options: BrimCommand.RunOptions) async throws -> ExitCode {
-        let device = try SimulatorChoice.choose(options.device, from: try await dependencies.simulators())
-        var bundleID = options.app
-        // A bundle identifier may end in `.app` too, so only a path, or a folder that's there, is an app to install.
-        if options.app.contains("/") || dependencies.folderExists(options.app) {
-            bundleID = try await dependencies.install(options.app, device.udid)
+        // A bundle identifier may end in `.app` too, so only a path, or a folder that's there, is a built app.
+        let isPath = options.app.contains("/") || dependencies.folderExists(options.app)
+        let built = isPath ? try BuiltApp.read(at: options.app) { try? dependencies.readFile($0) } : nil
+        if built?.platform == .mac || options.mac {
+            guard options.device == nil else { throw CommandFailure.macAppOnSimulator(path: options.app) }
+            return try await runOnMac(built, options)
         }
+        let device = try SimulatorChoice.choose(options.device, from: try await dependencies.simulators())
+        let bundleID = isPath ? try await dependencies.install(options.app, device.udid) : options.app
         // Listening first, so nothing the app does as it starts is missed.
-        let inputs = try await dependencies.listen(.logAndProbe)
+        let inputs = try await dependencies.listen(.logAndProbe(socketPath: nil))
         let pid = try await launch(
             Launch(bundleID: bundleID, udid: device.udid, arguments: options.appArguments, captureText: options.includeText), on: device)
-        dependencies.printError(CommandWording.waiting(for: bundleID, requests: options.requests, on: device, locale: locale))
-        let report = try await report(of: pid, from: inputs, options: options, device: device)
+        let simulator = CommandWording.simulator(device, locale: locale)
+        dependencies.printError(CommandWording.waiting(for: bundleID, requests: options.requests, on: simulator, locale: locale))
+        let (report, _) = try await report(of: pid, from: inputs, options: options, device: device)
+        return try finish(report, bundleID: bundleID, options: options)
+    }
+
+    /// `built` is the app read from its path, else it's found by its bundle identifier.
+    private func runOnMac(_ built: BuiltApp?, _ options: BrimCommand.RunOptions) async throws -> ExitCode {
+        let bundleID = built?.bundleID ?? options.app
+        guard let path = built?.path ?? dependencies.findMacApp(bundleID) else { throw CommandFailure.macAppNotFound(bundleID: bundleID) }
+        let app = try MacApp.checked(path: path, bundleID: bundleID, entitlements: try await dependencies.entitlements(path))
+        let socketPath = try dependencies.macSocketPath(app)
+        let inputs = try await dependencies.listen(.logAndProbe(socketPath: socketPath))
+        let pid = try await launchOnMac(MacLaunch(app: app, socketPath: socketPath, arguments: options.appArguments, captureText: options.includeText))
+        let thisMac = CommandWording.thisMac(locale: locale)
+        dependencies.printError(CommandWording.waiting(for: bundleID, requests: options.requests, on: thisMac, locale: locale))
+        let (report, heardProbe) = try await report(of: pid, from: inputs, options: options, device: nil)
+        // A probe signed by another team is turned away without a word, so its silence is the only sign.
+        if !heardProbe, !report.sessions.isEmpty {
+            let name = report.sessions.lazy.compactMap(\.appName).first ?? bundleID
+            dependencies.printError(CommandWording.probeNotLoaded(into: name, locale: locale))
+        }
+        return try finish(report, bundleID: bundleID, options: options)
+    }
+
+    private func launchOnMac(_ launch: MacLaunch) async throws -> Int32 {
+        do {
+            return try await dependencies.launchMac(launch)
+        } catch MacAppLauncher.Failure.stillRunning(let pid) {
+            throw CommandFailure.macAppWouldNotQuit(bundleID: launch.app.bundleID, pid: Int(pid))
+        } catch let failure as MacAppLauncher.Failure {
+            throw failure
+        } catch {
+            throw CommandFailure.notLaunchedOnMac(bundleID: launch.app.bundleID, reason: error.localizedDescription)
+        }
+    }
+
+    private func finish(_ report: RunReport, bundleID: String, options: BrimCommand.RunOptions) throws -> ExitCode {
         if options.json {
             dependencies.print(String(decoding: try RunReportFile.encoded(report, exportedAt: dependencies.now()), as: UTF8.self).trimmingNewline)
         } else {
@@ -136,16 +204,19 @@ extension CommandLineTool {
         }
     }
 
+    /// `device` is the simulator, absent for the Mac; `heardProbe` is whether the app's probe said anything.
     private func report(
-        of pid: Int32, from inputs: AsyncStream<CommandInput>, options: BrimCommand.RunOptions, device: SimulatorDevice
-    ) async throws -> RunReport {
+        of pid: Int32, from inputs: AsyncStream<CommandInput>, options: BrimCommand.RunOptions, device: SimulatorDevice?
+    ) async throws -> (RunReport, heardProbe: Bool) {
         var progress = RunProgress(pid: Int(pid), expectedRequests: options.requests, captureText: options.includeText)
         var time = Duration.zero
         var reportedProbe: SourceHealth.Problem?
+        var heardProbe = false
         for await input in inputs {
             switch input {
             case .event(let event):
                 progress.apply(event, at: time)
+                heardProbe = heardProbe || (event.origin.pid == Int(pid) && event.source == .probe)
                 if event.origin.pid == Int(pid), let problem = event.probeProblem, problem != reportedProbe {
                     reportedProbe = problem
                     dependencies.printError(CommandWording.problem(problem, locale: locale))
@@ -157,7 +228,7 @@ extension CommandLineTool {
                     guard ending != .appQuit || finished >= options.requests ?? 1 else {
                         throw CommandFailure.appQuit(finished: finished, expected: options.requests)
                     }
-                    return RunReport(progress: progress, ending: ending, limit: options.maxContext, device: device)
+                    return (RunReport(progress: progress, ending: ending, limit: options.maxContext, device: device), heardProbe)
                 }
                 guard time < .seconds(options.timeout) else {
                     throw CommandFailure.timedOut(seconds: options.timeout, finished: progress.finishedRequests, expected: options.requests)

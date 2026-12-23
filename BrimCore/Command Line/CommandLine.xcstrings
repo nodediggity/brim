@@ -45,6 +45,61 @@
         }
       }
     },
+    "%@ is a Mac app, so it doesn't run on a simulator. Leave out --device.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is a Mac app, so it doesn't run on a simulator. Leave out --device."
+          }
+        }
+      }
+    },
+    "%@ is built for %@. Brim runs apps built for a simulator or for the Mac.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is built for %@. Brim runs apps built for a simulator or for the Mac."
+          }
+        }
+      }
+    },
+    "%@ is sandboxed and hasn't been run yet, so it has no container for Brim's socket. Run it once, then try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is sandboxed and hasn't been run yet, so it has no container for Brim's socket. Run it once, then try again."
+          }
+        }
+      }
+    },
+    "%@ isn't a Debug build, so the probe can't load into it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ isn't a Debug build, so the probe can't load into it."
+          }
+        }
+      }
+    },
+    "%@ isn't a bundle identifier.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ isn't a bundle identifier."
+          }
+        }
+      }
+    },
     "%@ isn't a saved run. Make one with brim run --json.": {
       "extractionState": "manual",
       "localizations": {
@@ -190,6 +245,17 @@
         }
       }
     },
+    "A copy of %@ that was running (pid %lld) wouldn't quit, even when forced.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A copy of %@ that was running (pid %lld) wouldn't quit, even when forced."
+          }
+        }
+      }
+    },
     "After": {
       "extractionState": "manual",
       "localizations": {
@@ -208,6 +274,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Before"
+          }
+        }
+      }
+    },
+    "Brim's probe for macOS is missing. Reinstall Brim.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brim's probe for macOS is missing. Reinstall Brim."
           }
         }
       }
@@ -252,6 +329,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Couldn't launch %@ on %@. Is it installed?"
+          }
+        }
+      }
+    },
+    "Couldn't launch %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't launch %@."
           }
         }
       }
@@ -465,6 +553,17 @@
         }
       }
     },
+    "The probe didn't load into %@, so only the log was heard. If the app isn't signed by your team, add com.apple.security.cs.disable-library-validation to its Debug entitlements.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The probe didn't load into %@, so only the log was heard. If the app isn't signed by your team, add com.apple.security.cs.disable-library-validation to its Debug entitlements."
+          }
+        }
+      }
+    },
     "The runs have %lld and %lld sessions; only those in both were compared.": {
       "extractionState": "manual",
       "localizations": {
@@ -472,6 +571,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "The runs have %lld and %lld sessions; only those in both were compared."
+          }
+        }
+      }
+    },
+    "The socket's path in the app's container is too long: %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The socket's path in the app's container is too long: %@."
+          }
+        }
+      }
+    },
+    "The socket's path is %lld bytes, longer than a socket allows.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The socket's path is %lld bytes, longer than a socket allows."
+          }
+        }
+      }
+    },
+    "There's no Mac app %@. Give the path of the built app instead.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There's no Mac app %@. Give the path of the built app instead."
           }
         }
       }
@@ -505,6 +637,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "There's no option %@ here."
+          }
+        }
+      }
+    },
+    "This Mac": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Mac"
           }
         }
       }
@@ -669,7 +812,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "brim run <app> [options] [-- app arguments]\n\nRelaunches an app, waits for its requests and checks what they used. <app> is\nthe bundle identifier of an installed app, or the path of a built one, such as\nbuild/Chat.app, to install first.\n\nOptions:\n  --requests <n>          Stop after n finished requests. Without it, stop after\n                          10 quiet seconds.\n  --max-context <n|n%>    Fail if any session uses more context than this: a\n                          number of tokens, or a percentage of its window.\n  --device <name|UDID>    The simulator. Needed when several are booted.\n  --timeout <seconds>     Give up after this long. 120 by default.\n  --json                  Print JSON, which brim compare can read.\n  --include-text          Include the prompts and responses.\n  -- <arguments>          Pass everything after -- to the app.\n\nExit codes:\n  0  The run passed.\n  1  The app ran, but went over the limit, ran out of context, had a request\n     fail, or couldn't be fully measured.\n  2  The run couldn't finish. Standard error says why.\n\nExamples:\n  brim run com.example.Chat --requests 3 --max-context 75%\n  brim run build/Chat.app --requests 3 --json -- -scenario long > after.json"
+            "value": "brim run <app> [options] [-- app arguments]\n\nRelaunches an app, waits for its requests and checks what they used. <app> is\nthe bundle identifier of an installed app, or the path of a built one, such as\nbuild/Chat.app. A built iOS app is installed on the simulator first. A Mac app\nruns on this Mac, and has to be a Debug build.\n\nOptions:\n  --requests <n>          Stop after n finished requests. Without it, stop after\n                          10 quiet seconds.\n  --max-context <n|n%>    Fail if any session uses more context than this: a\n                          number of tokens, or a percentage of its window.\n  --device <name|UDID>    The simulator. Needed when several are booted.\n  --mac                   The app is a Mac app, given by its bundle identifier.\n  --timeout <seconds>     Give up after this long. 120 by default.\n  --json                  Print JSON, which brim compare can read.\n  --include-text          Include the prompts and responses.\n  -- <arguments>          Pass everything after -- to the app.\n\nExit codes:\n  0  The run passed.\n  1  The app ran, but went over the limit, ran out of context, had a request\n     fail, or couldn't be fully measured.\n  2  The run couldn't finish. Standard error says why.\n\nExamples:\n  brim run com.example.Chat --requests 3 --max-context 75%\n  brim run build/Chat.app --requests 3 --json -- -scenario long > after.json\n  brim run build/Debug/Notes.app --requests 1"
           }
         }
       }

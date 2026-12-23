@@ -17,12 +17,23 @@ enum CommandWording {
         }
     }
 
-    static func waiting(for bundleID: String, requests: Int?, on device: SimulatorDevice, locale: Locale) -> String {
-        let simulator = simulator(device, locale: locale)
+    /// `place` is the simulator as named, or this Mac.
+    static func waiting(for bundleID: String, requests: Int?, on place: String, locale: Locale) -> String {
         guard let requests else {
-            return commandLocalized("Waiting for \(bundleID) on \(simulator) to make requests, then go quiet…", locale: locale)
+            return commandLocalized("Waiting for \(bundleID) on \(place) to make requests, then go quiet…", locale: locale)
         }
-        return commandLocalized("Waiting for \(requests) requests from \(bundleID) on \(simulator)…", locale: locale)
+        return commandLocalized("Waiting for \(requests) requests from \(bundleID) on \(place)…", locale: locale)
+    }
+
+    static func thisMac(locale: Locale) -> String {
+        commandLocalized("This Mac", locale: locale)
+    }
+
+    static func probeNotLoaded(into app: String, locale: Locale) -> String {
+        prefixed(
+            commandLocalized(
+                "The probe didn't load into \(app), so only the log was heard. If the app isn't signed by your team, add com.apple.security.cs.disable-library-validation to its Debug entitlements.",
+                locale: locale), locale: locale)
     }
 
     static func simulator(_ device: SimulatorDevice, locale: Locale) -> String {
@@ -45,7 +56,16 @@ enum CommandWording {
         switch error {
         case let failure as CommandFailure: message(for: failure, locale: locale)
         case let problem as SourceHealth.Problem: SourceProblemWording.description(of: problem, locale: locale, home: .homeDirectory)
-        case AppInstaller.Failure.notAnApp(let path): commandLocalized("There's no app at \(path).", locale: locale)
+        case AppInstaller.Failure.notAnApp(let path), BuiltApp.Failure.notAnApp(let path):
+            commandLocalized("There's no app at \(path).", locale: locale)
+        case BuiltApp.Failure.unsupportedPlatform(let path, let platforms):
+            commandLocalized(
+                "\(path) is built for \(platforms.joined(separator: ", ")). Brim runs apps built for a simulator or for the Mac.", locale: locale)
+        case MacApp.Failure.notDebuggable(let path): commandLocalized("\(path) isn't a Debug build, so the probe can't load into it.", locale: locale)
+        case let failure as MacSocketPath.Failure: message(for: failure, locale: locale)
+        case MacAppLauncher.Failure.probeMissing: commandLocalized("Brim's probe for macOS is missing. Reinstall Brim.", locale: locale)
+        case MacAppLauncher.Failure.socketPathTooLong(let bytes):
+            commandLocalized("The socket's path is \(bytes) bytes, longer than a socket allows.", locale: locale)
         // `simctl` says more than its status does, such as that the app isn't installed.
         case let exit as ProcessRunner.NonZeroExit where !exit.standardError.isEmpty:
             exit.standardError.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -66,6 +86,14 @@ enum CommandWording {
         case .notLaunched(let bundleID, let simulator, let reason):
             [commandLocalized("Couldn't launch \(bundleID) on \(simulator). Is it installed?", locale: locale), reason]
                 .filter { !$0.isEmpty }.joined(separator: "\n")
+        case .macAppNotFound(let bundleID):
+            commandLocalized("There's no Mac app \(bundleID). Give the path of the built app instead.", locale: locale)
+        case .macAppOnSimulator(let path):
+            commandLocalized("\(path) is a Mac app, so it doesn't run on a simulator. Leave out --device.", locale: locale)
+        case .notLaunchedOnMac(let bundleID, let reason):
+            [commandLocalized("Couldn't launch \(bundleID).", locale: locale), reason].filter { !$0.isEmpty }.joined(separator: "\n")
+        case .macAppWouldNotQuit(let bundleID, let pid):
+            commandLocalized("A copy of \(bundleID) that was running (pid \(pid)) wouldn't quit, even when forced.", locale: locale)
         case .timedOut(let seconds, let finished, let expected):
             commandLocalized("Timed out after \(seconds) s: \(finishedRequests(finished, of: expected, locale: locale)).", locale: locale)
         case .appQuit(let finished, let expected):
@@ -74,6 +102,17 @@ enum CommandWording {
         case .unreadableFile(let path): commandLocalized("Can't read \(path).", locale: locale)
         case .notARun(let path): commandLocalized("\(path) isn't a saved run. Make one with brim run --json.", locale: locale)
         case .newerRun(let path): commandLocalized("\(path) was saved by a newer version of Brim.", locale: locale)
+        }
+    }
+
+    private static func message(for failure: MacSocketPath.Failure, locale: Locale) -> String {
+        switch failure {
+        case .invalidBundleID(let bundleID): commandLocalized("\(bundleID) isn't a bundle identifier.", locale: locale)
+        case .noContainer(let bundleID):
+            commandLocalized(
+                "\(bundleID) is sandboxed and hasn't been run yet, so it has no container for Brim's socket. Run it once, then try again.",
+                locale: locale)
+        case .tooLong(let path): commandLocalized("The socket's path in the app's container is too long: \(path).", locale: locale)
         }
     }
 
