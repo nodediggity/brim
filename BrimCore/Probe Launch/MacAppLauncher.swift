@@ -7,6 +7,7 @@ public struct MacAppLauncher: Sendable {
         case socketPathTooLong(bytes: Int)
         /// A running copy that wouldn't quit, even when forced.
         case stillRunning(pid: Int32)
+        case quitAtLaunch
     }
 
     /// What the launcher needs from the Mac.
@@ -53,7 +54,10 @@ public struct MacAppLauncher: Sendable {
         guard socketBytes <= UnixSocket.maxPathLength else { throw Failure.socketPathTooLong(bytes: socketBytes) }
         try await quitRunningCopies(of: app.bundleID)
         let environment = ["DYLD_INSERT_LIBRARIES": probePath, "BRIM_SOCKET": socketPath, "BRIM_CAPTURE_TEXT": captureText ? "1" : "0"]
-        return try await system.open(app.path, environment, arguments)
+        // Launch Services gives -1 for an app that ended as it opened.
+        let pid = try await system.open(app.path, environment, arguments)
+        guard pid > 0 else { throw Failure.quitAtLaunch }
+        return pid
     }
 
     private func quitRunningCopies(of bundleID: String) async throws {

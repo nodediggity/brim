@@ -178,6 +178,8 @@ extension CommandLineTool {
             return try await dependencies.launchMac(launch)
         } catch MacAppLauncher.Failure.stillRunning(let pid) {
             throw CommandFailure.macAppWouldNotQuit(bundleID: launch.app.bundleID, pid: Int(pid))
+        } catch MacAppLauncher.Failure.quitAtLaunch {
+            throw CommandFailure.macAppQuitAtLaunch(bundleID: launch.app.bundleID)
         } catch let failure as MacAppLauncher.Failure {
             throw failure
         } catch {

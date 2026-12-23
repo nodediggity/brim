@@ -61,6 +61,17 @@ final class MacAppLauncherTests: XCTestCase {
         XCTAssertEqual(system.opened.count, 0)
     }
 
+    func test_relaunch_failsWhenTheAppQuitsAsItOpens() async throws {
+        let (sut, _) = makeSUT(probePath: try makeProbe(), openedPID: -1)
+
+        do {
+            _ = try await sut.relaunch(notes, socketPath: "/tmp/brim/probe.sock", captureText: false)
+            XCTFail("Expected a failure")
+        } catch {
+            XCTAssertEqual(error as? MacAppLauncher.Failure, .quitAtLaunch)
+        }
+    }
+
     func test_relaunch_refusesBeforeTouchingAnythingWithoutTheProbe() async throws {
         let missing = try makeTemporaryDirectory().appendingPathComponent("libBrimProbe.dylib").path
         for probePath in [nil, missing] {
@@ -95,9 +106,9 @@ final class MacAppLauncherTests: XCTestCase {
 
     /// `quitsAfterPolls` is how many waits a running copy takes to quit when asked, never when `nil`.
     private func makeSUT(
-        probePath: String?, running: [Int32] = [], quitsAfterPolls: Int? = 0, forceQuitWorks: Bool = true
+        probePath: String?, running: [Int32] = [], quitsAfterPolls: Int? = 0, forceQuitWorks: Bool = true, openedPID: Int32 = 4321
     ) -> (sut: MacAppLauncher, system: SystemSpy) {
-        let system = SystemSpy(running: running, quitsAfterPolls: quitsAfterPolls, forceQuitWorks: forceQuitWorks)
+        let system = SystemSpy(running: running, quitsAfterPolls: quitsAfterPolls, forceQuitWorks: forceQuitWorks, openedPID: openedPID)
         let sut = MacAppLauncher(
             probePath: probePath,
             system: .init(
@@ -139,12 +150,14 @@ final class MacAppLauncherTests: XCTestCase {
         private let listed: [Int32]
         private let quitsAfterPolls: Int?
         private let forceQuitWorks: Bool
+        private let openedPID: Int32
 
-        init(running: [Int32], quitsAfterPolls: Int?, forceQuitWorks: Bool) {
+        init(running: [Int32], quitsAfterPolls: Int?, forceQuitWorks: Bool, openedPID: Int32) {
             state = Mutex(State(running: Set(running)))
             listed = running
             self.quitsAfterPolls = quitsAfterPolls
             self.forceQuitWorks = forceQuitWorks
+            self.openedPID = openedPID
         }
 
         var calls: [Call] { state.withLock { $0.calls } }
@@ -188,7 +201,7 @@ final class MacAppLauncherTests: XCTestCase {
 
         func open(_ path: String, _ environment: [String: String], _ arguments: [String]) async throws -> Int32 {
             state.withLock { $0.calls.append(.open(path: path, environment: environment, arguments: arguments)) }
-            return 4321
+            return openedPID
         }
     }
 }

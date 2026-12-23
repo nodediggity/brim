@@ -12,6 +12,17 @@
         }
       }
     },
+    "%@ can't be debugged, so the probe can't load into it. Use a Debug build.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ can't be debugged, so the probe can't load into it. Use a Debug build."
+          }
+        }
+      }
+    },
     "%@ context": {
       "extractionState": "manual",
       "localizations": {
@@ -78,17 +89,6 @@
         }
       }
     },
-    "%@ isn't a Debug build, so the probe can't load into it.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ isn't a Debug build, so the probe can't load into it."
-          }
-        }
-      }
-    },
     "%@ isn't a bundle identifier.": {
       "extractionState": "manual",
       "localizations": {
@@ -129,6 +129,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ out"
+          }
+        }
+      }
+    },
+    "%@ quit as it opened. Run it from Xcode to see why.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ quit as it opened. Run it from Xcode to see why."
           }
         }
       }

@@ -62,7 +62,7 @@ Xcode's **Product › Show Build Folder in Finder** opens the folder it's in. On
 
 `brim` quits the app if it's running, then opens it with the probe. It asks the app to quit first, and forces it after 5 seconds.
 
-- **Use a Debug build.** macOS loads the probe only into an app that can be debugged, so `brim` refuses a Release build.
+- **Use a Debug build.** macOS loads the probe only into an app that can be debugged, as Xcode signs Debug builds to be. `brim` refuses one that can't, such as an app exported for distribution.
 - **If your app uses the hardened runtime,** as new Xcode projects do, add `com.apple.security.cs.disable-library-validation` to its Debug entitlements. Otherwise macOS turns the probe away, because Brim signed it, not your team. `brim` says when that happens, and still reports what the log gave.
 - **If your app is sandboxed,** run it once from Xcode before using `brim`. The probe can only reach Brim from inside the app's container, which macOS makes the first time the app runs.
 
@@ -74,7 +74,7 @@ A run passes only if every request finished and could be measured, and no sessio
 |---|---|
 | 0 | The run passed. |
 | 1 | The app ran, but the run didn't pass. |
-| 2 | The run couldn't finish. For example, no simulator is booted, the app isn't installed, it's a Release build of a Mac app, or time ran out. Standard error says why, and nothing is printed to standard output. |
+| 2 | The run couldn't finish. For example, no simulator is booted, the app isn't installed, a Mac app can't be debugged, or time ran out. Standard error says why, and nothing is printed to standard output. |
 
 With `--json`, `verdict` gives the reason:
 
