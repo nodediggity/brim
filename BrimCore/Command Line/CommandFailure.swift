@@ -13,6 +13,7 @@ public enum CommandFailure: Error, Sendable, Hashable {
     case macAppOnSimulator(path: String)
     case notLaunchedOnMac(bundleID: String, reason: String)
     case macAppWouldNotQuit(bundleID: String, pid: Int)
+    case macAppQuitAtLaunch(bundleID: String)
     case timedOut(seconds: Int, finished: Int, expected: Int?)
     case appQuit(finished: Int, expected: Int?)
     /// A source stopped before the run was over.

@@ -45,8 +45,8 @@ final class CommandSession: Sendable {
                     folderExists: { FileManager.default.fileExists(atPath: $0) })
             },
             launchMac: { try await macLauncher.relaunch($0.app, socketPath: $0.socketPath, captureText: $0.captureText, arguments: $0.arguments) },
-            // A simulator's processes are the Mac's own.
-            isRunning: { kill($0, 0) == 0 || errno == EPERM },
+            // A simulator's processes are the Mac's own. `kill` takes 0 and -1 for groups of processes.
+            isRunning: { $0 > 0 && (kill($0, 0) == 0 || errno == EPERM) },
             readFile: { try Data(contentsOf: URL(fileURLWithPath: $0)) },
             print: { print($0) },
             printError: { FileHandle.standardError.write(Data("\($0)\n".utf8)) },
@@ -148,7 +148,7 @@ final class CommandSession: Sendable {
         running: { NSRunningApplication.runningApplications(withBundleIdentifier: $0).map(\.processIdentifier) },
         quit: { _ = NSRunningApplication(processIdentifier: $0)?.terminate() },
         forceQuit: { _ = NSRunningApplication(processIdentifier: $0)?.forceTerminate() },
-        isRunning: { kill($0, 0) == 0 || errno == EPERM },
+        isRunning: { $0 > 0 && (kill($0, 0) == 0 || errno == EPERM) },
         wait: { try await Task.sleep(for: $0) },
         open: { path, environment, arguments in
             let configuration = NSWorkspace.OpenConfiguration()

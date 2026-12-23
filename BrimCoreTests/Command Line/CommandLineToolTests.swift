@@ -215,7 +215,7 @@ final class CommandLineToolTests: XCTestCase {
                 await run(["run", "com.example.Notes", "--mac"], hearing: [])
             ),
             (
-                "brim: build/Notes.app isn't a Debug build, so the probe can't load into it.",
+                "brim: build/Notes.app can't be debugged, so the probe can't load into it. Use a Debug build.",
                 await run(["run", "build/Notes.app"], hearing: [], files: notesInfo, entitlements: releaseBuild)
             ),
             (
@@ -235,6 +235,10 @@ final class CommandLineToolTests: XCTestCase {
             (
                 "brim: Couldn't launch com.example.Notes.\nThe application can't be opened.",
                 await run(["run", "build/Notes.app"], hearing: [], launchError: notLaunched, files: notesInfo)
+            ),
+            (
+                "brim: com.example.Notes quit as it opened. Run it from Xcode to see why.",
+                await run(["run", "build/Notes.app"], hearing: [], launchError: MacAppLauncher.Failure.quitAtLaunch, files: notesInfo)
             ),
             (
                 "brim: A copy of com.example.Notes that was running (pid 11) wouldn't quit, even when forced.",

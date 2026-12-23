@@ -61,7 +61,7 @@ enum CommandWording {
         case BuiltApp.Failure.unsupportedPlatform(let path, let platforms):
             commandLocalized(
                 "\(path) is built for \(platforms.joined(separator: ", ")). Brim runs apps built for a simulator or for the Mac.", locale: locale)
-        case MacApp.Failure.notDebuggable(let path): commandLocalized("\(path) isn't a Debug build, so the probe can't load into it.", locale: locale)
+        case MacApp.Failure.notDebuggable(let path): commandLocalized("\(path) can't be debugged, so the probe can't load into it. Use a Debug build.", locale: locale)
         case let failure as MacSocketPath.Failure: message(for: failure, locale: locale)
         case MacAppLauncher.Failure.probeMissing: commandLocalized("Brim's probe for macOS is missing. Reinstall Brim.", locale: locale)
         case MacAppLauncher.Failure.socketPathTooLong(let bytes):
@@ -92,6 +92,8 @@ enum CommandWording {
             commandLocalized("\(path) is a Mac app, so it doesn't run on a simulator. Leave out --device.", locale: locale)
         case .notLaunchedOnMac(let bundleID, let reason):
             [commandLocalized("Couldn't launch \(bundleID).", locale: locale), reason].filter { !$0.isEmpty }.joined(separator: "\n")
+        case .macAppQuitAtLaunch(let bundleID):
+            commandLocalized("\(bundleID) quit as it opened. Run it from Xcode to see why.", locale: locale)
         case .macAppWouldNotQuit(let bundleID, let pid):
             commandLocalized("A copy of \(bundleID) that was running (pid \(pid)) wouldn't quit, even when forced.", locale: locale)
         case .timedOut(let seconds, let finished, let expected):
