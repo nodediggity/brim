@@ -12,6 +12,7 @@ func brimProbeStart() {
     let version = ProcessInfo.processInfo.operatingSystemVersion
     let status = ProbeStartup.start(
         environment: environment,
+        platform: platform,
         systemVersion: "\(version.majorVersion).\(version.minorVersion)",
         symbolTable: embeddedSymbolTable,
         bundlePath: Bundle.main.bundlePath,
@@ -27,6 +28,12 @@ func brimProbeStart() {
     probe = Probe(environment: environment, origin: origin, model: SystemProbeModel())
     probe?.start(status)
 }
+
+#if os(macOS)
+private let platform = ProbePlatform.macOS
+#else
+private let platform = ProbePlatform.iOS
+#endif
 
 /// Kept for the life of the app; set before the app's own code runs.
 nonisolated(unsafe) private var probe: Probe?

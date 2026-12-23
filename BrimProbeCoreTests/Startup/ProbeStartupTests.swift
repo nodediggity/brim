@@ -13,6 +13,17 @@ final class ProbeStartupTests: XCTestCase {
         XCTAssertEqual(start(["SIMULATOR_RUNTIME_VERSION": ""], systemVersion: "26.5").runtime, "iOS 26.5")
     }
 
+    func test_start_namesThePlatformItRunsOn() {
+        XCTAssertEqual(start([:], platform: .macOS, systemVersion: "27.0").runtime, "macOS 27.0")
+        XCTAssertEqual(start([:], platform: .iOS, systemVersion: "27.0").runtime, "iOS 27.0")
+    }
+
+    func test_start_namesThePlatformWhenAGuardDisablesIt() {
+        let status = start(["BRIM_PROBE_DISABLED": "1"], platform: .macOS, systemVersion: "27.1")
+
+        XCTAssertEqual(status, .init(state: .disabled, detail: "BRIM_PROBE_DISABLED=1", runtime: "macOS 27.1"))
+    }
+
     func test_start_disablesWithTheGuardsReasonAndHooksNothing() {
         let hooks = HooksSpy()
 
@@ -180,11 +191,11 @@ final class ProbeStartupTests: XCTestCase {
     // MARK: - Helpers
 
     private func start(
-        _ environment: [String: String], systemVersion: String = "27.0", table: String = twoRuntimes, hooks: HooksSpy = HooksSpy(),
+        _ environment: [String: String], platform: ProbePlatform = .iOS, systemVersion: String = "27.0", table: String = twoRuntimes, hooks: HooksSpy = HooksSpy(),
         log: LogSpy = LogSpy()
     ) -> ProbeEvent.Status {
         ProbeStartup.start(
-            environment: environment, systemVersion: systemVersion, symbolTable: table, bundlePath: "/apps/Notes.app", hooks: hooks, log: log
+            environment: environment, platform: platform, systemVersion: systemVersion, symbolTable: table, bundlePath: "/apps/Notes.app", hooks: hooks, log: log
         )
     }
 
