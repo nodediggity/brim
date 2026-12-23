@@ -50,12 +50,12 @@
 
   <section>
     <h2>What Brim reads</h2>
-    <p>While it runs, Brim reads Foundation Models' lines from the logs of the booted iOS simulators on your Mac, and the events of apps you relaunch with its probe. For each request, that's its token counts and timings. It never reads anything from physical devices.</p>
+    <p>While it runs, Brim reads Foundation Models' lines from the logs of the booted iOS simulators on your Mac, and the events of apps you relaunch with its probe. The <code>brim</code> command also reads those lines from your Mac's own log, for Mac apps, leaving out macOS's own apps and services. For each request, that's its token counts and timings. It never reads anything from physical devices.</p>
   </section>
 
   <section>
     <h2>Prompt and response text</h2>
-    <p>Off by default. With Capture prompt and response text on in Settings › Privacy &amp; data, apps you relaunch with the probe also send each prompt and response, so you can read them in the Inspector. That text stays on your Mac under the same rules as everything else. Turning capture off deletes the captured text, including from history, and an exported session includes it only if you ask.</p>
+    <p>Off by default. With Capture prompt and response text on in Settings › Privacy &amp; data, apps you relaunch with the probe also send each prompt and response, so you can read them in the Inspector. That text stays on your Mac under the same rules as everything else. Turning capture off deletes the captured text, including from history, and an exported session includes it only if you ask. The <code>brim</code> command captures and prints it only with <code>--include-text</code>, and stores nothing itself.</p>
   </section>
 
   <section>
@@ -65,7 +65,7 @@
 
   <section>
     <h2>What leaves your Mac</h2>
-    <p>Nothing. Brim makes no network connections at all: no update checks, no crash reports, no analytics. Its App Sandbox doesn't let it reach the network. To get a new version, use Homebrew or download it from GitHub.</p>
+    <p>Nothing. Brim makes no network connections at all: no update checks, no crash reports, no analytics. Its App Sandbox doesn't let it reach the network. The <code>brim</code> command runs outside the sandbox, but makes no connections either. To get a new version, use Homebrew or download it from GitHub.</p>
   </section>
 
   <section>
