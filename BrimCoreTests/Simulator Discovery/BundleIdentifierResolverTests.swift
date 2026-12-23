@@ -18,6 +18,14 @@ final class BundleIdentifierResolverTests: XCTestCase {
         XCTAssertEqual(BundleIdentifierResolver().bundleIdentifier(forExecutable: executable), "com.example.Sample.Widget")
     }
 
+    func test_bundleIdentifier_readsAMacAppsInfoPlistInItsContents() throws {
+        let contents = try makeTemporaryDirectory().appendingPathComponent("Notes.app/Contents")
+        try FileManager.default.createDirectory(at: contents.appendingPathComponent("MacOS"), withIntermediateDirectories: true)
+        try plistData(["CFBundleIdentifier": "com.example.Notes"]).write(to: contents.appendingPathComponent("Info.plist"))
+
+        XCTAssertEqual(BundleIdentifierResolver().bundleIdentifier(forExecutable: contents.path + "/MacOS/Notes"), "com.example.Notes")
+    }
+
     func test_bundleIdentifier_rejectsPathsOutsideAnAppBundleWithoutReading() {
         let paths = [
             "relative/App.app/App",
@@ -25,7 +33,10 @@ final class BundleIdentifierResolverTests: XCTestCase {
             "/usr/bin/xcrun",
             "/a/../x/App.app/App",
             "/x/App.app/../App.app/App",
-            "/Applications/App.app/Contents/MacOS/App",
+            "/x/App.app/Contents/App",
+            "/x/App.app/Contents/MacOS/Tools/App",
+            "/x/Contents/MacOS/App",
+            "/x/App.app/../Contents/MacOS/App",
             "/x/App.app",
             "/x/App.application/App",
         ]

@@ -95,6 +95,7 @@ final class CommandSession: Sendable {
         return LogStreamSource(
             deviceUpdates: { monitor.updates() },
             lines: { runner.lines(CoreSimulator.simctl, LogStreamCommand.arguments(udid: $0, predicate: $1)) },
+            macLines: { runner.lines(LogStreamCommand.mac, LogStreamCommand.macArguments(predicate: $0)) },
             bundleIdentifier: { resolver.bundleIdentifier(forExecutable: $0) })
     }
 

@@ -1,12 +1,15 @@
 import Foundation
 import Synchronization
 
-/// Streams the unified log of every booted simulator through the parser, one stream per simulator.
+/// Streams the unified log of every booted simulator through the parser, one stream per simulator, and the Mac's own
+/// log when given a way to read it.
 public actor LogStreamSource: EventSource {
     /// Lists of simulators, the first at once and then on each change.
     public typealias DeviceUpdates = @Sendable () -> AsyncStream<Result<[SimulatorDevice], any Error>>
     /// A simulator's log lines through a predicate; stopping iteration ends the stream.
     public typealias Lines = @Sendable (_ udid: String, _ predicate: String) -> AsyncThrowingStream<String, any Error>
+    /// The Mac's log lines through a predicate.
+    public typealias MacLines = @Sendable (_ predicate: String) -> AsyncThrowingStream<String, any Error>
 
     public nonisolated let kind = Event.SourceKind.log
     public nonisolated let events: AsyncStream<Event>
@@ -16,6 +19,7 @@ public actor LogStreamSource: EventSource {
 
     private let deviceUpdates: DeviceUpdates
     private let lines: Lines
+    private let macLines: MacLines?
     private let bundleIdentifier: @Sendable (String) -> String?
     private let wait: @Sendable (Duration) async throws -> Void
     private let now: @Sendable () -> ContinuousClock.Instant
@@ -23,7 +27,8 @@ public actor LogStreamSource: EventSource {
     private let eventContinuation: AsyncStream<Event>.Continuation
     private let healthContinuation: AsyncStream<SourceHealth>.Continuation
     private var following: Task<Void, Never>?
-    private var streams: [String: Stream] = [:]
+    /// By simulator UDID; the Mac's has none.
+    private var streams: [String?: Stream] = [:]
     private var discoveryProblem: SourceHealth.Problem?
     /// Read by every stream before each line, so a new size applies from the next one.
     private nonisolated let hostContextSize = Mutex<Int?>(nil)
@@ -36,12 +41,14 @@ public actor LogStreamSource: EventSource {
     }
 
     public init(
-        deviceUpdates: @escaping DeviceUpdates, lines: @escaping Lines, bundleIdentifier: @escaping @Sendable (String) -> String?,
+        deviceUpdates: @escaping DeviceUpdates, lines: @escaping Lines, macLines: MacLines? = nil,
+        bundleIdentifier: @escaping @Sendable (String) -> String?,
         wait: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
         now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }
     ) {
         self.deviceUpdates = deviceUpdates
         self.lines = lines
+        self.macLines = macLines
         self.bundleIdentifier = bundleIdentifier
         self.wait = wait
         self.now = now
@@ -60,6 +67,9 @@ public actor LogStreamSource: EventSource {
     public func start() {
         tearDown()
         setHealth(.running)
+        if macLines != nil {
+            open(nil)
+        }
         let updates = deviceUpdates()
         following = Task { [weak self] in
             for await update in updates {
@@ -90,7 +100,7 @@ public actor LogStreamSource: EventSource {
     private func updateHealth() {
         if let discoveryProblem {
             setHealth(.failed(discoveryProblem))
-        } else if let problem = streams.sorted(by: { $0.key < $1.key }).lazy.compactMap(\.value.problem).first {
+        } else if let problem = streams.sorted(by: { ($0.key ?? "") < ($1.key ?? "") }).lazy.compactMap(\.value.problem).first {
             setHealth(.degraded(problem))
         } else if let attempt = streams.values.map(\.attempt).max(), attempt > 0 {
             setHealth(.reconnecting(attempt: attempt))
@@ -115,7 +125,7 @@ public actor LogStreamSource: EventSource {
             return
         }
         let booted = Set(devices.filter(\.isBooted).map(\.udid))
-        for (udid, stream) in streams where !booted.contains(udid) {
+        for case let (udid?, stream) in streams where !booted.contains(udid) {
             stream.task.cancel()
             streams[udid] = nil
         }
@@ -127,16 +137,26 @@ public actor LogStreamSource: EventSource {
 
     /// Opens the first stream here on the actor, so a list or predicate taken in has opened its streams by the time
     /// the source takes the next.
-    private func open(_ udid: String) {
-        streams[udid] = Stream(task: streamTask(udid, firstStream: lines(udid, predicate)))
+    private func open(_ udid: String?) {
+        let read: @Sendable (_ predicate: String) -> AsyncThrowingStream<String, any Error>
+        if let udid {
+            read = { [lines] in lines(udid, $0) }
+        } else if let macLines {
+            read = macLines
+        } else {
+            return
+        }
+        streams[udid] = Stream(task: streamTask(udid, read: read, firstStream: read(predicate)))
     }
 
-    private func streamTask(_ udid: String, firstStream: AsyncThrowingStream<String, any Error>) -> Task<Void, Never> {
-        Task { [weak self, lines, predicate, bundleIdentifier, wait, now] in
+    private func streamTask(
+        _ udid: String?, read: @escaping @Sendable (String) -> AsyncThrowingStream<String, any Error>, firstStream: AsyncThrowingStream<String, any Error>
+    ) -> Task<Void, Never> {
+        Task { [weak self, predicate, bundleIdentifier, wait, now] in
             var attempt = 0
             var next: AsyncThrowingStream<String, any Error>? = firstStream
             while !Task.isCancelled {
-                let stream = next ?? lines(udid, predicate)
+                let stream = next ?? read(predicate)
                 next = nil
                 let started = now()
                 var parser = FoundationModelsLogParser(udid: udid, bundleIdentifier: bundleIdentifier)
@@ -171,14 +191,14 @@ public actor LogStreamSource: EventSource {
     }
 
     /// The stream starts again with a new parser, so its problem goes with the old one.
-    private func record(attempt: Int, for udid: String) {
+    private func record(attempt: Int, for udid: String?) {
         guard !Task.isCancelled, streams[udid] != nil else { return }
         streams[udid]?.attempt = attempt
         streams[udid]?.problem = nil
         updateHealth()
     }
 
-    private func record(_ problem: SourceHealth.Problem?, for udid: String) {
+    private func record(_ problem: SourceHealth.Problem?, for udid: String?) {
         guard !Task.isCancelled, streams[udid] != nil else { return }
         streams[udid]?.problem = problem
         updateHealth()

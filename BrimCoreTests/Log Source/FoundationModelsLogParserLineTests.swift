@@ -18,6 +18,29 @@ final class FoundationModelsLogParserLineTests: XCTestCase {
             ])
     }
 
+    func test_parse_givesAMacProcessNoSimulator() {
+        var sut = FoundationModelsLogParser(udid: nil, bundleIdentifier: { _ in "com.example.Notes" })
+
+        let events = sut.parse(line: logLine(processImagePath: "/Applications/Notes.app/Contents/MacOS/Notes"))
+
+        XCTAssertEqual(events.map(\.origin), [Event.Origin(udid: nil, pid: 100, bundleID: "com.example.Notes", process: "Notes")])
+    }
+
+    func test_parse_leavesOutTheMacsOwnProcesses() {
+        var sut = FoundationModelsLogParser(udid: nil, bundleIdentifier: { _ in nil })
+
+        for path in ["/System/Library/PrivateFrameworks/Writing.framework/writingd", "/usr/libexec/assistantd", "/System/Applications/Notes.app/Contents/MacOS/Notes"] {
+            XCTAssertEqual(sut.parse(line: logLine(processImagePath: path)), [], path)
+        }
+        XCTAssertEqual(sut.parse(line: logLine(processImagePath: "/Users/me/Build/Notes.app/Contents/MacOS/Notes")).count, 1)
+    }
+
+    func test_parse_keepsEveryProcessInASimulator() {
+        var sut = makeLogParser(udid: "A")
+
+        XCTAssertEqual(sut.parse(line: logLine(processImagePath: "/System/Library/PrivateFrameworks/Writing.framework/writingd")).count, 1)
+    }
+
     func test_parse_leavesOutWhatThePathDoesNotGive() {
         var sut = makeLogParser()
 

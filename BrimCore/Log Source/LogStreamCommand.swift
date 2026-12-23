@@ -21,6 +21,13 @@ public enum LogStreamCommand {
     private static let streamScript =
         #"exec 3<&0; DYLD_ROOT_PATH="$SIMULATOR_ROOT" log stream --style ndjson --level info --signpost --predicate "$1" & L=$!; (read _ <&3; kill $L) >/dev/null 2>&1 & W=$!; wait $L; S=$?; kill $W 2>/dev/null; exit $S"#
 
+    /// The Mac's own `log`, which a sandboxed app can't run.
+    public static let mac = "/usr/bin/log"
+
+    public static func macArguments(predicate: String) -> [String] {
+        ["stream", "--style", "ndjson", "--level", "info", "--signpost", "--predicate", predicate]
+    }
+
     /// The override to keep for what the user typed: trimmed, and none when empty or the default.
     public static func override(for text: String) -> String? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
