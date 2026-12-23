@@ -16,7 +16,7 @@ The work is split three ways:
 
 ### Start-up
 
-A C constructor runs before the app's code, because dyld runs it first. It calls ``ProbeStartup/start(environment:systemVersion:symbolTable:bundlePath:hooks:log:)`` on the main thread. Start-up takes the runtime from `SIMULATOR_RUNTIME_VERSION`, or from the system's version without it. It decodes the symbol table that was embedded in the library at build time, and it asks ``ProbeGuard``. On a refusal, nothing is patched, and the probe reports itself `disabled` with the reason.
+A C constructor runs before the app's code, because dyld runs it first. It calls ``ProbeStartup/start(environment:platform:systemVersion:symbolTable:bundlePath:hooks:log:)`` on the main thread. Start-up takes the runtime from `SIMULATOR_RUNTIME_VERSION`, or from the system's version without it. It decodes the symbol table that was embedded in the library at build time, and it asks ``ProbeGuard``. On a refusal, nothing is patched, and the probe reports itself `disabled` with the reason.
 
 Otherwise, start-up rebinds the selected entry's hooked initialisers, at most one per trampoline. It installs the error hook unless `BRIM_PROBE_THROW_HOOK=0`. The status it returns is one of two:
 

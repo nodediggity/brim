@@ -10,14 +10,16 @@ public enum ProbeStartup {
     /// Rebinds the selected runtime's hooked initialisers and installs the error hook unless a guard refuses,
     /// and returns the status to report.
     public static func start(
-        environment: [String: String], platform: ProbePlatform, systemVersion: String, symbolTable: String, bundlePath: String, hooks: some ProbeHooks,
+        environment: [String: String], platform: ProbePlatform, systemVersion: String, symbolTable: String, bundlePath: String,
+        hooks: some ProbeHooks,
         log: some ProbeLog
     ) -> ProbeEvent.Status {
         let version = environment[runtimeKey].flatMap { $0.isEmpty ? nil : $0 } ?? systemVersion
         let runtime = "\(platform.rawValue) \(version)"
         let table = Result { try ProbeSymbolTable(json: Data(symbolTable.utf8)) }
         let tableRuntimes = (try? table.get())?.runtimes.map(\.runtime) ?? []
-        if case .disable(let reason) = ProbeGuard.decide(environment: environment, platform: platform, runtime: version, tableRuntimes: tableRuntimes) {
+        if case .disable(let reason) = ProbeGuard.decide(environment: environment, platform: platform, runtime: version, tableRuntimes: tableRuntimes)
+        {
             log.notice("Brim probe disabled: \(reason)")
             return .init(state: .disabled, detail: reason, runtime: runtime)
         }

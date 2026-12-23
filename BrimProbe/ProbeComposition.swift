@@ -30,9 +30,9 @@ func brimProbeStart() {
 }
 
 #if os(macOS)
-private let platform = ProbePlatform.macOS
+    private let platform = ProbePlatform.macOS
 #else
-private let platform = ProbePlatform.iOS
+    private let platform = ProbePlatform.iOS
 #endif
 
 /// Kept for the life of the app; set before the app's own code runs.

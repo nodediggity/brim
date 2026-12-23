@@ -230,7 +230,8 @@ final class CommandLineToolTests: XCTestCase {
             ),
             (
                 "brim: build/Chat.app is built for iPhoneOS. Brim runs apps built for a simulator or for the Mac.",
-                await run(["run", "build/Chat.app"], hearing: [], files: ["build/Chat.app/Info.plist": info("com.example.Chat", platform: "iPhoneOS")])
+                await run(
+                    ["run", "build/Chat.app"], hearing: [], files: ["build/Chat.app/Info.plist": info("com.example.Chat", platform: "iPhoneOS")])
             ),
             (
                 "brim: Couldn't launch com.example.Notes.\nThe application can't be opened.",
@@ -591,7 +592,10 @@ final class CommandLineToolTests: XCTestCase {
     private var notesInfo: [String: Data] { ["build/Notes.app/Contents/Info.plist": info("com.example.Notes", platform: "MacOSX")] }
 
     private func twoRequests(from origin: Event.Origin) -> [Event] {
-        [completed("r1", exact(79, 35), from: origin, durationMs: 2_900), completed("r2", exact(1200, 300), from: origin, durationMs: 4_600, at: 10_000)]
+        [
+            completed("r1", exact(79, 35), from: origin, durationMs: 2_900),
+            completed("r2", exact(1200, 300), from: origin, durationMs: 4_600, at: 10_000),
+        ]
     }
 
     private func info(_ bundleID: String, platform: String) -> Data {

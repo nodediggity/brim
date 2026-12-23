@@ -61,7 +61,8 @@ enum CommandWording {
         case BuiltApp.Failure.unsupportedPlatform(let path, let platforms):
             commandLocalized(
                 "\(path) is built for \(platforms.joined(separator: ", ")). Brim runs apps built for a simulator or for the Mac.", locale: locale)
-        case MacApp.Failure.notDebuggable(let path): commandLocalized("\(path) can't be debugged, so the probe can't load into it. Use a Debug build.", locale: locale)
+        case MacApp.Failure.notDebuggable(let path):
+            commandLocalized("\(path) can't be debugged, so the probe can't load into it. Use a Debug build.", locale: locale)
         case let failure as MacSocketPath.Failure: message(for: failure, locale: locale)
         case MacAppLauncher.Failure.probeMissing: commandLocalized("Brim's probe for macOS is missing. Reinstall Brim.", locale: locale)
         case MacAppLauncher.Failure.socketPathTooLong(let bytes):
