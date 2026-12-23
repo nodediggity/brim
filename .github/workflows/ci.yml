@@ -125,6 +125,16 @@ jobs:
           echo "udid=$udid" >> "$GITHUB_OUTPUT"
       - name: Smoke test the probe
         run: scripts/probe-smoke.sh ${{ steps.device.outputs.udid }}
+  probe-mac:
+    name: Probe on macOS
+    runs-on: ${{ inputs.image || 'xcode-27' }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Versions
+        run: sw_vers && xcodebuild -version
+      - name: Smoke test the probe
+        run: scripts/probe-smoke-mac.sh
   scripts:
     name: Scripts
     runs-on: ubuntu-latest
@@ -185,7 +195,7 @@ jobs:
           path: .build/Snapshots.xcresult
   test:
     name: test
-    needs: [versions, build-and-test, probe, checks, scripts]
+    needs: [versions, build-and-test, probe, probe-mac, checks, scripts]
     if: always()
     runs-on: ubuntu-latest
     steps:

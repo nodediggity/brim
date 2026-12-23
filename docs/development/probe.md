@@ -21,7 +21,7 @@ The probe rebinds `LanguageModelSession`'s initialisers by their mangled names. 
 1. Run `scripts/dump-fm-symbols.sh`. It writes Foundation Models' exported symbols, raw and demangled, to `traces/`. It reads them from the Simulator SDK, and from each installed simulator runtime that has the framework as its own file.
 2. Add the runtime's entry to the table. Give each initialiser's mangled name, and say whether it throws, whether it's generic and whether it's hooked.
 3. Extend `ShippedSymbolTableTests` so that the new entry is selected.
-4. Run `scripts/probe-smoke.sh <udid>` on a simulator with that runtime, to check that the probe hooks it. CI does the same on each iOS 27 runtime its machines have.
+4. Run `scripts/probe-smoke.sh <udid>` on a simulator with that runtime, to check that the probe hooks it. CI does the same on each iOS 27 runtime its machines have. For a new macOS, run `scripts/probe-smoke-mac.sh` on a Mac with it.
 5. Record the [golden runs](testing.md#the-golden-runs) on the new runtime.
 
 A new major version needs more. Before the probe's guard lets it run there, check the trampolines and the error hook with a live run of `BrimDemo`. `BrimProbeCore`'s catalogue explains why.

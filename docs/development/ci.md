@@ -7,6 +7,7 @@ Every pull request, and every push to `main`, runs `.github/workflows/ci.yml`. T
 | Versions | Which Xcode and iOS runtime the jobs use: the machine's default Xcode and its newest runtime. It runs on Linux. Only the nightly asks a Mac for the full list. |
 | Build and test | `CI_macOS` builds with warnings as errors, and its default test plan passes, with the machine's default Xcode. When a test fails, the result bundle is kept as the run's artifact. |
 | Probe on the newest iOS | The probe loads into `BrimDemo`, connects and hooks the runtime (`scripts/probe-smoke.sh`), on the newest iOS 27 runtime the machine has. On a major version newer than its symbol table, the job passes if the probe turns itself off and says so. |
+| Probe on macOS | The same for the macOS probe, with `BrimDemo` running on the machine itself (`scripts/probe-smoke-mac.sh`). |
 | Checks | The short checks, as steps on one machine. Each step runs even when one before it failed, and the job fails if any did. |
 | Scripts | ShellCheck passes on `scripts/`, and every relative link in the markdown works (`scripts/check-links.sh`). It runs on Linux. |
 | test | Every job above passed. This is the check a pull request needs. |
