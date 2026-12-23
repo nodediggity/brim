@@ -336,6 +336,12 @@ final class CommandLineToolTests: XCTestCase {
         XCTAssertEqual(result.exitCode, .passed)
     }
 
+    func test_watch_showsAMacAppUnderThisMac() async {
+        let result = await run(["watch"], hearing: twoRequests(from: notes))
+
+        XCTAssertEqual(result.output.components(separatedBy: "\n").first, "Notes · This Mac · run 1 · 10:19:57\u{202F}AM")
+    }
+
     func test_watch_startsANewRunWhenTheAppIsLaunchedAgainAndShowsLargeChanges() async {
         let events = [
             completed("r1", exact(100, 20)), completed("r2", exact(400, 100)), completed("r3", exact(900, 100)),

@@ -256,8 +256,8 @@ extension CommandLineTool {
             if let udid = event.origin.udid, simulators[udid] == nil {
                 simulators[udid] = .some(await simulatorName(udid))
             }
-            let simulator = event.origin.udid.flatMap { simulators[$0] ?? nil }
-            for line in log.lines(for: event, in: session, simulator: simulator) { dependencies.print(line) }
+            let device = event.origin.udid.map { simulators[$0] ?? nil } ?? CommandWording.thisMac(locale: locale)
+            for line in log.lines(for: event, in: session, device: device) { dependencies.print(line) }
         }
         return .passed
     }
