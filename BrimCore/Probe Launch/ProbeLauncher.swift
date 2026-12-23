@@ -59,7 +59,7 @@ public struct ProbeLauncher: Sendable {
         return probePath
     }
 
-    private static func isValid(bundleID: String) -> Bool {
+    static func isValid(bundleID: String) -> Bool {
         let bytes = bundleID.utf8
         guard let first = bytes.first, bytes.count <= 255, first != UInt8(ascii: "-"), first != UInt8(ascii: ".") else {
             return false
