@@ -97,7 +97,7 @@ Changes reach the presenters through closures, not an observer framework. Each p
 
 ### The command
 
-`brim`, in `Brim.app/Contents/Helpers`, is a second composition root, the `BrimCLI` target. `CommandLineTool` in `BrimCore` runs a whole command: it reads the arguments, launches the app, follows its events and returns the exit code. The simulators, the launcher, the event sources, the clock and the output are passed in, so the tests run whole commands on scripted events, without a simulator or a model. Only `BrimCLI` imports Foundation Models, for the model's context size.
+`brim`, in `Brim.app/Contents/Helpers`, is a second composition root, the `BrimCLI` target. `CommandLineTool` in `BrimCore` runs a whole command: it reads the arguments, launches the app, follows its events and returns the exit code. The simulators, the launchers for simulator and Mac apps, the event sources, the clock and the output are passed in, so the tests run whole commands on scripted events, without a simulator or a model. Only `BrimCLI` imports Foundation Models, for the model's context size.
 
 The command opens a probe socket of its own and points the app it launches there, so it can run beside Brim.
 
