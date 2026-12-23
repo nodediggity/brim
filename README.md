@@ -71,7 +71,7 @@ brim run .build/Build/Products/Debug/BrimDemo.app --requests 1 -- -scenario sing
 git clone https://github.com/nodediggity/brim.git
 cd brim
 scripts/bootstrap.sh
-xcodebuild build -project BrimApp.xcodeproj -scheme CI_macOS \
+xcodebuild build -project BrimApp.xcodeproj -scheme BrimApp \
   -destination 'platform=macOS' -derivedDataPath .build -quiet
 open .build/Build/Products/Debug/Brim.app
 ```

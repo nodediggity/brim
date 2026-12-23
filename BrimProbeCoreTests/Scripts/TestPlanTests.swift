@@ -27,7 +27,21 @@ final class TestPlanTests: XCTestCase {
         XCTAssertEqual(try plan("CI_macOS").skipped("BrimCoreTests"), [])
     }
 
+    func test_theBrimAppScheme_runsAndProfilesBrimAndTestsWithTheMainPlan() throws {
+        let scheme = try XMLDocument(contentsOf: RepositoryFiles.url("BrimApp.xcodeproj/xcshareddata/xcschemes/BrimApp.xcscheme"))
+
+        XCTAssertEqual(try values("/Scheme/LaunchAction/@buildConfiguration", in: scheme), ["Debug"])
+        XCTAssertEqual(try values("/Scheme/LaunchAction/BuildableProductRunnable/BuildableReference/@BuildableName", in: scheme), ["Brim.app"])
+        XCTAssertEqual(try values("/Scheme/ProfileAction/@buildConfiguration", in: scheme), ["Release"])
+        XCTAssertEqual(try values("/Scheme/ProfileAction/BuildableProductRunnable/BuildableReference/@BuildableName", in: scheme), ["Brim.app"])
+        XCTAssertEqual(try values("/Scheme/TestAction/TestPlans/TestPlanReference/@reference", in: scheme), ["container:TestPlans/CI_macOS.xctestplan"])
+    }
+
     // MARK: - Helpers
+
+    private func values(_ path: String, in document: XMLDocument) throws -> [String] {
+        try document.nodes(forXPath: path).compactMap(\.stringValue)
+    }
 
     private struct Plan: Decodable {
         struct Target: Decodable {
