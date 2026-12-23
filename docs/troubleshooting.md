@@ -46,6 +46,16 @@ On an iOS newer than the probe has been tested on, it turns itself off rather th
 
 Brim shows how many tokens the request needed and how far over the window it went. Start a new session and carry a summary of the conversation forward, or trim the earlier turns.
 
+## Mac apps with the brim command
+
+Brim itself shows only simulator apps for now. The [`brim` command](command-line.md#mac-apps) runs Mac apps, and says why when it can't.
+
+- **"The probe didn't load".** macOS turned the probe away, usually because your app uses the hardened runtime and Brim signed the probe, not your team. Add `com.apple.security.cs.disable-library-validation` to the app's Debug entitlements. Until then, `brim` reports what the log gave.
+- **"can't be debugged".** macOS loads the probe only into an app that can be debugged. Give the path of a Debug build, not one exported for distribution.
+- **"hasn't been run yet".** A sandboxed app has a container only once it has run, and that's where Brim's socket has to be. Run the app once, from Xcode or Finder, then try again.
+- **"quit as it opened".** The app ended before it could make a request. Run it from Xcode to see why.
+- **"There's no Mac app".** macOS knows an app by its bundle identifier only once it's been run from a usual place, such as Xcode's build folder. Give the app's path instead.
+
 ## Still stuck?
 
 [Open an issue](https://github.com/nodediggity/brim/issues/new/choose) with your macOS, Xcode and simulator versions.
