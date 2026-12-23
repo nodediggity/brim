@@ -4,7 +4,7 @@ Brim measures token counts and timings, not what you or your app write, and ever
 
 ## What Brim reads
 
-While it runs, Brim reads Foundation Models' lines from the logs of the booted iOS simulators on your Mac, and the events of apps you relaunch with its probe. It never reads anything from physical devices.
+While it runs, Brim reads Foundation Models' lines from the logs of the booted iOS simulators on your Mac, and the events of apps you relaunch with its probe. The [`brim` command](command-line.md) also reads those lines from your Mac's own log, for Mac apps, leaving out macOS's own apps and services. It never reads anything from physical devices.
 
 ## Prompt and response text
 

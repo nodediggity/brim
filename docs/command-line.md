@@ -6,6 +6,8 @@
 |---|---|
 | [`brim run`](#check-a-run) | Run an app once, and fail if it used too much context. It suits scripts and coding agents. |
 | [`brim watch`](#watch-as-you-work) | Follow your app while you work on it and launch it yourself. |
+
+Both work with iOS apps in the Simulator and with [Mac apps](#mac-apps). Brim itself shows only simulator apps for now.
 | [`brim compare`](#compare-two-runs) | See what changed between two saved runs. |
 
 `brim` on its own lists the commands, and `brim run --help` lists one command's options.
@@ -42,10 +44,27 @@ FAILED  the most context used was 3,260 (80%); the limit is 75%
 | `--requests <n>` | Stops after n finished requests. Without it, `brim` stops after 10 quiet seconds, so use it if your app pauses for longer. |
 | `--max-context <n or n%>` | Fails if any session uses more context than this: a number of tokens, or a percentage of its window. |
 | `--device <name or UDID>` | Chooses the simulator, when several are booted. |
+| `--mac` | Says the app is a Mac app, when you give its bundle identifier. A built app's own files say which it is. |
 | `--timeout <seconds>` | Gives up after this long. The default is 120 seconds. |
 | `--json` | Prints JSON, which you can save and compare. |
 | `--include-text` | Captures the prompts and responses, and prints them too. |
 | `-- <arguments>` | Passes everything after `--` to your app. |
+
+### Mac apps
+
+Give the path of the app's Debug build:
+
+```sh
+brim run ~/Library/Developer/Xcode/DerivedData/Notes-abc123/Build/Products/Debug/Notes.app --requests 3
+```
+
+Xcode's **Product › Show Build Folder in Finder** opens the folder it's in. Once Xcode has run the app, `brim run com.example.Notes --mac` finds it by its bundle identifier instead.
+
+`brim` quits the app if it's running, then opens it with the probe. It asks the app to quit first, and forces it after 5 seconds.
+
+- **Use a Debug build.** macOS loads the probe only into an app that can be debugged, so `brim` refuses a Release build.
+- **If your app uses the hardened runtime,** as new Xcode projects do, add `com.apple.security.cs.disable-library-validation` to its Debug entitlements. Otherwise macOS turns the probe away, because Brim signed it, not your team. `brim` says when that happens, and still reports what the log gave.
+- **If your app is sandboxed,** run it once from Xcode before using `brim`. The probe can only reach Brim from inside the app's container, which macOS makes the first time the app runs.
 
 ### Whether it passed
 
@@ -55,7 +74,7 @@ A run passes only if every request finished and could be measured, and no sessio
 |---|---|
 | 0 | The run passed. |
 | 1 | The app ran, but the run didn't pass. |
-| 2 | The run couldn't finish. For example, no simulator is booted, the app isn't installed, or time ran out. Standard error says why, and nothing is printed to standard output. |
+| 2 | The run couldn't finish. For example, no simulator is booted, the app isn't installed, it's a Release build of a Mac app, or time ran out. Standard error says why, and nothing is printed to standard output. |
 
 With `--json`, `verdict` gives the reason:
 
@@ -75,7 +94,7 @@ Each session in `sessions` has its `contextSize`, and a list of `requests` with 
 brim watch
 ```
 
-Leave this running, and launch your app as usual from Xcode or a UI test. It prints each request as it finishes, in every booted simulator, until you press Ctrl-C. Each launch starts a new run:
+Leave this running, and launch your app as usual from Xcode or a UI test. It prints each request as it finishes, in every booted simulator and on this Mac, until you press Ctrl-C. It leaves out macOS's own apps and services. Each launch starts a new run:
 
 ```
 Chat · iPhone 17 (iOS 27.2) · run 1 · 14:02:10
@@ -87,7 +106,7 @@ Chat · iPhone 17 (iOS 27.2) · run 2 · 14:05:41
   2     298 in     118 out   context   416 (10%)     4.1 s   -116 context
 ```
 
-The last column compares a request with the same one in the app's last run on that simulator. Responses vary from run to run, so it shows only changes of 10% or more. Take the same steps in the app each time, or the numbers won't match up.
+The last column compares a request with the same one in the app's last run on that simulator, or on this Mac. Responses vary from run to run, so it shows only changes of 10% or more. Take the same steps in the app each time, or the numbers won't match up.
 
 | Option | What it does |
 |---|---|
@@ -95,7 +114,7 @@ The last column compares a request with the same one in the app's last run on th
 | `--max-context <n or n%>` | Marks each request that uses more context than this. It doesn't change the exit code. |
 | `--json` | Prints each event as a line of JSON, without runs or comparisons. It can't be used with `--max-context`. |
 
-An ordinary launch doesn't have the probe, so `brim watch` reads only the simulator's log. A request that calls tools has a line for each step.
+An ordinary launch doesn't have the probe, so `brim watch` reads only the log. A request that calls tools has a line for each step.
 
 ## Compare two runs
 
@@ -118,7 +137,7 @@ Paste this into your project's `CLAUDE.md` or `AGENTS.md`. Change the app's path
 ````markdown
 ## Checking what the model's context holds
 
-`brim` runs the app in the iOS Simulator and reports the tokens each Foundation Models request used.
+`brim` runs the app in the iOS Simulator, or on this Mac for a Mac app, and reports the tokens each Foundation Models request used.
 Use it whenever you change something the model reads: instructions, prompts, tools or output types.
 
 1. Before the change, build the app and save a baseline:

@@ -4,7 +4,7 @@ Apps in the iOS Simulator run their model requests on your Mac's on-device model
 
 ## The simulator's log
 
-For each booted simulator, Brim runs the simulator's `log stream`. It reads only Foundation Models' lines that log each request's token usage and timing, and the model's context size. On iOS 27 those lines carry exact token counts, so most of what Brim shows needs nothing else. If a stream stops, Brim starts it again for as long as its simulator stays booted.
+For each booted simulator, Brim runs the simulator's `log stream`. It reads only Foundation Models' lines that log each request's token usage and timing, and the model's context size. On iOS 27 those lines carry exact token counts, so most of what Brim shows needs nothing else. If a stream stops, Brim starts it again for as long as its simulator stays booted. The [`brim` command](command-line.md#mac-apps) streams the Mac's own log in the same way, for Mac apps.
 
 A log predicate picks the lines Brim reads. If a new iOS logs differently, you can change it in **Settings › Sources › Log predicate (advanced)**. Brim checks a new predicate with `log show` on a booted simulator before it uses it.
 

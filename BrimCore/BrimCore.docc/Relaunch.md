@@ -63,6 +63,6 @@ Text capture is off by default. ``Settings/captureText`` is the switch in Privac
 | Limit | Detail |
 |---|---|
 | Launch arguments | A relaunch passes none, because Brim's sandbox can't read another process's arguments. Run an app that needs them with the probe from its scheme, or with `scripts/launch-with-probe.sh`. |
-| Simulators only | The probe is built for the iOS Simulator, so Mac apps can't be relaunched with it. |
+| Simulators only | The app relaunches only simulator apps. The probe is built for macOS too, but the app's sandbox can neither read the Mac's log nor pass the probe's variables to a Mac app it opens, so only the `brim` command runs Mac apps. |
 | A failed request | Its text is captured as far as the session's transcript holds it. A failed request adds no prompt, so the text of the requests after it in that session can be given to the request before. |
 | The probe's side | `BrimProbeCore`'s catalogue describes how the probe reads each request's text from the transcript. |
