@@ -2,7 +2,7 @@
 
 A release is a version tag on `main`.
 
-1. In a pull request, set `MARKETING_VERSION` in `Config/Base.xcconfig` to the new version, as `x.y.z`.
+1. In a pull request, set `MARKETING_VERSION` in `Config/Base.xcconfig` to the new version, as `x.y.z`. To give the release written notes, add them as `release-notes/<version>.md`.
 2. Once it's merged, tag the merge and push the tag:
 
    ```sh
@@ -16,7 +16,7 @@ A release is a version tag on `main`.
 
 1. It checks that the tag is on `main`.
 2. `scripts/release.sh` builds Brim with the Developer ID, then notarises and staples the app and its disk image. It stops before building if the tag doesn't match `MARKETING_VERSION`.
-3. The workflow publishes the GitHub release, with `Brim-<version>.dmg` and its checksum.
+3. The workflow publishes the GitHub release, with `Brim-<version>.dmg` and its checksum. Its notes are the version's written notes, from `scripts/release-notes.sh`, then GitHub's list of the pull requests since the last release.
 4. `scripts/cask.sh` writes the cask to [nodediggity/homebrew-tap](https://github.com/nodediggity/homebrew-tap).
 
 ## A release on your own Mac
