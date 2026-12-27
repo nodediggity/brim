@@ -811,7 +811,7 @@ final class TrackingTests: XCTestCase {
     func test_deinit_releasesTheSourcesItConsumes() async {
         let released: SpyRecord<Bool>
         do {
-            let (sut, _, _, _, _) = makeSUT()
+            let (sut, _, _, _, _) = makeSUT(heldUntilSettled: false)
             let source = EventSourceSpy(kind: .log)
             let (updates, _) = AsyncStream<[SimulatorDevice]>.makeStream()
             sut.start()
@@ -819,6 +819,7 @@ final class TrackingTests: XCTestCase {
             sut.watchSimulators(updates)
             source.send(event(makeSessionStarted("s1")))
             sut.tick()
+            await sut.settled()
             released = source.released
         }
 
@@ -890,7 +891,7 @@ final class TrackingTests: XCTestCase {
     func makeSUT(
         names: SessionNamesStoreSpy = SessionNamesStoreSpy(), settings: SettingsStoreSpy = SettingsStoreSpy(),
         exportFiles: ExportFileWriterSpy = ExportFileWriterSpy(), relaunching: ProbeRelaunchConfiguration = .unavailable,
-        file: StaticString = #filePath, line: UInt = #line
+        heldUntilSettled: Bool = true, file: StaticString = #filePath, line: UInt = #line
     ) -> (sut: Tracking, store: EventStoreSpy, glyphs: MenuBarGlyphViewSpy, time: TimeSpy, history: EventHistory) {
         let time = TimeSpy(now: Date(timeIntervalSince1970: nowMs / 1000))
         let store = EventStoreSpy()
@@ -901,11 +902,23 @@ final class TrackingTests: XCTestCase {
             relaunching: relaunching, now: { time.now() }, calendar: utcCalendar, storeFailed: { _ in })
         trackForMemoryLeaks(sut, file: file, line: line)
         trackForMemoryLeaks(history, file: file, line: line)
+        if heldUntilSettled { settleBeforeLeakChecks(sut) }
         return (sut, store, glyphs, time, history)
     }
 
     func key(of session: SessionID, in sut: Tracking, file: StaticString = #filePath, line: UInt = #line) throws -> Session.Key {
         try XCTUnwrap(sut.popover.screen.sessions.first { $0.key.session == session }?.key, file: file, line: line)
+    }
+
+    /// A save still in flight holds the history until the recorder's worker gets the main actor back, which can be after
+    /// the test returns; settling first, then letting go of `sut`, leaves the leak checks only real cycles to find.
+    /// Teardown blocks run last added first, so this one runs before the leak checks.
+    private func settleBeforeLeakChecks(_ sut: Tracking) {
+        let held = Held(sut)
+        addTeardownBlock { @MainActor in
+            await held.value?.settled()
+            held.value = nil
+        }
     }
 
     /// Two sessions with token counts, the second the more recently active.
@@ -923,4 +936,10 @@ final class TrackingTests: XCTestCase {
 
 private func deletionsAsked(in messages: [EventStoreSpy.Message]) -> [Double] {
     messages.compactMap { if case .deleteEvents(let before) = $0 { before } else { nil } }
+}
+
+@MainActor
+private final class Held {
+    var value: Tracking?
+    init(_ value: Tracking) { self.value = value }
 }
